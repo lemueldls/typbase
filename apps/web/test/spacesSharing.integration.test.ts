@@ -7,7 +7,10 @@ import { Client } from "@atproto/lex-client";
 import { l } from "@atproto/lex-schema";
 import { lexicons } from "@atproto/lex-space";
 import {
+  createAssetRemote,
+  createSharedAssetRemote,
   createSharedTransport,
+  createWorkspaceClient,
   openSharedWorkspaceSpace,
   parseWorkspaceSpaceRef,
   WORKSPACE_SPACE_TYPE,
@@ -72,10 +75,17 @@ async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
   return items;
 }
 
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
+
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 describe.skipIf(!enabled)("cross-account workspace space", () => {
   let network: TestNetworkNoAppView;
   let alice: TestUser;
   let bob: TestUser;
+  let aliceWorkspace: ReturnType<typeof createWorkspaceClient>;
   let spaceUri: SpaceRefString;
   let aliceRecordRkey: string;
 
@@ -84,17 +94,15 @@ describe.skipIf(!enabled)("cross-account workspace space", () => {
     alice = await createUser(network.pds.url, "alice.test");
     bob = await createUser(network.extraPdses[0].url, "bob.test2");
 
-    const created = await alice.client.call(lexicons.com.atproto.space.createSpace, {
-      spaceType: WORKSPACE_SPACE_TYPE,
-      skey: "sharingtest",
-      policy: lexicons.com.atproto.memberspace.policy.$build({}),
+    aliceWorkspace = createWorkspaceClient({
+      session: alice.session,
+      did: alice.did,
+      service: network.pds.url,
+      workspaceId: "sharingtest",
     });
-    spaceUri = created.space;
-
-    await alice.client.call(lexicons.com.atproto.memberspace.putMembers, {
-      space: spaceUri,
-      members: [{ did: bob.did, read: true, write: true }],
-    });
+    const info = await aliceWorkspace.workspace.manage.ensure({ policy: { type: "member" } });
+    spaceUri = info.uri as SpaceRefString;
+    await aliceWorkspace.workspace.manage.members.add(bob.did);
 
     const record = await alice.client.call(lexicons.com.atproto.space.createRecord, {
       space: spaceUri,
@@ -113,6 +121,14 @@ describe.skipIf(!enabled)("cross-account workspace space", () => {
 
   afterAll(async () => {
     await network?.close();
+  });
+
+  it("lists the space under the field the app reads", async () => {
+    const listed = await alice.client.call(lexicons.com.atproto.space.listSpaces, {
+      spaceDid: alice.did,
+      spaceType: WORKSPACE_SPACE_TYPE,
+    });
+    expect(listed.spaces.some((space) => space.space === spaceUri)).toBe(true);
   });
 
   it("mints a credential, lists writers, and reads another member's repo", async () => {
@@ -159,6 +175,28 @@ describe.skipIf(!enabled)("cross-account workspace space", () => {
     expect(writers).toContainEqual(expect.objectContaining({ repo: bob.did }));
   });
 
+  it("moves assets between member repos", async () => {
+    const bytes = new TextEncoder().encode("shared asset");
+    const hash = await sha256Hex(bytes);
+    const aliceRemote = createAssetRemote(aliceWorkspace, alice.session);
+    await aliceRemote.upload(
+      { hash, address: hash, mime: "text/plain", size: bytes.byteLength, kind: "file" },
+      bytes,
+    );
+
+    const bobSpace = await openSharedWorkspaceSpace({
+      session: bob.session,
+      ref: parseWorkspaceSpaceRef(spaceUri)!,
+      plcDirectoryUrl: network.plc.url,
+    });
+    const bobOwn = createAssetRemote(bobSpace.client, bob.session);
+    const shared = createSharedAssetRemote(bobSpace, bobOwn);
+    const record = (await shared.list()).find((asset) => asset.hash === hash);
+
+    expect(record?.repo).toBe(alice.did);
+    expect(await shared.download(record!)).toEqual(bytes);
+  });
+
   it("lists every writer and reads their raw update records", async () => {
     const bobSpace = await openSharedWorkspaceSpace({
       session: bob.session,
@@ -179,6 +217,14 @@ describe.skipIf(!enabled)("cross-account workspace space", () => {
       space: spaceUri,
       dids: [bob.did],
     });
+
+    const aliceSpace = await openSharedWorkspaceSpace({
+      session: alice.session,
+      ref: parseWorkspaceSpaceRef(spaceUri)!,
+      plcDirectoryUrl: network.plc.url,
+    });
+    const writers = await collect(aliceSpace.reader.writers());
+    expect(writers.some((writer) => "repoRev" in writer && writer.repo === bob.did)).toBe(false);
 
     const bobSpace = await openSharedWorkspaceSpace({
       session: bob.session,

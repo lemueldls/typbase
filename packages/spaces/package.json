@@ -44,13 +44,15 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@atproto-labs/did-resolver": "0.0.0-spaces-alpha-20261117141222",
-    "@atproto/lex-schema": "0.0.0-spaces-alpha-20261117141222",
+    "@atproto-labs/did-resolver": "0.0.0-spaces-alpha-20261124235736",
+    "@atproto/lex-client": "0.0.0-spaces-alpha-20261124235736",
+    "@atproto/lex-schema": "0.0.0-spaces-alpha-20261124235736",
+    "@atproto/lex-space": "0.0.0-spaces-alpha-20261124235736",
     "@atproto/oauth-client-browser": "0.5.14",
-    "@atproto/syntax": "0.0.0-spaces-alpha-20261117141222",
+    "@atproto/syntax": "0.0.0-spaces-alpha-20261124235736",
     "@typbase/skin": "workspace:*",
     "@typbase/typing": "workspace:*",
-    "airspace": "file:../../vendor/airspace-0.1.8.tgz"
+    "airspace": "^0.2.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

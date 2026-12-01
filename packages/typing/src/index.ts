@@ -49,7 +49,7 @@ export interface Category {
 
 /** A workspace space owned by one account. */
 export interface WorkspaceSpaceRef {
-  /** `at://owner/space/at.typbase.workspace/skey` */
+  /** `at:space/owner/at.typbase.workspace/skey` */
   uri: string;
   ownerDid: string;
   skey: string;

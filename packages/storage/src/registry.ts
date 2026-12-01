@@ -11,8 +11,24 @@ import type { StorageBackend } from "./backend";
 
 const REGISTRY_FILE = "workspaces.json";
 
+/** The earlier spaces alpha URI, `at://owner/space/type/skey`. */
+const LEGACY_SPACE_URI = /^at:\/\/(did:[^/]+)\/space\/([^/]+)\/([^/]+)$/;
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+/** Read a stored space ref in the current `at:space/...` form. */
+function normalizeSpaceRef(entry: WorkspaceInfo): WorkspaceInfo {
+  const space = entry.space;
+  if (!space) return entry;
+  const match = LEGACY_SPACE_URI.exec(space.uri);
+  if (!match) return entry;
+
+  return {
+    ...entry,
+    space: { ...space, uri: `at:space/${match[1]}/${match[2]}/${match[3]}` },
+  };
+}
 
 export class WorkspaceRegistry {
   constructor(private readonly backend: StorageBackend) {}
@@ -25,13 +41,15 @@ export class WorkspaceRegistry {
       const parsed = JSON.parse(decoder.decode(bytes)) as unknown;
       if (!Array.isArray(parsed)) return [];
 
-      return parsed.filter(
-        (entry): entry is WorkspaceInfo =>
-          !!entry &&
-          typeof entry === "object" &&
-          typeof (entry as WorkspaceInfo).id === "string" &&
-          typeof (entry as WorkspaceInfo).name === "string",
-      );
+      return parsed
+        .filter(
+          (entry): entry is WorkspaceInfo =>
+            !!entry &&
+            typeof entry === "object" &&
+            typeof (entry as WorkspaceInfo).id === "string" &&
+            typeof (entry as WorkspaceInfo).name === "string",
+        )
+        .map(normalizeSpaceRef);
     } catch {
       return [];
     }

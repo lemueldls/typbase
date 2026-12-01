@@ -432,7 +432,7 @@ export class AtprotoService {
     const skey = this.opts.space?.skey ?? this.store.workspaceId;
     const ownSpace = ownerDid === session.did;
     this.spaceRole = ownSpace ? "owner" : this.opts.role === "editor" ? "editor" : "viewer";
-    this.spaceUriValue = this.opts.space?.uri ?? workspaceSpaceUri(session.did, skey);
+    this.spaceUriValue = workspaceSpaceUri(ownerDid, skey);
 
     const airspace = createWorkspaceClient({
       session,
@@ -445,7 +445,7 @@ export class AtprotoService {
     try {
       if (ownSpace) {
         await airspace.workspace.manage.ensure({
-          policy: { type: "memberspace" },
+          policy: { type: "member" },
         });
       }
     } catch (error) {
@@ -903,11 +903,6 @@ export class AtprotoService {
     if (!airspace || this.spaceRole !== "owner")
       throw new Error("Only the owner can change members");
     await airspace.workspace.manage.members.add(did as `did:${string}:${string}`, access);
-    if (access.write === false) {
-      await airspace.workspace.manage
-        .removeWriter(did as `did:${string}:${string}`)
-        .catch(() => {});
-    }
     await this.refreshMembers();
   }
 
@@ -917,7 +912,6 @@ export class AtprotoService {
     if (!airspace || this.spaceRole !== "owner")
       throw new Error("Only the owner can change members");
     await airspace.workspace.manage.members.remove(did as `did:${string}:${string}`);
-    await airspace.workspace.manage.removeWriter(did as `did:${string}:${string}`).catch(() => {});
     await this.refreshMembers();
   }
 
@@ -946,8 +940,7 @@ export class AtprotoService {
         spaces?: Array<{ space?: string }>;
         cursor?: string;
       };
-      for (const space of body.spaces ?? []) {
-        const uri = space.space;
+      for (const { space: uri } of body.spaces ?? []) {
         const id = typeof uri === "string" ? uri.split("/").pop() : "";
         if (uri && id) spaces.push({ id, uri });
       }
@@ -1011,7 +1004,10 @@ export class AtprotoService {
     const did = this.statusDid;
     if (!session || !did) return false;
 
-    const ref = typeof space === "string" ? workspaceSpaceRef(did, space) : space;
+    const ref =
+      typeof space === "string"
+        ? workspaceSpaceRef(did, space)
+        : workspaceSpaceRef(space.ownerDid, space.skey);
     if (ref.ownerDid === did) {
       const params = new URLSearchParams({ space: ref.uri });
       const response = await session.fetchHandler(

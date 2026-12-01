@@ -165,20 +165,18 @@ settings:
 overrides:
   '@internationalized/date': 3.12.4
   '@nuxt/cli': npm:@nuxt/cli-nightly@4.0.0-20260924-135740-11226da
-  '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/did': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/space': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/lex-space': 0.0.0-spaces-alpha-20261117141222
-  '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/lex-builder': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/lex-client': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/lex-cbor': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/lex-document': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/lex-installer': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/lex-resolver': 0.0.0-spaces-alpha-20261117141222
-  '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
+  '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/did': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/space': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/lex-space': 0.0.0-spaces-alpha-20261124235736
+  '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/lex-builder': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/lex-client': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/lex-document': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/lex-installer': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/lex-resolver': 0.0.0-spaces-alpha-20261124235736
+  '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
 
 importers:
 
@@ -341,8 +339,8 @@ importers:
         specifier: ^15.1.0
         version: 15.1.0(vue-router@5.5.1(@vue/compiler-sfc@3.5.46)(rolldown@1.3.3)(rollup@4.68.2)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3))
       airspace:
-        specifier: file:../../vendor/airspace-0.1.8.tgz
-        version: file:vendor/airspace-0.1.8.tgz(@atproto/oauth-client-browser@0.5.14)
+        specifier: ^0.2.0
+        version: 0.2.0(@atproto/oauth-client-browser@0.5.14)
       d3-force:
         specifier: ^3.0.1
         version: 3.0.1
@@ -387,17 +385,17 @@ importers:
         version: 5.5.1(@vue/compiler-sfc@3.5.46)(rolldown@1.3.3)(rollup@4.68.2)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))
     devDependencies:
       '@atproto/dev-env':
-        specifier: 0.0.0-spaces-alpha-20261117141222
-        version: 0.0.0-spaces-alpha-20261117141222(@opentelemetry/api@1.10.0)(debug@4.4.3)
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736(@opentelemetry/api@1.10.0)(debug@4.4.3)
       '@atproto/lex-client':
-        specifier: 0.0.0-spaces-alpha-20261117141222
-        version: 0.0.0-spaces-alpha-20261117141222
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736
       '@atproto/lex-schema':
-        specifier: 0.0.0-spaces-alpha-20261117141222
-        version: 0.0.0-spaces-alpha-20261117141222
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736
       '@atproto/lex-space':
-        specifier: 0.0.0-spaces-alpha-20261117141222
-        version: 0.0.0-spaces-alpha-20261117141222
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736
       '@nuxt/test-utils':
         specifier: ^4.4.0
         version: 4.4.0(759150a70ef8752f4a3fc6b8406aecd1)
@@ -429,8 +427,8 @@ importers:
         specifier: ^26.6.6
         version: 26.6.6
       airspace:
-        specifier: file:../../vendor/airspace-0.1.8.tgz
-        version: file:vendor/airspace-0.1.8.tgz(@atproto/oauth-client-browser@0.5.14)
+        specifier: ^0.2.0
+        version: 0.2.0(@atproto/oauth-client-browser@0.5.14)
       tsdown:
         specifier: 0.23.7
         version: 0.23.7(@vue/language-core@3.3.13)(tsrs@7.1.0-beta.tsrs5)(typescript@7.0.2)
@@ -506,17 +504,23 @@ importers:
   packages/spaces:
     dependencies:
       '@atproto-labs/did-resolver':
-        specifier: 0.0.0-spaces-alpha-20261117141222
-        version: 0.0.0-spaces-alpha-20261117141222
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-client':
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736
       '@atproto/lex-schema':
-        specifier: 0.0.0-spaces-alpha-20261117141222
-        version: 0.0.0-spaces-alpha-20261117141222
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-space':
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736
       '@atproto/oauth-client-browser':
         specifier: 0.5.14
         version: 0.5.14
       '@atproto/syntax':
-        specifier: 0.0.0-spaces-alpha-20261117141222
-        version: 0.0.0-spaces-alpha-20261117141222
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736
       '@typbase/skin':
         specifier: workspace:*
         version: link:../skin
@@ -524,8 +528,8 @@ importers:
         specifier: workspace:*
         version: link:../typing
       airspace:
-        specifier: file:../../vendor/airspace-0.1.8.tgz
-        version: file:vendor/airspace-0.1.8.tgz(@atproto/oauth-client-browser@0.5.14)
+        specifier: ^0.2.0
+        version: 0.2.0(@atproto/oauth-client-browser@0.5.14)
     devDependencies:
       '@types/node':
         specifier: ^26.6.6
@@ -567,40 +571,44 @@ importers:
 
 packages:
 
-  '@atproto-labs/did-resolver@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-nHYLbg6CLIq/KkNjgiknCacsZyA0+ed01Fd256fNn9Sb/Xj2RoS2YDBmQslVh7a61zzmtFfODMgk2ERYQ82DMQ==}
+  '@atproto-labs/did-resolver@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-aAzU/+8d2M0eAo/yp4JH29QhRwTz30zA2rbnMA37axEVjjd6Z+kZ1EaToATR4NXbUQj08qceXdolJ4iTU2VWkA==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/fetch-node@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-mZHeM1F7v2MXdOQd4v5UO0B6wLVB3dwj8L/x/c63GHJjhtuD3lj31KaUf1WTZn0iC2ULTvNhYeIf4GSEASK1fg==}
+  '@atproto-labs/fetch-node@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-Y0Sf+ffaHsZcIE06w6eMYY05Kk8az2TQImNrrXtkhf7fxgUx0cFpyIWwla9rixp458h8TGRAgkrrKx6c0nAp0w==}
     engines: {node: '>=22'}
 
   '@atproto-labs/fetch@0.4.2':
     resolution: {integrity: sha512-9mgISMM2eY/w373HUNrtWq4onPzES1K6DaeAv9BDcEgovcKTkcI60H9Jjp38thU2i/dQaGpKrxmxR9qc0FZocg==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/handle-resolver-node@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-eNTiBg8qKb4Wk4wDyBcWEmRaPZj6I1UxWBHi2uqLVDseGfOrTP0lQ197y8N6iMQ06SRDHwu7BKkSDtQwMcmEKQ==}
+  '@atproto-labs/fetch@0.4.3':
+    resolution: {integrity: sha512-Da747rqMhHOSbwEBUfpyCpg3kKwhPZNGLNTFBVc/JQ+KTsDmUy64quRwFqXEy+pd8xoaQ0fodaLDHGbD/LNK7Q==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/handle-resolver@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-9T9jJZb4TLo/3Ng+VCEfA5qroOKF9zTApEJLbrk10N49Ycxf5tppvXsUfRKKZ1vf6Ti14crhgwYkx+ZBAnETOQ==}
+  '@atproto-labs/handle-resolver-node@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-X0KWSmsW8V0kNsEVPTJACxuKQb0l+QSWAzKfAXEhmZyjfMC6IJeekQOCd1EZCXnQTQNvY6dy73DgvdVXW2KXaQ==}
+    engines: {node: '>=22'}
+
+  '@atproto-labs/handle-resolver@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-v+BysZrXd5iiLQW0NXE5FRANwFrASGnwS8d7GgyCi5YiFEKXELVqiHxMvnM+NL5RRHQTF+JLVtflJDEMZiHUDw==}
     engines: {node: '>=22'}
 
   '@atproto-labs/handle-resolver@0.4.10':
     resolution: {integrity: sha512-hsYYvGhi6Tv6f4Fti//i/vllVIb/wrJaOcbT3Yh7oo10VxBKAyxzVaB7mIJcho2YJ5kHd2kbCYYPWLw8pvm/bg==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/identity-resolver@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-qJuYCRH1iWitXoAiRWjktjYxc+9i8Vf4POv6bLV7WtGrbVn4uhQA9La0jEwVicqFX3+FxZZGPD2Fvxd9FhC78w==}
+  '@atproto-labs/identity-resolver@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-C2Eu/w5aDL3I4DRoiPdsEA9esRD00k+dN6RWIBSX1K5erI2LRbvwdTRqu4dTS886Cj0Zj8X/Xfsz/oYsKsmhaQ==}
     engines: {node: '>=22'}
 
   '@atproto-labs/identity-resolver@0.4.13':
     resolution: {integrity: sha512-zh7DfDemd5xOeVcuPKkrvObP9SUNrFt/gzkbywc0Obsx5LQMcP5q+ADAInFPpEuYJ5I4AOc4A7G6s6fKbL52KQ==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/opentelemetry-node@0.5.0':
-    resolution: {integrity: sha512-tuiHRuKtvjYVHT0Y1fNevAhzPL64OFdYxPv34AhOcbTxEIAwSRaywYifVwKiH9hz03IcRDr5PDjqfnnTHqQlMQ==}
+  '@atproto-labs/opentelemetry-node@0.5.1':
+    resolution: {integrity: sha512-Cic8nvoi0jw84J9hmJw8C4aqxmG4n1SVHydJRYVk+PBPjjsymVU+lwiSrt8at05ZYxVHASQbkbuBH3tdgeqofQ==}
     engines: {node: '>=22.15.0'}
 
   '@atproto-labs/pipe@0.2.5':
@@ -611,50 +619,58 @@ packages:
     resolution: {integrity: sha512-DD1v7MEfYF3BAcEpMTTpzfBLWLoI2HuyBhku2YpjHoqPrRrhCtE1alkxfPHjtjJVIjuU/XNU0cF/wB3+5FiKsA==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/simple-store-redis@0.1.6':
-    resolution: {integrity: sha512-KNRvO4/DDAYJtn45YlSu3kZZmtv08wteziLzL6aEtpUPxolfbHBcVSnsWm8d/EyUAZMDqv/BSJANiaMRgPCQhg==}
+  '@atproto-labs/simple-store-memory@0.2.7':
+    resolution: {integrity: sha512-c3SLLf1ztfxdA8ZVtl1Kj47iSRIC/hzPqQHkDm+LOtN3b0znhugn9cIV/Ta6r9JgNBDUYNUAmRXAzRMy1w6JWA==}
+    engines: {node: '>=22'}
+
+  '@atproto-labs/simple-store-redis@0.1.8':
+    resolution: {integrity: sha512-BceSWvLjiesxxRpEByO++2GZk1G/0LB80fnELoMl2CkLG7xq+bFB1i20fG5wsWx5cUlHQN1WAyb7FUNk5s2uow==}
     engines: {node: '>=22'}
     peerDependencies:
-      ioredis: ^5.3.2
+      ioredis: ^5.3.2 || ^6.0.0
 
   '@atproto-labs/simple-store@0.5.1':
     resolution: {integrity: sha512-vfvoDhu6ds6BT3Pqe+d2/LBU1WpDRtt69y6zltlfMCoucPm82m1j50/Wb6xTvv+oZ+2j0JyZVXsmXQ12SWYQJg==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/xrpc-utils@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-bdRt2OvDYLg4hLbM/uVF2WAxaMJo9IwIIJs62CtOXdTpXSHW8zqoobuY2TFich8fQQ8yE14aAFQWxgl3uUuT/A==}
+  '@atproto-labs/simple-store@0.5.2':
+    resolution: {integrity: sha512-ecARZs4rBFY5OEr2XnsXBEx3IOgd9VGAdjiG0TUWgV6gIBIXbLm8QvMfn345yIZs99DY2q+Jbj0al/Bzuw3yBg==}
     engines: {node: '>=22'}
 
-  '@atproto/api@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-3ob7Y/2pGTrRPs3ihj1HwqnMQY6Q4ZDbUODCCVA0QVUJKxFIeLHwbXob8f4w/HOZb5T6EGSye9QsdZP+jY8t1A==}
+  '@atproto-labs/xrpc-utils@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-9D6ZRhgU5rpbx3sXOODRrr00PFcdduE4jy+nbSnSSCoFBSEJFHvTNKL8ulVG02H79BN1acDItcUVbLfK7NIYQA==}
     engines: {node: '>=22'}
 
-  '@atproto/aws@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-mA83TYrLMHqObOy3RzDohGFjHFyN+sojdo5cuNbezqRRzL2jsooVckU482yQaZtenO/+Hm4Flz7rYWb4L/hlHQ==}
+  '@atproto/api@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-w4+7ykd7llj9YgzWOx1g43yvanIoMG4kuH4TWSLALt9hHz1cMzOHZ4v6MaQlIg7KbdkOnQKmppRxwkKwhBZh5w==}
     engines: {node: '>=22'}
 
-  '@atproto/bsky@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-Vomg7Bo44Dy0Zpqq0ouju6UWxI/LPh4Bd0Azc2BZkVF1a9crRpdXQ6YDDN8IzRbpIdqv9KtWUNxOmnOVzIOnqg==}
+  '@atproto/aws@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-JcwQrXkFiGNTjQFoKtYk5x533dyaPTEYKA7q66Il+eaMUzT2FekQy5bVKaVw9jM6MAcMqILdQCrfn8Uz8ybVyA==}
     engines: {node: '>=22'}
 
-  '@atproto/bsync@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-W+ZIs8rUvUcxXyqmyrrBuphy/xDv6Tafz+towDrAOohVeDFWGnpABlEN0GhPLNHnWlyV1Wfnn2RZGNcrd8Z38w==}
+  '@atproto/bsky@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-DdZsjDpbkgS0lfkSkhWRVLqamjo974BmMYV3w3/cIJ+kQZGzwWuVeRp31FPnNEoFefEvGzdQKkl44nZBx375QQ==}
     engines: {node: '>=22'}
 
-  '@atproto/car@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-OyL3WhaRhUxcbUbf87aFuh+P38dFzv3n9QgRqC1HFKAKQWOq/SDc6JPYeh0pgL1kULPa2FQ4VE4xkYOqK2bznQ==}
+  '@atproto/bsync@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-7oX79WOvJDpq1r+LgIVwOQvtmpF9izGxED9NtTsMwIKygPkZurUWg48zx9Cglh2E4zJDY6lbCsFzFyRys+6TpQ==}
     engines: {node: '>=22'}
 
-  '@atproto/common-web@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-IAnmMzFjAXJ+y8mNdztGlrcBRD8wORPRulPlgbhJKLuSrNW1E7SVuiqtXHnRwiL+OW2eXUIid1ageLJi8WB5ew==}
+  '@atproto/car@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-8StOl591s7fMDZRE66weahz6ciN6su51Xkqwt23yOAIAVgpuZoN75gcejMEn5XWe9FcMH3WmedPO4AqHRg7B+g==}
+    engines: {node: '>=22'}
+
+  '@atproto/common-web@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-soKZ3WtErYCDjjKcMk/p68103JQOgWex3HDNIZ5GeABWMDqpexH4Ffk+en4ZNv2QjINbqIApsuARUuMJpG6H3w==}
     engines: {node: '>=22'}
 
   '@atproto/common-web@0.5.17':
     resolution: {integrity: sha512-SdtlxRHVFYV0r5E7mIsnnRqrX5jrY1rhmVkQzK+OIcdk/WTd3wamsnM/vLPZq0YWw+HlZEPisR+1B4WCXET1Sg==}
     engines: {node: '>=22'}
 
-  '@atproto/common@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-FW/e6ChMnBDuXnbDi8XqZR3+81YvGyZ/YloxwKu1iVh0ht2Z1piIYpIWJUiK65yS9Wmfo1OcSKrsoDf/Cj0S+g==}
+  '@atproto/common@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-WnTt5LfJBSGDXRWv6QEWgtbrTJWKze4eB0ehRsWsm960+dQv2CEZ7bMAhjWEgR94KyN+WiN7AwcX6q5DvtG3iQ==}
     engines: {node: '>=22'}
 
   '@atproto/common@0.1.0':
@@ -663,25 +679,25 @@ packages:
   '@atproto/common@0.1.1':
     resolution: {integrity: sha512-GYwot5wF/z8iYGSPjrLHuratLc0CVgovmwfJss7+BUOB6y2/Vw8+1Vw0n9DDI0gb5vmx3UI8z0uJgC8aa8yuJg==}
 
-  '@atproto/crypto@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-2r0rJgyqHfCx37wXIkvS7ORBk64iaE6YYXHTkfMYDlp4upK23qP0afpih6+04ggQKVNATdGkAcOQIIW+TxFqsA==}
+  '@atproto/crypto@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-e4XH8nDZpjMrseIZ8IhF6FoIlGO5BJk8lSggXdTH8E0pvQKXoUR6cYnaJhSupICHnyrg7p/tmpCyhShIsUB4IA==}
     engines: {node: '>=22'}
 
-  '@atproto/dev-env@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-ATjcCdgSYyq2lkJ4LvfFN+C5QSt08GkJR9GFqO4YM6axfSmf68T6YsL959uJgRxUcZAsMkyaqtGyDZSc9mFUAQ==}
+  '@atproto/dev-env@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-Qx/duq6BoyziWAVrtbZ3swZ1e3vg7C9KSist4lEGM4Q+BOduDXGnyPVbvPQ1fN0TjEvO70nkNUSgQkwGy5rwmQ==}
     engines: {node: '>=22'}
     hasBin: true
 
-  '@atproto/did@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-osWjQoQWRXKAYzm5MnQhc3D6lzKMsq7vNTnaTG7nrC5w9vGOBPMHPMxyWMhUWkRhHIrDSKPQnscNlfwYQ0bNHA==}
+  '@atproto/did@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-eVA0vPEIe2H/xBkjE5QNAPwwF5OeJkqX3bUpSY7Dm4K1uuL7+YD2e4IXQiiUTTe0jUNhck1v6si5y12Nw8OKhg==}
     engines: {node: '>=22'}
 
-  '@atproto/identity@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-mIqPwirFXhNEa04gwcJdmIKaRYtXTZL/m4Cas+/WiXAfDZr546KyWDKcw6kcxo+CyIkH2nl8LPO6OXvLgdyC+A==}
+  '@atproto/identity@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-0CR8f6FiqKplZO0VPTJykm8inpS7tNn7Jj4aqSa8U6p8F6d9bFDuJrPKJD8cNzuGz38X4NgPh14hKMWBjyXU+A==}
     engines: {node: '>=22'}
 
-  '@atproto/jwk-jose@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-7ibGOvaifPBhHx+kpGwjqhBsRk/gXI3XhQAcvOk+ycMoF+gcsb5nWxLBkR4KKjlVXHDzYh7d49lBHS+6BtQLug==}
+  '@atproto/jwk-jose@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-wIAr/S37gjUkybwR/9zL8LV8VgzBFKVmVt7aQclw1oowxFjTOAy5kLpJ7rhpm8iviz7s7uHT0OT/5Ax/to3NKg==}
     engines: {node: '>=22'}
 
   '@atproto/jwk-jose@0.2.4':
@@ -692,60 +708,72 @@ packages:
     resolution: {integrity: sha512-UsFIUozqnRecXPo6HgKV4PW4FqYHxX1V3iAe0rRV6Q2RSfYD8V2mZ89pv8NpvJynnaqJArBQ7HZlcg0F4tRYhA==}
     engines: {node: '>=22'}
 
-  '@atproto/jwk@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-9PYwpYYM2vXFqFDsEqHFHA83q5fKQrLR0ZOlYV4t8lKyc+KP8rRNb4H0JU12wpkeKGnl3sWIsGCoAMlCU+YJAA==}
+  '@atproto/jwk@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-cEmz4cq9tAE2GIK9nAnbg0H4tp1GrKZoZGGYpntyHa258zyD7b/47OUpjH25QfQDOCNQ25lQsodkmCE7TlUmMA==}
     engines: {node: '>=22'}
 
   '@atproto/jwk@0.7.4':
     resolution: {integrity: sha512-tq7TUDmNfe1yDfpRgdGQMJdl9TUlJmREQNCag9yg5w8Evu+TOiFiLgiOCbo7X4ouRPSgd1DpOzXbUa8UyKKMZA==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-cbor@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-FXx/rC1MyVOL1JTfYzw1VDZMXnRLltd+C5NfDZcZwNCkVm/Vm89XAbRQqxacoq1R1dtkBXW5+JW2cnnYyGEUHQ==}
+  '@atproto/lex-cbor@0.1.11':
+    resolution: {integrity: sha512-gcsGIMLJNh9Wxc3h8NxeBvVsFUWpXiGAmwZ6otOqgakdmH8XyUkpVhvdaFRFFIktOeHn95RTYvK29B4FuFg62g==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-client@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-15jB2NwythAJHXuLQM39L7R20IdDLWFetmHirU3pU4sqezfnUjJd5Q/z0SNGeg9FrYALat3zS8awIrnE+mYrdQ==}
+  '@atproto/lex-client@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-K1/YEMvsKcpiT6PU7R/Lb3+I4rBV52pK8ZaE4pja7slrIGDPc66gAvoiN9PlhPlh472J++PBe354BxzoUhsCVA==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-data@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-k9B+FcbItfqXx/dTZGARJWOgNt3ba0Yj/F+vRP5lXYLBne/r3DqV4+9W2MY10wHGiS/lifQXVhd4CaD2Hi3w6Q==}
+  '@atproto/lex-data@0.1.11':
+    resolution: {integrity: sha512-m4fZaj9tGcGlRdsP9fLr8+UCutv8ahClYNGkrS+29ZGcen9E4336wggUyzq/XTOKo69Qa2FRVG79pareXh7mFQ==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-document@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-S123WuR0iPE4tmv8YY3V3h0XWXjIIsF8P2c6O8JBIthwUJzIofDpH4C0jJsQbXe5VfdVAXLP0UrkfRvaS8DXsQ==}
+  '@atproto/lex-document@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-GJ3Jf0kvkfEnn9x08VbRQfTQZIbR7ljyqEK1JadWMSrieCcCISJzjQ+WbdRFr7ZURjigt43MohjOAVp/EKzD9A==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-json@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-rF7Ogq8ZSLjmO82l9ZMjlO7zcKTm/079pQPTdMx92bIdRuWRk3TT3bF+iNkkwE1KNfKpKGACGxpvTXosb4ircg==}
+  '@atproto/lex-json@0.1.10':
+    resolution: {integrity: sha512-U2AAUDhMyti0CC5FOil/XvYdNfF2decPn/L/K2ezfC3fM/rWsXMR11cpV04eM1efwzcQM7ZG/E5SxZO7wVLAQA==}
+    engines: {node: '>=22'}
+
+  '@atproto/lex-json@0.1.11':
+    resolution: {integrity: sha512-ZsU6qtE0eM5P+gzdZseHwRjOAXIt8K5Q+5Q+clMo6y0VV72ieTUK5WcffNFkj6+NUJIBKGy3QmlbnI6eu4xBZA==}
     engines: {node: '>=22'}
 
   '@atproto/lex-json@0.1.9':
     resolution: {integrity: sha512-9geZuufwIVPSj9fniG7Ua3ZRq1DEpHCB9TGaHPHLpa0WKjjLvY2UMxvERpN97JIimusOWtPGOnzKtwQHMC371w==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-password-session@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-AUCLmsFCpNgX6TeqB4rAfI51RrX29Qr22pahmRbYHJms2/1M2+ebSPheRiFdu9YLSs9n+suqa92z/+MOL8K8Pg==}
+  '@atproto/lex-password-session@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-BDvi60vLz8RBOCjBVYvuprjyPpVouNCYSQWPClnS+VQh243Yjm2mVI9dRGOvE/iWMZmZTNmuw2LCAd3Ryrcuhg==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-resolver@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-b1VxxoGTXrq3JbKmy4fiksxHJosNqbqkAyeXv7WEktwg8vZrOAQdaOoXoDYzV9os7tfoAwgUbhbuestW1QAFJw==}
+  '@atproto/lex-password-session@0.3.9':
+    resolution: {integrity: sha512-zTzoWULodNi070xGVmxQAO1Jn4yeaZnCFf2JOtpPXt5vqaYLGLNMOP8nKBl9JezUAKP1UptL5jecdPRORClwaA==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-rpc@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-h9yLS8ZTj6s9xr+VZeaUAV+OIgtWUNX26XO2K64At8yACQk9nFqUW5LIA+fWGCFOjTEXhSuQUEphhOkSZwnnWA==}
+  '@atproto/lex-resolver@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-FAClM6GSu/htVHC1FcKACph7OIMgfKkS6rzdGxjD7fbohpgErUcFsT+cQlVZA2lWZXIu+Y8ri3qaxvlQgnJ0pA==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-schema@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-jF1E7Pd86ikhFd1RVmDIctx4lebqELwj4IuDbZ9kvWIgJh6D0FFKGkYSRIKbNEfVqI0P6B1IHC3n7fkpqysqFg==}
+  '@atproto/lex-rpc@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-h7qWEFotjxpUxnwh8jZxMxBVOvV7w78StOyTxpBhh/w9mXTUsangvUwm1ffZ54Qbk4y/LOxlSJ3tw7/vZL555Q==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-space@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-6xDbZ67EfBlFxvdnECJdnTrCxy8HH76yZD/zIWtmBbINArpioWbBjHCF3f6JRgvywCu4JxNVKj1OSOKQJQDhyA==}
+  '@atproto/lex-rpc@0.3.2':
+    resolution: {integrity: sha512-PxqGvzQ+ZrXgvWTowURBeBe0Cvurch+RTmCCYalmYA5smDeBCApnhwy6YMulgXCzfoRmlb+UR5RBcbU8iyTIZQ==}
     engines: {node: '>=22'}
 
-  '@atproto/lexicon@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-BAa5bPR1y70+JLP1lalXsOjpSYO7yvJN2DVjwaa+PK3L6bmXgD5wHcaiC0Q+KxIpjQQ+ZtCAcocAdvlsgTGAug==}
+  '@atproto/lex-schema@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-avk57910OailUcKoMHghrQFuErpF2Qxc55BPeTkAt+65oulYnUbaqfAGjr0enFeyO3J2ybca6vbem0G9QGNFOg==}
+    engines: {node: '>=22'}
+
+  '@atproto/lex-space@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-dOp1AuaWoJGCyQA2PoMLt4gRX+yjCghYEXLSJpVY7M8PKEoB55iwTa1wmsDACh5z6a2z9wXUhzpwx36H4Rl5Vw==}
+    engines: {node: '>=22'}
+
+  '@atproto/lexicon@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-lRoXbs68mZjU9x/8zulWqplI96SeZYJhJOkVI7Uc9mwfYgAvD4Y0ddRp/vrLmC1RS0JFOIrsIdVe0xP5kbu1QA==}
     engines: {node: '>=22'}
 
   '@atproto/lexicon@0.7.19':
@@ -760,76 +788,80 @@ packages:
     resolution: {integrity: sha512-aw702CHLp9OnefcQ+UyeqCSm/C4KoSNezEo8H/FbOODGb+nff9OVyatWuteI52CdNbN54FkYKhFLL+2YFPPbYw==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-provider-api@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-mopnnjhfVEbqu3GvY2pur5tQQ8WtutHXyv6sBrh77diAW4L8AGxRjxmzqpQ0KjQBybOY4kIZ/vXeSEqqSejhzA==}
+  '@atproto/oauth-provider-api@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-cbM9qFgy9WEE5f1JevaqiutQeNFy9MidIK6JtcX8yUJjM61rtQ1xX7dwcEw9IWA0f3syhKFO0lZw9vED0EhcFw==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-provider-ui@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-iwQ9IOMv7crqU5HOa5dqJQFTAFwgLionk1Bonu4y9CV88xcPsqM4N8fFZwlUtUUji5I2c7z6Et0RcnbS2ZrBFg==}
+  '@atproto/oauth-provider-ui@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-syh3jj2J5PXySltK00PkNu7+ejynrTM65ZAxk5D8hOckhcoCiw9YQf5KZtF7Z5yca3zCrc8Uz6Xvyk/3ycnmBg==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-provider@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-YaqOuTrLFU4jn6ifTFwNTdEceNiBwlAxdFRNONTEEdXTeKDH5WWgFPrcR10T27h31CK2ydyC8LlhgCTMcZYQBw==}
+  '@atproto/oauth-provider@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-fdc11W5+N3fUxNqcZVgxecMUc/XS5ExQ2onLyuIYebxPV8wOYLuwzp6+8bwWIGcZu9ixE+S1jTlO2hVgIoQoyA==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-resolver@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-b4gv09eRdN3uKpsWKArkwUpa52AEGuubplOG/9Qu3zyp7+/EZCpBrowekVorVePyB+Gl9nvL+O3PTnZMRG0m4g==}
+  '@atproto/oauth-resolver@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-cBV/OQnQLVA+ODwqP5TD11wKpgBWeW2z3H8gtlCiQbcEDwHi2D9SUpJ6GrbE5StW8bjTdjj3XGks8ux/osrjzA==}
     engines: {node: '>=22'}
 
   '@atproto/oauth-resolver@0.0.3':
     resolution: {integrity: sha512-XMx9W029Wye8CmQleWMK6Fc67HiuYXdbdHRR/t0ujfzVeZBInJNQg9IO0qA2nMNOkDIrTEMbZwwdY7MU5qCt1Q==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-scopes@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-7crBfEPSaXsROwMzrgCSVd2+2PJB2scUjlUXpC3pO8NmoJLt/2S6NdP9iaIVTVa6H5sBNmFwurTtloSjgqUWzQ==}
+  '@atproto/oauth-scopes@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-9FUB61oNK8rYKVmi9Z+RSA7DtqWCD1QgmP3J8XAKWMuBcPCOT4HNiu+hYeaWa/Zz4/5ooH00EwrQr5bV9Bt6gA==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-types@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-vzfeeU798oRXrUYkEMJVYGUaJFQ9G+vc2VuiU+Jp/jIGTOkzyoDVhNfmYtaPPKNUVmGLgRtKIyh6vXPf6HDTOw==}
+  '@atproto/oauth-types@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-QNDNqRyHfY/RuOs92+c3WHlBNfKPadK+cBXqElAytXztqxJ0jF26cozZPkzKyz9o93bEHifhgqMhTf15b7C/oQ==}
     engines: {node: '>=22'}
 
   '@atproto/oauth-types@0.7.7':
     resolution: {integrity: sha512-HhY0n6BJtFlxHJTOwT34uf7BiMaEluuwiZqHkamWoFvl+Gk7bPgWhPslr4kX2J/7ryFxhdsKVj1tjWjy0AhjTw==}
     engines: {node: '>=22'}
 
-  '@atproto/ozone@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-aVKxV/CLyhOBf6905L9xlWIrQXN/lw0IkjerQ5oG3I7037h35/FjKcy65oB/MB03TXxsco+9S6hGpnMyTmUQfA==}
+  '@atproto/ozone@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-a+toWbxzPp04ezz9FdlmOSfTcMsXuoGTb4fTS8KSsJTEkBvxEXeVkp9hG+/OD9EFN3bi/LcUOvJrm5EH42UM8w==}
     engines: {node: '>=22'}
 
-  '@atproto/pds@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-yKEsj1VP6/byi83WY3PqK2I7F7dXMzG+ltnsxd9IZ6NWzaMBMdNrXKhHN4ujdWvFjPlbu5TzGZnzr8GnDWLy+g==}
+  '@atproto/pds@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-U6Y8kxT4KaCe1mIVZGCD7svK2XoiLNFg1+jw8tcJZR0291C2194Sd4uoABCJQhY48q+ApHkkjGbS8cbBbKvT/Q==}
     engines: {node: '>=22'}
 
-  '@atproto/repo@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-ztrDl5fUDLPB7pfAnL8HlHec4LkgzWWnBAIaS1u8rsnpfBZBhLtqwiyIWTZvoBnSbOUVA83o3WbOvnjMyyHcSA==}
+  '@atproto/repo@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-RhhtpN70TmBJdKIr55A1jjD0+UiUspolLp8I7+x3Jtft+FjCj/HItCsRSKQppejTcw1l+O7BFgSDSMnzDV0LbA==}
     engines: {node: '>=22'}
 
-  '@atproto/space@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-AasGxXJz1htNRNNR1JL/2v4EV45VvC4UrbY1x/w/cFH0avOHFxhDV0MQMMegVYhSi7DtnkJ1smwDxO6K/W402g==}
+  '@atproto/space@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-tC8uNL+RBNbuZMX9/2wieVsa7tzVazrF7FrJk9P57C9fVfM5FZKGCGv3okWmSNQ+q0jeOaPRGhklNeSm/71JWQ==}
     engines: {node: '>=22'}
 
-  '@atproto/star@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-UmrW1xKn/0Xu6xUTasKZLVEuvPaIbPv9H3XFojUgpcMWhRXSKLo9Zv5qcbrP7wSld2mBDoyI/rpTvkLffCaQbA==}
+  '@atproto/star@0.0.1':
+    resolution: {integrity: sha512-1yks3K03ziNWVWRShEVhO8ELOpwdiUgonyOesKAbq1Nwh1cbEQ7eOWKQRapF2GIaP8TcQiZZLbGB64bAnE79WQ==}
     engines: {node: '>=22'}
 
-  '@atproto/sync@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-URtf0aR3DkZJYDLI3UKgKLpuuUmYkXDQWs6Aowz12Cun/IyFYrvDgRZ/AgmcOPspXfFCUSoIizXtrOoxiKnitw==}
+  '@atproto/sync@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-4/MzBs1JfaYbMy+IxQ745RxLuh/EOlQZXVT1XgTxxRyHn0mkBplWRvffx0aD0Hu7auSjd4vZDvc1/9c5xlJzeg==}
     engines: {node: '>=22'}
 
-  '@atproto/syntax@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-EwGfevaQpSHFYl95a4r7Kl63PLSLeYm6Qwf3XWVzCjJO55HuuNLUQbsrF2iUlTy++82YoC/1dxHk57SWJCom8A==}
+  '@atproto/syntax@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-0gjf91VdMzZjWNaTdkLHTBVDGUUwds1usf1KyiyRe+eSolz/lBJp0zbJBTW6yY8ZLh9boS/IVIn3NAWhyuJ4OQ==}
     engines: {node: '>=22'}
 
-  '@atproto/ws-client@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-1hh7ZpH8bYieCHz/9LV7o9LXaJ3SkcfrNpia+C9eYq4JlTkRHE2OVxK8bVyxundjuYlal8iwte655CuN16jFzw==}
+  '@atproto/ws-client@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-JxmzhROT4iWZe1GbdTl/gIVJl/8naoJhMo7asomXW1mcFej5p8IgU0LP9sxqrio57hatiz2EDfDtkcvZrXItYw==}
     engines: {node: '>=22'}
 
-  '@atproto/xrpc-server@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-nZY7fxDotQc4ipWBU9txBRQaTOZTkyW+SLGhdMdJBJ5TG/ZeYEcomn7VNBk9mW3Qu0Q3cAo842Y9wrbq5XlW2A==}
+  '@atproto/ws-client@0.2.4':
+    resolution: {integrity: sha512-ObWzQyY9gKGL7hbVbl1fuhOMRvqxpQ+OyVe0oYUcUjMUtBpQ+sDObQtvak5mURxpvd3mY75aq79D5o1xMUq/eA==}
     engines: {node: '>=22'}
 
-  '@atproto/xrpc@0.0.0-spaces-alpha-20261117141222':
-    resolution: {integrity: sha512-mKLBwl2vTXYLo8WdnvLGSipN113/KwYoOvWribaNwbv/rXcwF/JCYhP7mSzs00rB1d6+EtMwMcb19qUB39SLHw==}
+  '@atproto/xrpc-server@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-pEFyNTiR+NSooarJtD3H8Hvi2RfxKSzW1fs9sRp9zFF/ElRkz+H2D9grnIb+nwG933tmfDVkkKa7WkWRqawFOg==}
+    engines: {node: '>=22'}
+
+  '@atproto/xrpc@0.0.0-spaces-alpha-20261124235736':
+    resolution: {integrity: sha512-f187LV4jLw60o6GqM5oC2BiNQZ3sOWUvJviMg6uZZKNDjpqRhIIFrUv5nhhlG+6ll8eoIaCaowBJOKnkIi+HRg==}
     engines: {node: '>=22'}
 
   '@atproto/xrpc@0.8.18':
@@ -1740,8 +1772,8 @@ packages:
       vue-i18n:
         optional: true
 
-  '@ioredis/commands@1.10.0':
-    resolution: {integrity: sha512-UmeW7z4LfctwoQ5wkhVzgq8tXkreED2xZGpX+Bg+zA+WJFZCT6c062AfCK/Dfk81xZnnwdhJCUMkitihRaoC2Q==}
+  '@ioredis/commands@2.4.0':
+    resolution: {integrity: sha512-fyu7ZM5RvtsYZ3pz4DFlPqSGB3aoVD9ir0vL6/TLtRo8EMuC7f0Z+qGBskDkUL/gJs5fzelxityZAfNNUCrVrQ==}
 
   '@ipld/dag-cbor@7.0.3':
     resolution: {integrity: sha512-1VVh2huHsuohdXC1bGJNE8WR72slZ9XE2T3wbBBq31dm7ZBatmKLLxrB+XAqafxfRFjv08RZmj/W/ZqaM13AuA==}
@@ -4294,15 +4326,14 @@ packages:
     resolution: {integrity: sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==}
     engines: {node: '>= 14'}
 
-  airspace@file:vendor/airspace-0.1.8.tgz:
-    resolution: {integrity: sha512-SyC0YXrgOUz0+u4bRnRxxg2ELx2wVPf8DH/+rbwAgphjmvzcA/3vUgaJ5/mBtudcjZirmuBTNaaW3Kzak3uIWw==, tarball: file:vendor/airspace-0.1.8.tgz}
-    version: 0.1.8
+  airspace@0.2.0:
+    resolution: {integrity: sha512-ci8cjThfjRNohN0TPmzOe1MkCHCI3qMFsRfN1PGR3yhJvj38WqBN8Y9+R6yeS1CMsUp5wNr/j1Frvppo0U84qg==}
     engines: {node: '>=22.0.0'}
     hasBin: true
     peerDependencies:
       '@atproto/oauth-client-browser': ^0.5.0
       '@atproto/oauth-client-node': ^0.5.0
-      comark: ^0.6.0 || ^0.7.0 || ^0.8.0
+      comark: ^0.6.0 || ^0.7.0 || ^0.8.0 || ^0.9.0
     peerDependenciesMeta:
       '@atproto/oauth-client-browser':
         optional: true
@@ -4472,10 +4503,6 @@ packages:
   cliui@8.0.1:
     resolution: {integrity: sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==}
     engines: {node: '>=12'}
-
-  cluster-key-slot@1.1.1:
-    resolution: {integrity: sha512-rwHwUfXL40Chm1r08yrhU3qpUvdVlgkKNeyeGPOxnW8/SyVDvgRaed/Uz54AqWNaTCAThlj6QAs3TZcKI0xDEw==}
-    engines: {node: '>=0.10.0'}
 
   cockatiel@3.2.1:
     resolution: {integrity: sha512-gfrHV6ZPkquExvMh9IOkKsBzNDk6sDuZ6DdBGUBkvFnTCqCxzpuq48RySgP0AnaqQkw2zynOFj9yly6T1Q2G5Q==}
@@ -5192,9 +5219,9 @@ packages:
   ini@1.3.8:
     resolution: {integrity: sha512-JV/yugV2uzW5iMRSiZAyDtQd+nxtUnjeLt0acNdw98kKLrvuRVyB80tsREOE7yvGVgalhZ6RNXCmEHkUKBKxew==}
 
-  ioredis@5.11.1:
-    resolution: {integrity: sha512-ehuGcf94bQXhfagULNXrJdfnWO38v070jxSx/qE87Kjzmu2fU7ro5EFAb+OPituLqgfyuQaym5DlrNydW2sJ9A==}
-    engines: {node: '>=12.22.0'}
+  ioredis@6.1.0:
+    resolution: {integrity: sha512-0ooWUoxEiWEcCA0FFBsmCnYHnjiFgWPQwA144NxpQzLIVkW20JUjAoKtMg+7spFn+6OAI68XwpcLcGKW5xe4UA==}
+    engines: {node: '>=20.0.0'}
 
   ipaddr.js@1.9.1:
     resolution: {integrity: sha512-0KI/607xoxSToH7GjN1FfSbLoU0+btTicjsQSWQlh/hZykN8KpmMf7uYwPW3R+akZ6R/w18ZlXSHBYXiYUPO3g==}
@@ -6012,10 +6039,6 @@ packages:
 
   redis-errors@1.2.0:
     resolution: {integrity: sha512-1qny3OExCf0UvUV/5wpYKf2YwPcOqXzkwKKSmKHiE6ZMQs5heeE/c8eXK+PNllPvmjgAbfnsbpkGZWy8cBpn9w==}
-    engines: {node: '>=4'}
-
-  redis-parser@3.0.0:
-    resolution: {integrity: sha512-DJnGAeenTdpMEH6uAJRK/uiyEIH9WVsUmoLwzudwGJUwZPp80PDBWPHXSAGNPwNvIXAbe7MSUB1zQFugFml66A==}
     engines: {node: '>=4'}
 
   reka-ui@2.11.0:
@@ -6862,18 +6885,18 @@ packages:
 
 snapshots:
 
-  '@atproto-labs/did-resolver@0.0.0-spaces-alpha-20261117141222':
+  '@atproto-labs/did-resolver@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto-labs/fetch': 0.4.2
+      '@atproto-labs/fetch': 0.4.3
       '@atproto-labs/pipe': 0.2.5
-      '@atproto-labs/simple-store': 0.5.1
-      '@atproto-labs/simple-store-memory': 0.2.6
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/simple-store': 0.5.2
+      '@atproto-labs/simple-store-memory': 0.2.7
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
       zod: 3.25.76
 
-  '@atproto-labs/fetch-node@0.0.0-spaces-alpha-20261117141222':
+  '@atproto-labs/fetch-node@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto-labs/fetch': 0.4.2
+      '@atproto-labs/fetch': 0.4.3
       '@atproto-labs/pipe': 0.2.5
       ipaddr.js: 2.5.0
       undici_v6: undici@6.29.1
@@ -6884,37 +6907,41 @@ snapshots:
     dependencies:
       '@atproto-labs/pipe': 0.2.5
 
-  '@atproto-labs/handle-resolver-node@0.0.0-spaces-alpha-20261117141222':
+  '@atproto-labs/fetch@0.4.3':
     dependencies:
-      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261117141222
-      '@atproto-labs/handle-resolver': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/pipe': 0.2.5
 
-  '@atproto-labs/handle-resolver@0.0.0-spaces-alpha-20261117141222':
+  '@atproto-labs/handle-resolver-node@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto-labs/simple-store': 0.5.1
-      '@atproto-labs/simple-store-memory': 0.2.6
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261124235736
+      '@atproto-labs/handle-resolver': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
+
+  '@atproto-labs/handle-resolver@0.0.0-spaces-alpha-20261124235736':
+    dependencies:
+      '@atproto-labs/simple-store': 0.5.2
+      '@atproto-labs/simple-store-memory': 0.2.7
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
       zod: 3.25.76
 
   '@atproto-labs/handle-resolver@0.4.10':
     dependencies:
       '@atproto-labs/simple-store': 0.5.1
       '@atproto-labs/simple-store-memory': 0.2.6
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
       zod: 3.25.76
 
-  '@atproto-labs/identity-resolver@0.0.0-spaces-alpha-20261117141222':
+  '@atproto-labs/identity-resolver@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261117141222
-      '@atproto-labs/handle-resolver': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261124235736
+      '@atproto-labs/handle-resolver': 0.0.0-spaces-alpha-20261124235736
 
   '@atproto-labs/identity-resolver@0.4.13':
     dependencies:
-      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261124235736
       '@atproto-labs/handle-resolver': 0.4.10
 
-  '@atproto-labs/opentelemetry-node@0.5.0':
+  '@atproto-labs/opentelemetry-node@0.5.1':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/auto-instrumentations-node': 0.82.0(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.1.1(@opentelemetry/api@1.10.0))
@@ -6940,38 +6967,45 @@ snapshots:
       '@atproto-labs/simple-store': 0.5.1
       lru-cache: 10.4.3
 
-  '@atproto-labs/simple-store-redis@0.1.6(ioredis@5.11.1)':
+  '@atproto-labs/simple-store-memory@0.2.7':
     dependencies:
-      '@atproto-labs/simple-store': 0.5.1
-      ioredis: 5.11.1
+      '@atproto-labs/simple-store': 0.5.2
+      lru-cache: 10.4.3
+
+  '@atproto-labs/simple-store-redis@0.1.8(ioredis@6.1.0)':
+    dependencies:
+      '@atproto-labs/simple-store': 0.5.2
+      ioredis: 6.1.0
 
   '@atproto-labs/simple-store@0.5.1': {}
 
-  '@atproto-labs/xrpc-utils@0.0.0-spaces-alpha-20261117141222':
+  '@atproto-labs/simple-store@0.5.2': {}
+
+  '@atproto-labs/xrpc-utils@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/xrpc': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/xrpc': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261124235736
     transitivePeerDependencies:
       - bufferutil
       - supports-color
       - utf-8-validate
 
-  '@atproto/api@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/api@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/common-web': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lexicon': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/xrpc': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/common-web': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lexicon': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/xrpc': 0.0.0-spaces-alpha-20261124235736
       await-lock: 3.0.0
       multiformats: 13.4.2
       tlds: 1.261.0
       zod: 3.25.76
 
-  '@atproto/aws@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/aws@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/common': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/repo': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/common': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/repo': 0.0.0-spaces-alpha-20261124235736
       '@aws-sdk/client-cloudfront': 3.1176.0
       '@aws-sdk/client-kms': 3.1176.0
       '@aws-sdk/client-s3': 3.1176.0
@@ -6980,24 +7014,24 @@ snapshots:
       multiformats: 13.4.2
       uint8arrays: 5.1.1
 
-  '@atproto/bsky@0.0.0-spaces-alpha-20261117141222(debug@4.4.3)':
+  '@atproto/bsky@0.0.0-spaces-alpha-20261124235736(debug@4.4.3)':
     dependencies:
-      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261117141222
-      '@atproto-labs/opentelemetry-node': 0.5.0
-      '@atproto-labs/xrpc-utils': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/api': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/common': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/identity': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-client': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-json': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/repo': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/sync': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261124235736
+      '@atproto-labs/opentelemetry-node': 0.5.1
+      '@atproto-labs/xrpc-utils': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/api': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/common': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/identity': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-client': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-json': 0.1.10
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/repo': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/sync': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261124235736
       '@bufbuild/protobuf': 1.10.1
       '@connectrpc/connect': 1.7.0(@bufbuild/protobuf@1.10.1)
       '@connectrpc/connect-express': 1.7.0(@bufbuild/protobuf@1.10.1)(@connectrpc/connect-node@1.7.0(@bufbuild/protobuf@1.10.1)(@connectrpc/connect@1.7.0(@bufbuild/protobuf@1.10.1)))(@connectrpc/connect@1.7.0(@bufbuild/protobuf@1.10.1))
@@ -7016,7 +7050,7 @@ snapshots:
       express: 4.22.3
       http-errors: 2.0.1
       http-terminator: 3.2.0
-      ioredis: 5.11.1
+      ioredis: 6.1.0
       jose: 5.10.0
       kysely: 0.29.9
       leo-profanity: 1.9.0
@@ -7041,11 +7075,11 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@atproto/bsync@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/bsync@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto-labs/opentelemetry-node': 0.5.0
-      '@atproto/common': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/opentelemetry-node': 0.5.1
+      '@atproto/common': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       '@aws-sdk/credential-providers': 3.1176.0
       '@aws-sdk/rds-signer': 3.1176.0
       '@bufbuild/protobuf': 1.10.1
@@ -7061,32 +7095,32 @@ snapshots:
       - pg-native
       - supports-color
 
-  '@atproto/car@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/car@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/lex-cbor': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-data': 0.1.11
       tslib: 2.9.1
       varint: 6.0.0
 
-  '@atproto/common-web@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/common-web@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-json': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-json': 0.1.10
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       zod: 3.25.76
 
   '@atproto/common-web@0.5.17':
     dependencies:
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-data': 0.1.11
       '@atproto/lex-json': 0.1.9
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       zod: 3.25.76
 
-  '@atproto/common@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/common@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/common-web': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-cbor': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/common-web': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-data': 0.1.11
       multiformats: 13.4.2
       pino: 10.4.0
 
@@ -7104,28 +7138,28 @@ snapshots:
       pino: 8.21.0
       zod: 3.25.76
 
-  '@atproto/crypto@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/crypto@0.0.0-spaces-alpha-20261124235736':
     dependencies:
       '@noble/curves': 1.9.7
       '@noble/hashes': 1.8.0
       uint8arrays: 5.1.1
 
-  '@atproto/dev-env@0.0.0-spaces-alpha-20261117141222(@opentelemetry/api@1.10.0)(debug@4.4.3)':
+  '@atproto/dev-env@0.0.0-spaces-alpha-20261124235736(@opentelemetry/api@1.10.0)(debug@4.4.3)':
     dependencies:
-      '@atproto/api': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/bsky': 0.0.0-spaces-alpha-20261117141222(debug@4.4.3)
-      '@atproto/bsync': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/common-web': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/identity': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-client': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lexicon': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/ozone': 0.0.0-spaces-alpha-20261117141222(@opentelemetry/api@1.10.0)(debug@4.4.3)
-      '@atproto/pds': 0.0.0-spaces-alpha-20261117141222(debug@4.4.3)
-      '@atproto/sync': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/api': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/bsky': 0.0.0-spaces-alpha-20261124235736(debug@4.4.3)
+      '@atproto/bsync': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/common-web': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/identity': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-client': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lexicon': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/ozone': 0.0.0-spaces-alpha-20261124235736(@opentelemetry/api@1.10.0)(debug@4.4.3)
+      '@atproto/pds': 0.0.0-spaces-alpha-20261124235736(debug@4.4.3)
+      '@atproto/sync': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261124235736
       '@did-plc/lib': 0.0.1(debug@4.4.3)
       '@did-plc/server': 0.0.1(debug@4.4.3)
       express: 4.22.3
@@ -7142,19 +7176,19 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@atproto/did@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/did@0.0.0-spaces-alpha-20261124235736':
     dependencies:
       zod: 3.25.76
 
-  '@atproto/identity@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/identity@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/common-web': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/common-web': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
 
-  '@atproto/jwk-jose@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/jwk-jose@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/jwk': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/jwk': 0.0.0-spaces-alpha-20261124235736
       jose: 5.10.0
 
   '@atproto/jwk-jose@0.2.4':
@@ -7168,7 +7202,7 @@ snapshots:
       '@atproto/jwk-jose': 0.2.4
       zod: 3.25.76
 
-  '@atproto/jwk@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/jwk@0.0.0-spaces-alpha-20261124235736':
     dependencies:
       multiformats: 13.4.2
       zod: 3.25.76
@@ -7178,108 +7212,151 @@ snapshots:
       multiformats: 13.4.2
       zod: 3.25.76
 
-  '@atproto/lex-cbor@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-cbor@0.1.11':
     dependencies:
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-data': 0.1.11
       cborg: 4.5.8
       tslib: 2.9.1
 
-  '@atproto/lex-client@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-client@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-rpc': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-rpc': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
       tslib: 2.9.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
-  '@atproto/lex-data@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-data@0.1.11':
     dependencies:
       multiformats: 13.4.2
       tslib: 2.9.1
       unicode-segmenter: 0.14.5
 
-  '@atproto/lex-document@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-document@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
       tslib: 2.9.1
 
-  '@atproto/lex-json@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-json@0.1.10':
     dependencies:
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-data': 0.1.11
+      tslib: 2.9.1
+
+  '@atproto/lex-json@0.1.11':
+    dependencies:
+      '@atproto/lex-data': 0.1.11
       tslib: 2.9.1
 
   '@atproto/lex-json@0.1.9':
     dependencies:
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-data': 0.1.11
       tslib: 2.9.1
 
-  '@atproto/lex-password-session@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-password-session@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/lex-rpc': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-rpc': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
       tslib: 2.9.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
-  '@atproto/lex-resolver@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-password-session@0.3.9':
     dependencies:
-      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-document': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-rpc': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/repo': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-rpc': 0.3.2
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
       tslib: 2.9.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
-  '@atproto/lex-rpc@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-resolver@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-json': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-document': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-rpc': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/repo': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       tslib: 2.9.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
-  '@atproto/lex-schema@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-rpc@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-json': 0.1.10
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/ws-client': 0.0.0-spaces-alpha-20261124235736
+      tslib: 2.9.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
+  '@atproto/lex-rpc@0.3.2':
+    dependencies:
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-json': 0.1.11
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/ws-client': 0.2.4
+      tslib: 2.9.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
+  '@atproto/lex-schema@0.0.0-spaces-alpha-20261124235736':
+    dependencies:
+      '@atproto/lex-data': 0.1.11
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       '@standard-schema/spec': 1.1.0
       tslib: 2.9.1
 
-  '@atproto/lex-space@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lex-space@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261117141222
-      '@atproto-labs/simple-store': 0.5.1
-      '@atproto-labs/simple-store-memory': 0.2.6
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-cbor': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-client': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/space': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261124235736
+      '@atproto-labs/simple-store': 0.5.2
+      '@atproto-labs/simple-store-memory': 0.2.7
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-client': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/space': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       tslib: 2.9.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
-  '@atproto/lexicon@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/lexicon@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/common-web': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/common-web': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       multiformats: 13.4.2
       zod: 3.25.76
 
   '@atproto/lexicon@0.7.19':
     dependencies:
       '@atproto/common-web': 0.5.17
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       multiformats: 13.4.2
       zod: 3.25.76
 
   '@atproto/oauth-client-browser@0.5.14':
     dependencies:
-      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261124235736
       '@atproto-labs/handle-resolver': 0.4.10
       '@atproto-labs/simple-store': 0.5.1
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
       '@atproto/jwk': 0.7.4
       '@atproto/jwk-webcrypto': 0.3.4
       '@atproto/oauth-client': 0.9.3
@@ -7288,13 +7365,13 @@ snapshots:
 
   '@atproto/oauth-client@0.9.3':
     dependencies:
-      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261124235736
       '@atproto-labs/fetch': 0.4.2
       '@atproto-labs/handle-resolver': 0.4.10
       '@atproto-labs/identity-resolver': 0.4.13
       '@atproto-labs/simple-store': 0.5.1
       '@atproto-labs/simple-store-memory': 0.2.6
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
       '@atproto/jwk': 0.7.4
       '@atproto/oauth-resolver': 0.0.3
       '@atproto/oauth-types': 0.7.7
@@ -7303,36 +7380,36 @@ snapshots:
       multiformats: 13.4.2
       zod: 3.25.76
 
-  '@atproto/oauth-provider-api@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/oauth-provider-api@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/jwk': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-types': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/jwk': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-types': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
 
-  '@atproto/oauth-provider-ui@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/oauth-provider-ui@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/oauth-provider-api': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/oauth-provider-api': 0.0.0-spaces-alpha-20261124235736
 
-  '@atproto/oauth-provider@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/oauth-provider@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261117141222
-      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261117141222
-      '@atproto-labs/handle-resolver-node': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/did-resolver': 0.0.0-spaces-alpha-20261124235736
+      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261124235736
+      '@atproto-labs/handle-resolver-node': 0.0.0-spaces-alpha-20261124235736
       '@atproto-labs/pipe': 0.2.5
-      '@atproto-labs/simple-store': 0.5.1
-      '@atproto-labs/simple-store-memory': 0.2.6
-      '@atproto/common': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/jwk': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/jwk-jose': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-document': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-resolver': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-provider-api': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-provider-ui': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-resolver': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-scopes': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-types': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/simple-store': 0.5.2
+      '@atproto-labs/simple-store-memory': 0.2.7
+      '@atproto/common': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/jwk': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/jwk-jose': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-document': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-resolver': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-provider-api': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-provider-ui': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-resolver': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-scopes': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-types': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       '@hapi/accept': 6.0.3
       '@hapi/address': 5.1.1
       '@hapi/bourne': 3.0.0
@@ -7341,20 +7418,22 @@ snapshots:
       disposable-email-domains-js: 1.27.0
       forwarded: 0.2.0
       http-errors: 2.0.1
-      ioredis: 5.11.1
+      ioredis: 6.1.0
       jose: 5.10.0
       zod: 3.25.76
     transitivePeerDependencies:
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
-  '@atproto/oauth-resolver@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/oauth-resolver@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto-labs/fetch': 0.4.2
-      '@atproto-labs/identity-resolver': 0.0.0-spaces-alpha-20261117141222
-      '@atproto-labs/simple-store': 0.5.1
-      '@atproto-labs/simple-store-memory': 0.2.6
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-types': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/fetch': 0.4.3
+      '@atproto-labs/identity-resolver': 0.0.0-spaces-alpha-20261124235736
+      '@atproto-labs/simple-store': 0.5.2
+      '@atproto-labs/simple-store-memory': 0.2.7
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-types': 0.0.0-spaces-alpha-20261124235736
       zod: 3.25.76
 
   '@atproto/oauth-resolver@0.0.3':
@@ -7363,41 +7442,41 @@ snapshots:
       '@atproto-labs/identity-resolver': 0.4.13
       '@atproto-labs/simple-store': 0.5.1
       '@atproto-labs/simple-store-memory': 0.2.6
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
       '@atproto/oauth-types': 0.7.7
       zod: 3.25.76
 
-  '@atproto/oauth-scopes@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/oauth-scopes@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
 
-  '@atproto/oauth-types@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/oauth-types@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/jwk': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/jwk': 0.0.0-spaces-alpha-20261124235736
       zod: 3.25.76
 
   '@atproto/oauth-types@0.7.7':
     dependencies:
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
       '@atproto/jwk': 0.7.4
       zod: 3.25.76
 
-  '@atproto/ozone@0.0.0-spaces-alpha-20261117141222(@opentelemetry/api@1.10.0)(debug@4.4.3)':
+  '@atproto/ozone@0.0.0-spaces-alpha-20261124235736(@opentelemetry/api@1.10.0)(debug@4.4.3)':
     dependencies:
-      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261117141222
-      '@atproto-labs/opentelemetry-node': 0.5.0
-      '@atproto/common': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/identity': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-client': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-password-session': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/ws-client': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261124235736
+      '@atproto-labs/opentelemetry-node': 0.5.1
+      '@atproto/common': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/identity': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-client': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-password-session': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/ws-client': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261124235736
       '@did-plc/lib': 0.0.1(debug@4.4.3)
       '@opentelemetry/instrumentation-pg': 0.77.0(@opentelemetry/api@1.10.0)
       compression: 1.8.2
@@ -7423,35 +7502,35 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@atproto/pds@0.0.0-spaces-alpha-20261117141222(debug@4.4.3)':
+  '@atproto/pds@0.0.0-spaces-alpha-20261124235736(debug@4.4.3)':
     dependencies:
-      '@atproto-labs/fetch': 0.4.2
-      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261117141222
-      '@atproto-labs/opentelemetry-node': 0.5.0
-      '@atproto-labs/simple-store': 0.5.1
-      '@atproto-labs/simple-store-memory': 0.2.6
-      '@atproto-labs/simple-store-redis': 0.1.6(ioredis@5.11.1)
-      '@atproto-labs/xrpc-utils': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/aws': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/common': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/did': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/identity': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/jwk': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-cbor': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-client': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-document': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-json': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-provider': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-scopes': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/oauth-types': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/repo': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/space': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/star': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261117141222
+      '@atproto-labs/fetch': 0.4.3
+      '@atproto-labs/fetch-node': 0.0.0-spaces-alpha-20261124235736
+      '@atproto-labs/opentelemetry-node': 0.5.1
+      '@atproto-labs/simple-store': 0.5.2
+      '@atproto-labs/simple-store-memory': 0.2.7
+      '@atproto-labs/simple-store-redis': 0.1.8(ioredis@6.1.0)
+      '@atproto-labs/xrpc-utils': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/aws': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/common': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/did': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/identity': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/jwk': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-client': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-document': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-json': 0.1.10
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-provider': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-scopes': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/oauth-types': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/repo': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/space': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/star': 0.0.1
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261124235736
       '@did-plc/lib': 0.0.4(debug@4.4.3)
       '@hapi/address': 5.1.1
       '@noble/curves': 1.9.7
@@ -7467,7 +7546,7 @@ snapshots:
       file-type: 22.3.0
       handlebars: 4.7.10
       http-terminator: 3.2.0
-      ioredis: 5.11.1
+      ioredis: 6.1.0
       jose: 5.10.0
       kysely: 0.29.9
       nodemailer: 6.10.1
@@ -7485,41 +7564,41 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@atproto/repo@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/repo@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/car': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/common-web': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-cbor': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/car': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/common-web': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-data': 0.1.11
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       zod: 3.25.76
 
-  '@atproto/space@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/space@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-cbor': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/star': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/star': 0.0.1
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
       '@noble/hashes': 1.8.0
       structured-headers: 1.0.1
 
-  '@atproto/star@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/star@0.0.1':
     dependencies:
-      '@atproto/lex-cbor': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-data': 0.1.11
 
-  '@atproto/sync@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/sync@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/common': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/identity': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/repo': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/syntax': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/common': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/identity': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/repo': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/syntax': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/xrpc-server': 0.0.0-spaces-alpha-20261124235736
       p-queue: 8.1.1
       ws: 8.23.0
     transitivePeerDependencies:
@@ -7527,30 +7606,37 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@atproto/syntax@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/syntax@0.0.0-spaces-alpha-20261124235736':
     dependencies:
       iso-datestring-validator: 2.2.2
       tslib: 2.9.1
 
-  '@atproto/ws-client@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/ws-client@0.0.0-spaces-alpha-20261124235736':
     dependencies:
       ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@atproto/xrpc-server@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/ws-client@0.2.4':
     dependencies:
-      '@atproto/common': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-cbor': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-client': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-json': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lexicon': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/ws-client': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/xrpc': 0.0.0-spaces-alpha-20261117141222
+      ws: 8.23.0
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
+  '@atproto/xrpc-server@0.0.0-spaces-alpha-20261124235736':
+    dependencies:
+      '@atproto/common': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-cbor': 0.1.11
+      '@atproto/lex-client': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-json': 0.1.10
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lexicon': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/ws-client': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/xrpc': 0.0.0-spaces-alpha-20261124235736
       body-parser: 1.20.9
       express: 4.22.3
       http-errors: 2.0.1
@@ -7562,9 +7648,9 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@atproto/xrpc@0.0.0-spaces-alpha-20261117141222':
+  '@atproto/xrpc@0.0.0-spaces-alpha-20261124235736':
     dependencies:
-      '@atproto/lexicon': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lexicon': 0.0.0-spaces-alpha-20261124235736
       zod: 3.25.76
 
   '@atproto/xrpc@0.8.18':
@@ -7940,7 +8026,7 @@ snapshots:
   '@did-plc/lib@0.0.1(debug@4.4.3)':
     dependencies:
       '@atproto/common': 0.1.0
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
       '@ipld/dag-cbor': 7.0.3
       axios: 1.21.1(debug@4.4.3)
       multiformats: 9.9.0
@@ -7953,7 +8039,7 @@ snapshots:
   '@did-plc/lib@0.0.4(debug@4.4.3)':
     dependencies:
       '@atproto/common': 0.1.1
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
       '@ipld/dag-cbor': 7.0.3
       axios: 1.21.1(debug@4.4.3)
       multiformats: 9.9.0
@@ -7966,7 +8052,7 @@ snapshots:
   '@did-plc/server@0.0.1(debug@4.4.3)':
     dependencies:
       '@atproto/common': 0.1.0
-      '@atproto/crypto': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
       '@did-plc/lib': 0.0.4(debug@4.4.3)
       axios: 1.21.1(debug@4.4.3)
       cors: 2.8.6
@@ -8522,7 +8608,7 @@ snapshots:
       vue: 3.5.46(typescript@6.0.3)
       vue-i18n: 11.4.23(vue@3.5.46(typescript@6.0.3))
 
-  '@ioredis/commands@1.10.0': {}
+  '@ioredis/commands@2.4.0': {}
 
   '@ipld/dag-cbor@7.0.3':
     dependencies:
@@ -10940,17 +11026,19 @@ snapshots:
 
   agent-base@7.1.4: {}
 
-  airspace@file:vendor/airspace-0.1.8.tgz(@atproto/oauth-client-browser@0.5.14):
+  airspace@0.2.0(@atproto/oauth-client-browser@0.5.14):
     dependencies:
-      '@atproto/lex-client': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-data': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-json': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-password-session': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261117141222
-      '@atproto/lex-space': 0.0.0-spaces-alpha-20261117141222
+      '@atproto/lex-client': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-data': 0.1.11
+      '@atproto/lex-json': 0.1.9
+      '@atproto/lex-password-session': 0.3.9
+      '@atproto/lex-schema': 0.0.0-spaces-alpha-20261124235736
       image-meta: 0.3.1
     optionalDependencies:
       '@atproto/oauth-client-browser': 0.5.14
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   alien-signals@3.2.1: {}
 
@@ -11115,8 +11203,6 @@ snapshots:
       string-width: 4.2.3
       strip-ansi: 6.0.1
       wrap-ansi: 7.0.0
-
-  cluster-key-slot@1.1.1: {}
 
   cockatiel@3.2.1: {}
 
@@ -11894,14 +11980,12 @@ snapshots:
 
   ini@1.3.8: {}
 
-  ioredis@5.11.1:
+  ioredis@6.1.0:
     dependencies:
-      '@ioredis/commands': 1.10.0
-      cluster-key-slot: 1.1.1
+      '@ioredis/commands': 2.4.0
       debug: 4.4.3
       denque: 2.1.0
       redis-errors: 1.2.0
-      redis-parser: 3.0.0
       standard-as-callback: 2.1.0
     transitivePeerDependencies:
       - supports-color
@@ -12673,7 +12757,7 @@ snapshots:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
-      source-map-js: 1.2.2
+      source-map-js: 1.2.4
 
   postgres-array@2.0.0: {}
 
@@ -12798,10 +12882,6 @@ snapshots:
   real-require@1.0.0: {}
 
   redis-errors@1.2.0: {}
-
-  redis-parser@3.0.0:
-    dependencies:
-      redis-errors: 1.2.0
 
   reka-ui@2.11.0(vue@3.5.46(typescript@6.0.3)):
     dependencies:

@@ -9,8 +9,8 @@
 
 /**
  * Scopes requested at sign-in, verified against @atproto/oauth-scopes
- * 0.0.0-spaces-alpha-20261117141222 and the PDS's own `assertSpaceScope`
- * checks. `collection=*` covers read/create/update/delete on space records, and
+ * 0.0.0-spaces-alpha-20261124235736 and the PDS's own space scope checks.
+ * `collection=*` covers read/create/update/delete on space records, and
  * `manage=create` creates a space. `manage=update` covers policy changes and
  * member management (`com.atproto.memberspace.putMembers` and
  * `removeMembers`). The wildcard blob scope covers the post HTML/PDF uploads

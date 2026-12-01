@@ -8,10 +8,10 @@ import {
 import { describe, expect, it } from "vitest";
 
 describe("workspace space ref", () => {
-  it("builds the full at:// space URI", () => {
+  it("builds the full space URI", () => {
     const ref = workspaceSpaceRef("did:plc:alice", "work");
     expect(ref).toEqual({
-      uri: `at://did:plc:alice/space/${WORKSPACE_SPACE_TYPE}/work`,
+      uri: `at:space/did:plc:alice/${WORKSPACE_SPACE_TYPE}/work`,
       ownerDid: "did:plc:alice",
       skey: "work",
     });
@@ -24,6 +24,13 @@ describe("workspace space ref", () => {
       ownerDid: "did:plc:bob",
       skey: "notes",
     });
+  });
+
+  it("reads the earlier alpha URI as the current form", () => {
+    const ref = workspaceSpaceRef("did:plc:alice", "work");
+    expect(parseWorkspaceSpaceRef(`at://did:plc:alice/space/${WORKSPACE_SPACE_TYPE}/work`)).toEqual(
+      ref,
+    );
   });
 
   it("carries the invite role as a fragment", () => {

@@ -4,7 +4,7 @@ import { MemoryBackend, WorkspaceRegistry, WorkspaceStore } from "@typbase/stora
 import { describe, expect, it } from "vitest";
 
 const space = {
-  uri: "at://did:plc:alice/space/at.typbase.workspace/work",
+  uri: "at:space/did:plc:alice/at.typbase.workspace/work",
   ownerDid: "did:plc:alice",
   skey: "work",
 };
@@ -23,6 +23,21 @@ describe("shared workspace registry entry", () => {
 
     await registry.save(info);
     expect(await registry.list()).toEqual([info]);
+  });
+
+  it("reads the earlier alpha space URI as the current form", async () => {
+    const registry = new WorkspaceRegistry(new MemoryBackend());
+    const info: WorkspaceInfo = {
+      id: "local-id",
+      name: "Shared",
+      space: { ...space, uri: "at://did:plc:alice/space/at.typbase.workspace/work" },
+      spaceRole: "viewer",
+      createdAt: 1,
+      lastOpenedAt: 1,
+    };
+
+    await registry.save(info);
+    expect((await registry.list())[0]?.space?.uri).toBe(space.uri);
   });
 });
 

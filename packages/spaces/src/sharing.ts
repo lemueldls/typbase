@@ -1,10 +1,12 @@
 import type { DidString, NsidString, RecordKeyString } from "@atproto/lex-schema";
+import type { SpaceReader } from "@atproto/lex-space";
 import type { OAuthSession } from "@atproto/oauth-client-browser";
 import type { WorkspaceInvite, WorkspaceSpaceRef } from "@typbase/typing";
-import type { SpaceReader } from "airspace";
 
 import { createDidResolver } from "@atproto-labs/did-resolver";
-import { SpaceRef } from "@atproto/syntax";
+import { Client } from "@atproto/lex-client";
+import { l } from "@atproto/lex-schema";
+import { AtUri, SpaceRef } from "@atproto/syntax";
 
 import type { WorkspaceClient, WorkspaceSpace } from "./client";
 import type { SyncSnapshot, SyncTransport, SyncUpdate } from "./sync";
@@ -13,6 +15,14 @@ import { createAirspaceTransport, createWorkspaceClient, WORKSPACE_SPACE_TYPE } 
 import { collections } from "./collections";
 
 export type { WorkspaceSpaceRef };
+
+/** The collections a cross-repo reader validates records against. */
+const workspaceSchema = l.space("any", WORKSPACE_SPACE_TYPE, [
+  collections.update.schema,
+  collections.snapshot.schema,
+  collections.post.schema,
+  collections.asset.schema,
+]);
 
 export function workspaceSpaceRef(ownerDid: string, skey: string): WorkspaceSpaceRef {
   const ref = new SpaceRef(ownerDid as DidString, WORKSPACE_SPACE_TYPE, skey as RecordKeyString);
@@ -37,7 +47,12 @@ export function parseWorkspaceInvite(value: string): WorkspaceInvite | null {
 /** Parses a pasted space URI, or returns `null` for another type or malformed input. */
 export function parseWorkspaceSpaceRef(uri: string): WorkspaceSpaceRef | null {
   try {
-    const ref = SpaceRef.parse(uri);
+    // Accepts the earlier alpha form, `at://owner/space/type/skey`, but not a
+    // record URI inside a space.
+    const parsed = new AtUri(uri);
+    if (!parsed.isSpace || parsed.collection || parsed.rkey) return null;
+
+    const ref = SpaceRef.for(uri);
     if (ref.spaceType !== WORKSPACE_SPACE_TYPE) return null;
 
     return { uri: ref.toString(), ownerDid: ref.spaceDid, skey: ref.skey };
@@ -176,12 +191,18 @@ export async function openSharedWorkspaceSpace(
     ownerDid: ref.ownerDid,
   });
 
-  const reader = await client.workspace.reader({
-    fetch,
-    ...(options.plcDirectoryUrl
-      ? { didResolver: createDidResolver({ fetch, plcDirectoryUrl: options.plcDirectoryUrl }) }
-      : {}),
-  });
+  const { delegationTokenProviderFor, SpaceReader } = await import("@atproto/lex-space");
+  const reader = SpaceReader.openSpace(
+    workspaceSchema,
+    new SpaceRef(ref.ownerDid as DidString, WORKSPACE_SPACE_TYPE, ref.skey as RecordKeyString),
+    {
+      fetch,
+      ...(options.plcDirectoryUrl
+        ? { didResolver: createDidResolver({ fetch, plcDirectoryUrl: options.plcDirectoryUrl }) }
+        : {}),
+      delegationTokenProvider: delegationTokenProviderFor(new Client(session).agent),
+    },
+  );
 
   return { reader, own: client.workspace, client };
 }
