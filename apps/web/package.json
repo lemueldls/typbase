@@ -23,6 +23,7 @@
     "@huggingface/transformers": "^4.3.2",
     "@internationalized/date": "^3.12.4",
     "@intlify/h3": "^3.0.0",
+    "@lezer/highlight": "^1.2.5",
     "@nuxtjs/i18n": "npm:@nuxtjs/i18n-edge@10.6.0-29922586.a546d80",
     "@replit/codemirror-vim": "^6.4.0",
     "@typbase/codemirror": "workspace:*",

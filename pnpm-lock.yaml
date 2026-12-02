@@ -305,6 +305,9 @@ importers:
       '@intlify/h3':
         specifier: ^3.0.0
         version: 3.0.0(h3@2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.1))
+      '@lezer/highlight':
+        specifier: ^1.2.5
+        version: 1.2.5
       '@nuxtjs/i18n':
         specifier: npm:@nuxtjs/i18n-edge@10.6.0-29922586.a546d80
         version: '@nuxtjs/i18n-edge@10.6.0-29922586.a546d80(@nuxt/schema-nightly@5.0.0-2611231954-f3bb563)(@oxc-project/types@0.157.0)(@vue/compiler-dom@3.5.45)(jiti@2.7.0)(rolldown@1.3.3)(rollup@4.68.2)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))'

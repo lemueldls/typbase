@@ -23,10 +23,20 @@ const { backend, workspace, ensure, dataRevision } = useWorkspace();
 const { confirm } = useConfirm();
 const route = useRoute();
 const router = useRouter();
+const compact = useMediaQuery("(max-width: 60rem)");
+
+type StudioTab = "preview" | "source" | "data" | "logs";
+
+const TABS: Array<{ key: StudioTab; label: string; icon: MaterialSymbol }> = [
+  { key: "preview", label: "Preview", icon: "visibility" },
+  { key: "source", label: "Source", icon: "code" },
+  { key: "data", label: "Data", icon: "database" },
+  { key: "logs", label: "Logs", icon: "receipt_long" },
+];
 
 const selectedPluginId = ref(typeof route.query.plugin === "string" ? route.query.plugin : "");
 const selectedInstanceId = ref("");
-const tab = ref<"preview" | "source" | "data" | "logs">("preview");
+const tab = ref<StudioTab>("preview");
 const previewSurface = ref<PluginSurfaceKind>("pane");
 
 const selected = computed(() =>
@@ -39,6 +49,13 @@ const installed = computed(() =>
   plugins.installs.value.find((install) => install.id === selectedPluginId.value),
 );
 const engineMode = computed(() => plugins.engine.mode);
+const pluginOptions = computed(() =>
+  plugins.catalog.value.map((entry) => ({ value: entry.manifest.id, label: entry.manifest.name })),
+);
+const selectedIcon = computed<MaterialSymbol>(
+  () => (selected.value?.manifest.icon as MaterialSymbol | undefined) ?? "extension",
+);
+const forkPath = computed(() => (selected.value ? `plugins/${selected.value.slug}/` : ""));
 
 interface StudioFile {
   /** Path relative to the plugin root. */
@@ -93,6 +110,16 @@ watch([selected, () => plugins.installs.value.length], () => void loadFiles(), {
 });
 
 const currentFile = computed(() => files.value.find((file) => file.name === selectedFile.value));
+const fileOptions = computed(() =>
+  files.value.map((file) => ({ value: file.name, label: file.name })),
+);
+const editorLanguage = computed<"typst" | "json" | "css" | "text">(() => {
+  if (currentFile.value?.kind === "typst") return "typst";
+  if (currentFile.value?.kind === "manifest") return "json";
+  if (currentFile.value?.kind === "css") return "css";
+
+  return "text";
+});
 
 const editor = useTemplateRef<{ revealLine: (line: number) => void }>("editor");
 
@@ -227,7 +254,7 @@ async function forkToLocal(): Promise<void> {
   }
 
   await plugins.refreshCatalog();
-  saveMessage.value = `Copied to plugins/${entry.slug}/`;
+  saveMessage.value = `Copied to ${forkPath.value}`;
   await loadFiles();
 }
 
@@ -432,191 +459,289 @@ const pluginLogs = computed(() =>
 const pluginErrors = computed(() =>
   selectedPluginId.value ? plugins.errorsFor(selectedPluginId.value) : [],
 );
+const logCount = computed(() => pluginLogs.value.length + pluginErrors.value.length);
+
+function logTone(kind: string): "neutral" | "accent" | "ok" | "warning" | "danger" | "info" {
+  if (kind === "error") return "danger";
+  if (kind === "patch") return "ok";
+  if (kind === "action") return "accent";
+  if (kind === "render") return "info";
+
+  return "neutral";
+}
 
 function formatTime(at: number): string {
   return new Date(at).toLocaleTimeString();
 }
+
+const { copy: copyView, copied: viewCopied } = useClipboard({
+  source: () => viewJson.value,
+  copiedDuring: 1600,
+});
+const { copy: copyState, copied: stateCopied } = useClipboard({
+  source: () => stateJson.value,
+  copiedDuring: 1600,
+});
 </script>
 
 <template>
   <main class="studio">
     <header class="studio__header">
       <UiIconButton icon="arrow_back" label="Back" variant="ghost" @click="router.push('/')" />
-      <h1 class="studio__title">Plugin studio</h1>
-      <span class="studio__muted">engine: {{ engineMode }}</span>
+      <div class="studio__heading">
+        <h1 class="studio__title">Plugin studio</h1>
+        <span class="studio__engine">engine: {{ engineMode }}</span>
+      </div>
       <div class="studio__header-actions">
-        <UiButton variant="ghost" @click="plugins.refreshCatalog()">Reload plugins</UiButton>
-        <UiButton variant="primary" @click="newOpen = true">New plugin</UiButton>
+        <UiButton variant="ghost" icon="refresh" @click="plugins.refreshCatalog()">
+          Reload
+        </UiButton>
+        <UiButton variant="primary" icon="add" @click="newOpen = true">New plugin</UiButton>
       </div>
     </header>
 
     <div class="studio__grid">
       <aside class="studio__sidebar">
-        <h2 class="studio__label">Plugins</h2>
-        <button
-          v-for="entry in plugins.catalog.value"
-          :key="entry.manifest.id"
-          type="button"
-          class="studio__plugin"
-          :class="{ 'studio__plugin--active': entry.manifest.id === selectedPluginId }"
-          @click="selectedPluginId = entry.manifest.id"
-        >
-          <MsIcon
-            :name="(entry.manifest.icon as MaterialSymbol | undefined) ?? 'extension'"
-            :size="16"
+        <section class="studio__section">
+          <div class="studio__section-head">
+            <h2 class="studio__label">Plugins</h2>
+          </div>
+
+          <UiSelect
+            v-if="compact"
+            v-model="selectedPluginId"
+            :options="pluginOptions"
+            label="Plugin"
+            placeholder="Choose a plugin"
           />
-          <span class="studio__plugin-name">{{ entry.manifest.name }}</span>
-          <span class="studio__muted">{{ entry.source }}</span>
-          <span v-if="plugins.errorsFor(entry.manifest.id).length" class="studio__issue-dot" />
-        </button>
+          <ul v-else class="studio__plugin-list">
+            <li v-for="entry in plugins.catalog.value" :key="entry.manifest.id">
+              <button
+                type="button"
+                class="studio__plugin"
+                :class="{ 'studio__plugin--active': entry.manifest.id === selectedPluginId }"
+                @click="selectedPluginId = entry.manifest.id"
+              >
+                <MsIcon
+                  :name="(entry.manifest.icon as MaterialSymbol | undefined) ?? 'extension'"
+                  :size="18"
+                />
+                <span class="studio__plugin-name">{{ entry.manifest.name }}</span>
+                <UiBadge
+                  size="small"
+                  :tone="entry.source === 'local' ? 'accent' : 'neutral'"
+                  :variant="entry.source === 'local' ? 'soft' : 'outline'"
+                >
+                  {{ entry.source }}
+                </UiBadge>
+                <span
+                  v-if="plugins.errorsFor(entry.manifest.id).length"
+                  class="studio__issue-dot"
+                  aria-hidden="true"
+                />
+              </button>
+            </li>
+          </ul>
+        </section>
 
         <template v-if="selected">
-          <h2 class="studio__label">Plugin</h2>
-          <p class="studio__muted">{{ selected.manifest.description }}</p>
-          <p class="studio__muted">
-            v{{ selected.manifest.version }} · {{ selected.manifest.api }}
-          </p>
+          <section class="studio__section">
+            <div class="studio__summary">
+              <div class="studio__summary-head">
+                <MsIcon :name="selectedIcon" :size="22" />
+                <div class="studio__summary-text">
+                  <span class="studio__summary-name">{{ selected.manifest.name }}</span>
+                  <span class="studio__summary-meta">
+                    v{{ selected.manifest.version }} · {{ selected.manifest.api }}
+                  </span>
+                </div>
+              </div>
+              <p v-if="selected.manifest.description" class="studio__description">
+                {{ selected.manifest.description }}
+              </p>
 
-          <div class="studio__row">
-            <UiButton v-if="!installed" size="small" variant="primary" @click="installPlugin">
-              Install
-            </UiButton>
-            <template v-else>
-              <UiSwitch
-                :model-value="installed.enabled"
-                aria-label="Enabled"
-                @update:model-value="(value) => plugins.setEnabled(selectedPluginId, value)"
-              />
-              <UiButton size="small" variant="ghost" @click="plugins.addInstance(selectedPluginId)">
-                Add instance
-              </UiButton>
-            </template>
+              <div class="studio__actions">
+                <UiButton
+                  v-if="!installed"
+                  variant="primary"
+                  icon="download"
+                  @click="installPlugin"
+                >
+                  Install
+                </UiButton>
+                <template v-else>
+                  <span class="studio__toggle">
+                    <UiSwitch
+                      :model-value="installed.enabled"
+                      aria-label="Enabled"
+                      @update:model-value="(value) => plugins.setEnabled(selectedPluginId, value)"
+                    />
+                    <span>Enabled</span>
+                  </span>
+                  <UiButton
+                    variant="ghost"
+                    icon="add"
+                    @click="plugins.addInstance(selectedPluginId)"
+                  >
+                    Add instance
+                  </UiButton>
+                </template>
+              </div>
+            </div>
+          </section>
+
+          <section v-if="selected.source === 'local'" class="studio__section studio__publish">
+            <h2 class="studio__label">Publish</h2>
+            <p class="studio__muted">
+              Publish this plugin and its release record to your signed-in account.
+            </p>
             <UiButton
-              v-if="selected.source === 'local'"
-              size="small"
-              variant="ghost"
+              variant="primary"
+              icon="cloud_upload"
               :disabled="publishing"
               @click="publishSelected"
             >
-              {{ $t("plugins.publish") }}
+              {{ publishing ? "Publishing…" : "Publish to Atmosphere" }}
             </UiButton>
-          </div>
+          </section>
 
-          <h2 class="studio__label">Instances</h2>
-          <p v-if="!instances.length" class="studio__muted">
-            Install the plugin to create an instance.
-          </p>
-          <UiSelect
-            v-else
-            v-model="selectedInstanceId"
-            :options="instances.map((i) => ({ value: i.id, label: i.title }))"
-            label="Instance"
-          />
+          <section v-else class="studio__section studio__fork">
+            <h2 class="studio__label">Edit a copy</h2>
+            <p class="studio__muted">
+              Bundled plugins are read-only. Copy this one to
+              <code>{{ forkPath }}</code> to edit it.
+            </p>
+            <UiButton variant="primary" icon="content_copy" @click="forkToLocal">
+              Fork to workspace
+            </UiButton>
+          </section>
+
+          <section class="studio__section">
+            <h2 class="studio__label">Instances</h2>
+            <p v-if="!instances.length" class="studio__muted">
+              Install the plugin to create an instance.
+            </p>
+            <UiSelect
+              v-else
+              v-model="selectedInstanceId"
+              :options="instances.map((i) => ({ value: i.id, label: i.title }))"
+              label="Instance"
+            />
+          </section>
         </template>
       </aside>
 
       <section v-if="!selected" class="studio__empty">
-        <p>Pick a plugin on the left, or create one.</p>
+        <MsIcon name="extension" :size="40" />
+        <h2>No plugin selected</h2>
+        <p>Pick a plugin {{ compact ? "above" : "on the left" }}, or create one.</p>
+        <UiButton variant="primary" icon="add" @click="newOpen = true">New plugin</UiButton>
       </section>
 
       <section v-else class="studio__main">
-        <nav class="studio__tabs">
+        <nav class="studio__tabs" aria-label="Plugin editor">
           <button
-            v-for="item in ['preview', 'source', 'data', 'logs'] as const"
-            :key="item"
+            v-for="item in TABS"
+            :key="item.key"
             type="button"
             class="studio__tab"
-            :class="{ 'studio__tab--active': tab === item }"
-            @click="tab = item"
+            :class="{ 'studio__tab--active': tab === item.key }"
+            :aria-current="tab === item.key ? 'page' : undefined"
+            @click="tab = item.key"
           >
-            {{ item }}
-            <span v-if="item === 'logs' && pluginLogs.length" class="studio__count">
-              {{ pluginLogs.length }}
-            </span>
+            <MsIcon :name="item.icon" :size="18" />
+            <span>{{ item.label }}</span>
+            <UiBadge
+              v-if="item.key === 'logs' && logCount"
+              size="small"
+              :tone="pluginErrors.length ? 'danger' : 'neutral'"
+            >
+              {{ logCount }}
+            </UiBadge>
           </button>
         </nav>
 
         <div v-if="tab === 'preview'" class="studio__panel">
-          <div class="studio__row">
-            <UiSelect
-              v-model="previewSurface"
-              :options="
-                plugins.surfacesOf(selectedInstanceId).map((surface) => ({
-                  value: surface.kind,
-                  label: `${surface.kind} · ${surface.fn}`,
-                }))
-              "
-              label="Surface"
-              class="studio__select"
-            />
-            <UiButton
-              v-if="previewSurface !== 'widget'"
-              :disabled="!selectedInstanceId"
-              @click="openPreview"
-            >
-              Open
-            </UiButton>
-            <UiButton
-              variant="ghost"
-              :disabled="!selectedInstanceId"
-              @click="plugins.renderInstance(selectedInstanceId, previewSurface)"
-            >
-              Recompile
-            </UiButton>
-          </div>
-
-          <div v-if="selectedInstanceId" class="studio__preview">
-            <PluginSurface
-              :key="`${selectedInstanceId}:${previewSurface}`"
-              :instance-id="selectedInstanceId"
-              :surface="previewSurface"
-            />
-          </div>
-          <p v-else class="studio__muted">No instance to preview.</p>
-
-          <div class="studio__group">
-            <h3 class="studio__label">Dispatch action</h3>
-            <UiTextField v-model="actionName" placeholder="action name" />
-            <textarea
-              v-model="actionArgs"
-              rows="3"
-              class="studio__textarea"
-              placeholder="args JSON"
-            />
-            <textarea
-              v-model="actionFields"
-              rows="2"
-              class="studio__textarea"
-              placeholder="fields JSON"
-            />
+          <p v-if="!selectedInstanceId" class="studio__empty-state">
+            Install the plugin to create an instance, then preview its surfaces here.
+          </p>
+          <template v-else>
             <div class="studio__row">
-              <UiButton size="small" :disabled="!selectedInstanceId" @click="dispatchAction">
-                Dispatch
+              <UiSelect
+                v-model="previewSurface"
+                :options="
+                  plugins.surfacesOf(selectedInstanceId).map((surface) => ({
+                    value: surface.kind,
+                    label: `${surface.kind} · ${surface.fn}`,
+                  }))
+                "
+                label="Surface"
+                class="studio__select"
+              />
+              <UiButton v-if="previewSurface !== 'widget'" icon="open_in_new" @click="openPreview">
+                Open
               </UiButton>
-              <span class="studio__muted">{{ actionStatus }}</span>
+              <UiButton
+                variant="ghost"
+                icon="refresh"
+                @click="plugins.renderInstance(selectedInstanceId, previewSurface)"
+              >
+                Recompile
+              </UiButton>
             </div>
-          </div>
+
+            <div class="studio__preview">
+              <PluginSurface
+                :key="`${selectedInstanceId}:${previewSurface}`"
+                :instance-id="selectedInstanceId"
+                :surface="previewSurface"
+              />
+            </div>
+
+            <div class="studio__group">
+              <h3 class="studio__label">Dispatch action</h3>
+              <UiTextField v-model="actionName" placeholder="action name" />
+              <textarea
+                v-model="actionArgs"
+                rows="3"
+                class="studio__textarea"
+                placeholder="args JSON"
+              />
+              <textarea
+                v-model="actionFields"
+                rows="2"
+                class="studio__textarea"
+                placeholder="fields JSON"
+              />
+              <div class="studio__row">
+                <UiButton icon="play_arrow" @click="dispatchAction">Dispatch</UiButton>
+                <span class="studio__muted">{{ actionStatus }}</span>
+              </div>
+            </div>
+          </template>
         </div>
 
         <div v-else-if="tab === 'source'" class="studio__panel studio__panel--source">
-          <div class="studio__row">
+          <div class="studio__source-toolbar">
             <UiSelect
               v-model="selectedFile"
-              :options="files.map((file) => ({ value: file.name, label: file.name }))"
+              :options="fileOptions"
               label="File"
               class="studio__select"
             />
-            <UiButton variant="primary" :disabled="!dirty" @click="saveFile"> Save </UiButton>
-            <UiButton v-if="!selected.storageDir" @click="forkToLocal">
-              Fork to workspace
+            <!-- <UiBadge size="small" shape="rounded">{{ currentFile?.kind }}</UiBadge> -->
+            <UiButton variant="primary" icon="save" :disabled="!dirty" @click="saveFile">
+              Save
             </UiButton>
-            <span v-if="saveMessage" class="studio__muted">{{ saveMessage }}</span>
-            <span v-if="saveError" class="studio__error">{{ saveError }}</span>
           </div>
+          <p v-if="saveError || saveMessage" class="studio__source-status" role="status">
+            <span v-if="saveError" class="studio__danger">{{ saveError }}</span>
+            <span v-else>{{ saveMessage }}</span>
+          </p>
           <PluginCodeEditor
             ref="editor"
             v-model="draft"
-            :language="currentFile?.kind === 'typst' ? 'typst' : 'text'"
+            :language="editorLanguage"
             :readonly="!selected.storageDir"
             @save="saveFile"
           />
@@ -624,13 +749,19 @@ function formatTime(at: number): string {
 
         <div v-else-if="tab === 'data'" class="studio__panel">
           <div class="studio__row">
-            <UiButton size="small" variant="ghost" @click="refreshData">Refresh</UiButton>
-            <UiButton size="small" :disabled="!selectedInstanceId" @click="resetView">
+            <UiButton variant="ghost" icon="refresh" @click="refreshData">Refresh</UiButton>
+            <UiButton
+              variant="plain"
+              icon="restart_alt"
+              :disabled="!selectedInstanceId"
+              @click="resetView"
+            >
               Reset view
             </UiButton>
             <UiButton
-              size="small"
-              class="button--color-danger"
+              variant="ghost"
+              icon="delete"
+              class="studio__danger"
               :disabled="!selectedInstanceId"
               @click="clearData"
             >
@@ -638,21 +769,46 @@ function formatTime(at: number): string {
             </UiButton>
           </div>
           <p v-if="dataError" class="studio__error">{{ dataError }}</p>
-          <h3 class="studio__label">View</h3>
-          <pre class="studio__pre">{{ viewJson }}</pre>
-          <h3 class="studio__label">State</h3>
-          <pre class="studio__pre">{{ stateJson }}</pre>
+          <div class="studio__data-grid">
+            <section class="studio__data-card">
+              <header class="studio__data-head">
+                <h3 class="studio__label">View</h3>
+                <UiIconButton
+                  :icon="viewCopied ? 'check' : 'content_copy'"
+                  label="Copy view"
+                  control="small"
+                  variant="ghost"
+                  @click="copyView()"
+                />
+              </header>
+              <pre class="studio__pre">{{ viewJson }}</pre>
+            </section>
+            <section class="studio__data-card">
+              <header class="studio__data-head">
+                <h3 class="studio__label">State</h3>
+                <UiIconButton
+                  :icon="stateCopied ? 'check' : 'content_copy'"
+                  label="Copy state"
+                  control="small"
+                  variant="ghost"
+                  @click="copyState()"
+                />
+              </header>
+              <pre class="studio__pre">{{ stateJson }}</pre>
+            </section>
+          </div>
         </div>
 
         <div v-else class="studio__panel">
           <div class="studio__row">
-            <UiButton size="small" variant="ghost" @click="plugins.clearErrors(selectedPluginId)">
+            <UiButton variant="ghost" icon="error" @click="plugins.clearErrors(selectedPluginId)">
               Clear errors
             </UiButton>
-            <UiButton size="small" variant="ghost" @click="plugins.clearLogs()"
-              >Clear logs</UiButton
-            >
+            <UiButton variant="ghost" icon="clear_all" @click="plugins.clearLogs()">
+              Clear logs
+            </UiButton>
           </div>
+
           <ul v-if="pluginErrors.length" class="studio__errors">
             <li v-for="(error, index) in pluginErrors" :key="index">
               <button
@@ -666,15 +822,17 @@ function formatTime(at: number): string {
               </button>
             </li>
           </ul>
-          <ul class="studio__logs">
+
+          <ul v-if="pluginLogs.length" class="studio__logs">
             <li v-for="(entry, index) in pluginLogs" :key="index" class="studio__log">
-              <span class="studio__log-kind studio__log-kind--{{ entry.kind }}">
+              <UiBadge size="small" shape="rounded" :tone="logTone(entry.kind)">
                 {{ entry.kind }}
-              </span>
-              <span class="studio__muted">{{ formatTime(entry.at) }}</span>
+              </UiBadge>
+              <span class="studio__log-time">{{ formatTime(entry.at) }}</span>
               <span class="studio__log-message">{{ entry.message }}</span>
             </li>
           </ul>
+          <p v-else class="studio__empty-state">No log entries yet.</p>
         </div>
       </section>
     </div>
@@ -703,6 +861,7 @@ function formatTime(at: number): string {
   flex-direction: column;
   height: 100dvh;
   min-height: 0;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   color: var(--color-text);
   background: var(--color-surface);
 }
@@ -712,14 +871,30 @@ function formatTime(at: number): string {
   align-items: center;
   gap: var(--space-2);
   min-height: var(--pane-header-height);
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  background: var(--color-surface-2);
   border-bottom: 1px solid var(--color-border);
+}
+
+.studio__heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
 .studio__title {
   margin: 0;
+  overflow: hidden;
   font-size: var(--text-xl);
   font-weight: 650;
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio__engine {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .studio__header-actions {
@@ -731,7 +906,7 @@ function formatTime(at: number): string {
 
 .studio__grid {
   display: grid;
-  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  grid-template-columns: minmax(16rem, 19rem) minmax(0, 1fr);
   flex: 1;
   min-height: 0;
 }
@@ -739,33 +914,68 @@ function formatTime(at: number): string {
 .studio__sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  min-width: 0;
   padding: var(--space-3);
   overflow-y: auto;
+  background: var(--color-surface-2);
   border-right: 1px solid var(--color-border);
+}
+
+.studio__section {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.studio__section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.studio__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.studio__plugin-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .studio__plugin {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-md);
   padding: var(--space-1-5) var(--space-2);
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
   text-align: left;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .studio__plugin:hover {
-  background: var(--color-surface-2);
+  background: var(--color-surface);
 }
 
 .studio__plugin--active {
-  background: var(--color-surface-3);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
 
 .studio__plugin-name {
@@ -776,6 +986,10 @@ function formatTime(at: number): string {
   white-space: nowrap;
 }
 
+.studio__plugin .ui-badge {
+  flex: none;
+}
+
 .studio__issue-dot {
   flex: none;
   width: 6px;
@@ -784,98 +998,187 @@ function formatTime(at: number): string {
   border-radius: var(--radius-full);
 }
 
+.studio__summary {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.studio__summary-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.studio__summary-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.studio__summary-name {
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.studio__summary-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.studio__description {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.studio__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.studio__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
 .studio__label {
-  margin: var(--space-2) 0 0;
+  margin: 0;
   font-size: var(--text-sm);
   font-weight: 650;
-  text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-text-secondary);
+  text-transform: uppercase;
 }
 
 .studio__muted {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  margin-left: var(--space-2);
 }
 
 .studio__row {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
 .studio__select {
   flex: 1;
-  min-width: 12rem;
+  min-width: 10rem;
+}
+
+.studio__publish {
+  padding: var(--space-3);
+  background: var(--color-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
+  border-radius: var(--radius-md);
+}
+
+.studio__publish .button {
+  width: 100%;
+}
+
+.studio__muted code,
+.studio__fork code {
+  padding: 1px var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
 }
 
 .studio__main {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
 
 .studio__tabs {
   display: flex;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
+  gap: 2px;
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-surface-2);
   border-bottom: 1px solid var(--color-border);
 }
 
 .studio__tab {
   display: inline-flex;
+  flex: 1;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2-5);
+  justify-content: center;
+  gap: var(--space-1-5);
+  min-height: var(--control-md);
+  padding: 0 var(--space-2);
   font-family: inherit;
   font-size: var(--text-md);
-  text-transform: capitalize;
+  font-weight: 500;
   color: var(--color-text-secondary);
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .studio__tab:hover {
-  background: var(--color-surface-2);
+  background: var(--color-surface-3);
 }
 
 .studio__tab--active {
   color: var(--color-text);
-  background: var(--color-surface-3);
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow:
+    inset 0 -2px 0 var(--color-accent),
+    var(--shadow-1);
+  font-weight: 600;
 }
 
-.studio__count {
-  padding: 0 var(--space-1);
-  font-size: var(--text-2xs);
-  background: var(--color-surface-2);
-  border-radius: var(--radius-full);
+.studio__tab .ui-badge {
+  flex: none;
 }
 
 .studio__panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
+  gap: var(--space-3);
   min-height: 0;
+  padding: var(--space-3);
   overflow-y: auto;
 }
 
 .studio__panel--source {
-  height: 100%;
+  flex: 1;
   overflow: hidden;
 }
 
-.studio__panel--source .studio-editor {
-  flex: 1;
+.studio__source-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.studio__source-status {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .studio__preview {
-  height: 26rem;
+  height: min(26rem, 48dvh);
   overflow: hidden;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
@@ -890,7 +1193,6 @@ function formatTime(at: number): string {
 .studio__textarea {
   width: 100%;
   padding: var(--space-1-5) var(--space-2);
-  font-family: inherit;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--color-text);
@@ -900,30 +1202,60 @@ function formatTime(at: number): string {
   resize: vertical;
 }
 
-.studio__pre {
-  max-height: 18rem;
-  margin: 0;
-  padding: var(--space-2-5);
-  overflow: auto;
-  font-size: var(--text-xs);
-  white-space: pre-wrap;
+.studio__data-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-3);
+}
+
+.studio__data-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.studio__data-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   background: var(--color-surface-2);
-  border-radius: var(--radius-sm);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.studio__pre {
+  max-height: min(22rem, 36dvh);
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--color-surface);
 }
 
 .studio__errors {
+  display: grid;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: var(--space-1);
 }
 
 .studio__error {
-  padding: var(--space-1-5) var(--space-2);
+  padding: var(--space-2);
   font-size: var(--text-sm);
   color: var(--color-danger);
   background: var(--color-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 24%, transparent);
   border-radius: var(--radius-sm);
 }
 
@@ -936,7 +1268,6 @@ function formatTime(at: number): string {
   font-family: inherit;
   font-size: var(--text-sm);
   text-align: left;
-  border: none;
   cursor: pointer;
 }
 
@@ -952,44 +1283,138 @@ function formatTime(at: number): string {
 }
 
 .studio__logs {
+  display: grid;
+  gap: var(--space-1-5);
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: var(--space-1);
 }
 
 .studio__log {
-  display: flex;
+  display: grid;
+  grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr);
+  align-items: baseline;
   gap: var(--space-2);
-  font-size: var(--text-sm);
+  padding: var(--space-2);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
-.studio__log-kind {
-  flex: none;
-  width: 3.6rem;
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  text-transform: uppercase;
+.studio__log .ui-badge {
+  justify-self: start;
+}
+
+.studio__log-time {
+  font-size: var(--text-xs);
   color: var(--color-text-secondary);
-}
-
-.studio__log-kind--error {
-  color: var(--color-danger);
-}
-
-.studio__log-kind--patch {
-  color: var(--color-ok);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .studio__log-message {
   min-width: 0;
   overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+
+.studio__empty-state {
+  display: grid;
+  place-content: center;
+  min-height: 12rem;
+  padding: var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .studio__empty {
   display: grid;
   place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6);
   color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.studio__empty h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--color-text);
+}
+
+.studio__empty p {
+  margin: 0;
+}
+
+.studio__danger {
+  color: var(--color-danger);
+}
+
+@media (max-width: 60rem) {
+  .studio__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .studio__sidebar {
+    max-height: 40dvh;
+    padding: var(--space-2) var(--space-3);
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .studio__tabs {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .studio__panel {
+    padding: var(--space-2);
+  }
+
+  .studio__preview {
+    height: min(22rem, 42dvh);
+  }
+}
+
+@media (max-width: 40rem) {
+  .studio__header {
+    flex-wrap: wrap;
+    padding: var(--space-2);
+  }
+
+  .studio__header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .studio__title {
+    font-size: var(--text-lg);
+  }
+
+  .studio__tab {
+    gap: var(--space-1);
+    padding: 0 var(--space-1);
+    font-size: var(--text-sm);
+  }
+
+  .studio__data-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio__log {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+
+  .studio__log-message {
+    grid-column: 1 / -1;
+  }
+
+  .studio__publish {
+    padding: var(--space-2);
+  }
 }
 </style>
