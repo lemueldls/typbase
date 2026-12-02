@@ -1,14 +1,4 @@
 //! Real filesystem storage for the `TauriBackend` in @typbase/storage.
-//!
-//! The webview never sees an absolute path: every command takes a path
-//! relative to the active root and resolves it under that root, rejecting
-//! `..`, absolute paths, and Windows prefixes. The root itself is chosen on
-//! first run (app data, device documents, or a picked folder) and remembered
-//! in a small config file in the app config dir, so a broken custom root is
-//! recoverable by picking another location in the setup screen.
-//!
-//! Writes go through a temp file and a rename, so a crash mid-snapshot leaves
-//! the previous file intact instead of a torn Loro document.
 
 // `#[tauri::command]` hands `State` and argument strings over by value. The
 // macro needs that signature shape, so the pedantic lint does not apply here.
@@ -28,6 +18,8 @@ use std::{
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher as _};
 use percent_encoding::percent_decode_str;
 use serde::{Deserialize, Serialize};
+#[cfg(target_os = "android")]
+use tauri::plugin::{Builder as PluginBuilder, PluginHandle, TauriPlugin};
 use tauri::{
     AppHandle, Emitter, Manager, Runtime, State,
     ipc::{InvokeBody, Request, Response},
@@ -73,8 +65,8 @@ pub struct StorageStateInfo {
     app_root: String,
     device_root: Option<String>,
     configured: bool,
-    /// Desktop can open a native folder picker. Mobile cannot reach arbitrary
-    /// folders without SAF/bookmarks, so Device mode stays app-scoped there.
+    /// Desktop and Android can open a folder picker. iOS has no picker that
+    /// yields a filesystem path, so Device mode stays app-scoped there.
     can_pick_folder: bool,
 }
 
@@ -169,7 +161,7 @@ impl StorageState {
                 .as_ref()
                 .map(|path| path.to_string_lossy().into_owned()),
             configured: active.configured,
-            can_pick_folder: cfg!(desktop),
+            can_pick_folder: cfg!(any(desktop, target_os = "android")),
         }
     }
 
@@ -270,7 +262,45 @@ pub async fn storage_pick_directory<R: Runtime>(
     .map_err(|error| format!("folder picker failed: {error}"))
 }
 
-#[cfg(not(desktop))]
+/// Registers the Kotlin `StoragePlugin`.
+#[cfg(target_os = "android")]
+pub fn init<R: Runtime>() -> TauriPlugin<R> {
+    PluginBuilder::new("storage-picker")
+        .setup(|app, api| {
+            let handle = api.register_android_plugin("at.typbase.app", "StoragePlugin")?;
+            app.manage(AndroidFolderPicker(handle));
+
+            Ok(())
+        })
+        .build()
+}
+
+#[cfg(target_os = "android")]
+struct AndroidFolderPicker<R: Runtime>(PluginHandle<R>);
+
+#[cfg(target_os = "android")]
+#[derive(Debug, Deserialize)]
+struct DirectoryPick {
+    path: Option<String>,
+}
+
+/// Opens Android's folder picker. The SAF tree URI is mapped back to a real
+/// path in Kotlin, after the app has been granted all files access.
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn storage_pick_directory<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<Option<String>, String> {
+    let plugin = app.state::<AndroidFolderPicker<R>>().0.clone();
+    let picked = plugin
+        .run_mobile_plugin_async::<Option<DirectoryPick>>("pickDirectory", ())
+        .await
+        .map_err(|error| format!("folder picker failed: {error}"))?;
+
+    Ok(picked.and_then(|picked| picked.path))
+}
+
+#[cfg(not(any(desktop, target_os = "android")))]
 #[tauri::command]
 pub async fn storage_pick_directory() -> Result<Option<String>, String> {
     Err("this platform has no folder picker; use app or device storage".into())

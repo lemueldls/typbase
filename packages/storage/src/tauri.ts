@@ -19,7 +19,7 @@ export interface TauriStorageState {
   appRoot: string;
   deviceRoot: string | null;
   configured: boolean;
-  /** Only desktop can open a native folder picker. */
+  /** Desktop and Android can open a folder picker. */
   canPickFolder: boolean;
 }
 

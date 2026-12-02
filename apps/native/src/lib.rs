@@ -65,7 +65,10 @@ pub fn run() {
 
     #[cfg(target_os = "android")]
     {
-        builder = builder.plugin(update::init()).plugin(system_bars::init());
+        builder = builder
+            .plugin(storage::init())
+            .plugin(update::init())
+            .plugin(system_bars::init());
     }
 
     // #[cfg(any(debug_assertions, feature = "devtools"))]
