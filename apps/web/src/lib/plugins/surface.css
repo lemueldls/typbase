@@ -208,6 +208,12 @@ a {
   border-radius: var(--radius-sm, 6px);
 }
 
+.tb-input[type="date"],
+.tb-input[type="time"],
+.tb-input[type="datetime-local"] {
+  padding: 0 var(--space-2, 0.5rem);
+}
+
 .tb-input:focus {
   outline: none;
   border-color: var(--color-accent, #1f6f6b);
