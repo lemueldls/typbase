@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { pushToast } from "~/composables/toasts";
 
-/**
- * The command half of the workspace menu. The collapsed-shell crumb puts it
- * above the workspace list in `WorkspaceSwitcher`, and `WorkspaceActions`
- * renders it on its own, so the actions stay reachable with the sidebar
- * collapsed or hidden.
- */
 const props = defineProps<{
   /** Closes the popover that hosts the command group. */
   close?: () => void;

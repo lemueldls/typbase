@@ -3,11 +3,6 @@ import type { MaterialSymbol } from "material-symbols";
 
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
 
-/**
- * The workspace identity shown in the main header when the sidebar is not
- * available. It combines the switcher with the workspace actions, so a
- * collapsed shell never loses the workspace context or its commands.
- */
 const emit = defineEmits<{
   (e: "search"): void;
   (e: "account"): void;
@@ -32,7 +27,15 @@ const workspaceIcon = computed<MaterialSymbol>(() => {
 </script>
 
 <template>
-  <WorkspaceSwitcher mode="menu">
+  <WorkspaceActions
+    align="start"
+    @search="emit('search')"
+    @account="emit('account')"
+    @graph="emit('graph')"
+    @chat="emit('chat')"
+    @site="emit('site')"
+    @files="emit('files')"
+  >
     <UiTooltip :text="$t('sidebar.workspaceActions')">
       <button type="button" class="workspace-crumb" :aria-label="$t('sidebar.workspaceActions')">
         <span class="workspace-crumb__icon">
@@ -42,21 +45,7 @@ const workspaceIcon = computed<MaterialSymbol>(() => {
         <MsIcon class="workspace-crumb__separator" name="keyboard_arrow_right" />
       </button>
     </UiTooltip>
-
-    <template #commands="{ close, openPackages }">
-      <WorkspaceCommands
-        standalone
-        :close="close"
-        :open-packages="openPackages"
-        @search="emit('search')"
-        @account="emit('account')"
-        @graph="emit('graph')"
-        @chat="emit('chat')"
-        @site="emit('site')"
-        @files="emit('files')"
-      />
-    </template>
-  </WorkspaceSwitcher>
+  </WorkspaceActions>
 </template>
 
 <style>

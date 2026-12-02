@@ -1,9 +1,6 @@
 <script setup lang="ts">
-/**
- * The workspace actions menu. It sits beside the workspace name so settings,
- * site, files, packages, and the account are discoverable without opening the
- * switcher first. The switcher stays a switcher.
- */
+withDefaults(defineProps<{ align?: "start" | "center" | "end" }>(), { align: "center" });
+
 const emit = defineEmits<{
   (e: "search"): void;
   (e: "account"): void;
@@ -28,7 +25,7 @@ function openPackages(): void {
 </script>
 
 <template>
-  <UiPopover v-model:open="open" class="menu ws-menu" align="center">
+  <UiPopover v-model:open="open" class="menu ws-menu" :align="align">
     <template #trigger>
       <slot>
         <UiIconButton icon="more_vert" :label="$t('sidebar.workspaceActions')" />
