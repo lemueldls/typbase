@@ -42,14 +42,14 @@ const pause = (page, ms) => page.waitForTimeout(ms);
 
 async function clickMode(page, name) {
   await clickWithCursor(page, page.getByRole("tab", { name }));
-  await pause(page, 700);
+  await pause(page, 450);
 }
 
 async function clickSidebar(page, text) {
   await clickWithCursor(page, page.locator(".sidebar__row").filter({ hasText: text }).first());
   // Read mode hides the editor, so wait for the page shell instead.
   await page.waitForSelector(".page-view", { timeout: 60_000 });
-  await pause(page, 900);
+  await pause(page, 550);
 }
 
 /**
@@ -61,7 +61,7 @@ async function clickSidebar(page, text) {
 async function clickRenderedBlock(page, index, xRatio = 0.5, yRatio = 0.5) {
   const block = page.locator(".cm-content .typst-render").nth(index);
   await block.scrollIntoViewIfNeeded().catch(() => {});
-  await pause(page, 300);
+  await pause(page, 200);
 
   const box = await block.boundingBox().catch(() => null);
   if (!box) {
@@ -75,8 +75,8 @@ async function clickRenderedBlock(page, index, xRatio = 0.5, yRatio = 0.5) {
     y: box.y + box.height * yRatio,
   };
 
-  await moveCursor(page, point.x, point.y, { duration: 420 });
-  await pause(page, 180);
+  await moveCursor(page, point.x, point.y, { duration: 300 });
+  await pause(page, 120);
   await page.mouse.click(point.x, point.y);
 
   return true;
@@ -87,7 +87,7 @@ async function clickRenderedBlock(page, index, xRatio = 0.5, yRatio = 0.5) {
  * The block usually sits higher up the note than the text just typed, so the
  * helper scrolls it into view first.
  */
-async function showMathTooltip(page, index, xRatio = 0.5, yRatio = 0.5, wait = 1600) {
+async function showMathTooltip(page, index, xRatio = 0.5, yRatio = 0.5, wait = 1000) {
   if (!(await clickRenderedBlock(page, index, xRatio, yRatio))) return;
 
   await page.waitForSelector(".typst-popup-render", { timeout: 6000 }).catch(() => {
@@ -103,7 +103,7 @@ async function showMathTooltip(page, index, xRatio = 0.5, yRatio = 0.5, wait = 1
       page,
       Math.min(VIEWPORT.width - 48, popup.x + popup.width + 28),
       Math.min(VIEWPORT.height - 48, popup.y + popup.height - 18),
-      { duration: 480 },
+      { duration: 340 },
     );
   }
 
@@ -164,30 +164,30 @@ async function main() {
   try {
     // await titleCard(page);
     await show(page, ids.home, "write");
-    await pause(page, 900);
+    await pause(page, 500);
     await clickMode(page, "Split");
-    await pause(page, 900);
+    await pause(page, 600);
 
     // Navigate by clicking a page in the sidebar.
     await clickSidebar(page, "Fibonacci");
-    await pause(page, 500);
+    await pause(page, 300);
 
     // Edit the example: count 8 to 12, table recomputes.
     const countLine = page.locator(".cm-line").filter({ hasText: "#let count = 8" }).first();
     await countLine.scrollIntoViewIfNeeded();
-    await pause(page, 300);
-    await clickWithCursor(page, countLine, { pause: 350 });
+    await pause(page, 200);
+    await clickWithCursor(page, countLine, { pause: 300 });
     await page.keyboard.press("End");
     await page.keyboard.press("Backspace");
     await page.keyboard.type("12", { delay: 140 });
-    await pause(page, 1300);
+    await pause(page, 900);
 
-    await hoverToken(page, "#count");
+    await hoverToken(page, "#count", 800);
 
     // Write mode: completion from the document. Add a sentence that uses the
     // function defined above, so the edit reads like part of the note.
     await clickMode(page, "Write");
-    await pause(page, 500);
+    await pause(page, 300);
     await page.evaluate(() => {
       const api = window.__typbase;
       const doc = api.view.state.doc.toString();
@@ -197,17 +197,17 @@ async function main() {
     });
     await page.keyboard.press("Enter");
     await page.keyboard.type("The tenth number is #fib", { delay: 100 });
-    await pause(page, 400);
+    await pause(page, 250);
     await acceptCompletion(page, "fib");
     await page.keyboard.type("(10).", { delay: 90 });
-    await pause(page, 1000);
+    await pause(page, 600);
     // Make sure no completion popup lingers into the next scene.
     await page.keyboard.press("Escape");
-    await pause(page, 400);
+    await pause(page, 250);
 
     // Hover info: the computed bindings, not just function docs.
-    await hoverToken(page, "nums");
-    await hoverToken(page, "fib");
+    await hoverToken(page, "nums", 800);
+    await hoverToken(page, "fib", 800);
     // Reveal the paragraph so its reference can be hovered too. The tooltip
     // resolves it to the current value.
     await page.evaluate(() => {
@@ -217,14 +217,14 @@ async function main() {
       api.view.dispatch({ selection: { anchor: doc.indexOf("are:") + 3 } });
       api.view.focus();
     });
-    await pause(page, 500);
+    await pause(page, 300);
     // await hoverToken(page, "#count");
 
     // Math tooltip on the display equation, then click the heading to open it
     // for the inline math added next.
     await showMathTooltip(page, 4);
     await clickRenderedBlock(page, 0);
-    await pause(page, 900);
+    await pause(page, 500);
 
     // Inline math at the end of the heading, so the rule just typed styles it.
     await page.evaluate(() => {
@@ -235,9 +235,9 @@ async function main() {
       api.view.dispatch({ selection: { anchor: doc.indexOf(heading) + heading.length } });
       api.view.focus();
     });
-    await pause(page, 400);
+    await pause(page, 250);
     await page.keyboard.type(" $F_n$", { delay: 90 });
-    await pause(page, 1300);
+    await pause(page, 800);
 
     // An inline show rule restyles the document as it is typed.
     const numbering = page
@@ -245,19 +245,19 @@ async function main() {
       .filter({ hasText: "#set heading(numbering" })
       .first();
     await numbering.scrollIntoViewIfNeeded();
-    await clickWithCursor(page, numbering, { pause: 300 });
-    await pause(page, 300);
+    await clickWithCursor(page, numbering, { pause: 240 });
+    await pause(page, 200);
     await page.keyboard.press("Home");
-    await pause(page, 900);
+    await pause(page, 400);
     await page.keyboard.press("Enter");
-    await pause(page, 900);
+    await pause(page, 400);
     await page.keyboard.press("ArrowUp");
-    await pause(page, 900);
+    await pause(page, 400);
     await page.keyboard.type("#show heading: set text(fill: theme.", { delay: 55 });
-    await pause(page, 900);
+    await pause(page, 500);
     await page.keyboard.type("yellow)", { delay: 140 });
     // await page.keyboard.press("Enter");
-    await pause(page, 1300);
+    await pause(page, 800);
 
     // Broken math while typing: the document keeps rendering, then heals.
     // The sentence is about the sequence, so the edit stays in context.
@@ -273,12 +273,12 @@ async function main() {
     await page.keyboard.type("The ratio of consecutive terms approaches $phi.alt", {
       delay: 80,
     });
-    await pause(page, 1600);
-    await page.keyboard.type("$", { delay: 90 });
     await pause(page, 1100);
+    await page.keyboard.type("$", { delay: 90 });
+    await pause(page, 800);
     await page.keyboard.type(" as $n$ grows.", { delay: 90 });
     await page.keyboard.press("Enter");
-    await pause(page, 1200);
+    await pause(page, 800);
 
     // // Plain source and read views.
     // await clickMode(page, "Source");
@@ -315,44 +315,48 @@ async function main() {
     // Backlinks: follow the daily note's Previous link, show the panel, then
     // open the backlink graph.
     await clickSidebar(page, "Today");
-    await pause(page, 900);
+    await pause(page, 500);
 
     const pageLink = page.locator('a[href^="typbase://page/"]').first();
     await pageLink.waitFor({ timeout: 30_000 });
     await clickWithCursor(page, pageLink);
     await page.waitForSelector(".page-view", { timeout: 60_000 });
-    await pause(page, 1300);
+    await pause(page, 800);
 
     await clickWithCursor(page, page.locator('[aria-label="More actions"]').first());
-    await pause(page, 400);
+    await pause(page, 250);
     await clickWithCursor(page, page.getByRole("menuitem", { name: "Backlinks" }));
     await page.waitForSelector(".links", { timeout: 15_000 }).catch(() => {});
-    await pause(page, 1900);
+    await pause(page, 1200);
 
     // The panel's hub button opens the graph rooted at the open page, which
     // flips local mode on. Uncheck it so the clip ends on the whole workspace.
     await clickWithCursor(page, page.locator('[aria-label="Open backlink graph"]').first());
     await page.waitForSelector(".graph", { timeout: 15_000 }).catch(() => {});
-    await moveCursor(page, VIEWPORT.width / 2, VIEWPORT.height / 2, { duration: 700 });
-    await pause(page, 2200);
+    await moveCursor(page, VIEWPORT.width / 2, VIEWPORT.height / 2, { duration: 500 });
+    await pause(page, 1400);
 
     await clickWithCursor(page, page.locator(".graph__toolbar .ui-switch__track"));
     // The node set grows, so the canvas refits once the layout settles.
-    await pause(page, 2000);
+    await pause(page, 1300);
 
     // Back home to close the loop: the Home node on the canvas, which opens
     // the page and dismisses the graph the way the sidebar row would.
     const homePoint = await settledNodePoint(page, ids.home);
     if (homePoint) {
-      await moveCursor(page, homePoint.x, homePoint.y, { duration: 520 });
-      await pause(page, 320);
+      await moveCursor(page, homePoint.x, homePoint.y, { duration: 380 });
+      await pause(page, 200);
       await page.mouse.click(homePoint.x, homePoint.y);
       await page.waitForSelector(".page-view", { timeout: 30_000 });
     } else {
       console.log("[warn] Home node not on the canvas; falling back to the sidebar");
       await clickSidebar(page, "Home");
     }
-    await pause(page, 1500);
+    await pause(page, 800);
+
+    // Drop focus so the final frame has no active-line tint behind the cursor.
+    await page.evaluate(() => window.__typbase.view.contentDOM.blur());
+    await pause(page, 300);
 
     await page.screenshot({ path: `${IMAGES}/hero-poster.png` });
   } finally {

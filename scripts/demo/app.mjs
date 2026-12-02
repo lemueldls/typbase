@@ -49,12 +49,12 @@ export const SHOT_SETTINGS = {
 };
 
 /**
- * GIF settings for the hero capture: 10 fps at 1000px with a 128-color
- * bayer-dithered palette. That suits the README's content column, and the
- * full hero lands around 8 MB, down from 15 MB.
+ * GIF settings for the hero capture: 12 fps at 1200px with a 160-color
+ * bayer-dithered palette. The faster cut keeps the full hero around 12 MB,
+ * so the README gets the higher resolution without the old 15 MB payload.
  */
 export const GIF_FILTER =
-  "fps=10,scale=1000:-2:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3";
+  "fps=12,scale=1200:-2:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=160[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3";
 
 export async function ensureDirs() {
   await mkdir(IMAGES, { recursive: true });
