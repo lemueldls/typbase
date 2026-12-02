@@ -268,7 +268,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
     PluginBuilder::new("storage-picker")
         .setup(|app, api| {
             let handle = api.register_android_plugin("at.typbase.app", "StoragePlugin")?;
-            app.manage(AndroidFolderPicker(handle));
+            app.manage(AndroidStorage(handle));
 
             Ok(())
         })
@@ -276,12 +276,19 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
 }
 
 #[cfg(target_os = "android")]
-struct AndroidFolderPicker<R: Runtime>(PluginHandle<R>);
+struct AndroidStorage<R: Runtime>(PluginHandle<R>);
 
 #[cfg(target_os = "android")]
 #[derive(Debug, Deserialize)]
-struct DirectoryPick {
+struct PluginPath {
     path: Option<String>,
+}
+
+#[cfg(target_os = "android")]
+#[derive(Serialize)]
+struct SaveFileArgs {
+    path: String,
+    name: String,
 }
 
 /// Opens Android's folder picker. The SAF tree URI is mapped back to a real
@@ -291,13 +298,88 @@ struct DirectoryPick {
 pub async fn storage_pick_directory<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<Option<String>, String> {
-    let plugin = app.state::<AndroidFolderPicker<R>>().0.clone();
+    let plugin = app.state::<AndroidStorage<R>>().0.clone();
     let picked = plugin
-        .run_mobile_plugin_async::<Option<DirectoryPick>>("pickDirectory", ())
+        .run_mobile_plugin_async::<Option<PluginPath>>("pickDirectory", ())
         .await
         .map_err(|error| format!("folder picker failed: {error}"))?;
 
     Ok(picked.and_then(|picked| picked.path))
+}
+
+/// Copies one file in the active root through Android's save dialog.
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn storage_export<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, StorageState>,
+    path: String,
+) -> Result<Option<String>, String> {
+    let target = state.resolve(&path)?;
+    let bytes = fs::read(&target)
+        .map_err(|error| format!("failed to read {}: {error}", target.display()))?;
+    let name = target
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "export".to_string());
+
+    android_export_bytes(&app, &name, &bytes).await
+}
+
+/// Opens Android's save dialog for one cache file.
+#[cfg(target_os = "android")]
+async fn android_save_file<R: Runtime>(
+    app: &AppHandle<R>,
+    source: &Path,
+    name: &str,
+) -> Result<Option<String>, String> {
+    let plugin = app.state::<AndroidStorage<R>>().0.clone();
+    let saved = plugin
+        .run_mobile_plugin_async::<Option<PluginPath>>("saveFile", SaveFileArgs {
+            path: source.to_string_lossy().into_owned(),
+            name: name.to_string(),
+        })
+        .await
+        .map_err(|error| format!("save dialog failed: {error}"))?;
+
+    Ok(saved.and_then(|saved| saved.path))
+}
+
+/// Saves one export through Android's save dialog by writing a cache copy the
+/// Kotlin side can stream into the chosen document.
+#[cfg(target_os = "android")]
+async fn android_export_bytes<R: Runtime>(
+    app: &AppHandle<R>,
+    name: &str,
+    data: &[u8],
+) -> Result<Option<String>, String> {
+    let temp = write_export_temp(app, data)?;
+    let result = android_save_file(app, &temp, name).await;
+    let _ = fs::remove_file(&temp);
+
+    result
+}
+
+/// Writes one export into the app cache so Kotlin can stream it into the
+/// document the user picks. The caller removes the file after the save.
+#[cfg(target_os = "android")]
+fn write_export_temp<R: Runtime>(app: &AppHandle<R>, data: &[u8]) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| format!("no app cache dir: {error}"))?
+        .join("exports");
+    fs::create_dir_all(&dir)
+        .map_err(|error| format!("failed to create {}: {error}", dir.display()))?;
+    let path = dir.join(format!(
+        "export-{}-{}.tmp",
+        std::process::id(),
+        TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::write(&path, data)
+        .map_err(|error| format!("failed to write {}: {error}", path.display()))?;
+
+    Ok(path)
 }
 
 #[cfg(not(any(desktop, target_os = "android")))]
@@ -345,11 +427,11 @@ pub async fn storage_export<R: Runtime>(
     .map_err(|error| format!("save dialog failed: {error}"))?
 }
 
-#[cfg(not(desktop))]
+#[cfg(not(any(desktop, target_os = "android")))]
 #[tauri::command]
 pub async fn storage_export(path: String) -> Result<Option<String>, String> {
     let _ = path;
-    Err("exporting files needs the desktop app; use the browser download".into())
+    Err("this platform has no save dialog".into())
 }
 
 /// Saves arbitrary bytes through the native save dialog. Returns the chosen
@@ -363,16 +445,7 @@ pub async fn export_save_file<R: Runtime>(
 ) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt as _;
 
-    let raw = request
-        .headers()
-        .get("name")
-        .and_then(|value| value.to_str().ok())
-        .ok_or("export_save_file needs a name header")?;
-    let name = percent_decode_str(raw)
-        .decode_utf8()
-        .map_err(|_| "export file name is not valid UTF-8")?
-        .into_owned();
-    let data = request_bytes(request.body())?;
+    let (name, data) = export_request(&request)?;
 
     tauri::async_runtime::spawn_blocking(move || {
         let Some(destination) = app
@@ -393,10 +466,23 @@ pub async fn export_save_file<R: Runtime>(
     .map_err(|error| format!("save dialog failed: {error}"))?
 }
 
-#[cfg(not(desktop))]
+/// Android export: writes the bytes to a cache file, then lets Kotlin stream
+/// that file into the document chosen in the system save dialog.
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn export_save_file<R: Runtime>(
+    app: AppHandle<R>,
+    request: Request<'_>,
+) -> Result<Option<String>, String> {
+    let (name, data) = export_request(&request)?;
+
+    android_export_bytes(&app, &name, &data).await
+}
+
+#[cfg(not(any(desktop, target_os = "android")))]
 #[tauri::command]
 pub async fn export_save_file(_request: Request<'_>) -> Result<Option<String>, String> {
-    Err("saving files needs the desktop app".into())
+    Err("this platform has no save dialog".into())
 }
 
 #[tauri::command]
@@ -622,6 +708,23 @@ fn safe_relative(raw: &str) -> Result<PathBuf, String> {
     }
 
     Ok(out)
+}
+
+/// Pulls the suggested file name and bytes out of the `export_save_file`.
+#[cfg(any(desktop, target_os = "android"))]
+fn export_request(request: &Request<'_>) -> Result<(String, Vec<u8>), String> {
+    let raw = request
+        .headers()
+        .get("name")
+        .and_then(|value| value.to_str().ok())
+        .ok_or("export_save_file needs a name header")?;
+    let name = percent_decode_str(raw)
+        .decode_utf8()
+        .map_err(|_| "export file name is not valid UTF-8")?
+        .into_owned();
+    let data = request_bytes(request.body())?;
+
+    Ok((name, data))
 }
 
 /// Accepts both the desktop raw body and Android's JSON byte-array fallback.

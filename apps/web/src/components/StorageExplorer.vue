@@ -326,11 +326,12 @@ async function download(node: FileNode): Promise<void> {
   // through the save dialog. Browsers get the anchor download.
   if (isTauri()) {
     try {
-      if (await exportTauriStorageFile(node.path)) return;
+      await exportTauriStorageFile(node.path);
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
-      return;
     }
+
+    return;
   }
 
   const bytes = await active.read(node.path);

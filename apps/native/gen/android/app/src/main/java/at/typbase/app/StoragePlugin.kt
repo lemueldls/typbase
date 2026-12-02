@@ -10,20 +10,32 @@ import android.os.Environment
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.Settings
+import android.webkit.MimeTypeMap
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.io.File
+import java.io.IOException
+import java.util.Locale
+
+@InvokeArg
+class SaveFileArgs {
+    var path: String? = null
+    var name: String? = null
+}
 
 /**
- * Android folder picker for custom storage roots.
+ * Android folder picker and save dialog for custom storage roots.
  */
 @TauriPlugin
 class StoragePlugin(private val activity: Activity) : Plugin(activity) {
+    private var pendingSave: File? = null
+
     @Command
     fun pickDirectory(invoke: Invoke) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
@@ -65,6 +77,64 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(target)
     }
 
+    @Command
+    fun saveFile(invoke: Invoke) {
+        val args = invoke.parseArgs(SaveFileArgs::class.java)
+        val source = args.path?.let(::File)
+        if (source == null || !source.isFile) {
+            invoke.reject("The export file is missing.")
+            return
+        }
+        if (pendingSave != null) {
+            invoke.reject("Another save is already in progress.")
+            return
+        }
+
+        val name = args.name?.takeIf { it.isNotBlank() } ?: source.name
+        pendingSave = source
+
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(mimeTypeFor(name))
+            .putExtra(Intent.EXTRA_TITLE, name)
+        try {
+            startActivityForResult(invoke, intent, "saveFileResult")
+        } catch (_: ActivityNotFoundException) {
+            pendingSave = null
+            invoke.reject("This device has no save dialog.")
+        }
+    }
+
+    @ActivityCallback
+    fun saveFileResult(invoke: Invoke, result: ActivityResult) {
+        val source = pendingSave
+        pendingSave = null
+        if (result.resultCode != Activity.RESULT_OK) {
+            invoke.resolve()
+            return
+        }
+
+        val uri = result.data?.data
+        if (uri == null || source == null) {
+            invoke.reject("The save dialog returned no file.")
+            return
+        }
+
+        try {
+            val output = activity.contentResolver.openOutputStream(uri, "wt")
+                ?: throw IOException("The selected location cannot be written.")
+            output.use { destination ->
+                source.inputStream().use { origin -> origin.copyTo(destination) }
+            }
+
+            val saved = JSObject()
+            saved.put("path", uri.toString())
+            invoke.resolve(saved)
+        } catch (e: Exception) {
+            invoke.reject(e.message ?: "Could not write the export file.")
+        }
+    }
+
     private fun requestAllFilesAccess(invoke: Invoke) {
         val appSettings = Intent(
             Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -89,8 +159,8 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
         intent.addFlags(
             Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
         )
         try {
             startActivityForResult(invoke, intent, "directoryResult")
@@ -138,6 +208,14 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
 
         val fallback = File("/storage/$volume")
         return if (fallback.isDirectory) fallback else null
+    }
+
+    private fun mimeTypeFor(name: String): String {
+        val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        if (extension.isEmpty()) return "application/octet-stream"
+
+        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+            ?: "application/octet-stream"
     }
 
     companion object {
