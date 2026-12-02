@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.4] - 2026-12-02
+
+### New
+
+- Safer splash engine loading
+- Polish notebook interface
+- Support the latest spaces alpha
+- Android save file select
+
+### Fixed
+
+- Page link body rest argument
+- Adaptive tooltip spacing
+- Oauth spaces handling
+- Handle discrepancies in did resolver
+- Ensure workspace sharing permissions
+
 ## [0.5.3] - 2026-11-25
 
 ### New
