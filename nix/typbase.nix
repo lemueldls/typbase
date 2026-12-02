@@ -54,10 +54,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     owner = "lemueldls";
     repo = "typbase";
     tag = "typbase-v${finalAttrs.version}";
-    hash = "sha256-OvngE7qEyVtuCt5UnEmtKffE4MI7Pod+GcYxpWeIx3E=";
+    hash = "sha256-Qjn0GHVktiLKn4Pt7PmxH/L8ECBmm9hHgjWwOK3km+8=";
   };
 
-  cargoHash = "sha256-m0PiaEdTqCd9gF1l/0z/w3u6MSTrhj5oHGWK4o8z+Do=";
+  cargoHash = "sha256-noJ0WmDQGS2qbYpNSWGVd6RZtQM30h7Prg6XPHzUHT8=";
 
   buildAndTestSubdir = "apps/native";
 
