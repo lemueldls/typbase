@@ -134,14 +134,14 @@ const label = computed(() => {
         {{ $t("account.manage") }}
       </UiButton>
 
-      <div class="app-bar-account__links">
-        <button type="button" class="app-bar-account__link" @click="openProfile">
+      <!-- <div class="app-bar-account__links">
+        <UiButton type="button" class="app-bar-account__link" @click="openProfile">
           {{ $t("account.viewProfile") }}
-        </button>
-        <button type="button" class="app-bar-account__link" @click="openSyncSettings">
+        </UiButton>
+        <UiButton type="button" class="app-bar-account__link" @click="openSyncSettings">
           {{ $t("settings.tabSync") }}
-        </button>
-      </div>
+        </UiButton>
+      </div> -->
     </div>
   </UiPopover>
 
@@ -239,21 +239,6 @@ const label = computed(() => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-}
-
-.app-bar-account__link {
-  padding: 0;
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--color-accent);
-  text-align: left;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
-.app-bar-account__link:hover {
-  text-decoration: underline;
 }
 
 .app-bar-account__trigger {

@@ -559,12 +559,12 @@ function ago(timestamp: number): string {
       </p> -->
 
       <div class="account-dialog__actions account-dialog__actions--start">
-        <UiButton variant="plain" icon="open_in_new" @click="openProfile">
+        <UiButton variant="plain" icon="person" @click="openProfile">
           {{ $t("account.viewProfile") }}
         </UiButton>
-        <!-- <UiButton variant="plain" @click="openData">
+        <UiButton variant="plain" icon="data_usage" @click="openData">
           {{ $t("account.whatWrites") }}
-        </UiButton> -->
+        </UiButton>
       </div>
 
       <div class="account-dialog__section">
@@ -1075,7 +1075,7 @@ function ago(timestamp: number): string {
 
 .account-dialog__section-title {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 
