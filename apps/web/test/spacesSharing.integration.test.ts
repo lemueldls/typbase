@@ -11,6 +11,7 @@ import {
   createSharedAssetRemote,
   createSharedTransport,
   createWorkspaceClient,
+  listPublishedWorkspaceMembers,
   openSharedWorkspaceSpace,
   parseWorkspaceSpaceRef,
   WORKSPACE_SPACE_TYPE,
@@ -100,7 +101,9 @@ describe.skipIf(!enabled)("cross-account workspace space", () => {
       service: network.pds.url,
       workspaceId: "sharingtest",
     });
-    const info = await aliceWorkspace.workspace.manage.ensure({ policy: { type: "member" } });
+    const info = await aliceWorkspace.workspace.manage.ensure({
+      policy: { type: "member", publishMembers: true },
+    });
     spaceUri = info.uri as SpaceRefString;
     await aliceWorkspace.workspace.manage.members.add(bob.did);
 
@@ -173,6 +176,20 @@ describe.skipIf(!enabled)("cross-account workspace space", () => {
 
     const writers = await collect(bobSpace.reader.writers());
     expect(writers).toContainEqual(expect.objectContaining({ repo: bob.did }));
+  });
+
+  it("publishes the member list to other members", async () => {
+    const bobSpace = await openSharedWorkspaceSpace({
+      session: bob.session,
+      ref: parseWorkspaceSpaceRef(spaceUri)!,
+      plcDirectoryUrl: network.plc.url,
+    });
+
+    expect(await listPublishedWorkspaceMembers(bobSpace)).toContainEqual({
+      did: bob.did,
+      read: true,
+      write: true,
+    });
   });
 
   it("moves assets between member repos", async () => {

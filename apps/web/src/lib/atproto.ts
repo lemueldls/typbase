@@ -4,12 +4,15 @@ import type { WorkspaceSpaceRef, WorkspaceSpaceRole } from "@typbase/typing";
 
 import {
   AssetSync,
+  accountServesSpaces,
   createAirspaceTransport,
   createAssetRemote,
   createSharedAssetRemote,
   createSharedTransport,
   decodeRecordBytes,
+  listPublishedWorkspaceMembers,
   openSharedWorkspaceSpace,
+  parseWorkspaceSpaceRef,
 } from "@typbase/spaces";
 import {
   OAuthSignInError,
@@ -108,9 +111,11 @@ export interface AtprotoStatus {
 
 /** One workspace space the signed-in account has written to. */
 export interface WorkspaceSpaceSummary {
-  /** The space rkey, which is also the local workspace id. */
+  /** The space rkey, which is the key the workspace syncs under. */
   id: string;
   uri: string;
+  /** Account that owns the space. */
+  ownerDid: string;
   /** Display name read from the workspace snapshot, when one is available. */
   name?: string;
 }
@@ -119,10 +124,13 @@ export class AtprotoService {
   private sessions!: SessionManager;
   private sessionRef: OAuthSession | null = null;
   private airspace: WorkspaceClient | null = null;
+  private sharedSpace: Awaited<ReturnType<typeof openSharedWorkspaceSpace>> | null = null;
   private sync: TypbaseSync | null = null;
   private assetSync: AssetSync | null = null;
+  private membersTimer: ReturnType<typeof setInterval> | undefined;
   private assetWakeTimer: ReturnType<typeof setTimeout> | undefined;
   private relay: RelayClient | null = null;
+  private relayKey: string | null = null;
   private commitUnsubscribe: (() => void) | undefined;
   private persona: Persona = { name: "Guest", color: "#7c7ce0" };
   private presence = new Map<string, PresenceData>();
@@ -454,6 +462,9 @@ export class AtprotoService {
 
     this.spaceRole = ownSpace ? "owner" : this.opts.role === "editor" ? "editor" : "viewer";
     this.spaceUriValue = workspaceSpaceUri(ownerDid, skey);
+    if (ownSpace && !this.store.getSettings().relayKey) {
+      this.store.updateSettings({ relayKey: crypto.randomUUID() });
+    }
 
     const airspace = createWorkspaceClient({
       session,
@@ -465,9 +476,21 @@ export class AtprotoService {
 
     try {
       if (ownSpace) {
-        await airspace.workspace.manage.ensure({
+        const info = await airspace.workspace.manage.ensure({
           policy: { type: "member" },
         });
+        if (info.policy.type === "member" && !info.policy.publishMembers) {
+          try {
+            await airspace.workspace.manage.update({
+              ...info.policy,
+              publishMembers: true,
+            });
+          } catch (error) {
+            // The owner can still sync through the policy; publishing members
+            // only lets other members see who else is in the space.
+            console.warn("[spaces] could not publish the member list:", error);
+          }
+        }
       }
     } catch (error) {
       if (!this.isCurrentAttach(session, epoch)) return;
@@ -520,6 +543,10 @@ export class AtprotoService {
       shared = null;
     }
 
+    this.sharedSpace = shared;
+    await this.refreshMembers();
+    if (!this.isCurrentAttach(session, epoch)) return;
+
     try {
       await this.startSync(airspace, shared, session, epoch, ownSpace);
     } catch (error) {
@@ -527,7 +554,7 @@ export class AtprotoService {
       throw error;
     }
     if (!this.isCurrentAttach(session, epoch)) return;
-    void this.refreshMembers();
+    this.startMemberRefresh();
   }
 
   private isCurrentAttach(session: OAuthSession, epoch: number): boolean {
@@ -593,6 +620,8 @@ export class AtprotoService {
         // reference set. Debounce the wake so a snapshot import does not scan
         // the whole reference set once per page.
         this.scheduleAssetSync();
+        // A joined member learns the relay key from the workspace settings.
+        this.startRelay();
       },
     );
     // Sync state is per account and space, and has a schema revision. Bump the
@@ -672,11 +701,7 @@ export class AtprotoService {
       return;
     }
     this.startAssetSync(airspace, session, shared);
-    if (ownSpace) this.startRelay();
-    else {
-      this.relay?.disconnect();
-      this.relay = null;
-    }
+    this.startRelay();
     this.emit();
   }
 
@@ -775,17 +800,25 @@ export class AtprotoService {
   }
 
   private startRelay(): void {
-    if (this.relay) return;
-
     // Static deploys have no Nitro relay. `proxyUrl` lets a hosted one take
     // over. Without it the relay targets the app origin and just never opens,
     // which leaves the polling sync loop as the only path.
     const base = (this.opts.proxyUrl?.trim() || this.opts.appUrl).replace(/\/$/, "");
     // The local id can differ between devices that opened the same space.
-    // Scope the room by owner and space key instead.
+    // Scope the room by owner and space key instead. The key is synced with the
+    // workspace doc, so a pasted invite URI alone cannot join the room.
+    const relayKey = this.store.getSettings().relayKey;
+    if (!relayKey) return;
+    if (this.relay && this.relayKey === relayKey) return;
+
+    this.relay?.disconnect();
+    this.relay = null;
+    this.relayKey = relayKey;
+    this.relayVersions.clear();
+
     const skey = this.opts.space?.skey ?? this.store.workspaceId;
     const ownerDid = this.opts.space?.ownerDid ?? this.statusDid ?? "";
-    const room = `${ownerDid}:${skey}`;
+    const room = `${ownerDid}:${skey}:${relayKey}`;
     const url = `${base}/relay?workspace=${encodeURIComponent(room)}`;
     this.relay = new RelayClient(url, room, {
       onOpen: () => this.emit(),
@@ -902,26 +935,85 @@ export class AtprotoService {
 
   async refreshMembers(): Promise<void> {
     const airspace = this.airspace;
-    if (!airspace || this.spaceRole !== "owner") {
+    if (!airspace) {
       this.members = [];
+
       return;
     }
 
     try {
-      const members = await airspace.workspace.manage.members.list();
-      if (this.airspace !== airspace) return;
+      if (this.spaceRole === "owner") {
+        const members = await airspace.workspace.manage.members.list();
+        if (this.airspace !== airspace) return;
+        this.members = members.map((member) => ({
+          did: member.did,
+          handle: null,
+          read: member.read,
+          write: member.write,
+        }));
+        this.emit();
+
+        return;
+      }
+
+      const shared = this.sharedSpace;
+      if (!shared) {
+        this.members = [];
+
+        return;
+      }
+
+      const members = await listPublishedWorkspaceMembers(shared);
+      if (this.sharedSpace !== shared) return;
       this.members = members.map((member) => ({
         did: member.did,
         handle: null,
         read: member.read,
         write: member.write,
       }));
+
+      const self = members.find((member) => member.did === this.statusDid);
+      if (self) {
+        this.applySharedRole(self.write ? "editor" : "viewer");
+      } else if (members.length) {
+        // The owner published a list that no longer contains this account.
+        this.detach();
+        this.setError("You are no longer a member of this workspace.");
+
+        return;
+      }
       this.emit();
     } catch (error) {
       if (this.airspace !== airspace) return;
       this.members = [];
-      this.setError(`Member list failed: ${String(error)}`);
+      // A member may have no published list yet. That is not a sync failure.
+      if (this.spaceRole === "owner") this.setError(`Member list failed: ${String(error)}`);
     }
+  }
+
+  /** Keep the member list and the member's own access fresh. */
+  private startMemberRefresh(): void {
+    if (this.membersTimer) clearInterval(this.membersTimer);
+    this.membersTimer = setInterval(() => {
+      if (this.disposed) return;
+      void this.refreshMembers();
+      this.startRelay();
+    }, 30_000);
+  }
+
+  /** A member's published access changed; restart sync with the new role. */
+  private applySharedRole(role: WorkspaceSpaceRole): void {
+    if (this.spaceRole === role) return;
+
+    const syncing = this.sync !== null;
+    this.spaceRole = role;
+    this.emit();
+    if (!syncing) return;
+
+    this.detach();
+    void this.attach().catch((error) => {
+      if (!this.disposed) this.setError(`Sync restart failed: ${String(error)}`);
+    });
   }
 
   /** Adds or updates one member. Only the space authority may call this. */
@@ -929,6 +1021,16 @@ export class AtprotoService {
     const airspace = this.airspace;
     if (!airspace || this.spaceRole !== "owner")
       throw new Error("Only the owner can change members");
+
+    if (!this.members.some((member) => member.did === did)) {
+      const servesSpaces = await accountServesSpaces(did, {
+        handleResolver: this.opts.handleResolver,
+      });
+      if (servesSpaces === false) {
+        throw new Error("That account's PDS does not serve permissioned spaces yet.");
+      }
+    }
+
     await airspace.workspace.manage.members.add(did as `did:${string}:${string}`, access);
     await this.refreshMembers();
   }
@@ -939,12 +1041,19 @@ export class AtprotoService {
     if (!airspace || this.spaceRole !== "owner")
       throw new Error("Only the owner can change members");
     await airspace.workspace.manage.members.remove(did as `did:${string}:${string}`);
+    // Drop the removed account's relay access even though it still has the old
+    // workspace copy. Leave the old room before the key change can be sent.
+    this.relay?.disconnect();
+    this.relay = null;
+    this.relayKey = null;
+    this.store.updateSettings({ relayKey: crypto.randomUUID() });
+    this.startRelay();
     await this.refreshMembers();
   }
 
   /** Spaces the account can open as a workspace. */
   async listWorkspaceSpaces(
-    knownIds: ReadonlySet<string> = new Set(),
+    knownSpaces: ReadonlySet<string> = new Set(),
   ): Promise<WorkspaceSpaceSummary[]> {
     const session = this.sessionRef;
     const did = this.statusDid;
@@ -955,7 +1064,6 @@ export class AtprotoService {
     do {
       const params = new URLSearchParams({
         spaceType: WORKSPACE_SPACE_TYPE,
-        spaceDid: did,
         limit: "100",
       });
       if (cursor) params.set("cursor", cursor);
@@ -968,16 +1076,21 @@ export class AtprotoService {
         cursor?: string;
       };
       for (const { space: uri } of body.spaces ?? []) {
-        const id = typeof uri === "string" ? uri.split("/").pop() : "";
-        if (uri && id) spaces.push({ id, uri });
+        const ref = uri ? parseWorkspaceSpaceRef(uri) : null;
+        if (ref) spaces.push({ id: ref.skey, uri: ref.uri, ownerDid: ref.ownerDid });
       }
       cursor = body.cursor;
     } while (cursor);
 
     await Promise.all(
       spaces.map(async (space) => {
-        if (knownIds.has(space.id)) return;
-        space.name = await this.readWorkspaceSpaceName(space.id).catch(() => undefined);
+        // Another account's workspace name lives in its own repo, which needs a
+        // space credential. The local registry name is used until that exists.
+        if (space.ownerDid !== did) return;
+        if (knownSpaces.has(`${space.ownerDid}:${space.id}`)) return;
+        space.name = await this.readWorkspaceSpaceName(space.ownerDid, space.id).catch(
+          () => undefined,
+        );
       }),
     );
 
@@ -987,7 +1100,7 @@ export class AtprotoService {
   }
 
   /** Read the workspace title from the latest workspace doc snapshot. */
-  private async readWorkspaceSpaceName(id: string): Promise<string | undefined> {
+  private async readWorkspaceSpaceName(ownerDid: string, id: string): Promise<string | undefined> {
     const session = this.sessionRef;
     const did = this.statusDid;
     if (!session || !did) return undefined;
@@ -995,7 +1108,7 @@ export class AtprotoService {
     let cursor: string | undefined;
     do {
       const params = new URLSearchParams({
-        space: workspaceSpaceUri(did, id),
+        space: workspaceSpaceUri(ownerDid, id),
         repo: did,
         collection: "at.typbase.snapshot",
         limit: "100",
@@ -1119,13 +1232,17 @@ export class AtprotoService {
     this.commitUnsubscribe = undefined;
     this.sync?.stop();
     this.sync = null;
+    if (this.membersTimer) clearInterval(this.membersTimer);
+    this.membersTimer = undefined;
     if (this.assetWakeTimer) clearTimeout(this.assetWakeTimer);
     this.assetWakeTimer = undefined;
     this.assetSync?.stop();
     this.assetSync = null;
     this.relay?.disconnect();
     this.relay = null;
+    this.relayKey = null;
     this.airspace = null;
+    this.sharedSpace = null;
     this.spaceRole = null;
     this.spaceUriValue = null;
     this.members = [];

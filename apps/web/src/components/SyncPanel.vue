@@ -82,11 +82,15 @@ function spaceLabel(space: WorkspaceSpaceSummary): string {
 }
 
 function isCurrentSpace(space: WorkspaceSpaceSummary): boolean {
-  return space.uri === spaceUri.value || space.id === workspaceId.value;
+  return space.uri === spaceUri.value || localSpace(space)?.id === workspaceId.value;
 }
 
 function localSpace(space: WorkspaceSpaceSummary) {
-  return workspaces.value.find((entry) => entry.space?.uri === space.uri || entry.id === space.id);
+  return workspaces.value.find((entry) =>
+    entry.space
+      ? entry.space.ownerDid === space.ownerDid && entry.space.skey === space.id
+      : entry.id === space.id,
+  );
 }
 
 function spaceIcon(space: WorkspaceSpaceSummary): MaterialSymbol {
@@ -119,12 +123,17 @@ async function loadSpaces(): Promise<void> {
   }
 
   const sequence = ++spacesSequence;
+  const did = atprotoStatus.value.did ?? "";
   const firstLoad = !spacesLoaded.value;
   if (firstLoad) spacesLoading.value = true;
   spacesError.value = "";
   try {
     const next = await client.listWorkspaceSpaces(
-      new Set(workspaces.value.map((entry) => (entry.space ? entry.space.skey : entry.id))),
+      new Set(
+        workspaces.value.map((entry) =>
+          entry.space ? `${entry.space.ownerDid}:${entry.space.skey}` : `${did}:${entry.id}`,
+        ),
+      ),
     );
     if (sequence !== spacesSequence) return;
     spaces.value = next;
@@ -179,10 +188,10 @@ async function openRef(
   joining.value = true;
   spacesError.value = "";
   try {
-    const known = workspaces.value.some(
-      (entry) =>
-        entry.space?.uri === ref.uri ||
-        (!entry.space && entry.id === ref.skey && ref.ownerDid === atprotoStatus.value.did),
+    const known = workspaces.value.some((entry) =>
+      entry.space
+        ? entry.space.ownerDid === ref.ownerDid && entry.space.skey === ref.skey
+        : entry.id === ref.skey && ref.ownerDid === atprotoStatus.value.did,
     );
     if (!known && !(await atproto.value.workspaceSpaceExists(ref))) {
       spacesError.value = t("settings.syncJoinNotFound");
@@ -202,8 +211,8 @@ async function openSpace(space: WorkspaceSpaceSummary): Promise<void> {
   const did = atprotoStatus.value.did;
   if (!did) return;
 
-  const role = localSpace(space)?.spaceRole ?? "owner";
-  await openRef(workspaceSpaceRef(did, space.id), role, spaceLabel(space));
+  const role = localSpace(space)?.spaceRole ?? (space.ownerDid === did ? "owner" : "viewer");
+  await openRef(workspaceSpaceRef(space.ownerDid, space.id), role, spaceLabel(space));
 }
 
 async function onJoin(): Promise<void> {
@@ -567,6 +576,48 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
                 <MsIcon name="lock" :size="18" />
                 <span>{{ $t("settings.syncReadOnly") }}</span>
               </p>
+
+              <div class="sync__block">
+                <div class="sync__block-head">
+                  <p class="sync__label">{{ $t("settings.syncMembers") }}</p>
+                  <UiBadge v-if="atprotoStatus.members.length">
+                    {{ atprotoStatus.members.length }}
+                  </UiBadge>
+                </div>
+                <ul v-if="atprotoStatus.members.length" class="sync__members">
+                  <li
+                    v-for="member in atprotoStatus.members"
+                    :key="member.did"
+                    class="sync__member"
+                  >
+                    <img
+                      v-if="memberProfile(member)?.avatar"
+                      class="sync__member-avatar"
+                      :src="memberProfile(member)?.avatar ?? ''"
+                      alt=""
+                    />
+                    <MsIcon
+                      v-else
+                      class="sync__member-avatar sync__member-avatar--placeholder"
+                      name="account_circle"
+                      :size="32"
+                    />
+                    <span class="sync__member-copy">
+                      <span class="sync__member-name">{{ memberName(member) }}</span>
+                      <span class="sync__member-meta">
+                        <span v-if="memberHandle(member)" class="sync__member-handle">
+                          @{{ memberHandle(member) }}
+                        </span>
+                        <span class="sync__member-did">{{ shortDid(member.did) }}</span>
+                      </span>
+                    </span>
+                    <UiBadge :tone="member.write ? 'accent' : 'neutral'">
+                      {{ member.write ? $t("settings.syncEditor") : $t("settings.syncViewer") }}
+                    </UiBadge>
+                  </li>
+                </ul>
+                <p v-else class="sync__hint">{{ $t("settings.syncNoMembers") }}</p>
+              </div>
             </template>
           </div>
         </SettingsSection>

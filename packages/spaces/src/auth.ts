@@ -86,6 +86,22 @@ export async function signInScopes(
   return OAUTH_SCOPES;
 }
 
+/**
+ * Whether an account's PDS serves spaces. `null` when its DID or PDS cannot be
+ * resolved, so callers can choose to allow an invite without a probe.
+ */
+export async function accountServesSpaces(
+  identifier: string,
+  options: PdsLookupOptions = {},
+): Promise<boolean | null> {
+  try {
+    const service = await resolvePds(identifier, options);
+    return service ? await spacesSupported(service) : null;
+  } catch {
+    return null;
+  }
+}
+
 const PENDING_SIGN_IN_KEY = "typbase:oauth:pending";
 const SPACE_RETRY_KEY = "typbase:oauth:spaceRetry";
 

@@ -412,6 +412,11 @@ export interface WorkspaceSettings {
   publish: PublishSettings;
   /** Public website built from this workspace. */
   site: SiteSettings;
+  /**
+   * Random suffix for the live relay room. Members receive it with the
+   * workspace doc, so a pasted invite URI alone cannot join the room.
+   */
+  relayKey?: string;
   ai: AiSettings;
   search: SearchSettings;
   notebook: NotebookSettings;

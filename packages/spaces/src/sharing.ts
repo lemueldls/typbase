@@ -156,12 +156,53 @@ export function createSharedTransport(space: SharedWorkspaceSpace): SyncTranspor
 
 /** A shared space's reader and the signed-in member's own repo in it. */
 export interface SharedWorkspaceSpace {
+  /** Account that owns the space. */
+  ownerDid: DidString;
+  /** Space key, which is the workspace id on the owner's side. */
+  skey: string;
   /** Reads writers and repos across the space with a space credential. */
   reader: SpaceReader;
   /** Writes updates, snapshots, and settings to the member's own repo. */
   own: WorkspaceSpace;
   /** The member's client for the shared space. */
   client: WorkspaceClient;
+}
+
+/** One member record published by the owner's space policy. */
+export interface PublishedWorkspaceMember {
+  did: string;
+  read: boolean;
+  write: boolean;
+}
+
+/**
+ * Reads the member list the owner published into the space. Only records the
+ * policy writes are available to members; an owner that has not enabled
+ * `publishMembers` returns an empty list.
+ */
+export async function listPublishedWorkspaceMembers(
+  space: SharedWorkspaceSpace,
+): Promise<PublishedWorkspaceMember[]> {
+  const members: PublishedWorkspaceMember[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await space.reader.listRecords({
+      repo: space.ownerDid,
+      collection: "com.atproto.memberspace.member",
+      limit: 100,
+      ...(cursor ? { cursor } : {}),
+    });
+    for (const record of page.body.records) {
+      const value = record.value;
+      if (value && typeof value.read === "boolean" && typeof value.write === "boolean") {
+        const did = typeof value.did === "string" ? value.did : record.rkey;
+        members.push({ did, read: value.read, write: value.write });
+      }
+    }
+    cursor = page.body.cursor ?? undefined;
+  } while (cursor);
+
+  return members;
 }
 
 export interface SharedWorkspaceOptions {
@@ -215,5 +256,11 @@ export async function openSharedWorkspaceSpace(
     },
   );
 
-  return { reader, own: client.workspace, client };
+  return {
+    ownerDid: ref.ownerDid as DidString,
+    skey: ref.skey,
+    reader,
+    own: client.workspace,
+    client,
+  };
 }
