@@ -58,11 +58,11 @@ const describedBy = computed(() => (props.description ? {} : { "aria-describedby
 </template>
 
 <style>
-.dialog-overlay--confirm {
-  z-index: calc(var(--z-dialog-top) + 1);
+.dialog-overlay.dialog-overlay--confirm {
+  z-index: var(--z-confirm-overlay);
 }
 
-.dialog--confirm {
-  z-index: calc(var(--z-dialog-top) + 4);
+.dialog.dialog--confirm {
+  z-index: var(--z-confirm);
 }
 </style>

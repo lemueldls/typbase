@@ -85,6 +85,8 @@
   --z-dialog: 75;
   --z-dialog-top: 85;
   --z-menu: 90;
+  --z-confirm-overlay: 91;
+  --z-confirm: 92;
   --z-toast: 95;
   --z-tooltip: 100;
   --z-splash: 110;
