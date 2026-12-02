@@ -1142,7 +1142,7 @@ async function renameWorkspace(event: Event) {
                       :text="storageLocation.path"
                     />
                   </span>
-                  <UiButton @click="openStorageSetup">
+                  <UiButton variant="primary" @click="openStorageSetup">
                     {{ $t("settings.changeStorage") }}
                   </UiButton>
                 </div>
@@ -1170,7 +1170,11 @@ async function renameWorkspace(event: Event) {
                   >
                     {{ updateManager.command }}
                   </code>
-                  <UiButton :disabled="updateStatus === 'checking'" @click="checkForUpdates()">
+                  <UiButton
+                    variant="primary"
+                    :disabled="updateStatus === 'checking'"
+                    @click="checkForUpdates()"
+                  >
                     {{ updateStatus === "checking" ? $t("updates.checking") : $t("updates.check") }}
                   </UiButton>
                 </div>
@@ -1180,7 +1184,7 @@ async function renameWorkspace(event: Event) {
                 :hint="$t('settings.projectHint')"
                 anchor="project"
               >
-                <UiButton @click="openProject">
+                <UiButton variant="primary" @click="openProject">
                   {{ $t("settings.projectOpen") }}
                 </UiButton>
               </SettingsRow>
@@ -1190,7 +1194,7 @@ async function renameWorkspace(event: Event) {
                 :hint="$t('shortcuts.hint')"
                 anchor="shortcuts"
               >
-                <UiButton @click="openShortcuts">
+                <UiButton variant="primary" @click="openShortcuts">
                   {{ $t("shortcuts.title") }}
                 </UiButton>
               </SettingsRow>
@@ -1416,7 +1420,7 @@ async function renameWorkspace(event: Event) {
                     />
                   </li>
                 </ul>
-                <UiButton size="small" @click="clearIgnoredLints">
+                <UiButton variant="primary" size="small" @click="clearIgnoredLints">
                   {{ $t("settings.spellcheckIgnoredClear") }}
                 </UiButton>
               </SettingsRow>
@@ -1817,7 +1821,7 @@ async function renameWorkspace(event: Event) {
                       "
                       :label="$t('settings.provider')"
                     />
-                    <UiButton @click="addAiProvider">
+                    <UiButton variant="primary" @click="addAiProvider">
                       {{ $t("settings.addProvider") }}
                     </UiButton>
                     <UiButton

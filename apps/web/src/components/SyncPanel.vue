@@ -551,7 +551,11 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
                     :label="$t('settings.syncRole')"
                     :options="memberRoleOptions"
                   />
-                  <UiButton type="submit" :disabled="memberBusy || !memberQuery.trim()">
+                  <UiButton
+                    variant="primary"
+                    type="submit"
+                    :disabled="memberBusy || !memberQuery.trim()"
+                  >
                     {{ $t("settings.syncAddMemberAction") }}
                   </UiButton>
                 </form>
@@ -644,7 +648,11 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
                   spellcheck="false"
                   :disabled="joining || accountBusy"
                 />
-                <UiButton type="submit" :disabled="joining || accountBusy || !joinInput.trim()">
+                <UiButton
+                  variant="primary"
+                  type="submit"
+                  :disabled="joining || accountBusy || !joinInput.trim()"
+                >
                   {{ $t("settings.syncJoin") }}
                 </UiButton>
               </form>
@@ -681,7 +689,7 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
                   </span>
                   <UiButton
                     v-if="!isCurrentSpace(space)"
-                    variant="plain"
+                    variant="primary"
                     :disabled="joining || accountBusy"
                     @click="openSpace(space)"
                   >

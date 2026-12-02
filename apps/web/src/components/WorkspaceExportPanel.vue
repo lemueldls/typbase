@@ -139,7 +139,7 @@ async function run(): Promise<void> {
           <MsIcon class="workspace-export__search-icon" name="search" :size="20" />
         </template>
       </UiTextField>
-      <UiButton @click="setAll(!allSelected)">
+      <UiButton variant="primary" @click="setAll(!allSelected)">
         {{ allSelected ? $t("exportWorkspace.none") : $t("exportWorkspace.all") }}
       </UiButton>
     </div>
