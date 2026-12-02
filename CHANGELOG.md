@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.5] - 2026-12-02
+
+### Fixed
+
+- Reindex mobile search overlay
+- Separate workspace actions and switcher
+- Order confirm dialog index
+- Standardize plugin and app ui
+- Remember caret for page inserts
+
 ## [0.5.4] - 2026-12-02
 
 ### New
