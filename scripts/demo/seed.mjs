@@ -3,7 +3,7 @@
  * app through its own storage package, so screenshots always start from the
  * same state. See docs/demo.md for the shot list.
  *
- * Plugins are work in progress and deliberately not part of the demo yet.
+ * The demo workspace has no plugins installed.
  */
 
 const HOME = `= Reading log

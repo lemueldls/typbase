@@ -3,9 +3,9 @@ import { mkdir } from "node:fs/promises";
 import { seedWorkspace } from "./seed.mjs";
 
 /**
- * Shared plumbing for the demo capture scripts. Both the stills
- * (`capture.mjs`) and the clips (`clips.mjs`) boot the same seeded workspace
- * and control it through the dev-only `window.__typbase` handle.
+ * Shared plumbing for the demo capture scripts. The stills (`capture.mjs`),
+ * hero video (`hero.mjs`), and store shots (`store.mjs`) boot the same seeded
+ * workspace and control it through the dev-only `window.__typbase` handle.
  */
 
 export const APP = process.env.DEMO_APP_URL ?? "http://127.0.0.1:3000";
@@ -49,12 +49,12 @@ export const SHOT_SETTINGS = {
 };
 
 /**
- * GIF settings shared by the clip and hero captures: 13 fps at 1200px with a
- * 160-color bayer-dithered palette. Long captures stay watchable without
- * ballooning. The full hero lands around 10 MB.
+ * GIF settings for the hero capture: 10 fps at 1000px with a 128-color
+ * bayer-dithered palette. That suits the README's content column, and the
+ * full hero lands around 8 MB, down from 15 MB.
  */
 export const GIF_FILTER =
-  "fps=13,scale=1200:-2:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=160[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3";
+  "fps=10,scale=1000:-2:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3";
 
 export async function ensureDirs() {
   await mkdir(IMAGES, { recursive: true });
@@ -67,7 +67,7 @@ export async function installChromePreferences(context) {
 }
 
 /**
- * A fake pointer for the clips: Playwright video does not render the real
+ * A fake pointer for the hero video: Playwright video does not render the real
  * cursor. The overlay follows `mousemove`, and `moveCursor` below dispatches
  * real moves over time, so the pointer glides instead of teleporting. The press
  * scale and ripple are CSS, triggered by real mousedown/mouseup events.
@@ -399,19 +399,6 @@ export async function hoverToken(page, text, wait = 1200) {
 
   await moveCursor(page, point.x, point.y, { duration: 380 });
   await page.waitForTimeout(wait);
-
-  return true;
-}
-
-/** Clicks a token, for placing the caret inside math. */
-export async function clickToken(page, text, pause = 600) {
-  const point = await tokenPoint(page, text);
-  if (!point) return false;
-
-  await moveCursor(page, point.x, point.y, { duration: 380 });
-  await page.waitForTimeout(200);
-  await page.mouse.click(point.x, point.y);
-  await page.waitForTimeout(pause);
 
   return true;
 }

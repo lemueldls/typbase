@@ -151,19 +151,22 @@ leave Typst, like canvas stroke colors; the CSS variables below cover the rest.
 
 ## `ui.typ`
 
-| Helper                                                                                         | Notes                                                                                                                                                                         |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `surface(ui, state, view)`                                                                     | the return value                                                                                                                                                              |
-| `ops-state` / `ops-view` / `ops-both`                                                          | patch builders                                                                                                                                                                |
-| `button(label, action: ..., actions: ..., args: ..., kind: ..., selected: ..., disabled: ...)` | `kind` is `default`, `primary`, `danger`, or `ghost`; `actions` chains host actions. Typst cannot bind optional parameters positionally, so name every argument after `label` |
-| `swatch(color, action, args, selected, label)`                                                 | color chip; set the color with `--tb-swatch`                                                                                                                                  |
-| `icon(name, size)`                                                                             | Material Symbols ligature                                                                                                                                                     |
-| `field` / `textarea` / `select` / `checkbox` / `form`                                          | inputs; `#form` scopes field collection                                                                                                                                       |
-| `panel` / `card` / `stack` / `row` / `grid` / `toolbar` / `badge` / `muted` / `empty`          | layout                                                                                                                                                                        |
-| `board` / `movable` / `draggable` / `droppable`                                                | drag components; `movable` sends x/y on drop                                                                                                                                  |
-| `canvas(action, strokes, color, width, height, tool, erase-action, erase-width)`               | drawing surface; `tool: "erase"` emits `erase-action` with the ids the eraser touched; requires the `canvas` host component                                                   |
-| `op-append` / `op-set` / `op-merge` / `op-inc` / `op-remove`                                   | state ops                                                                                                                                                                     |
-| `ai-complete` / `ai-stream`                                                                    | AI calls; `format: "typst"` runs the dialect check                                                                                                                            |
+| Helper                                                                                                    | Notes                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `surface(ui, state, view)`                                                                                | the return value                                                                                                                                                                                                                |
+| `ops-state` / `ops-view` / `ops-both`                                                                     | patch builders                                                                                                                                                                                                                  |
+| `button(label, action: ..., actions: ..., args: ..., kind: ..., size: ..., selected: ..., disabled: ...)` | `kind` is `default`, `primary`, `danger`, or `ghost`; `size` is `default`, `small`, `tiny`, or `large`; `actions` chains host actions. Typst cannot bind optional parameters positionally, so name every argument after `label` |
+| `action-link(label, action, args)`                                                                        | button styled as a text link; the name keeps Typst's `link` available for embeds                                                                                                                                                |
+| `icon-button(name, action: ..., args: ..., label: ..., size: ...)`                                        | icon-only button; size tiers match the Vue controls                                                                                                                                                                             |
+| `swatch(color, action, args, selected, label)`                                                            | color chip; set the color with `--tb-swatch`                                                                                                                                                                                    |
+| `icon(name, size)`                                                                                        | Material Symbols ligature                                                                                                                                                                                                       |
+| `field` / `textarea` / `select` / `checkbox` / `form`                                                     | inputs; `#form` scopes field collection and takes `gap`                                                                                                                                                                         |
+| `panel` / `card` / `stack` / `row` / `grid` / `toolbar` / `muted` / `empty`                               | layout                                                                                                                                                                                                                          |
+| `badge(body, tone: ..., variant: ..., size: ..., shape: ...)`                                             | status marker; tone `neutral` / `accent` / `ok` / `warning` / `danger` / `info`, variant `soft` / `solid` / `outline`                                                                                                           |
+| `board` / `movable` / `draggable` / `droppable`                                                           | drag components; `movable` sends x/y on drop                                                                                                                                                                                    |
+| `canvas(action, strokes, color, width, height, tool, erase-action, erase-width)`                          | drawing surface; `tool: "erase"` emits `erase-action` with the ids the eraser touched; requires the `canvas` host component                                                                                                     |
+| `op-append` / `op-set` / `op-merge` / `op-inc` / `op-remove`                                              | state ops                                                                                                                                                                                                                       |
+| `ai-complete` / `ai-stream`                                                                               | AI calls; `format: "typst"` runs the dialect check                                                                                                                                                                              |
 
 `#import "/typbase/lib.typ" as typbase` gives the note stdlib, so a plugin can
 call `typbase.query(...)` and `typbase.embed(...)`; the host answers requests
@@ -174,7 +177,8 @@ An embed can read `sys.inputs.target`: `html` for published pages, chat, link
 resolution, and HTML export, `paged` for the editor, PDF, SVG, and project
 exports. CeTZ and Fletcher layouts do not survive the HTML renderer, so the
 diagrams plugin emits an inline SVG for `html` and a Fletcher diagram for
-`paged`. A project exported as Typst source has no `sys.inputs`; pick the
+`paged`. The drawing plugin does the same: inline SVG for `html`, vector curves
+for `paged`. A project exported as Typst source has no `sys.inputs`; pick the
 paged branch as the default.
 
 The diagrams plugin stores colors as tokens such as `@surface2`, `@borderStrong`,
@@ -256,15 +260,33 @@ published through the same flow.
 
 ## Styling
 
-Host styles live in `apps/web/src/lib/plugins/surface.css` and cover the
-primitives above. A plugin's `style.css` is injected after them and can
+Host styles live in `apps/web/src/lib/plugins/surface.css` and the shared
+`apps/web/src/assets/css/controls.css`. The shared file holds the button and
+badge primitives used by both the Vue components and plugin surfaces, so those
+classes stay in step. A plugin's `style.css` is injected after both and can
 override anything. Theme variables inherit through the shadow boundary:
 `--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--control-*`,
-`--pane-header-height`.
+`--pane-header-height`. Buttons and inputs use the same `--control-*` heights
+and radius tokens as the Vue primitives, and `button` / `icon-button` take the
+same `default` / `small` / `tiny` / `large` size tiers.
+
+`icon` and `icon-button` emit `.tb-icon`, which uses the Material Symbols
+Rounded face with ligatures, the same as the app's `MsIcon`.
+
+The helpers emit both the app's `.button` / `.ui-badge` classes and the
+plugin-facing `.tb-*` hooks. The `.tb-*` names are the stable plugin contract;
+the app classes are how the shared visuals are applied.
 
 Prefer the variables over hardcoded colors so a theme switch applies without a
 recompile. The surface CSS already handles this; a plugin stylesheet only
-needs rules for its own classes.
+needs rules for its own classes. The host sheet also mirrors the app reset,
+focus ring, placeholder, touch feedback, and reduced-motion rules inside the
+shadow root.
+
+The host root is an inline-size container, so `@container (max-width: ...)` in
+a plugin stylesheet follows the surface width instead of the window width. The
+calendar uses this for its one-column layout, and the diagrams pane uses it
+for its narrow-pane hint.
 
 The host wraps the UI in `.tb-surface` and spaces its top-level blocks with
 `--space-3`. `ui.typ`'s layout helpers cover everything else: `stack(body: ...,
@@ -274,20 +296,27 @@ tightly. Use them for inner groups; the top-level spacing is the host's.
 
 ## Host actions
 
-| Action                                 | Capability                  | Effect                                          |
-| -------------------------------------- | --------------------------- | ----------------------------------------------- |
-| `app.open-page`                        | `pages.read`                | open a page by id                               |
-| `app.create-page`                      | `pages.create`              | create a page and open it                       |
-| `app.create-daily`                     | `daily.write`               | create/open a daily note                        |
-| `app.page-append`                      | `pages.write`               | append text to a page (or daily date) and toast |
-| `app.open-plugin`                      | -                           | open an instance: pane or window                |
-| `app.link`                             | `pages.read`, `ui.external` | route `typbase://` and external links           |
-| `app.toast`                            | -                           | show a toast (`message`, `tone`)                |
-| `app.window-open` / `app.window-close` | -                           | show or hide the instance's window              |
-| `ai.complete` / `ai.stream`            | `plugin.ai`                 | AI calls                                        |
+| Action                                 | Capability                  | Effect                                                 |
+| -------------------------------------- | --------------------------- | ------------------------------------------------------ |
+| `app.open-page`                        | `pages.read`                | open a page by id                                      |
+| `app.create-page`                      | `pages.create`              | create a page and open it                              |
+| `app.create-daily`                     | `daily.write`               | create/open a daily note                               |
+| `app.page-append`                      | `pages.write`               | append text to a page (or daily date) and toast        |
+| `app.page-insert`                      | `pages.write`               | insert at the note caret, or the last caret, and toast |
+| `app.close`                            | -                           | close the calling surface and its pane                 |
+| `app.open-plugin`                      | -                           | open an instance: pane or window                       |
+| `app.link`                             | `pages.read`, `ui.external` | route `typbase://` and external links                  |
+| `app.toast`                            | -                           | show a toast (`message`, `tone`)                       |
+| `app.window-open` / `app.window-close` | -                           | show or hide the instance's window                     |
+| `ai.complete` / `ai.stream`            | `plugin.ai`                 | AI calls                                               |
 
-`button(actions: ((name: "app.page-append", args: (:)), (name: "app.window-close")))`
-runs several in order from one click.
+`button(actions: ((name: "app.page-insert", args: (:)), (name: "app.close")))`
+runs several in order from one click. `app.page-insert` inserts through the
+open editor when the note is visible, so undo covers the insert. A plugin pane
+replaces the note, so there it writes at the caret the page reported before it
+closed and asks the shell to reveal the result. Both page-write actions accept an
+optional `prefix`, which the calendar uses to write `- ` before a daily-note
+line.
 
 ## Windows
 
@@ -314,10 +343,11 @@ with the embed keeps working after the plugin is forked or renamed.
 ## The studio
 
 `/plugins` (also reachable from the plugin manager) edits local plugins:
-file list, Typst editor, manifest validation, live preview per surface, an
-action dispatcher, state/view inspection, and per-plugin logs. Compile errors
-that map into a plugin file include `file:line` and open that file at the line.
-Bundled plugins are read-only until forked into `plugins/<slug>/`.
+file list, syntax-highlighted source editor for Typst, JSON, and CSS, manifest
+validation, live preview per surface, an action dispatcher, state/view
+inspection, and per-plugin logs. Compile errors that map into a plugin file
+include `file:line` and open that file at the line. Bundled plugins are
+read-only until copied into `plugins/<slug>/`.
 
 ## Authoring outside the app
 

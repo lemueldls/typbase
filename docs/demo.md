@@ -10,15 +10,13 @@ The demo scripts seed one deterministic workspace through `scripts/demo/seed.mjs
 
 ## Scripts
 
-- `node scripts/demo/capture.mjs`: README stills in `docs/images/`.
-- `node scripts/demo/clips.mjs`: short feature GIFs in `docs/images/`.
+- `node scripts/demo/capture.mjs`: `wysiwyg.png`, `query-split.png`, and `notebook-hero.png` in `docs/images/`.
 - `node scripts/demo/hero.mjs`: `docs/video/hero.mp4`, `docs/images/hero.gif`, and `docs/images/hero-poster.png`.
 - `node scripts/demo/store.mjs`: Play Store screenshots under `docs/store/play-phone`, `play-tablet-7`, and `play-tablet-10`. Use `--device=` or `--only=` to narrow a run.
-- `node scripts/demo/attachment.mjs docs/video/hero.mp4 --update-readme`: uploads the video to GitHub user attachments and rewrites the README link. The endpoint needs `GITHUB_ATTACHMENT_TOKEN`, `GH_TOKEN`, or `gh auth token`.
 
 ## Hero notes
 
-The hero capture is `1280x800`. The default 300px sidebar leaves 980px, so the backlinks rail opens inline at that width. The inline threshold is `viewport - sidebarWidth >= 940`.
+The hero capture is `1280x800`. The GIF is scaled to 1000px at 10 fps, which keeps it around 8 MB. The default 300px sidebar leaves 980px, so the backlinks rail opens inline at that width. The inline threshold is `viewport - sidebarWidth >= 940`.
 
 - At 1280 the backlinks rail is a third pane. The graph scene has no backdrop, so the graph toolbar, switch, and nodes are clickable.
 - Below the threshold the rail floats. Opening the graph from the floating rail closes it first, so the graph still gets the pane.

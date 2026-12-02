@@ -101,7 +101,7 @@ const SCENES = [
   {
     id: "notebook",
     async run({ page, ids }) {
-      await show(page, ids.attention, "notebook");
+      await show(page, ids.attention, "write");
       await page.waitForSelector(".tb-cell-output svg", { timeout: 60_000 });
       await pause(page, 900);
     },

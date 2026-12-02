@@ -20,7 +20,7 @@ import {
  *
  * The workspace is built inside the app through its own storage package, so
  * every run starts from the same state. Each shot runs in its own theme and
- * sizing preset. Plugins are work in progress and not part of the demo. See
+ * sizing preset. The demo workspace has no plugins installed. See
  * docs/demo.md.
  */
 
@@ -54,7 +54,7 @@ async function main() {
 
     if (wanted("notebook-hero")) {
       await applySettings(page, SHOT_SETTINGS["notebook-hero"]);
-      await show(page, ids.attention, "notebook");
+      await show(page, ids.attention, "write");
       await page.waitForSelector(".tb-cell-output:not(.tb-cell-output--empty)", {
         timeout: 60_000,
       });

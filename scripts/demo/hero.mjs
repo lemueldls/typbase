@@ -23,7 +23,7 @@ import {
 } from "./app.mjs";
 
 /**
- * Records the hero video: one unbroken walk through the app, notebook mode
+ * Records the hero video: one unbroken walk through the app, notebook pages
  * excluded on purpose. Playwright records the whole page session including
  * the seed and boot. ffmpeg trims from the first staged frame using the wall
  * clock captured when the page was created.
