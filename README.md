@@ -10,7 +10,7 @@ Local-first knowledge base made for [Typst](https://typst.app) and the [Atmosphe
 - **Workspace queries:** `#typbase.query` reads pages, categories, daily notes, backlinks, and sections, and `#typbase.page-link` links any page by id.
 - **Notebook pages:** `//%` lines split a page into prose, code, log, and hidden cells.
 - **Plugins in Typst:** Sidebar widgets, panes, and windows written in the same language as your notes.
-- **Local-first:** OPFS or native storage, content-addressed media, and optional atproto sync, collaboration, page posts, and site publishing.
+- **Local-first:** OPFS or native storage and content-addressed media with optional atproto sync, collaboration, page posts, and site publishing.
 - **Portable output:** Export HTML, PDF, SVG, or a full Typst project with the libraries and plugins it needs.
 
 ## What is Typst and the Atmosphere?
