@@ -848,7 +848,8 @@
     "renderFailed": "Dieses Plugin konnte nicht gerendert werden.",
     "openWindow": "In einem Fenster öffnen",
     "resize": "Fenstergröße ändern",
-    "appended": "Zu {title} hinzugefügt"
+    "appended": "Zu {title} hinzugefügt",
+    "inserted": "In {title} eingefügt"
   },
   "links": {
     "title": "Backlinks",

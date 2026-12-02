@@ -1,7 +1,7 @@
 {
   "id": "local:drawing",
   "name": "Drawing",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A touch-friendly drawing canvas in a floating window, with undo, an eraser, and a Typst embed for notes.",
   "api": "typbase.host.v2",
   "entry": "main.typ",

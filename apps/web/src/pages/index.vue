@@ -505,7 +505,7 @@ function afterBoot(): void {
   if (!switchToRoute && !routeMissing) applyRouteState();
   else if (routeMissing) currentPageId.value = fallbackPageId();
 
-  setPluginNavigation({ openPage, openPlugin });
+  setPluginNavigation({ openPage, openPlugin, closePlugin });
   setChatNavigation({ openChat, openPage });
 
   // Dev-only handles for the e2e suite. Production builds drop them.
@@ -1098,7 +1098,8 @@ function openAccount() {
   accountDialog.show(atprotoStatus.value.signedIn ? "accounts" : "signin");
 }
 
-function closePlugin() {
+function closePlugin(instanceId?: string) {
+  if (instanceId && currentPluginId.value !== instanceId) return;
   currentPluginId.value = null;
   syncRoute("replace");
 }

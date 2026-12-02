@@ -1,7 +1,7 @@
 {
   "id": "local:diagrams",
   "name": "Diagrams",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Build node-and-edge diagrams visually and embed them as Fletcher diagrams, with an SVG fallback for HTML.",
   "api": "typbase.host.v2",
   "entry": "main.typ",

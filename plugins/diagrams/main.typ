@@ -903,8 +903,16 @@
         ] else [
           #button(
             "Insert in the open note",
-            action: "app.page-append",
-            args: (pageId: ctx.page.id, text: "\n" + insert-snippet(ctx) + "\n"),
+            actions: (
+              (
+                name: "app.page-insert",
+                args: (
+                  pageId: ctx.page.id,
+                  text: "\n" + insert-snippet(ctx) + "\n",
+                ),
+              ),
+              (name: "app.close"),
+            ),
             kind: "primary",
           )
         ]

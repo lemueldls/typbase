@@ -129,11 +129,7 @@
   display: none;
 }
 
-@media (max-width: 48rem) {
-  .tb-toolbar .tb-button {
-    min-height: 36px;
-  }
-
+@container (max-width: 48rem) {
   .dg-mobile-hint {
     display: block;
   }

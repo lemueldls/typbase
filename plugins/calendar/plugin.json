@@ -1,7 +1,7 @@
 {
   "id": "local:calendar",
   "name": "Calendar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Month calendar over an events collection, with daily-note links.",
   "api": "typbase.host.v2",
   "entry": "main.typ",

@@ -871,7 +871,8 @@
     "renderFailed": "This plugin failed to render.",
     "openWindow": "Open in a window",
     "resize": "Resize window",
-    "appended": "Added to {title}"
+    "appended": "Added to {title}",
+    "inserted": "Inserted into {title}"
   },
   "links": {
     "title": "Backlinks",

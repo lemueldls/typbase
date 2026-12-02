@@ -45,10 +45,26 @@
   datetime(year: year, month: month, day: 1).display("[month repr:long] [year]")
 }
 
+#let date-parts(key) = (
+  year: int(key.slice(0, 4)),
+  month: int(key.slice(5, 7)),
+  day: int(key.slice(8, 10)),
+)
+
+#let format-date(key) = {
+  if key.len() < 10 { return key }
+  let parts = date-parts(key)
+  let date = datetime(year: parts.year, month: parts.month, day: parts.day)
+
+  date.display("[weekday], [month repr:long] [day]")
+}
+
 #let current-month(view, ctx) = {
   let key = view.at("month", default: "")
   if key == "" { ctx.today.slice(0, 7) } else { key }
 }
+
+#let weekday-labels = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
 // `daily/2026-09-14.typ` -> `2026-09-14`.
@@ -79,7 +95,7 @@
   }
 }
 
-#let note-day(state, month) = {
+#let note-day(month) = {
   let out = ()
   for page in typbase.query("daily", filter: month) {
     let content = typbase.query("content", filter: page.id)
@@ -104,21 +120,32 @@
 }
 
 #let collection-events(state) = state.at("events", default: ())
-#let all-events(state, month) = collection-events(state) + note-day(state, month)
-#let events-on(state, month, date) = all-events(state, month).filter(event => event.date == date)
+#let all-events(state, month) = collection-events(state) + note-day(month)
+#let event-title(event) = event.at("title", default: "Untitled")
+#let events-on(events, date) = {
+  let matching = events.filter(event => event.at("date", default: "") == date)
+  matching.sorted(key: event => (event.at("time", default: ""), event-title(event)))
+}
 
 
 #let step(state, view, action, ctx) = {
   let name = action.name
 
   if name == "calendar.select" {
-    ops-view((selected: action.args.date))
+    let date = action.args.at("date", default: ctx.today)
+    ops-view((selected: date, month: date.slice(0, 7)))
   } else if name == "calendar.prev" or name == "calendar.next" {
     let delta = if name == "calendar.prev" { -1 } else { 1 }
-    ops-view((month: shift-month(action.args.month, delta)))
+    let month = shift-month(action.args.at("month", default: current-month(view, ctx)), delta)
+    let selected = view.at("selected", default: ctx.today)
+    // Keep the day panel in the month the grid shows. A selected day from
+    // another month has no cell to mark, which reads as a broken calendar.
+    let next-selected = if selected.slice(0, 7) == month { selected } else { month + "-01" }
+    ops-view((month: month, selected: next-selected))
   } else if name == "event.create" {
     let title = action.fields.at("title", default: "").trim()
-    let date = action.fields.at("date", default: action.args.date)
+    let date = action.fields.at("date", default: "")
+    let date = if date == "" { action.args.at("date", default: ctx.today) } else { date }
     if title == "" {
       (:)
     } else {
@@ -131,18 +158,24 @@
             time: action.fields.at("time", default: ""),
           )),
         ),
-        (selected: date),
+        (selected: date, month: date.slice(0, 7)),
       )
     }
   } else if name == "event.remove" {
-    ops-state((op-remove("events", action.args.id),))
+    ops-state((op-remove("events", action.args.at("id", default: "")),))
   } else {
     (:)
   }
 }
 
 
-#let month-grid(state, month-key, year, month, today-iso, selected) = {
+#let weekday-row() = html.elem("div", attrs: (class: "cal-weekdays"), [
+  #for label in weekday-labels [
+    #html.elem("span", label)
+  ]
+])
+
+#let month-grid(events, year, month, today-iso, selected) = {
   let first-weekday = datetime(year: year, month: month, day: 1).weekday()
   let offset = if first-weekday == none { 0 } else { first-weekday - 1 }
   let total = days-in-month(year, month)
@@ -152,131 +185,237 @@
   for day in range(1, total + 1) { cells.push(day) }
   while calc.rem(cells.len(), 7) != 0 { cells.push(none) }
 
-  grid(
-    7,
-    body: [
-      #for cell in cells [
-        #if cell == none [
-          #html.elem("div", attrs: (class: "cal-day cal-day--empty"))
-        ] else [
-          #let iso = iso-date(year, month, cell)
-          #let day-events = events-on(state, month-key, iso)
-          #let tone = if iso == selected {
-            " cal-day--selected"
-          } else if iso == today-iso {
-            " cal-day--today"
-          } else {
-            ""
-          }
-          #html.elem(
-            "button",
-            attrs: (
-              type: "button",
-              class: "cal-day" + tone,
-              "data-tb-action": "calendar.select",
-              "data-tb-args": json.encode((date: iso)),
-            ),
-            [
-              #html.elem("span", attrs: (class: "cal-day__number"), str(cell))
-              #for event in day-events.slice(0, calc.min(2, day-events.len())) [
-                #html.elem("span", attrs: (class: "cal-event"), event.title)
-              ]
-              #if day-events.len() > 2 [
-                #html.elem(
-                  "span",
-                  attrs: (class: "cal-day__more"),
-                  "+" + str(day-events.len() - 2),
-                )
-              ]
-            ],
-          )
-        ]
-      ]
-    ],
-  )
+  let rendered = ()
+  for index in range(cells.len()) {
+    let cell = cells.at(index)
+    if cell == none {
+      rendered.push(html.elem(
+        "div",
+        attrs: (class: "cal-day cal-day--empty", "aria-hidden": "true"),
+      ))
+    } else {
+      let iso = iso-date(year, month, cell)
+      let day-events = events-on(events, iso)
+      let count = day-events.len()
+      let tone = if iso == selected {
+        " cal-day--selected"
+      } else if iso == today-iso {
+        " cal-day--today"
+      } else {
+        ""
+      }
+      let count-label = if count == 1 { "1 event" } else { str(count) + " events" }
+
+      rendered.push(html.elem(
+        "button",
+        attrs: (
+          type: "button",
+          class: "cal-day" + tone,
+          "data-tb-action": "calendar.select",
+          "data-tb-args": json.encode((date: iso)),
+          "aria-label": format-date(iso) + ", " + count-label,
+          "aria-pressed": if iso == selected { "true" } else { "false" },
+        ),
+        [
+          #html.elem("span", attrs: (class: "cal-day__number"), str(cell))
+          #html.elem("span", attrs: (class: "cal-events"), [
+            #for event in day-events.slice(0, calc.min(2, count)) [
+              #html.elem(
+                "span",
+                attrs: (class: "cal-event", title: event-title(event)),
+                event-title(event),
+              )
+            ]
+            #if count > 2 [
+              #html.elem("span", attrs: (class: "cal-day__more"), "+" + str(count - 2) + " more")
+            ]
+          ])
+          #html.elem("span", attrs: (class: "cal-dots"), [
+            #for _index in range(calc.min(3, count)) [
+              #html.elem("span", attrs: (class: "cal-dot"))
+            ]
+          ])
+        ],
+      ))
+    }
+  }
+
+  html.elem("div", attrs: (class: "cal-grid"), [
+    #for cell in rendered [
+      #cell
+    ]
+  ])
 }
 
-#let day-panel(state, month, selected) = {
-  let day-events = events-on(state, month, selected)
-  let content = typbase.query("content", filter: selected)
-  let note = if content == none { none } else { content.text.trim() }
+#let month-panel(ctx, month, events, selected) = {
+  let year = int(month.slice(0, 4))
+  let month-number = int(month.slice(5, 7))
+  let count = events.filter(event => event.at("date", default: "").starts-with(month)).len()
+  let summary = if count == 0 {
+    "No events yet"
+  } else if count == 1 {
+    "1 event"
+  } else {
+    str(count) + " events"
+  }
 
-  panel(title: selected, body: [
-    #if day-events.len() == 0 [
-      #empty(body: "No events.")
+  panel(body: [
+    #html.elem("div", attrs: (class: "cal-header"), [
+      #html.elem("div", attrs: (class: "cal-heading"), [
+        #html.elem("h3", attrs: (class: "cal-month-label"), month-label(month))
+        #muted(body: summary)
+      ])
+      #html.elem("div", attrs: (class: "cal-nav"), [
+        #icon-button(
+          "chevron_left",
+          action: "calendar.prev",
+          args: (month: month),
+          label: "Previous month",
+        )
+        #button("Today", action: "calendar.select", args: (date: ctx.today), kind: "ghost")
+        #icon-button(
+          "chevron_right",
+          action: "calendar.next",
+          args: (month: month),
+          label: "Next month",
+        )
+      ])
+    ])
+    #weekday-row()
+    #month-grid(events, year, month-number, ctx.today, selected)
+  ])
+}
+
+#let day-panel(events, selected, today) = {
+  let day-events = events-on(events, selected)
+  let count = day-events.len()
+
+  panel(body: [
+    #html.elem("div", attrs: (class: "cal-day-head"), [
+      #html.elem("h3", attrs: (class: "cal-day-title"), format-date(selected))
+      #if selected == today [
+        #badge(body: "Today", tone: "accent")
+      ]
+      #if count > 0 [
+        #badge(body: if count == 1 { "1 event" } else { str(count) + " events" })
+      ]
+    ])
+
+    #if count == 0 [
+      #empty(body: "No events on this day. Add one below.")
     ] else [
-      #for event in day-events [
-        #card(body: [
-          #row(
-            body: [
-              #if event.at("time", default: "") != "" [
-                #muted(body: event.at("time", default: ""))
-              ]
-              #event.title
+      #html.elem("div", attrs: (class: "cal-event-list"), [
+        #for event in day-events [
+          #html.elem("div", attrs: (class: "cal-event-row"), [
+            #html.elem(
+              "span",
+              attrs: (class: "cal-event-row__time"),
+              if event.at("time", default: "") == "" {
+                "All day"
+              } else {
+                event.at("time", default: "")
+              },
+            )
+            #html.elem(
+              "span",
+              attrs: (class: "cal-event-row__title"),
+              event-title(event),
+            )
+            #html.elem("span", attrs: (class: "cal-event-row__actions"), [
               #if event.at("source", default: "") == "note" [
                 #badge(body: "note")
               ] else [
-                #button("×", action: "event.remove", args: (id: event.id), kind: "ghost")
+                #icon-button(
+                  "close",
+                  action: "event.remove",
+                  args: (id: event.id),
+                  label: "Remove " + event-title(event),
+                  size: "small",
+                )
               ]
-            ],
-            gap: "0.35rem",
-          )
-        ])
-      ]
+            ])
+          ])
+        ]
+      ])
     ]
+  ])
+}
 
-    #if note != none and note != "" [
-      #muted(body: note.slice(0, calc.min(400, note.len())))
-    ]
-
-    #form(body: [
-      #row(
-        body: [
-          #field("Date", "date", value: selected, kind: "date")
-          #field("Time", "time", placeholder: "10:00", kind: "time")
-          #field("Title", "title", placeholder: "Dentist")
-        ],
-        gap: "0.4rem",
-      )
-      #button("Add event", action: "event.create", args: (date: selected), kind: "primary")
+#let new-event-panel(selected) = panel(title: "New event", body: [
+  #form(body: [
+    #field("Title", "title", placeholder: "Dentist appointment")
+    #row(body: [
+      #field("Date", "date", value: selected, kind: "date")
+      #field("Time", "time", placeholder: "09:30", kind: "time")
     ])
+    #button("Add event", action: "event.create", args: (date: selected), kind: "primary")
+  ])
+])
 
-    #form(body: [
-      #row(
-        body: [
-          #field("Daily note line", "text", placeholder: "10:00 Dentist")
-          #button("Write to daily note", action: "app.page-append", args: (date: selected), kind: "ghost")
-        ],
-        gap: "0.4rem",
+#let daily-panel(ctx, selected) = panel(title: "Daily note", body: [
+  #muted(body: "Lines that start with - and a time become events.")
+  #form(body: [
+    #field("Line", "text", placeholder: "09:30 Dentist")
+    #row(body: [
+      #button(
+        "Add to daily note",
+        action: "app.page-append",
+        args: (date: selected, prefix: "- "),
+        kind: "ghost",
+      )
+      #button(
+        "Open daily note",
+        action: "app.create-daily",
+        args: (date: selected),
+        kind: "ghost",
       )
     ])
   ])
-}
+])
 
 
 #let widget(ctx) = {
   let patch = if ctx.action != none { step(ctx.state, ctx.view, ctx.action, ctx) } else { (:) }
-  let today-events = events-on(ctx.state, ctx.today.slice(0, 7), ctx.today)
+  let today-events = events-on(all-events(ctx.state, ctx.today.slice(0, 7)), ctx.today)
 
   surface(
     [
-      #panel(title: "Today", body: [
+      #panel(body: [
+        #html.elem("div", attrs: (class: "cal-widget-heading"), [
+          #html.elem("span", attrs: (class: "cal-widget-title"), "Today")
+          #muted(body: format-date(ctx.today))
+        ])
         #if today-events.len() == 0 [
-          #muted(body: "No events today.")
+          #empty(body: "No events today.")
+          #muted(body: "Open the calendar to plan your day.")
         ] else [
-          #for event in today-events [
-            #row(
-              body: [
-                #if event.at("time", default: "") != "" [
-                  #muted(body: event.at("time", default: ""))
-                ]
-                #event.title
-              ],
-              gap: "0.35rem",
-            )
-          ]
+          #html.elem("div", attrs: (class: "cal-widget-events"), [
+            #for event in today-events [
+              #html.elem("div", attrs: (class: "cal-widget-event"), [
+                #html.elem(
+                  "span",
+                  attrs: (class: "cal-widget-event__time"),
+                  if event.at("time", default: "") == "" {
+                    "All day"
+                  } else {
+                    event.at("time", default: "")
+                  },
+                )
+                #html.elem(
+                  "span",
+                  attrs: (class: "cal-widget-event__title"),
+                  event-title(event),
+                )
+              ])
+            ]
+          ])
         ]
-        #button("Open calendar", action: "app.open-plugin", args: (pluginId: "local:calendar"), kind: "ghost")
+        #button(
+          "Open calendar",
+          action: "app.open-plugin",
+          args: (instanceId: ctx.instance.id),
+          kind: "ghost",
+        )
       ])
     ],
     ..patch,
@@ -287,26 +426,24 @@
   let patch = if ctx.action != none { step(ctx.state, ctx.view, ctx.action, ctx) } else { (:) }
   let view = ctx.view
   let month = current-month(view, ctx)
-  let year = int(month.slice(0, 4))
-  let month-number = int(month.slice(5, 7))
   let selected = view.at("selected", default: ctx.today)
+  let grid-events = all-events(ctx.state, month)
+  let day-events = if selected.slice(0, 7) == month {
+    grid-events
+  } else {
+    grid-events + note-day(selected.slice(0, 7))
+  }
 
   surface(
     [
-      #panel(title: month-label(month), body: [
-        #toolbar(body: [
-          #button("‹", action: "calendar.prev", args: (month: month), kind: "ghost")
-          #button("Today", action: "calendar.select", args: (date: ctx.today), kind: "ghost")
-          #button("›", action: "calendar.next", args: (month: month), kind: "ghost")
+      #html.elem("div", attrs: (class: "cal-layout"), [
+        #month-panel(ctx, month, grid-events, selected)
+        #html.elem("div", attrs: (class: "cal-side"), [
+          #day-panel(day-events, selected, ctx.today)
+          #new-event-panel(selected)
+          #daily-panel(ctx, selected)
         ])
-        #month-grid(ctx.state, month, year, month-number, ctx.today, selected)
       ])
-
-      #day-panel(ctx.state, month, selected)
-
-      #if selected != ctx.today [
-        #button("Open daily note", action: "app.create-daily", args: (date: selected), kind: "ghost")
-      ]
     ],
     ..patch,
   )

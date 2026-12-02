@@ -848,7 +848,8 @@
     "renderFailed": "此插件渲染失败。",
     "openWindow": "在窗口中打开",
     "resize": "调整窗口大小",
-    "appended": "已添加到 {title}"
+    "appended": "已添加到 {title}",
+    "inserted": "已插入到 {title}"
   },
   "links": {
     "title": "反向链接",

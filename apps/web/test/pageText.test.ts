@@ -54,6 +54,18 @@ describe("page text operations", () => {
     expect(events.some((event) => event.delta.some((op) => op.insert === " second"))).toBe(true);
   });
 
+  it("inserts text at a clamped offset", async () => {
+    const store = await WorkspaceStore.open(new MemoryBackend(), "insert-text");
+    const page = store.listPages()[0]!;
+    await store.setPageText(page.id, "Intro\n\nOutro");
+
+    const next = await store.insertPageText(page.id, 5, "\nMiddle");
+    expect(next).toBe("Intro\nMiddle\n\nOutro");
+
+    const clamped = await store.insertPageText(page.id, 999, "!");
+    expect(clamped.endsWith("!")).toBe(true);
+  });
+
   it("appends a block atomically", async () => {
     const store = await WorkspaceStore.open(new MemoryBackend(), "append-text");
     const page = store.listPages()[0]!;

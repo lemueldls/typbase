@@ -848,7 +848,8 @@
     "renderFailed": "Ce plugin n’a pas pu s’afficher.",
     "openWindow": "Ouvrir dans une fenêtre",
     "resize": "Redimensionner la fenêtre",
-    "appended": "Ajouté à {title}"
+    "appended": "Ajouté à {title}",
+    "inserted": "Inséré dans {title}"
   },
   "links": {
     "title": "Rétroliens",

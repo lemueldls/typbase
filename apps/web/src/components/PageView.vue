@@ -57,6 +57,7 @@ import {
   type FindRect,
   type PreparedPage,
 } from "~/lib/pageFind";
+import { rememberPageCaret, setPageInsertHandler } from "~/lib/pageInsert";
 import { pluginsRevision } from "~/lib/plugins/registry";
 import { presenceCursors, refreshPresence, type PresencePeer } from "~/lib/presenceCursor";
 import { revealRequests } from "~/lib/reveal";
@@ -462,6 +463,7 @@ const extraExtensions = computed(() => {
     EditorView.updateListener.of((update) => {
       if (!update.selectionSet && !update.docChanged) return;
 
+      rememberPageCaret(props.pageId, update.state.selection.main.head);
       reportCursor(update);
     }),
   ];
@@ -876,6 +878,22 @@ let heapTimer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
   setEngineRetryHandler(() => handlePanic({ manual: true }));
   setSaveHandler(() => flushText());
+  setPageInsertHandler((pageId, insert) => {
+    if (pageId !== props.pageId) return false;
+
+    const editor = editorPane.value;
+    const view = editor?.view;
+    if (!editor || !view) return false;
+
+    const { from, to } = view.state.selection.main;
+    const next = editor.replaceRange(from, to, insert);
+    if (next < 0) return false;
+
+    rememberPageCaret(props.pageId, next);
+    view.focus();
+
+    return true;
+  });
   testApi.mode = () => props.modelValue;
   testApi.engineStatus = () => engineHealth.value.status;
   testApi.engineMemory = () => {
@@ -915,6 +933,9 @@ onBeforeUnmount(() => {
   setFindText(false);
   setEngineRetryHandler(undefined);
   setSaveHandler(undefined);
+  const caret = editorPane.value?.view?.state.selection.main.head;
+  if (caret !== undefined) rememberPageCaret(props.pageId, caret);
+  setPageInsertHandler(undefined);
   testApi.mode = null;
   testApi.engineStatus = null;
   testApi.engineMemory = null;

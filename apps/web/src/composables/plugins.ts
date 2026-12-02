@@ -28,6 +28,7 @@ import { engineAvailable } from "~/lib/engineHealth";
 import { sectionsOf } from "~/lib/engineSyntax";
 import { todayISO } from "~/lib/format";
 import { specString } from "~/lib/packages";
+import { pageCaret, requestPageInsert } from "~/lib/pageInsert";
 import { installPluginBundle } from "~/lib/plugins/bundle";
 import {
   loadBundledCatalog,
@@ -45,6 +46,7 @@ import {
   registerPluginSources,
 } from "~/lib/plugins/registry";
 import { sanitizeHtml } from "~/lib/plugins/sanitize";
+import { requestReveal } from "~/lib/reveal";
 import { refreshSections, toSections } from "~/lib/sections";
 import { resolveRequestPayloads } from "~/lib/typstRequests";
 
@@ -91,11 +93,14 @@ export interface PluginWindowPlacement {
 interface NavigationHooks {
   openPage: (pageId: string) => void;
   openPlugin: (instanceId: string) => void;
+  /** Closes the plugin pane when it shows `instanceId` (or any pane). */
+  closePlugin: (instanceId?: string) => void;
 }
 
 const navigation: NavigationHooks = {
   openPage: () => {},
   openPlugin: () => {},
+  closePlugin: () => {},
 };
 
 /** The shell registers how plugin actions reach app navigation. */
@@ -126,8 +131,15 @@ function parseConfig(instance: PluginInstance): Record<string, unknown> {
 export const DEFAULT_WINDOW_SIZE = { width: 620, height: 480 };
 
 export function usePluginHost() {
-  const { workspace, backend, localState, dataRevision, pluginFilesRevision, atproto } =
-    useWorkspace();
+  const {
+    workspace,
+    backend,
+    localState,
+    dataRevision,
+    pluginFilesRevision,
+    atproto,
+    atprotoStatus,
+  } = useWorkspace();
   const { t, locale } = useI18n();
   const { confirm } = useConfirm();
   const openExternalLink = useExternalLink();
@@ -1122,7 +1134,7 @@ export function usePluginHost() {
     });
 
     if (action.name.startsWith("app.") || action.name.startsWith("ai.")) {
-      const result = await handleBuiltin(instanceId, action);
+      const result = await handleBuiltin(instanceId, kind, action);
       if (result.denied) {
         publish(keyOf(instanceId, kind), {
           status: "error",
@@ -1188,9 +1200,24 @@ export function usePluginHost() {
     return true;
   }
 
+  /** Re-extracts sections and rebuilds plugin surfaces after a page write. */
+  async function refreshPageAfterWrite(pageId: string, next: string): Promise<void> {
+    const store = workspace.value;
+    if (!store) return;
+
+    const typstState = await useTypst().catch(() => null);
+    if (typstState) {
+      await refreshSections(store, pageId, next, (source) =>
+        engineAvailable() ? toSections(sectionsOf(typstState, source), source) : null,
+      );
+    }
+    bumpPluginsRevision();
+  }
+
   /** Host actions return a result the plugin sees on its next render. */
   async function handleBuiltin(
     instanceId: string,
+    kind: PluginSurfaceKind,
     action: PluginAction,
   ): Promise<PluginActionResult & { rerender?: boolean; denied?: PluginCapability }> {
     const store = workspace.value;
@@ -1231,14 +1258,14 @@ export function usePluginHost() {
         }
 
         const pluginId = String(action.args.pluginId ?? "");
-        const kind = String(action.args.surface ?? "pane") as PluginSurfaceKind;
+        const surfaceKind = String(action.args.surface ?? "pane") as PluginSurfaceKind;
         const instance = store
           .listPluginInstances()
           .find(
             (candidate) =>
               candidate.pluginId === pluginId &&
-              (surfacesOf(candidate.id).some((surface) => surface.kind === kind) ||
-                kind === "pane"),
+              (surfacesOf(candidate.id).some((surface) => surface.kind === surfaceKind) ||
+                surfaceKind === "pane"),
           );
         if (instance) navigation.openPlugin(instance.id);
         return { action: action.name, ok: Boolean(instance) };
@@ -1274,13 +1301,17 @@ export function usePluginHost() {
       case "app.page-append": {
         if (!capabilityOf(instanceId, "pages.write"))
           return deny(instanceId, action, "pages.write");
-        const text = String(action.args.text ?? action.fields?.text ?? "");
-        if (!text)
+        if (store.readOnly || atprotoStatus.value.readOnly)
+          return { action: action.name, ok: false, message: "read-only" };
+
+        const raw = String(action.args.text ?? action.fields?.text ?? "");
+        if (!raw.trim())
           return {
             action: action.name,
             ok: false,
             message: "nothing to insert",
           };
+        const text = String(action.args.prefix ?? "") + raw;
 
         const explicitId = String(action.args.pageId ?? "");
         const date = String(action.args.date ?? "");
@@ -1299,16 +1330,7 @@ export function usePluginHost() {
         }
 
         const next = await store.appendPageText(page.id, text);
-
-        // Sections feed the note index and plugin data. Refresh them now so
-        // plugins see fresh content without a page switch.
-        const typstState = await useTypst().catch(() => null);
-        if (typstState) {
-          await refreshSections(store, page.id, next, (source) =>
-            engineAvailable() ? toSections(sectionsOf(typstState, source), source) : null,
-          );
-        }
-        bumpPluginsRevision();
+        await refreshPageAfterWrite(page.id, next);
 
         pushToast({
           titleKey: "plugins.appended",
@@ -1316,6 +1338,74 @@ export function usePluginHost() {
           duration: 2200,
         });
         return { action: action.name, ok: true, data: { pageId: page.id } };
+      }
+
+      case "app.page-insert": {
+        if (!capabilityOf(instanceId, "pages.write"))
+          return deny(instanceId, action, "pages.write");
+        if (store.readOnly || atprotoStatus.value.readOnly)
+          return { action: action.name, ok: false, message: "read-only" };
+
+        const raw = String(action.args.text ?? action.fields?.text ?? "");
+        if (!raw.trim())
+          return {
+            action: action.name,
+            ok: false,
+            message: "nothing to insert",
+          };
+        const text = String(action.args.prefix ?? "") + raw;
+
+        const explicitId = String(action.args.pageId ?? "");
+        const date = String(action.args.date ?? "");
+        const page = explicitId
+          ? store.getPage(explicitId)
+          : date
+            ? await store.createDailyNote(date)
+            : pluginCurrentPageId
+              ? store.getPage(pluginCurrentPageId)
+              : undefined;
+        if (!page) {
+          pushError({
+            instanceId,
+            pluginId: pluginIdOf(instanceId),
+            message: "page-insert: no page",
+          });
+          return { action: action.name, ok: false, message: "no page" };
+        }
+
+        // A window sits over the note, so its editor is still mounted and owns
+        // the caret. A pane replaces the note, so insert at the caret the page
+        // reported before it unmounted.
+        if (!requestPageInsert(page.id, text)) {
+          const current = await store.loadPageText(page.id);
+          const at = Math.min(Math.max(pageCaret(page.id) ?? current.length, 0), current.length);
+          await store.insertPageText(page.id, at, text);
+          if (pluginCurrentPageId === page.id) {
+            requestReveal(page.id, at, at + text.length);
+          }
+        }
+
+        const next = await store.loadPageText(page.id);
+        await refreshPageAfterWrite(page.id, next);
+
+        pushToast({
+          titleKey: "plugins.inserted",
+          params: { title: page.title },
+          duration: 2200,
+        });
+        return { action: action.name, ok: true, data: { pageId: page.id } };
+      }
+
+      case "app.close": {
+        if (kind === "pane") {
+          navigation.closePlugin(instanceId);
+        } else if (kind === "window") {
+          closeWindow(instanceId);
+          navigation.closePlugin(instanceId);
+        } else {
+          return { action: action.name, ok: false, message: "no surface to close" };
+        }
+        return { action: action.name, ok: true, rerender: false };
       }
 
       case "app.external": {
@@ -1352,9 +1442,9 @@ export function usePluginHost() {
       case "ai.complete":
       case "ai.stream": {
         if (!capabilityOf(instanceId, "plugin.ai")) return deny(instanceId, action, "plugin.ai");
-        const kind = surfaceOf(instanceId, "pane") ? "pane" : firstKind(instanceId);
-        if (!kind) return { action: action.name, ok: false };
-        await runAi(instanceId, kind, action);
+        const surfaceKind = surfaceOf(instanceId, "pane") ? "pane" : firstKind(instanceId);
+        if (!surfaceKind) return { action: action.name, ok: false };
+        await runAi(instanceId, surfaceKind, action);
         return { action: action.name, ok: true, rerender: false };
       }
 

@@ -728,19 +728,25 @@ function revealRange(from: number, to: number, focus = true) {
 
 /** Inserts generated Typst at the given position and returns the new cursor. */
 function insertAt(position: number, text: string) {
+  return replaceRange(position, position, text);
+}
+
+/** Replaces a range, like typing over a selection, and returns the new cursor. */
+function replaceRange(from: number, to: number, text: string) {
   const editor = view.value;
   if (!editor) return -1;
 
   const doc = editor.state.doc;
-  const pos = Math.max(0, Math.min(position, doc.length));
-  const changes = { from: pos, insert: text };
+  const start = Math.max(0, Math.min(from, doc.length));
+  const end = Math.max(start, Math.min(to, doc.length));
+  const changes = { from: start, to: end, insert: text };
   editor.dispatch({
     changes,
-    selection: { anchor: pos + text.length },
-    effects: EditorView.scrollIntoView(pos + text.length, { y: "center" }),
+    selection: { anchor: start + text.length },
+    effects: EditorView.scrollIntoView(start + text.length, { y: "center" }),
   });
 
-  return pos + text.length;
+  return start + text.length;
 }
 
 /**
@@ -778,7 +784,7 @@ function applyTextDelta(delta: readonly PageTextDelta[]): void {
   }
 }
 
-defineExpose({ view, recompile, revealRange, insertAt, applyTextDelta });
+defineExpose({ view, recompile, revealRange, insertAt, replaceRange, applyTextDelta });
 </script>
 
 <template>

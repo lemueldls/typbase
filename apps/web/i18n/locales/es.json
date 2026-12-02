@@ -848,7 +848,8 @@
     "renderFailed": "Este plugin no se pudo mostrar.",
     "openWindow": "Abrir en una ventana",
     "resize": "Redimensionar ventana",
-    "appended": "Añadido a {title}"
+    "appended": "Añadido a {title}",
+    "inserted": "Insertado en {title}"
   },
   "links": {
     "title": "Retroenlaces",

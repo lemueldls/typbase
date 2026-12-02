@@ -97,6 +97,45 @@
   }
 }
 
+// The paged renderer draws vector curves. The HTML renderer drops `place`, so
+// HTML output gets an inline SVG with the same strokes.
+#let html-embed(all, min-x, max-x, min-y, max-y, pad) = {
+  let width = max-x - min-x + 2 * pad
+  let height = max-y - min-y + 2 * pad
+  let paths = ()
+  for stroke in all {
+    let commands = ()
+    for point in stroke.points {
+      let command = if commands.len() == 0 { "M " } else { "L " }
+      commands.push(
+        command
+          + str(point.at(0) - min-x + pad)
+          + " "
+          + str(point.at(1) - min-y + pad),
+      )
+    }
+    paths.push(html.elem("path", attrs: (
+      d: commands.join(" "),
+      fill: "none",
+      stroke: stroke.at("color", default: "#1f2328"),
+      "stroke-width": str(stroke.at("width", default: 3)),
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    )))
+  }
+
+  html.elem("svg", attrs: (
+    viewBox: "0 0 " + str(width) + " " + str(height),
+    width: str(width),
+    height: str(height),
+    style: "max-width:100%;display:block",
+  ), [
+    #for path in paths [
+      #path
+    ]
+  ])
+}
+
 // Renders the board in a note at the ink's own bounds, without a frame. The
 // host answers the plugin-data query, so the note recompiles whenever the
 // drawing changes.
@@ -127,9 +166,12 @@
   let pad = calc.max(..widths) / 2
   let width = (max-x - min-x + 2 * pad) * 1pt
   let height = (max-y - min-y + 2 * pad) * 1pt
+  let target = sys.inputs.at("target", default: "paged")
 
-  link("typbase://plugin/" + instance-id)[
-    #box(width: width, height: height, [
+  let body = if target == "html" {
+    html-embed(all, min-x, max-x, min-y, max-y, pad)
+  } else {
+    box(width: width, height: height, [
       #for stroke in all [
         #let bounds = stroke-bounds(stroke)
         #let segs = (
@@ -156,7 +198,9 @@
         )
       ]
     ])
-  ]
+  }
+
+  link("typbase://plugin/" + instance-id)[#body]
 }
 
 #let step(state, view, action, ctx) = {
@@ -297,13 +341,13 @@
             "Insert in the open note",
             actions: (
               (
-                name: "app.page-append",
+                name: "app.page-insert",
                 args: (
                   pageId: ctx.page.id,
                   text: "\n" + insert-snippet(ctx) + "\n",
                 ),
               ),
-              (name: "app.window-close"),
+              (name: "app.close"),
             ),
             kind: "primary",
           )

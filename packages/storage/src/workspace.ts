@@ -1415,6 +1415,23 @@ export class WorkspaceStore {
   }
 
   /**
+   * Inserts text at an offset, clamped to the document. Plugins use this when
+   * no editor is mounted: the page was left in a plugin pane, but the caret
+   * position is still known. Returns the text after the insert.
+   */
+  async insertPageText(pageId: string, position: number, text: string): Promise<string> {
+    this.assertWritable();
+    const doc = await this.openPageDoc(pageId);
+    const content = doc.getText("content");
+    const at = Math.max(0, Math.min(position, content.length));
+
+    content.insert(at, text);
+    doc.commit();
+
+    return content.toString();
+  }
+
+  /**
    * Appends a block to a page. Reading and inserting happen in one turn, so a
    * keystroke cannot land between them and get deleted by a stale write.
    * Returns the text after the append.
