@@ -51,5 +51,8 @@ export default defineLexicons("at.typbase", {
     blob: field.blob(),
     createdAt: field.datetime(),
   },
-  workspace: space(["update", "snapshot", "post", "asset"], { title: "Typbase workspace" }),
+  workspace: space(["update", "snapshot", "post", "asset"], {
+    key: "any",
+    title: "Typbase workspace",
+  }),
 });

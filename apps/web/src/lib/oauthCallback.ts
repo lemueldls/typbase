@@ -9,6 +9,20 @@ export function takeOAuthCallback(): URLSearchParams | null {
   if (!raw) return null;
   delete window.__typbaseOauthCallback;
   const params = new URLSearchParams(raw);
+  if (!params.has("state") || !(params.has("code") || params.has("error"))) return null;
 
-  return params.has("state") && (params.has("code") || params.has("error")) ? params : null;
+  try {
+    const url = new URL(window.location.href);
+    if (url.hash) {
+      const hash = new URLSearchParams(url.hash.slice(1));
+      if (hash.has("state")) {
+        url.hash = "";
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+      }
+    }
+  } catch {
+    // A URL that cannot be cleaned still has its callback in memory.
+  }
+
+  return params;
 }

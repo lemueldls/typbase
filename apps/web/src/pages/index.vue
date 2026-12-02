@@ -84,6 +84,24 @@ const {
 const { open: shortcutsOpen } = useShortcutsDialog();
 const { open: settingsOpen } = useSettingsDialog();
 const accountDialog = useAccountDialog();
+const reportedAuthError = ref<string | null>(null);
+
+watch(
+  [() => atprotoStatus.value.error, loaded],
+  ([message, ready]) => {
+    if (!message) {
+      reportedAuthError.value = null;
+
+      return;
+    }
+    if (!ready || atprotoStatus.value.signedIn || reportedAuthError.value === message) return;
+
+    reportedAuthError.value = message;
+    accountDialog.show("signin");
+  },
+  { immediate: true },
+);
+
 /** Sidebar drawer state (mobile only). */
 const navOpen = ref(false);
 /**

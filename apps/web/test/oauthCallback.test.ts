@@ -21,4 +21,17 @@ describe("OAuth callback capture", () => {
 
     expect(takeOAuthCallback()).toBeNull();
   });
+
+  it("clears the provider's error from the URL", () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal("window", {
+      __typbaseOauthCallback: "state=state-1&error=invalid_scope",
+      location: { href: "http://127.0.0.1:3000/#state=state-1&error=invalid_scope" },
+      history: { state: null, replaceState },
+    });
+
+    takeOAuthCallback();
+
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/");
+  });
 });

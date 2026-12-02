@@ -1,36 +1,14 @@
 import type { BrowserOAuthClient, OAuthSession } from "@atproto/oauth-client-browser";
 import type { BrowserOAuth } from "airspace/oauth/browser";
 
+import { createDidResolver, extractPdsUrl, isAtprotoDid } from "@atproto-labs/did-resolver";
 import {
   OAUTH_CLIENT_NAME,
   OAUTH_METADATA_PATH,
   OAUTH_REDIRECT_PATH,
   OAUTH_SCOPES,
 } from "@typbase/typing";
-import { createBrowserOAuth } from "airspace/oauth/browser";
-
-/**
- * OAuth for the browser and the native shells.
- *
- * Web: `airspace/oauth/browser` runs PAR + PKCE + DPoP in the page, keeps
- * tokens and DPoP keys in IndexedDB, and builds its client metadata locally
- * from the shared constants. The app serves the matching document at
- * `OAUTH_METADATA_PATH`, so the PDS fetches exactly what the client declared.
- *
- * Native (Tauri): the shell has no HTTPS origin to receive a page redirect,
- * so sign-in always runs in the system browser and the response comes back
- * through the private-use deep link. The client id is the deployed origin's
- * metadata document, which is why desktop dev needs `NUXT_PUBLIC_APP_URL` set
- * even though the webview loads the dev server. airspace's browser entrypoint
- * always emits a web client with a redirect under the app origin, so the
- * native flow calls `@atproto/oauth-client-browser` directly.
- *
- * A local dev origin gets an RFC 8252 loopback client id (`http://localhost`
- * plus redirect and scope params) because the metadata document has to live
- * at an HTTPS URL. Loopback redirects must use an IP literal, so web sign-in
- * has to happen at 127.0.0.1. `localhost` is a different origin with its own
- * IndexedDB and OPFS.
- */
+import { createBrowserOAuth, spacesSupported } from "airspace/oauth/browser";
 
 export interface SessionIdentity {
   did: string;
@@ -40,6 +18,118 @@ export interface SessionIdentity {
 
 /** atproto service that resolves handles (a PDS) when none is configured. */
 export const DEFAULT_HANDLE_RESOLVER = "https://bsky.social";
+
+export interface PdsLookupOptions {
+  /** Service that answers resolveHandle. Defaults to bsky.social. */
+  handleResolver?: string;
+  /** Development PDSes use a local PLC directory. Production uses plc.directory. */
+  plcDirectoryUrl?: string | URL;
+  /** Allow a loopback PDS and an http did:web document. */
+  allowHttp?: boolean;
+  /** Test seam; defaults to global fetch. */
+  fetch?: typeof globalThis.fetch;
+}
+
+/** Resolve a handle or DID to the PDS that will run the sign-in. */
+async function resolvePds(
+  identifier: string,
+  options: PdsLookupOptions = {},
+): Promise<string | null> {
+  const fetcher = options.fetch ?? globalThis.fetch.bind(globalThis);
+  let did = identifier.trim();
+  if (!did) return null;
+
+  if (!did.startsWith("did:")) {
+    const handleResolver = (options.handleResolver ?? DEFAULT_HANDLE_RESOLVER).replace(/\/+$/, "");
+    const query = new URLSearchParams({ handle: did });
+    const response = await fetcher(
+      `${handleResolver}/xrpc/com.atproto.identity.resolveHandle?${query.toString()}`,
+      { signal: AbortSignal.timeout(5_000) },
+    );
+    if (!response.ok) return null;
+
+    const body = (await response.json()) as { did?: unknown };
+    if (typeof body.did !== "string") return null;
+    did = body.did;
+  }
+
+  if (!isAtprotoDid(did)) return null;
+
+  const resolver = createDidResolver({
+    fetch: fetcher,
+    allowHttp: options.allowHttp ?? false,
+    ...(options.plcDirectoryUrl ? { plcDirectoryUrl: options.plcDirectoryUrl } : {}),
+  });
+  const document = await resolver.resolve(did);
+
+  return extractPdsUrl(document).toString();
+}
+
+/**
+ * A stock PDS fails the whole authorization if the requested scope names a
+ * space type it cannot look up. Ask for space scopes only when the PDS serves
+ * spaces; publishing scopes still apply either way.
+ */
+export async function signInScopes(
+  identifier: string,
+  options: PdsLookupOptions = {},
+): Promise<readonly string[]> {
+  try {
+    const service = await resolvePds(identifier, options);
+    if (service && !(await spacesSupported(service))) {
+      return scopesWithoutSpaces();
+    }
+  } catch {
+    // A probe that cannot run leaves the full request to the PDS.
+  }
+
+  return OAUTH_SCOPES;
+}
+
+const PENDING_SIGN_IN_KEY = "typbase:oauth:pending";
+const SPACE_RETRY_KEY = "typbase:oauth:spaceRetry";
+
+function scopesWithoutSpaces(): string[] {
+  return OAUTH_SCOPES.filter((scope) => !scope.startsWith("space:"));
+}
+
+function readSession(key: string): string | null {
+  try {
+    return globalThis.sessionStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSession(key: string, value: string): void {
+  try {
+    globalThis.sessionStorage?.setItem(key, value);
+  } catch {
+    // A blocked session store only loses automatic retry, not sign-in.
+  }
+}
+
+function removeSession(key: string): void {
+  try {
+    globalThis.sessionStorage?.removeItem(key);
+  } catch {
+    // A blocked session store only loses automatic retry, not sign-in.
+  }
+}
+
+/** A provider callback rejection, shown to the person who tried to sign in. */
+export class OAuthSignInError extends Error {
+  override name = "OAuthSignInError";
+}
+
+function callbackError(params: URLSearchParams): string | null {
+  const code = params.get("error")?.trim();
+  if (!code) return null;
+
+  const description = params.get("error_description")?.trim();
+
+  return description || `Authorization failed (${code}).`;
+}
 
 /**
  * How a native shell hands OAuth responses back to the app. `redirectUri` must
@@ -216,16 +306,49 @@ export class SessionManager {
         session = (await client.init())?.session ?? null;
       } else {
         const oauth = await this.webOAuth();
+        if (webCallback) await this.retryWithoutSpaces(oauth, webCallback);
         session = webCallback
           ? (await oauth.client.initCallback(webCallback)).session
           : ((await oauth.init())?.session ?? null);
       }
+      removeSession(PENDING_SIGN_IN_KEY);
+      removeSession(SPACE_RETRY_KEY);
       this.notify(session);
 
       return session;
     } finally {
       this.restoring = false;
     }
+  }
+
+  /**
+   * The app's space lexicon is not resolvable until @typbase publishes its
+   * lexicon schema and DNS record. A PDS that supports spaces still rejects the
+   * authorization at that point. Retry once without space scopes, so sign-in
+   * and publishing work while sync stays off.
+   */
+  private async retryWithoutSpaces(oauth: BrowserOAuth, params: URLSearchParams): Promise<void> {
+    const message = callbackError(params);
+    if (!message) return;
+
+    const description = params.get("error_description") ?? "";
+    if (params.get("error") === "invalid_scope" && /space/i.test(description)) {
+      const pending = readSession(PENDING_SIGN_IN_KEY);
+      if (pending && readSession(SPACE_RETRY_KEY) !== "1") {
+        writeSession(SPACE_RETRY_KEY, "1");
+        try {
+          await oauth.signIn(pending, { scopes: scopesWithoutSpaces() });
+        } catch (cause) {
+          removeSession(PENDING_SIGN_IN_KEY);
+          removeSession(SPACE_RETRY_KEY);
+          throw new OAuthSignInError(cause instanceof Error ? cause.message : String(cause));
+        }
+      }
+    }
+
+    removeSession(PENDING_SIGN_IN_KEY);
+    removeSession(SPACE_RETRY_KEY);
+    throw new OAuthSignInError(message);
   }
 
   /**
@@ -241,9 +364,18 @@ export class SessionManager {
       );
     }
 
+    const scopes = await signInScopes(identifier, {
+      handleResolver: this.options.handleResolver,
+      plcDirectoryUrl: this.options.plcDirectoryUrl,
+      allowHttp: this.allowHttp(),
+    });
+
+    writeSession(PENDING_SIGN_IN_KEY, identifier);
+    removeSession(SPACE_RETRY_KEY);
+
     if (native) {
       const client = await this.nativeOAuth();
-      const scope = OAUTH_SCOPES.join(" ");
+      const scope = scopes.join(" ");
       // Register the listener before opening the browser so a fast redirect is
       // not missed.
       const authorization = await client.authorize(identifier, {
@@ -258,7 +390,7 @@ export class SessionManager {
 
     const oauth = await this.webOAuth();
 
-    return await oauth.signIn(identifier);
+    return await oauth.signIn(identifier, { scopes });
   }
 
   /** Restore one of the other sessions the OAuth client has kept. */
@@ -334,9 +466,18 @@ export class SessionManager {
   }
 
   private async completeNativeCallback(params: URLSearchParams): Promise<OAuthSession> {
+    const message = callbackError(params);
+    if (message) {
+      removeSession(PENDING_SIGN_IN_KEY);
+      removeSession(SPACE_RETRY_KEY);
+      throw new OAuthSignInError(message);
+    }
+
     const native = this.options.nativeAuth!;
     const client = await this.nativeOAuth();
     const { session } = await client.initCallback(params, native.redirectUri);
+    removeSession(PENDING_SIGN_IN_KEY);
+    removeSession(SPACE_RETRY_KEY);
     this.notify(session);
 
     return session;

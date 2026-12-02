@@ -98,6 +98,17 @@ watch(
   { flush: "post" },
 );
 
+watch(
+  () => atprotoStatus.value.error,
+  (message) => {
+    if (!message || atprotoStatus.value.signedIn) return;
+
+    error.value = message;
+    unknownHandle.value = false;
+  },
+  { immediate: true },
+);
+
 const titles: Record<AccountView, string> = {
   signin: "account.titleSignIn",
   create: "account.titleCreate",
@@ -543,9 +554,9 @@ function ago(timestamp: number): string {
         />
       </div>
 
-      <p v-if="atprotoStatus.profile?.description" class="account-dialog__bio">
+      <!-- <p v-if="atprotoStatus.profile?.description" class="account-dialog__bio">
         {{ atprotoStatus.profile.description }}
-      </p>
+      </p> -->
 
       <div class="account-dialog__actions account-dialog__actions--start">
         <UiButton variant="plain" icon="open_in_new" @click="openProfile">

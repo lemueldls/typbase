@@ -12,6 +12,7 @@ import {
   openSharedWorkspaceSpace,
 } from "@typbase/spaces";
 import {
+  OAuthSignInError,
   RelayClient,
   SessionManager,
   TypbaseSync,
@@ -204,7 +205,11 @@ export class AtprotoService {
       8_000,
       "OAuth session restore",
     ).catch((cause) => {
-      this.setError(`Session restore failed: ${String(cause)}`);
+      this.setError(
+        cause instanceof OAuthSignInError
+          ? cause.message
+          : `Session restore failed: ${String(cause)}`,
+      );
 
       return null;
     });
@@ -431,6 +436,22 @@ export class AtprotoService {
     const ownerDid = this.opts.space?.ownerDid ?? session.did;
     const skey = this.opts.space?.skey ?? this.store.workspaceId;
     const ownSpace = ownerDid === session.did;
+
+    // A sign-in made without the workspace scopes (a PDS that cannot resolve
+    // the space lexicon, for example) still publishes and browses public data.
+    // Do not create a workspace client that every call would refuse.
+    const token = await session.getTokenInfo().catch(() => null);
+    if (token && typeof token.scope === "string" && !token.scope.includes("space:")) {
+      this.spaceRole = null;
+      this.spaceUriValue = null;
+      this.setError(
+        "Signed in without workspace access, so sync and page publishing are off for this account.",
+      );
+      void this.publishInstallRecord();
+
+      return;
+    }
+
     this.spaceRole = ownSpace ? "owner" : this.opts.role === "editor" ? "editor" : "viewer";
     this.spaceUriValue = workspaceSpaceUri(ownerDid, skey);
 
@@ -450,11 +471,17 @@ export class AtprotoService {
       }
     } catch (error) {
       if (!this.isCurrentAttach(session, epoch)) return;
-      // The session is fine. This PDS just cannot host the workspace space
-      // (bsky.social does not run the spaces alpha). Publishing still works.
-      if (isSpacesUnsupported(error)) {
+      // The session is fine. This PDS cannot host the workspace space, or this
+      // sign-in was granted without the workspace scopes. Publishing still
+      // works.
+      if (isSpacesUnsupported(error) || isSpaceScopeMissing(error)) {
+        this.spaceRole = null;
+        this.spaceUriValue = null;
+        this.airspace = null;
         this.setError(
-          "This PDS does not support permissioned spaces yet, so sync is off. Sign in on a spaces-enabled PDS to sync.",
+          isSpaceScopeMissing(error)
+            ? "Signed in without workspace access, so sync and page publishing are off for this account."
+            : "This PDS does not support permissioned spaces yet, so sync is off. Sign in on a spaces-enabled PDS to sync.",
         );
 
         return;
@@ -1134,4 +1161,9 @@ function isSpacesUnsupported(error: unknown): boolean {
     "name" in error &&
     (error as { name?: string }).name === "SpacesUnsupportedError"
   );
+}
+
+/** A token granted for a stock PDS has no `space:` scopes at all. */
+function isSpaceScopeMissing(error: unknown): boolean {
+  return error instanceof Error && /missing required scope.*space:/i.test(error.message);
 }

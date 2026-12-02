@@ -150,7 +150,7 @@ definePageMeta({ ssr: false });
         <div class="profile__identity">
           <h1>{{ profileName }}</h1>
           <p v-if="author.handle" class="profile__handle">@{{ author.handle }}</p>
-          <p class="profile__sub">{{ author.did }}</p>
+          <!-- <p class="profile__sub">{{ author.did }}</p> -->
           <p v-if="author.description" class="profile__bio">{{ author.description }}</p>
           <div class="profile__actions">
             <!-- <a
