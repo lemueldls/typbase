@@ -322,10 +322,9 @@ export class SessionManager {
   }
 
   /**
-   * The app's space lexicon is not resolvable until @typbase publishes its
-   * lexicon schema and DNS record. A PDS that supports spaces still rejects the
-   * authorization at that point. Retry once without space scopes, so sign-in
-   * and publishing work while sync stays off.
+   * A PDS can support spaces but still reject the authorization when its OAuth
+   * server cannot resolve the app's space declaration. Retry once without space
+   * scopes, so sign-in and publishing work while sync stays off.
    */
   private async retryWithoutSpaces(oauth: BrowserOAuth, params: URLSearchParams): Promise<void> {
     const message = callbackError(params);

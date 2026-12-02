@@ -3,7 +3,7 @@ import type { SpaceReader } from "@atproto/lex-space";
 import type { OAuthSession } from "@atproto/oauth-client-browser";
 import type { WorkspaceInvite, WorkspaceSpaceRef } from "@typbase/typing";
 
-import { createDidResolver } from "@atproto-labs/did-resolver";
+import { createDidResolver, extractPdsUrl, isAtprotoDid } from "@atproto-labs/did-resolver";
 import { Client } from "@atproto/lex-client";
 import { l } from "@atproto/lex-schema";
 import { AtUri, SpaceRef } from "@atproto/syntax";
@@ -182,10 +182,23 @@ export async function openSharedWorkspaceSpace(
 ): Promise<SharedWorkspaceSpace> {
   const { session, ref } = options;
   const fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const didResolver = createDidResolver({
+    fetch,
+    ...(options.plcDirectoryUrl ? { plcDirectoryUrl: options.plcDirectoryUrl } : {}),
+  });
+
+  let service: string = session.serverMetadata.issuer;
+  if (isAtprotoDid(session.did)) {
+    service = await didResolver
+      .resolve(session.did)
+      .then((document) => extractPdsUrl(document).toString())
+      .catch(() => session.serverMetadata.issuer);
+  }
+
   const client = createWorkspaceClient({
     session,
     did: session.did,
-    service: session.serverMetadata.issuer,
+    service,
     workspaceId: ref.skey,
     skey: ref.skey,
     ownerDid: ref.ownerDid,
@@ -197,9 +210,7 @@ export async function openSharedWorkspaceSpace(
     new SpaceRef(ref.ownerDid as DidString, WORKSPACE_SPACE_TYPE, ref.skey as RecordKeyString),
     {
       fetch,
-      ...(options.plcDirectoryUrl
-        ? { didResolver: createDidResolver({ fetch, plcDirectoryUrl: options.plcDirectoryUrl }) }
-        : {}),
+      didResolver,
       delegationTokenProvider: delegationTokenProviderFor(new Client(session).agent),
     },
   );
