@@ -174,7 +174,7 @@ function openInstanceById(instanceId: string): void {
 
 .dialog.plugin-sidebar__dialog {
   width: min(44rem, 92vw);
-  max-height: 82vh;
+  max-height: 82dvh;
   overflow-y: auto;
 }
 </style>

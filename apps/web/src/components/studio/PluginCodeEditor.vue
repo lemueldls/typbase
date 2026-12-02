@@ -5,8 +5,8 @@
  * the wasm engine is down. Cmd/Ctrl+S emits `save`. The page handles writes.
  */
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { defaultHighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { EditorState } from "@codemirror/state";
+import { syntaxHighlighting } from "@codemirror/language";
+import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -16,11 +16,13 @@ import {
 } from "@codemirror/view";
 import { typstStaticHighlighting } from "@typbase/codemirror";
 
+import { cssLanguage, jsonLanguage, studioHighlightStyle } from "~/lib/studioLanguages";
+
 const props = withDefaults(
   defineProps<{
     modelValue: string;
-    /** `typst` highlights as Typst. Anything else is plain text. */
-    language?: "typst" | "text";
+    /** Highlighting for the open plugin file. */
+    language?: "typst" | "json" | "css" | "text";
     readonly?: boolean;
   }>(),
   { language: "typst", readonly: false },
@@ -34,6 +36,21 @@ const emit = defineEmits<{
 const host = useTemplateRef<HTMLDivElement>("host");
 let view: EditorView | undefined;
 let applying = false;
+
+const languageCompartment = new Compartment();
+const readonlyCompartment = new Compartment();
+
+function languageExtension(language: "typst" | "json" | "css" | "text"): Extension {
+  if (language === "typst") return typstStaticHighlighting;
+  if (language === "json") return jsonLanguage;
+  if (language === "css") return cssLanguage;
+
+  return [];
+}
+
+function readonlyExtension(readonly: boolean): Extension {
+  return [EditorView.editable.of(!readonly), EditorState.readOnly.of(readonly)];
+}
 
 const editorTheme = EditorView.theme({
   "&": {
@@ -100,10 +117,9 @@ onMounted(() => {
           ...defaultKeymap,
           ...historyKeymap,
         ]),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-        ...(props.language === "typst" ? [typstStaticHighlighting] : []),
-        EditorView.editable.of(!props.readonly),
-        EditorState.readOnly.of(props.readonly),
+        syntaxHighlighting(studioHighlightStyle),
+        languageCompartment.of(languageExtension(props.language)),
+        readonlyCompartment.of(readonlyExtension(props.readonly)),
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !applying) {
             emit("update:modelValue", update.state.doc.toString());
@@ -114,6 +130,20 @@ onMounted(() => {
     }),
   });
 });
+
+watch(
+  () => props.language,
+  (language) => {
+    view?.dispatch({ effects: languageCompartment.reconfigure(languageExtension(language)) });
+  },
+);
+
+watch(
+  () => props.readonly,
+  (readonly) => {
+    view?.dispatch({ effects: readonlyCompartment.reconfigure(readonlyExtension(readonly)) });
+  },
+);
 
 watch(
   () => props.modelValue,

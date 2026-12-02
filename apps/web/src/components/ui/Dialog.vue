@@ -118,8 +118,8 @@ const contentAttrs = computed(() => ({
   right: var(--space-3);
   display: grid;
   place-items: center;
-  width: var(--control-sm);
-  height: var(--control-sm);
+  width: var(--control-md);
+  height: var(--control-md);
   padding: 0;
   color: var(--color-text-secondary);
   background: transparent;

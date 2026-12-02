@@ -1,6 +1,11 @@
 :root {
   --md-icon-font: "Material Symbols Rounded";
   --md-icon-weight: 400;
+  --icons-visibility: hidden;
+}
+
+html.icons-ready {
+  --icons-visibility: visible;
 }
 
 @font-face {

@@ -16,6 +16,7 @@ const router = useRouter();
 const { t } = useI18n();
 const { confirm } = useConfirm();
 const canImportFolder = isFsaSupported();
+const compact = useMediaQuery("(max-width: 40rem)");
 
 const renameOpen = ref(false);
 const renameTarget = ref<PluginInstance>();
@@ -96,7 +97,7 @@ function openInstance(instance: PluginInstance) {
     <section class="plugin-manager__group">
       <h3 class="plugin-manager__title">{{ $t("plugins.installFromAtmosphere") }}</h3>
       <p class="plugin-manager__description">{{ $t("plugins.installFromAtmosphereHint") }}</p>
-      <div class="plugin-manager__tools">
+      <div class="plugin-manager__tools plugin-manager__tools--install">
         <UiTextField
           v-model="installUri"
           class="plugin-manager__uri"
@@ -106,6 +107,7 @@ function openInstance(instance: PluginInstance) {
         />
         <UiButton
           variant="primary"
+          icon="download"
           :disabled="!installUri.trim() || installingUri"
           @click="installFromUri"
         >
@@ -116,13 +118,33 @@ function openInstance(instance: PluginInstance) {
     </section>
 
     <section class="plugin-manager__group">
-      <h3 class="plugin-manager__title">{{ $t("plugins.available") }}</h3>
-
-      <div class="plugin-manager__tools">
-        <UiButton size="small" @click="plugins.refreshCatalog()">
+      <div class="plugin-manager__section-head">
+        <h3 class="plugin-manager__title">{{ $t("plugins.available") }}</h3>
+        <UiButton
+          v-if="!compact"
+          size="small"
+          variant="ghost"
+          icon="refresh"
+          @click="plugins.refreshCatalog()"
+        >
           {{ $t("plugins.reload") }}
         </UiButton>
-        <UiButton size="small" v-if="canImportFolder" @click="plugins.installFromFolder()">
+        <UiIconButton
+          v-else
+          icon="refresh"
+          control="small"
+          :label="$t('plugins.reload')"
+          @click="plugins.refreshCatalog()"
+        />
+      </div>
+
+      <div v-if="canImportFolder" class="plugin-manager__tools">
+        <UiButton
+          size="small"
+          variant="plain"
+          icon="folder_open"
+          @click="plugins.installFromFolder()"
+        >
           {{ $t("plugins.installFolder") }}
         </UiButton>
       </div>
@@ -137,24 +159,27 @@ function openInstance(instance: PluginInstance) {
         class="plugin-manager__entry"
       >
         <header class="plugin-manager__entry-head">
-          <MsIcon
-            :name="(entry.manifest.icon as MaterialSymbol | undefined) ?? 'extension'"
-            :size="20"
-          />
-          <span class="plugin-manager__name">{{ entry.manifest.name }}</span>
-          <span class="plugin-manager__version">v{{ entry.manifest.version }}</span>
-          <span v-if="entry.source === 'local'" class="plugin-manager__version">
-            {{ $t("plugins.sourceLocal") }}
+          <span class="plugin-manager__identity">
+            <MsIcon
+              :name="(entry.manifest.icon as MaterialSymbol | undefined) ?? 'extension'"
+              :size="20"
+            />
+            <span class="plugin-manager__name">{{ entry.manifest.name }}</span>
+            <UiBadge size="small" variant="outline">v{{ entry.manifest.version }}</UiBadge>
+            <UiBadge v-if="entry.source === 'local'" size="small" tone="accent">
+              {{ $t("plugins.sourceLocal") }}
+            </UiBadge>
+            <UiBadge v-if="plugins.errorsFor(entry.manifest.id).length" size="small" tone="danger">
+              {{ $t("plugins.issues") }}
+            </UiBadge>
           </span>
-          <UiBadge v-if="plugins.errorsFor(entry.manifest.id).length" tone="danger">
-            {{ $t("plugins.issues") }}
-          </UiBadge>
 
           <span class="plugin-manager__actions">
             <UiButton
               v-if="!installOf(entry.manifest.id)"
               variant="primary"
               size="small"
+              icon="download"
               @click="plugins.install(entry.manifest.id)"
             >
               {{ $t("plugins.install") }}
@@ -165,12 +190,18 @@ function openInstance(instance: PluginInstance) {
                 :aria-label="entry.manifest.name"
                 @update:model-value="(value) => plugins.setEnabled(entry.manifest.id, value)"
               />
-              <UiButton variant="ghost" size="small" @click="develop(entry.manifest.id)">
+              <UiButton
+                variant="ghost"
+                size="small"
+                icon="code"
+                @click="develop(entry.manifest.id)"
+              >
                 {{ $t("plugins.develop") }}
               </UiButton>
               <UiButton
                 variant="ghost"
                 size="small"
+                icon="delete"
                 class="plugin-manager__danger"
                 @click="removePlugin(entry.manifest.id, entry.manifest.name)"
               >
@@ -185,7 +216,7 @@ function openInstance(instance: PluginInstance) {
         </p>
 
         <div v-if="entry.manifest.capabilities.length" class="plugin-manager__chips">
-          <UiChip v-for="capability in entry.manifest.capabilities" :key="capability">
+          <UiChip v-for="capability in entry.manifest.capabilities" :key="capability" size="small">
             {{ $t(CAPABILITY_LABELS[capability]) }}
           </UiChip>
         </div>
@@ -196,47 +227,65 @@ function openInstance(instance: PluginInstance) {
             :key="instance.id"
             class="plugin-manager__instance"
           >
-            <MsIcon name="extension" :size="18" class="plugin-manager__instance-icon" />
-            <span>{{ instance.title }}</span>
-            <span class="plugin-manager__version">
-              {{
-                plugins
-                  .surfacesOf(instance.id)
-                  .map((surface) => surface.kind)
-                  .join(", ")
-              }}
+            <span class="plugin-manager__instance-name">
+              <span class="plugin-manager__instance-icon">
+                <MsIcon
+                  :name="(entry.manifest.icon as MaterialSymbol | undefined) ?? 'extension'"
+                  :size="18"
+                />
+              </span>
+              <span class="plugin-manager__instance-title" :title="instance.title">
+                {{ instance.title }}
+              </span>
             </span>
-            <UiButton
-              v-if="
-                plugins.surfaceOf(instance.id, 'pane') || plugins.surfaceOf(instance.id, 'window')
-              "
-              variant="ghost"
-              size="small"
-              @click="openInstance(instance)"
-            >
-              {{ $t("plugins.open") }}
-            </UiButton>
-            <UiIconButton
-              icon="edit"
-              :size="18"
-              :label="$t('plugins.renameInstance')"
-              variant="ghost"
-              class="button--small"
-              @click="startRename(instance)"
-            />
-            <UiIconButton
-              icon="delete"
-              :size="18"
-              :label="$t('plugins.removeInstance')"
-              variant="ghost"
-              class="button--small"
-              @click="plugins.removeInstance(instance.id)"
-            />
+            <span class="plugin-manager__instance-surfaces">
+              <UiChip
+                v-for="surface in plugins.surfacesOf(instance.id)"
+                :key="surface.kind"
+                size="small"
+                class="plugin-manager__surface"
+              >
+                {{ surface.kind }}
+              </UiChip>
+            </span>
+            <span class="plugin-manager__instance-actions">
+              <UiButton
+                v-if="
+                  plugins.surfaceOf(instance.id, 'pane') || plugins.surfaceOf(instance.id, 'window')
+                "
+                variant="ghost"
+                size="small"
+                icon="open_in_new"
+                @click="openInstance(instance)"
+              >
+                {{ $t("plugins.open") }}
+              </UiButton>
+              <UiIconButton
+                icon="edit"
+                :size="18"
+                control="small"
+                :label="$t('plugins.renameInstance')"
+                @click="startRename(instance)"
+              />
+              <UiIconButton
+                icon="delete"
+                :size="18"
+                control="small"
+                danger
+                :label="$t('plugins.removeInstance')"
+                @click="plugins.removeInstance(instance.id)"
+              />
+            </span>
           </div>
 
           <div class="plugin-manager__add">
-            <UiButton variant="ghost" size="small" @click="plugins.addInstance(entry.manifest.id)">
-              + {{ $t("plugins.addInstance") }}
+            <UiButton
+              variant="ghost"
+              size="small"
+              icon="add"
+              @click="plugins.addInstance(entry.manifest.id)"
+            >
+              {{ $t("plugins.addInstance") }}
             </UiButton>
           </div>
         </div>
@@ -267,20 +316,31 @@ function openInstance(instance: PluginInstance) {
 .plugin-manager {
   display: grid;
   gap: var(--space-4);
+  min-width: 0;
 }
 
 .plugin-manager__group {
   display: grid;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+.plugin-manager__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .plugin-manager__title {
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 650;
-  text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-text-secondary);
+  text-transform: uppercase;
 }
 
 .plugin-manager__empty {
@@ -291,25 +351,33 @@ function openInstance(instance: PluginInstance) {
 
 .plugin-manager__tools {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1-5);
+  min-width: 0;
+}
+
+.plugin-manager__tools--install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .plugin-manager__uri {
-  min-width: min(100%, 22rem);
-  flex: 1;
+  width: 100%;
+  min-width: 0;
 }
 
 .plugin-manager__error {
   margin: 0;
-  color: var(--color-danger);
   font-size: var(--text-sm);
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
 }
 
 .plugin-manager__entry {
   display: grid;
-  gap: var(--space-1-5);
+  gap: var(--space-2);
+  min-width: 0;
   padding: var(--space-2-5) var(--space-3);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
@@ -318,23 +386,31 @@ function openInstance(instance: PluginInstance) {
 
 .plugin-manager__entry-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+.plugin-manager__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
 }
 
 .plugin-manager__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 650;
-}
-
-.plugin-manager__version {
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
 }
 
 .plugin-manager__actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
   margin-left: auto;
 }
 
@@ -344,6 +420,7 @@ function openInstance(instance: PluginInstance) {
 
 .plugin-manager__description {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-md);
   color: var(--color-text-secondary);
 }
@@ -361,13 +438,56 @@ function openInstance(instance: PluginInstance) {
 
 .plugin-manager__instance {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--text-md);
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.plugin-manager__instance-name {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .plugin-manager__instance-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
   color: var(--color-text-secondary);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.plugin-manager__instance-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-manager__instance-surfaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.plugin-manager__instance-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
 }
 
 .plugin-manager__add {
@@ -385,5 +505,29 @@ function openInstance(instance: PluginInstance) {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-1-5);
+}
+
+@media (max-width: 40rem) {
+  .plugin-manager__tools--install {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plugin-manager__tools--install .button {
+    width: 100%;
+  }
+
+  .plugin-manager__actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .plugin-manager__instance-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .plugin-manager__entry {
+    padding: var(--space-2);
+  }
 }
 </style>

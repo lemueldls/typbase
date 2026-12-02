@@ -1,3 +1,5 @@
+@import "../../assets/css/controls.css";
+
 :host {
   display: block;
   color: var(--color-text, #293133);
@@ -6,20 +8,111 @@
   line-height: var(--leading-normal, 1.5);
   accent-color: var(--color-accent, #1f6f6b);
   caret-color: var(--color-accent, #1f6f6b);
+  scrollbar-color: var(--color-border-strong, #c6ccc8) transparent;
+  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
   background: color-mix(in srgb, var(--color-accent, #1f6f6b) 30%, transparent);
 }
 
+::placeholder {
+  color: var(--color-text-secondary, #6b7280);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid
+    var(--color-focus-ring, color-mix(in srgb, var(--color-accent, #1f6f6b) 55%, transparent));
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
 * {
   box-sizing: border-box;
+}
+
+/* The app reset does not cross the shadow boundary. These mirror it for the
+   elements a plugin surface can emit, at zero specificity so primitives win. */
+:where(button, input, select, textarea) {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+
+:where(button) {
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+:where(textarea) {
+  resize: vertical;
+}
+
+:where(img, svg, video, canvas) {
+  max-width: 100%;
+}
+
+:where(img, video) {
+  height: auto;
+}
+
+:where(table) {
+  border-collapse: collapse;
+}
+
+:where(ul, ol) {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+:where(blockquote, figure, dl, dd, pre, hr) {
+  margin: 0;
+}
+
+:where(hr) {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+:where(summary) {
+  cursor: pointer;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+code,
+kbd,
+samp {
+  font-size: 0.9em;
+}
+
+pre {
+  padding: var(--space-2, 0.5rem);
+  overflow-x: auto;
+  background: var(--color-code, #f1f4f2);
+  border-radius: var(--radius-sm, 6px);
+}
+
+pre code {
+  padding: 0;
+  background: none;
 }
 
 #tb-root {
   height: 100%;
   padding: 2px;
   overflow: auto;
+  container-type: inline-size;
 }
 
 .tb-surface > * + * {
@@ -44,94 +137,15 @@ a {
   color: var(--color-accent, #1f6f6b);
 }
 
-.tb-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1-5, 0.375rem);
-  padding: var(--space-1-5, 0.375rem) var(--space-3, 0.75rem);
-  font-family: inherit;
-  font-size: var(--text-md, 0.875rem);
-  color: var(--color-text, #293133);
-  background: var(--color-surface-2, #f1f3f2);
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: var(--radius-sm, 6px);
-  cursor: pointer;
-}
-
-.tb-button:hover:not(:disabled) {
-  background: var(--color-surface-3, #e9ebee);
-}
-
-.tb-button:focus-visible,
-.tb-icon-button:focus-visible,
-.tb-link:focus-visible,
-.tb-input:focus-visible,
-.tb-check input:focus-visible {
-  outline: 2px solid var(--color-accent, #1f6f6b);
-  outline-offset: 2px;
-}
-
-.tb-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.tb-button--primary {
-  color: var(--color-on-accent, #fff);
-  background: var(--color-accent, #1f6f6b);
-  border-color: transparent;
-}
-
-.tb-button--primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.tb-button--danger {
-  color: var(--color-danger, #b42828);
-  border-color: color-mix(in srgb, var(--color-danger, #b42828) 40%, transparent);
-}
-
-.tb-button--ghost {
-  background: transparent;
-  border-color: transparent;
-}
-
-.tb-button--ghost:hover:not(:disabled) {
-  background: var(--color-surface-2, #f1f3f2);
-}
-
 .tb-button--selected {
   color: var(--color-accent, #1f6f6b);
   border-color: var(--color-accent, #1f6f6b);
   box-shadow: inset 0 0 0 1px var(--color-accent, #1f6f6b);
 }
 
-.tb-button--tiny {
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-sm, 0.8125rem);
-}
-
-.tb-icon-button {
-  display: inline-grid;
-  place-items: center;
-  width: var(--control-md, 2.25rem);
-  height: var(--control-md, 2.25rem);
-  padding: 0;
-  color: var(--color-text-secondary, #6b7280);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm, 6px);
-  cursor: pointer;
-}
-
-.tb-icon-button:hover:not(:disabled) {
-  color: var(--color-text, #293133);
-  background: var(--color-surface-2, #f1f3f2);
-}
-
 .tb-link {
   padding: 0;
+  font: inherit;
   color: var(--color-accent, #1f6f6b);
   background: transparent;
   border: 0;
@@ -141,6 +155,9 @@ a {
 }
 
 .tb-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
   font-family: "Material Symbols Rounded";
   font-weight: normal;
   font-style: normal;
@@ -149,13 +166,23 @@ a {
   letter-spacing: normal;
   text-transform: none;
   white-space: nowrap;
+  word-wrap: normal;
   direction: ltr;
+  font-feature-settings: "liga";
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  vertical-align: -0.125em;
+  visibility: var(--icons-visibility, visible);
   user-select: none;
 }
 
 .tb-swatch {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--control-xs, 1.5rem);
+  height: var(--control-xs, 1.5rem);
   padding: 0;
   background: var(--tb-swatch, var(--color-surface-2));
   border: 1px solid var(--color-border-strong, #d1d5db);
@@ -170,7 +197,9 @@ a {
 
 .tb-input {
   width: 100%;
-  padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem);
+  height: var(--control-md, 2.25rem);
+  min-height: var(--control-md, 2.25rem);
+  padding: 0 var(--space-3, 0.75rem);
   font-family: inherit;
   font-size: var(--text-md, 0.875rem);
   color: var(--color-text, #293133);
@@ -180,13 +209,26 @@ a {
 }
 
 .tb-input:focus {
-  outline: 2px solid var(--color-accent, #1f6f6b);
-  outline-offset: -1px;
+  outline: none;
+  border-color: var(--color-accent, #1f6f6b);
+  box-shadow: 0 0 0 2px
+    var(--color-focus-ring, color-mix(in srgb, var(--color-accent, #1f6f6b) 55%, transparent));
+}
+
+.tb-input:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .tb-textarea {
+  height: auto;
+  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
   resize: vertical;
   min-height: var(--space-12, 3rem);
+}
+
+.tb-select {
+  cursor: pointer;
 }
 
 .tb-field {
@@ -202,14 +244,27 @@ a {
 .tb-check {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5, 0.375rem);
+  gap: var(--space-2, 0.5rem);
   font-size: var(--text-md, 0.875rem);
+}
+
+.tb-check input[type="checkbox"] {
+  width: calc(1.15rem * var(--ui-size));
+  height: calc(1.15rem * var(--ui-size));
+  margin: 0;
+  accent-color: var(--color-accent, #1f6f6b);
+  cursor: pointer;
+}
+
+.tb-check:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .tb-panel {
   display: grid;
   gap: var(--space-2, 0.5rem);
-  padding: var(--space-2-5, 0.625rem);
+  padding: var(--space-3, 0.75rem);
   background: var(--color-surface, #fff);
   border: 1px solid var(--color-border, #e5e7eb);
   border-radius: var(--radius-md, 8px);
@@ -218,7 +273,7 @@ a {
 .tb-panel__title {
   margin: 0;
   font-size: var(--text-sm, 0.8125rem);
-  font-weight: 650;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-text-secondary, #6b7280);
@@ -231,8 +286,15 @@ a {
 
 .tb-row {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
+}
+
+/* Toolbars are button rows, so their controls line up on the center line.
+   Form rows use the bottom edge so a button lines up with the input under a
+   field label, not with the label itself. */
+.tb-toolbar {
+  align-items: center;
 }
 
 .tb-grid {
@@ -244,29 +306,6 @@ a {
   background: var(--color-surface-2, #f1f3f2);
   border: 1px solid var(--color-border, #e5e7eb);
   border-radius: var(--radius-sm, 6px);
-}
-
-.tb-badge {
-  display: inline-block;
-  padding: var(--space-0-5, 0.125rem) var(--space-1-5, 0.375rem);
-  font-size: var(--text-2xs, 0.6875rem);
-  border-radius: var(--radius-full, 999px);
-  background: var(--color-surface-3, #e9ebee);
-}
-
-.tb-badge--accent {
-  color: var(--color-on-accent, #fff);
-  background: var(--color-accent, #1f6f6b);
-}
-
-.tb-badge--danger {
-  background: var(--color-danger-soft, #f9e3e3);
-  color: var(--color-danger, #b42828);
-}
-
-.tb-badge--ok {
-  background: var(--color-ok-soft, #e3f2e7);
-  color: var(--color-ok, #2f6f4f);
 }
 
 .tb-muted {
@@ -326,8 +365,30 @@ a {
   border-radius: var(--radius-sm, 6px);
 }
 
-.tb-drop:hover {
-  border-color: var(--color-accent, #1f6f6b);
+@media (hover: hover) {
+  .tb-drop:hover {
+    border-color: var(--color-accent, #1f6f6b);
+  }
+}
+
+@media (hover: none) {
+  :is(button, [role="button"], a, summary):not(:disabled) {
+    transition: filter var(--motion-fast);
+  }
+
+  :is(button, [role="button"], a, summary):not(:disabled):active {
+    filter: brightness(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .tb-canvas-host {
@@ -343,4 +404,267 @@ a {
 .tb-canvas {
   display: block;
   touch-action: none;
+}
+
+/* The shadow root does not inherit the document stylesheet. Plugin markup
+   emits the same .button and .ui-badge classes as the Vue primitives, so these
+   mirror ui/Button.vue and ui/Badge.vue inside #tb-root and .tb-surface. */
+.button {
+  --button-pad-x: var(--space-3);
+  --button-pad-start: var(--button-pad-x);
+  --button-icon-inset: var(--space-2);
+  --button-gap: var(--space-1-5);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  height: var(--control-md);
+  padding: 0 var(--button-pad-x) 0 var(--button-pad-start);
+  font-family: inherit;
+  font-size: var(--text-md);
+  white-space: nowrap;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.button:has(> .ms-icon:first-child) {
+  --button-pad-start: var(--button-icon-inset);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.button .ms-icon {
+  flex: none;
+}
+
+.button--primary {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.button--danger {
+  color: var(--color-on-danger);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.button--ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+.button--large {
+  --button-pad-x: var(--space-4);
+  --button-icon-inset: var(--space-2-5);
+  --button-gap: var(--space-2);
+
+  height: var(--control-lg);
+  border-radius: var(--radius-md);
+}
+
+.button--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: 0;
+  gap: 0;
+  line-height: var(--leading-none);
+}
+
+.button--icon-muted {
+  color: var(--color-text-secondary);
+}
+
+.button--icon[aria-pressed="true"] {
+  color: var(--color-text);
+  background: var(--color-surface-2);
+}
+
+.button--tiny {
+  --button-pad-x: var(--space-2);
+  --button-icon-inset: var(--space-1-5);
+  --button-gap: var(--space-1);
+
+  height: var(--control-xs);
+  font-size: var(--text-sm);
+}
+
+.button--small {
+  --button-pad-x: var(--space-2-5);
+  --button-icon-inset: var(--space-2);
+  --button-gap: var(--space-1-5);
+
+  height: var(--control-sm);
+  font-size: var(--text-sm);
+}
+
+.button--large.button--icon {
+  width: var(--control-lg);
+  height: var(--control-lg);
+  padding: 0;
+}
+
+.button--small.button--icon {
+  width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0;
+}
+
+.button--tiny.button--icon {
+  width: var(--control-xs);
+  height: var(--control-xs);
+  padding: 0;
+}
+
+.button--danger-icon {
+  color: var(--color-danger);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: var(--color-surface-2);
+  }
+
+  .button--primary:hover {
+    background: color-mix(in srgb, var(--color-accent) 84%, var(--color-text));
+  }
+
+  .button--danger:hover {
+    background: color-mix(in srgb, var(--color-danger) 84%, var(--color-text));
+  }
+
+  .button--ghost:hover {
+    background: var(--color-surface-3);
+  }
+
+  .button--icon-muted:hover:not(:disabled) {
+    color: var(--color-text);
+  }
+
+  .button--danger-icon:hover {
+    color: var(--color-danger);
+    background: var(--color-danger-soft);
+    border-color: color-mix(in srgb, var(--color-danger) 30%, transparent);
+  }
+}
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  flex: none;
+  padding: 0 var(--space-1-5);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  line-height: var(--leading-normal);
+  white-space: nowrap;
+  border-radius: var(--radius-full);
+}
+
+.ui-badge--default {
+  padding: var(--space-0-5) var(--space-1-5);
+  font-size: var(--text-xs);
+}
+
+.ui-badge--rounded {
+  border-radius: var(--radius-xs);
+}
+
+.ui-badge--soft {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-3);
+}
+
+.ui-badge--soft.ui-badge--accent {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.ui-badge--soft.ui-badge--ok {
+  color: var(--color-ok);
+  background: var(--color-ok-soft);
+}
+
+.ui-badge--soft.ui-badge--warning {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.ui-badge--soft.ui-badge--danger {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.ui-badge--soft.ui-badge--info {
+  color: var(--color-info);
+  background: var(--color-info-soft);
+}
+
+.ui-badge--solid {
+  color: var(--color-surface);
+  background: var(--color-text-secondary);
+}
+
+.ui-badge--solid.ui-badge--accent {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.ui-badge--solid.ui-badge--ok {
+  background: var(--color-ok);
+}
+
+.ui-badge--solid.ui-badge--warning {
+  background: var(--color-warning);
+}
+
+.ui-badge--solid.ui-badge--danger {
+  color: var(--color-on-danger);
+  background: var(--color-danger);
+}
+
+.ui-badge--solid.ui-badge--info {
+  background: var(--color-info);
+}
+
+.ui-badge--outline {
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px solid var(--color-border);
+}
+
+.ui-badge--outline.ui-badge--accent {
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+}
+
+.ui-badge--outline.ui-badge--ok {
+  color: var(--color-ok);
+  border-color: color-mix(in srgb, var(--color-ok) 40%, var(--color-border));
+}
+
+.ui-badge--outline.ui-badge--warning {
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-border));
+}
+
+.ui-badge--outline.ui-badge--danger {
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-border));
+}
+
+.ui-badge--outline.ui-badge--info {
+  color: var(--color-info);
+  border-color: color-mix(in srgb, var(--color-info) 40%, var(--color-border));
 }

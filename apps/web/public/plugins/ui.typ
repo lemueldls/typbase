@@ -51,17 +51,23 @@
   actions: (),
   args: (:),
   kind: "default",
+  size: "default",
   selected: false,
   disabled: false,
   style: none,
   body: none,
 ) = {
-  let attrs = (type: "button", class: "tb-button tb-button--" + kind)
+  let classes = "button tb-button"
+  if kind != "default" { classes += " button--" + kind }
+  classes += " tb-button--" + kind
+  if size != "default" { classes += " button--" + size + " tb-button--" + size }
+  let attrs = (type: "button", class: classes)
   if selected { attrs.insert("class", attrs.at("class") + " tb-button--selected") }
   if action != none { attrs += action-attrs(action, args: args) }
   if actions.len() > 0 { attrs.insert("data-tb-chain", json.encode(actions)) }
   if disabled { attrs.insert("disabled", "disabled") }
   if style != none { attrs.insert("style", style) }
+  if body != none and label != "" { attrs.insert("aria-label", label) }
 
   html.elem("button", attrs: attrs, if body == none { label } else { body })
 }
@@ -85,7 +91,7 @@
 // Material Symbols ligature. The host loads the icon font.
 #let icon(name, size: none) = html.elem(
   "span",
-  attrs: (class: "tb-icon")
+  attrs: (class: "tb-icon", "aria-hidden": "true")
     + (
       if size != none {
         (style: "font-size:" + size)
@@ -100,11 +106,14 @@
   actions: (),
   args: (:),
   label: "",
+  size: "default",
   disabled: false,
 ) = {
+  let classes = "button button--icon button--ghost button--icon-muted tb-icon-button"
+  if size != "default" { classes += " button--" + size + " tb-icon-button--" + size }
   let attrs = (
     type: "button",
-    class: "tb-icon-button",
+    class: classes,
     title: label,
     "aria-label": label,
   )
@@ -112,10 +121,21 @@
   if actions.len() > 0 { attrs.insert("data-tb-chain", json.encode(actions)) }
   if disabled { attrs.insert("disabled", "disabled") }
 
-  html.elem("button", attrs: attrs, icon(name))
+  let glyph = if size == "tiny" {
+    "16px"
+  } else if size == "small" {
+    "18px"
+  } else if size == "large" {
+    "22px"
+  } else {
+    "20px"
+  }
+  html.elem("button", attrs: attrs, icon(name, size: glyph))
 }
 
-#let link(label, action, args: (:)) = html.elem(
+// A button styled as a text link. Named `action-link` so it does not shadow
+// Typst's own `link`, which embeds and other plugin code still need.
+#let action-link(label, action, args: (:)) = html.elem(
   "button",
   attrs: (type: "button", class: "tb-link") + action-attrs(action, args: args),
   label,
@@ -182,9 +202,9 @@
 )
 
 // Field container: the runtime collects only the fields inside one form.
-#let form(body: []) = html.elem(
+#let form(body: [], gap: "0.5rem") = html.elem(
   "div",
-  attrs: (class: "tb-form tb-stack", "data-tb-form": "form"),
+  attrs: (class: "tb-form tb-stack", style: "gap:" + gap, "data-tb-form": "form"),
   body,
 )
 
@@ -227,11 +247,15 @@
 
 #let card(body: []) = html.elem("div", attrs: (class: "tb-card"), body)
 
-#let badge(body: [], tone: "muted") = html.elem(
-  "span",
-  attrs: (class: "tb-badge tb-badge--" + tone),
-  body,
-)
+#let badge(body: [], tone: "neutral", variant: "soft", size: "small", shape: "pill") = {
+  let classes = "ui-badge ui-badge--" + tone + " ui-badge--" + variant + " ui-badge--" + size
+  if shape == "rounded" { classes += " ui-badge--rounded" }
+  classes += " tb-badge tb-badge--" + tone + " tb-badge--" + variant
+  if size != "small" { classes += " tb-badge--" + size }
+  if shape == "rounded" { classes += " tb-badge--rounded" }
+
+  html.elem("span", attrs: (class: classes), body)
+}
 
 #let muted(body: []) = html.elem("span", attrs: (class: "tb-muted"), body)
 

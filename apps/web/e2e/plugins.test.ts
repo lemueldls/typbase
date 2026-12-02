@@ -78,6 +78,42 @@ describe("plugin system", async () => {
       { timeout: 60_000 },
     );
 
+    // Plugin primitives take their height and radius from the same tokens as
+    // the Vue chrome. The primary form button matches the header icon button.
+    const control = await page.evaluate(() => {
+      const surface = document.querySelector(".plugin-view .plugin-surface")?.shadowRoot;
+      const pluginButton = surface?.querySelector(".tb-button--primary");
+      const chromeButton = document.querySelector(".plugin-view .button--icon");
+      if (!(pluginButton instanceof HTMLElement) || !(chromeButton instanceof HTMLElement)) {
+        return null;
+      }
+
+      return {
+        pluginHeight: pluginButton.getBoundingClientRect().height,
+        chromeHeight: chromeButton.getBoundingClientRect().height,
+        pluginRadius: getComputedStyle(pluginButton).borderRadius,
+        chromeRadius: getComputedStyle(chromeButton).borderRadius,
+      };
+    });
+    expect(control, "plugin and chrome controls are missing").not.toBeNull();
+    expect(control?.pluginHeight).toBe(control?.chromeHeight);
+    expect(control?.pluginRadius).toBe(control?.chromeRadius);
+
+    // Plugin icons use the same Material Symbols face and ligature setting as
+    // MsIcon. Without the ligature feature the span would spell the icon name.
+    const icon = await page.evaluate(() => {
+      const surface = document.querySelector(".plugin-view .plugin-surface")?.shadowRoot;
+      const span = surface?.querySelector(".tb-icon");
+      if (!span) return null;
+
+      const style = getComputedStyle(span);
+
+      return { family: style.fontFamily, features: style.fontFeatureSettings };
+    });
+    expect(icon, "plugin icon is missing").not.toBeNull();
+    expect(icon?.family).toContain("Material Symbols Rounded");
+    expect(icon?.features).toContain("liga");
+
     // A view-only action (selecting a day) must re-render on its own. Before,
     // the outline only moved after some other action forced a render. Pick
     // another day in the current month: the grid only marks cells in the
@@ -197,13 +233,26 @@ describe("plugin system", async () => {
     });
     expect(gap).toBe("12px");
 
-    // The insert button chains page-append and window-close, and toasts.
+    // The insert button chains page-insert and app.close, and toasts.
     const targetId = await page.evaluate(async () => {
-      const meta = await window.__typbase.store.createPage({ title: "Insert target", content: "" });
+      const meta = await window.__typbase.store.createPage({
+        title: "Insert target",
+        content: "First line\n\nLast line",
+      });
 
       return meta.id;
     });
     await page.evaluate((id) => window.__typbase.openPage(id), targetId);
+    await page.waitForFunction(
+      () => (window.__typbase.view?.state.doc.toString() ?? "").includes("Last line"),
+      null,
+      { timeout: 30_000 },
+    );
+    // Put the caret after "First line". The window sits over the note, so the
+    // live editor owns the insertion and undo covers it.
+    await page.evaluate(() => {
+      window.__typbase.view?.dispatch({ selection: { anchor: 10 } });
+    });
     await page.locator(".plugin-window button", { hasText: "Insert in the open note" }).click();
     await page.waitForSelector(".ui-toast", { timeout: 15_000 });
     await page.waitForFunction((id) => !window.__typbase.pluginWindowOpen(id), instanceId, {
@@ -215,11 +264,67 @@ describe("plugin system", async () => {
     // note gets one namespaced call instead of a loose binding.
     expect(text).toContain('#import "/typbase/plugin/drawing/main.typ" as drawing');
     expect(text).toContain("#drawing.embed(");
+    // Insertion is at the caret, not at the end of the page.
+    expect(text.indexOf("as drawing")).toBeLessThan(text.indexOf("Last line"));
 
-    // The open editor adopts the appended text without a reload, and the
+    // The open editor adopts the inserted text without a reload, and the
     // imported module resolves.
     await page.waitForFunction(
       () => (window.__typbase.view?.state.doc.toString() ?? "").includes("as drawing"),
+      null,
+      { timeout: 30_000 },
+    );
+
+    await page.close();
+  });
+
+  it("inserts a diagram at the last caret and closes the pane", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const instanceId = await page.evaluate(() => window.__typbase.installPlugin("local:diagrams"));
+    const targetId = await page.evaluate(async () => {
+      const meta = await window.__typbase.store.createPage({
+        title: "Diagram insert target",
+        content: "Before\n\nAfter",
+      });
+
+      return meta.id;
+    });
+    await page.evaluate((id) => window.__typbase.openPage(id), targetId);
+    await page.waitForFunction(
+      () => (window.__typbase.view?.state.doc.toString() ?? "").includes("After"),
+      null,
+      { timeout: 30_000 },
+    );
+    await page.evaluate(() => {
+      window.__typbase.view?.dispatch({ selection: { anchor: 6 } });
+    });
+
+    // The pane replaces the note, so the editor is gone by the time the insert
+    // runs. The shell remembers the caret and the host writes through storage.
+    await page.evaluate((id) => window.__typbase.openPlugin(id), instanceId);
+    await page.waitForFunction(
+      (id) => window.__typbase.pluginStatus(id, "pane") === "ok",
+      instanceId,
+      { timeout: 120_000 },
+    );
+    await page.evaluate((id) => window.__typbase.pluginAction(id, "pane", "node.add"), instanceId);
+
+    await page.locator(".plugin-view button", { hasText: "Insert in the open note" }).click();
+    await page.waitForFunction(() => !document.querySelector(".plugin-view"), null, {
+      timeout: 30_000,
+    });
+
+    const text = await page.evaluate((id) => window.__typbase.store.loadPageText(id), targetId);
+    expect(text).toContain('#import "/typbase/plugin/diagrams/main.typ" as diagrams');
+    expect(text).toContain("#diagrams.embed(");
+    expect(text.indexOf("as diagrams")).toBeGreaterThan(text.indexOf("Before"));
+    expect(text.indexOf("as diagrams")).toBeLessThan(text.indexOf("After"));
+
+    // The reopened editor reveals the inserted range.
+    await page.waitForFunction(
+      () => (window.__typbase.view?.state.doc.toString() ?? "").includes("as diagrams"),
       null,
       { timeout: 30_000 },
     );
@@ -350,7 +455,11 @@ describe("plugin system", async () => {
       page.evaluate((buttonLabel) => {
         const host = document.querySelector(".plugin-window .plugin-surface");
         const button = [...(host?.shadowRoot?.querySelectorAll("button") ?? [])].find(
-          (candidate) => candidate.textContent?.trim() === buttonLabel,
+          (candidate) =>
+            candidate.textContent?.trim() === buttonLabel ||
+            candidate.textContent?.includes(buttonLabel) ||
+            candidate.getAttribute("aria-label") === buttonLabel ||
+            candidate.getAttribute("title") === buttonLabel,
         );
         (button as HTMLButtonElement | undefined)?.click();
       }, label);

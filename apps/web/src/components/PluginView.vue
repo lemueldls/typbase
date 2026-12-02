@@ -31,7 +31,7 @@ const hasWindow = computed(() =>
     <div class="plugin-view__toolbar" data-tauri-drag-region="deep">
       <slot name="nav-toggle" />
       <slot name="scope" />
-      <!-- <MsIcon :name="icon" :size="20" /> -->
+      <MsIcon :name="icon" :size="20" class="plugin-view__icon" />
       <UiTruncatedText class="plugin-view__title" :text="title" />
       <div class="plugin-view__actions">
         <UiIconButton
@@ -67,14 +67,15 @@ const hasWindow = computed(() =>
   background: var(--color-surface-2);
 }
 
+.plugin-view__icon {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
 .plugin-view__title {
   min-width: 0;
   font-size: var(--text-xl);
   font-weight: 600;
-}
-
-.plugin-view__toolbar .plugin-view__title:first-child {
-  margin-left: var(--space-2);
 }
 
 .plugin-view__actions {
@@ -87,6 +88,6 @@ const hasWindow = computed(() =>
 .plugin-view__body {
   flex: 1;
   min-height: 0;
-  padding: var(--space-2);
+  padding: var(--pane-body-pad);
 }
 </style>
