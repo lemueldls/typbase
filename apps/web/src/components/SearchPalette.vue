@@ -88,7 +88,7 @@ function onDrawerOpen(open: boolean) {
 .search-palette__backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--z-menu);
+  z-index: var(--z-overlay);
   background: var(--color-overlay);
   animation: search-palette-fade var(--motion-fast);
 }
