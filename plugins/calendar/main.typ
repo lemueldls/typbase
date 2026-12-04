@@ -1,10 +1,5 @@
 // Calendar plugin. Events come from two places: the plugin's own `events`
-// collection (structured, typed) and daily notes, where lines shaped like
-// `- 10:00 Dentist` become events. Daily notes are read through the normal
-// `#typbase.query` channel and written through `app.page-append`.
-//
-// The widget and the pane are two surfaces of one instance, so both read the
-// same event list.
+// collection (structured, typed) and daily notes, where lines become events.
 
 #import "/typbase/lib.typ" as typbase
 #import "/typbase/ui.typ": *
@@ -343,10 +338,10 @@
 
 #let new-event-panel(selected) = panel(title: "New event", body: [
   #form(body: [
-    #field("Title", "title", placeholder: "Dentist appointment")
+    #field("Title", "title")
     #row(body: [
       #field("Date", "date", value: selected, kind: "date")
-      #field("Time", "time", placeholder: "09:30", kind: "time")
+      #field("Time", "time", kind: "time")
     ])
     #button("Add event", action: "event.create", args: (date: selected), kind: "primary")
   ])
@@ -355,7 +350,7 @@
 #let daily-panel(ctx, selected) = panel(title: "Daily note", body: [
   #muted(body: "Lines that start with - and a time become events.")
   #form(body: [
-    #field("Line", "text", placeholder: "09:30 Dentist")
+    #field("Line", "text")
     #row(body: [
       #button(
         "Add to daily note",
