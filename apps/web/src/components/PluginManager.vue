@@ -279,12 +279,7 @@ function openInstance(instance: PluginInstance) {
           </div>
 
           <div class="plugin-manager__add">
-            <UiButton
-              variant="ghost"
-              size="small"
-              icon="add"
-              @click="plugins.addInstance(entry.manifest.id)"
-            >
+            <UiButton variant="ghost" icon="add" @click="plugins.addInstance(entry.manifest.id)">
               {{ $t("plugins.addInstance") }}
             </UiButton>
           </div>
@@ -378,7 +373,7 @@ function openInstance(instance: PluginInstance) {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-2-5) var(--space-3);
+  padding: var(--space-2-5);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
