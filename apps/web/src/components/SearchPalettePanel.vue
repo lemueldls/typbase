@@ -372,6 +372,7 @@ async function retryIndex() {
         role="combobox"
         aria-expanded="true"
         aria-controls="search-results"
+        class="search-palette-panel__input"
       >
         <template #leading>
           <MsIcon name="search" :size="20" class="search-palette-panel__icon" />
@@ -618,6 +619,10 @@ async function retryIndex() {
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+}
+
+.search-palette-panel__input {
+  flex: none;
 }
 
 .search-palette-panel__icon {

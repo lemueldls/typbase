@@ -64,6 +64,7 @@ const workspaceIcon = computed<MaterialSymbol>(() => {
   border: 0;
   border-radius: var(--radius-sm);
   cursor: pointer;
+  flex: none;
 }
 
 .workspace-crumb:hover,
