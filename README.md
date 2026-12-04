@@ -77,7 +77,7 @@ Most phones use `arm64-v8a`, older 32-bit devices use `armeabi-v7a`, and emulato
 - **Engine:** [Typst](https://typst.app) 0.15 compiled to WebAssembly, resolves queries and turns notes into HTML, SVG, and PDF.
 - **Editor:** [CodeMirror](https://codemirror.net) 6 runs the Typst mode, inline frames, and autocomplete, with [Harper](https://writewithharper.com) for spellcheck.
 - **Sync:** [Loro](https://loro.dev) CRDTs and [airspace](https://getair.space) over the [AT Protocol](https://atproto.com) handle workspace docs, presence, and assets.
-- **Publishing:** [Wisp](https://wisp.place) hosts the generated site, and [Standard.site](https://standard.site) defines its publication records.
+- **Publishing:** [Standard.site](https://standard.site) defines publication records, and [wisp.place](https://wisp.place) can host the generated site.
 - **Search:** [sqlite-wasm-vec](https://github.com/yangbooom/sqlite-wasm-vec) and [transformers.js](https://github.com/huggingface/transformers.js) provide full-text and optional vector search in the browser.
 - **Desktop and mobile:** [Tauri](https://tauri.app) 3 (alpha) for filesystem access, system fonts, deep links, and the updater.
 
