@@ -18,6 +18,7 @@ mod equations;
 mod fonts;
 mod frame_text;
 mod headings;
+mod highlight;
 mod ide;
 mod incomplete;
 mod inputs;

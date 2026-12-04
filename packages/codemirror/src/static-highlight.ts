@@ -413,7 +413,11 @@ function mathToken(line: string, i: number, state: ScanState, emit: Emit): numbe
   if (/[A-Za-z_]/.test(ch)) {
     const ident = MATH_IDENT.exec(rest);
     if (ident) {
-      emit(i, i + ident[0].length, classForIdent(ident[0], line.slice(i + ident[0].length)));
+      const cls =
+        ident[0].length === 1
+          ? "typ-math-var"
+          : classForIdent(ident[0], line.slice(i + ident[0].length));
+      emit(i, i + ident[0].length, cls);
 
       return i + ident[0].length;
     }

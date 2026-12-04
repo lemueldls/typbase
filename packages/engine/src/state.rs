@@ -18,7 +18,10 @@ use typst::{
     syntax::{FileId, VirtualPath, package::PackageSpec},
 };
 use typst_ide::Tooltip;
-use typst_syntax::{LinkedNode, RootedPath, Side, Source, Tag, VirtualRoot};
+use typst_syntax::{
+    LinkedNode, RootedPath, Side, Source, Tag, VirtualRoot,
+    ast::{MathText, MathTextKind},
+};
 use wasm_bindgen::prelude::*;
 
 use crate::{
@@ -53,6 +56,43 @@ pub struct TypstState {
     /// Workspace values the host supplies for autocomplete. Replaced when the
     /// page, category, daily, or plugin lists change, not on every query.
     pub(crate) completion_data: crate::complete::CompletionData,
+}
+
+/// Highlight class for one syntax node.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HighlightClass {
+    Tag(Tag),
+    MathVariable,
+}
+
+impl HighlightClass {
+    pub(crate) fn css_class(self) -> &'static str {
+        match self {
+            Self::Tag(tag) => tag.css_class(),
+            Self::MathVariable => "typ-math-var",
+        }
+    }
+}
+
+/// Highlight class for one syntax node.
+pub(crate) fn highlight_class(node: &LinkedNode) -> Option<HighlightClass> {
+    if let Some(tag) = typst_syntax::highlight(node) {
+        return Some(HighlightClass::Tag(tag));
+    }
+
+    let Some(text) = node.get().cast::<MathText>() else {
+        return None;
+    };
+
+    match text.get() {
+        MathTextKind::Number(_) => Some(HighlightClass::Tag(Tag::Number)),
+        MathTextKind::Grapheme(text) => {
+            text.chars()
+                .next()
+                .is_some_and(char::is_alphabetic)
+                .then_some(HighlightClass::MathVariable)
+        }
+    }
 }
 
 #[wasm_bindgen]
@@ -856,17 +896,17 @@ impl TypstState {
         let raw_lines = raw_source.lines();
 
         while let Some(curr) = queue.pop() {
-            let tag = typst_syntax::highlight(&curr);
+            let class = highlight_class(&curr);
             let range = curr.range();
 
-            let highlight = tag.and_then(|tag| {
+            let highlight = class.and_then(|class| {
                 let raw_range_start_utf16 = raw_lines.byte_to_utf16(range.start)?;
                 let raw_range_end_utf16 = raw_lines.byte_to_utf16(range.end)?;
                 let raw_range_utf16 = raw_range_start_utf16..raw_range_end_utf16;
 
-                let mut css_class = tag.css_class().to_string();
+                let mut css_class = class.css_class().to_string();
 
-                if tag == Tag::Heading {
+                if matches!(class, HighlightClass::Tag(Tag::Heading)) {
                     let node = curr.get();
 
                     let Some(marker_node) = node.children().next() else {

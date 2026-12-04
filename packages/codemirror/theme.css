@@ -235,11 +235,11 @@
 }
 
 .typ-equation {
-  font-style: italic;
+  font-style: normal;
 }
 
-.typ-equation > * {
-  font-style: normal;
+.typ-math-var {
+  font-style: italic;
 }
 
 .typ-math-delim {
