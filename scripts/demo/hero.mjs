@@ -101,8 +101,8 @@ async function showMathTooltip(page, index, xRatio = 0.5, yRatio = 0.5, wait = 1
   if (popup) {
     await moveCursor(
       page,
-      Math.min(VIEWPORT.width - 48, popup.x + popup.width + 28),
-      Math.min(VIEWPORT.height - 48, popup.y + popup.height - 18),
+      Math.min(VIEWPORT.width - 24, popup.x + popup.width + 14),
+      Math.min(VIEWPORT.height - 24, popup.y + popup.height - 9),
       { duration: 340 },
     );
   }
@@ -208,16 +208,14 @@ async function main() {
     // Hover info: the computed bindings, not just function docs.
     await hoverToken(page, "nums", 800);
     await hoverToken(page, "fib", 800);
-    // Reveal the paragraph so its reference can be hovered too. The tooltip
-    // resolves it to the current value.
-    await page.evaluate(() => {
-      const api = window.__typbase;
-      const doc = api.view.state.doc.toString();
+    // await page.evaluate(() => {
+    //   const api = window.__typbase;
+    //   const doc = api.view.state.doc.toString();
 
-      api.view.dispatch({ selection: { anchor: doc.indexOf("are:") + 3 } });
-      api.view.focus();
-    });
-    await pause(page, 300);
+    //   api.view.dispatch({ selection: { anchor: doc.indexOf("are:") + 3 } });
+    //   api.view.focus();
+    // });
+    // await pause(page, 300);
     // await hoverToken(page, "#count");
 
     // Math tooltip on the display equation, then click the heading to open it
