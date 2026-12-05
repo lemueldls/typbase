@@ -84,6 +84,7 @@ const {
 const { open: shortcutsOpen } = useShortcutsDialog();
 const { open: settingsOpen } = useSettingsDialog();
 const accountDialog = useAccountDialog();
+const confirm = useConfirm();
 const reportedAuthError = ref<string | null>(null);
 
 watch(
@@ -272,6 +273,14 @@ function fallbackPageId(): string {
 // remounts Sidebar/PageView, so the page id must be re-selected first. The
 // watcher runs pre-render in the same tick as the bump.
 watch(workspaceGeneration, () => {
+  navOpen.value = false;
+  hidePalette();
+  settingsOpen.value = false;
+  shortcutsOpen.value = false;
+  accountDialog.hide();
+  confirm.settle(false);
+  resetBackLayers();
+
   const pending = pendingRouteWorkspace;
   pendingRouteWorkspace = null;
   const active = workspace.value?.workspaceId ?? "";

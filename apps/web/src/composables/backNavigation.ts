@@ -1,21 +1,3 @@
-/**
- * Mobile back handling. Transient overlays (the drawer, the search palette,
- * dialogs, menus, plugin windows) push a same-URL history entry while they are
- * open, so the Android back button, the browser back button, and the iOS
- * swipe close the top overlay before they leave the app or the page.
- *
- * Each layer takes one entry:
- * - opening pushes it,
- * - back closes the layer (the traversal already consumed the entry),
- * - closing from the UI goes back once to consume it,
- * - a navigation that happens while a layer is open replaces that entry, so
- *   back from the destination lands before the overlay instead of reopening it.
- *
- * A close defers its `history.back()` to a microtask: a dialog that closes and
- * then emits a navigation in the same tick gets the replace path, not a race
- * between the traversal and the router push.
- */
-
 interface LayerEntry {
   close: () => void;
   consume: () => void;
@@ -133,6 +115,15 @@ export function consumeTopBackLayer(): boolean {
   entry.consume();
 
   return true;
+}
+
+/**
+ * Drops every open overlay's entry without traversing.
+ */
+export function resetBackLayers(): void {
+  const entries = stack.splice(0);
+  for (const entry of entries) entry.consume();
+  layerDepth.value = 0;
 }
 
 /**

@@ -3370,6 +3370,48 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("keeps the switched workspace after the drawer closes", async () => {
+    const page = await createPage();
+    await page.setViewportSize({ width: 420, height: 800 });
+    await openApp(page);
+
+    const firstId = await page.evaluate(() => window.__typbase.store.workspaceId);
+
+    // Create a second workspace from the drawer's switcher, so the switch
+    // happens with the drawer open.
+    await page.locator(".app__nav-toggle").click();
+    await page.waitForSelector(".app__nav--open", { timeout: 30_000 });
+    await page.locator(".sidebar__workspace").click();
+    await page.locator(".ws-menu__add").click();
+    await page.locator(".dialog input").first().fill("Drawer switch");
+    await page.locator('.dialog button[type="submit"]').click();
+    await page.waitForFunction(
+      (id) =>
+        Boolean(window.__typbase.store) &&
+        window.__typbase.store.workspaceId !== id &&
+        !document.querySelector(".app__switching"),
+      firstId,
+      { timeout: 30_000 },
+    );
+    const secondId = await page.evaluate(() => window.__typbase.store.workspaceId);
+    expect(secondId).not.toBe(firstId);
+
+    // The switch closes the drawer. If that ever changes, closing it by hand
+    // must still not traverse back into the workspace that was left.
+    if (await page.locator(".app__nav--open").count()) {
+      await page.locator(".sidebar__collapse").click();
+      await page.waitForFunction(() => document.querySelector(".app__nav--open") === null, null, {
+        timeout: 30_000,
+      });
+    }
+    await page.waitForTimeout(2000);
+
+    expect(await page.evaluate(() => window.__typbase.store.workspaceId)).toBe(secondId);
+    expect(new URL(page.url()).pathname).toBe(`/w/${secondId}`);
+
+    await page.close();
+  });
+
   it("keeps the website dashboard open when it is picked from the drawer menu", async () => {
     const page = await createPage();
     await page.setViewportSize({ width: 420, height: 800 });
