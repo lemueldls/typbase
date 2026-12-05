@@ -103,11 +103,20 @@ function mountGraph() {
     return value || fallback;
   }
 
-  const accent = color("--site-accent", "#3b82f6");
-  const text = color("--site-text", "#111827");
-  const muted = color("--site-muted", "#6b7280");
-  const border = color("--site-border", "#d1d5db");
-  const surface = color("--site-surface", "#f3f4f6");
+  let accent = color("--site-accent", "#3b82f6");
+  let text = color("--site-text", "#111827");
+  let muted = color("--site-muted", "#6b7280");
+  let border = color("--site-border", "#d1d5db");
+  let surface = color("--site-surface", "#f3f4f6");
+
+  function refreshColors(): void {
+    accent = color("--site-accent", "#3b82f6");
+    text = color("--site-text", "#111827");
+    muted = color("--site-muted", "#6b7280");
+    border = color("--site-border", "#d1d5db");
+    surface = color("--site-surface", "#f3f4f6");
+  }
+
   // Canvas text does not inherit CSS. Site body reads --site-text-font, the
   // workspace text font, so labels match the page text around them.
   const fontFamily = getComputedStyle(body).fontFamily || "system-ui, sans-serif";
@@ -578,6 +587,13 @@ function mountGraph() {
   }
   void document.fonts.ready.then(redrawForFonts);
   document.fonts.addEventListener("loadingdone", redrawForFonts);
+
+  // Canvas colors are read at draw time, so a palette switch needs a repaint.
+  document.addEventListener("typbase:themechange", function () {
+    refreshColors();
+    draw();
+    drawPreview();
+  });
 }
 
 mountGraph();

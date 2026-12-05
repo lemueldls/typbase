@@ -54,42 +54,42 @@ pub struct ThemeColors {
 impl Default for ThemeColors {
     fn default() -> Self {
         Self {
-            surface: Rgb::WHITE,
-            surface2: Rgb(243, 244, 246),
-            surface3: Rgb(233, 235, 238),
+            surface: Rgb(249, 249, 248),
+            surface2: Rgb(241, 243, 242),
+            surface3: Rgb(231, 234, 232),
 
-            border: Rgb(229, 231, 235),
-            border_strong: Rgb(209, 213, 219),
+            border: Rgb(219, 224, 221),
+            border_strong: Rgb(198, 204, 200),
 
-            text: Rgb(31, 35, 40),
-            text_secondary: Rgb(107, 114, 128),
+            text: Rgb(41, 49, 51),
+            text_secondary: Rgb(102, 113, 111),
 
-            accent: Rgb(30, 90, 160),
-            accent_soft: Rgb(228, 235, 244),
-            on_accent: Rgb::WHITE,
+            accent: Rgb(31, 111, 107),
+            accent_soft: Rgb(223, 232, 231),
+            on_accent: Rgb(249, 249, 248),
 
-            ok: Rgb(47, 111, 79),
-            ok_soft: Rgb(230, 238, 234),
+            ok: Rgb(63, 112, 78),
+            ok_soft: Rgb(227, 233, 228),
 
-            warning: Rgb(150, 102, 15),
-            warning_soft: Rgb(242, 237, 226),
+            warning: Rgb(133, 96, 14),
+            warning_soft: Rgb(235, 231, 220),
 
-            danger: Rgb(180, 40, 40),
-            danger_soft: Rgb(246, 229, 229),
-            on_danger: Rgb::WHITE,
+            danger: Rgb(179, 68, 62),
+            danger_soft: Rgb(241, 227, 226),
+            on_danger: Rgb(249, 249, 248),
 
-            info: Rgb(14, 116, 144),
-            info_soft: Rgb(226, 238, 242),
+            info: Rgb(47, 111, 159),
+            info_soft: Rgb(225, 232, 237),
 
-            red: Rgb(180, 40, 40),
-            orange: Rgb(180, 83, 9),
-            yellow: Rgb(150, 102, 15),
-            green: Rgb(47, 111, 79),
-            cyan: Rgb(14, 116, 144),
-            blue: Rgb(30, 90, 160),
-            violet: Rgb(109, 79, 160),
+            red: Rgb(179, 68, 62),
+            orange: Rgb(159, 85, 32),
+            yellow: Rgb(133, 96, 14),
+            green: Rgb(63, 112, 78),
+            cyan: Rgb(45, 117, 130),
+            blue: Rgb(47, 111, 159),
+            violet: Rgb(107, 83, 143),
 
-            code: Rgb(246, 248, 250),
+            code: Rgb(241, 244, 242),
         }
     }
 }

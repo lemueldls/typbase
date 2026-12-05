@@ -1,10 +1,12 @@
 import type { WorkspaceStore } from "@typbase/storage";
 import type { PageMeta, SitePageSettings, SiteSettings, ThemePaletteTokens } from "@typbase/typing";
 
+import { paletteCssVars } from "@typbase/skin";
+
 import { fontFacesOf } from "~/lib/customFonts";
 import { fontFiles } from "~/lib/exportPage";
 import { pageContext, typstContextBinding } from "~/lib/pageContext";
-import { publishPrelude, publishThemePalette } from "~/lib/publishPrelude";
+import { publishPrelude, publishThemePalettes } from "~/lib/publishPrelude";
 import { renderInWorker, setPublishRequestStore } from "~/lib/renderWorker";
 
 import { isSiteEmbedAllowed } from "./embeds";
@@ -169,7 +171,8 @@ export async function buildSite(
   const name = site.name.trim() || settings.name;
   const slug = siteSlug(site.slug || name || "site");
   setPublishRequestStore(store);
-  const palette = publishThemePalette(settings, { theme: site.theme });
+  const themes = publishThemePalettes(settings, { theme: site.theme });
+  const palette = themes.palette;
   const fontBundle = await collectFonts(store);
   const socialFont = socialFontFor(fontBundle, settings.font);
   const socialMode = options.socialImages ?? "page";
@@ -332,7 +335,7 @@ export async function buildSite(
 
     const url = pageUrls.get(page.id)!;
     const root = rootPrefix(url);
-    const body = wrapMath(extractBody(rendered.html));
+    const body = themeCodeColors(wrapMath(extractBody(rendered.html)), palette);
     const headCss = extractStyles(rendered.html);
     const text = htmlToText(body);
     const pageLinks = pageLinkTargets(body, allowedIds);
@@ -345,7 +348,6 @@ export async function buildSite(
     const html = await renderShell({
       site,
       settings,
-      palette,
       name,
       title,
       description,
@@ -356,6 +358,7 @@ export async function buildSite(
       headCss,
       navigation: siteNavigation(included, site, pageUrls, categories),
       currentPageId: page.id,
+      defaultTheme: themes.defaultTheme,
       createdAt: page.createdAt,
       updatedAt: page.updatedAt,
       ogImage: social.url,
@@ -406,11 +409,11 @@ export async function buildSite(
     const homeHtml = await renderHomeIndex({
       site,
       settings,
-      palette,
       name,
       baseUrl,
       navigation,
       pages,
+      defaultTheme: themes.defaultTheme,
       ogImage: siteOgUrl || undefined,
       ogImageAlt: siteOgAlt || undefined,
       standalone: options.inline,
@@ -457,7 +460,7 @@ export async function buildSite(
   const css = siteStyles({
     site,
     settings,
-    palette,
+    palettes: themes,
     fonts: fontBundle.faces,
     inline: options.inline,
   });
@@ -505,10 +508,10 @@ export async function buildSite(
   const notFoundHtml = await renderNotFound({
     site,
     settings,
-    palette,
     name,
     baseUrl,
     navigation,
+    defaultTheme: themes.defaultTheme,
     standalone: options.inline,
   });
   files.push({
@@ -733,6 +736,25 @@ function preflightSource(
       `${page.title} links to a plugin, which has no static site target. The link is removed.`,
     );
   }
+}
+
+/**
+ * Typst bakes raw code token colors as inline hex. Point colors that match the
+ * build palette at the CSS variables so a reader's theme toggle recolors code.
+ */
+function themeCodeColors(html: string, palette: ThemePaletteTokens): string {
+  const variables = new Map<string, string>();
+  for (const [name, value] of Object.entries(paletteCssVars(palette))) {
+    variables.set(value.toLowerCase(), `var(${name})`);
+  }
+
+  return html.replace(/<(pre|code)\b[\s\S]*?<\/\1>/gi, (block) =>
+    block.replace(/(color\s*:\s*)(#[0-9a-f]{6})/gi, (match, property: string, color: string) => {
+      const variable = variables.get(color.toLowerCase());
+
+      return variable ? `${property}${variable}` : match;
+    }),
+  );
 }
 
 /** Wide display equations scroll in their own box instead of widening the page. */

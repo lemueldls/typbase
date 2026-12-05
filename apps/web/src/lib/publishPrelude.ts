@@ -56,14 +56,54 @@ export interface PublishPreludeOptions {
 
 const PAGE_WIDTHS = { a4: 595.28, letter: 612 } as const;
 
+function resolvePublishTheme(
+  settings: WorkspaceSettings,
+  options: Pick<PublishPreludeOptions, "theme"> = {},
+): ReturnType<typeof resolveTheme> {
+  return options.theme === "workspace" ? resolveTheme(settings) : resolveLightTheme(settings);
+}
+
 /** The palette an export will use, for styling the HTML artifact to match. */
 export function publishThemePalette(
   settings: WorkspaceSettings,
   options: Pick<PublishPreludeOptions, "theme"> = {},
 ): ThemePaletteTokens {
-  const theme =
-    options.theme === "workspace" ? resolveTheme(settings) : resolveLightTheme(settings);
-  return theme.palette;
+  return resolvePublishTheme(settings, options).palette;
+}
+
+/** Both palettes a published site can switch between. */
+export interface PublishThemePalettes {
+  /** The palette pages, social cards, and plugin data are built with. */
+  palette: ThemePaletteTokens;
+  light: ThemePaletteTokens;
+  dark: ThemePaletteTokens;
+  /** Mode the site opens with before a reader picks one. */
+  defaultTheme: "light" | "dark";
+}
+
+/**
+ * Resolves the site's default palette and the counterpart its reader-facing
+ * toggle switches to. `theme: "light"` keeps the readable/print palette; a
+ * workspace theme takes the workspace's current mode and flips to the other
+ * variant of the same theme.
+ */
+export function publishThemePalettes(
+  settings: WorkspaceSettings,
+  options: Pick<PublishPreludeOptions, "theme"> = {},
+): PublishThemePalettes {
+  const active = resolvePublishTheme(settings, options);
+  const light =
+    options.theme === "workspace"
+      ? resolveTheme({ ...settings, theme: "light" }).palette
+      : resolveLightTheme(settings).palette;
+  const dark = resolveTheme({ ...settings, theme: "dark" }).palette;
+
+  return {
+    palette: active.palette,
+    light,
+    dark,
+    defaultTheme: active.mode,
+  };
 }
 
 /**

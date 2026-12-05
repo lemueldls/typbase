@@ -27,6 +27,8 @@ const props = defineProps<{
   navigation: SiteBuildNavigationGroup[];
   toc: SiteTocEntry[];
   currentPageId: string;
+  defaultTheme: "light" | "dark";
+  themeKey: string;
   workspaceIcon: string;
   createdAt?: number;
   updatedAt?: number;
@@ -71,10 +73,17 @@ const imageAlt = computed(() => props.ogImageAlt || `${props.title} · ${props.n
 const imageWidth = String(OG_IMAGE_WIDTH);
 const imageHeight = String(OG_IMAGE_HEIGHT);
 const locale = computed(() => ogLocale(props.lang));
+const themeStorageKey = computed(() => `typbase:site-theme:${props.themeKey}`);
+const themeLabel = computed(() => (props.defaultTheme === "dark" ? "Light" : "Dark"));
+const themeAction = computed(() => `Switch to ${themeLabel.value.toLowerCase()} theme`);
+const themeInitScript = computed(
+  () =>
+    `(function(){var t;try{t=localStorage.getItem(${JSON.stringify(themeStorageKey.value)})}catch(e){}if(t!=="light"&&t!=="dark")t=${JSON.stringify(props.defaultTheme)};document.documentElement.dataset.theme=t;})();`,
+);
 </script>
 
 <template>
-  <html :lang="lang" :data-layout="layout">
+  <html :lang="lang" :data-layout="layout" :data-theme="defaultTheme">
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -96,6 +105,7 @@ const locale = computed(() => ogLocale(props.lang));
       <meta v-if="publishedIso" property="article:published_time" :content="publishedIso" />
       <meta v-if="updatedIso" property="article:modified_time" :content="updatedIso" />
       <meta name="generator" content="Typbase" />
+      <component :is="'script'" v-html="themeInitScript"></component>
       <link rel="stylesheet" :href="`${root}assets/site.css`" />
       <link
         v-if="baseUrl && site.includeFeed"
@@ -116,6 +126,7 @@ const locale = computed(() => ogLocale(props.lang));
       :data-page-url="url"
       :data-nav="site.navigation"
       :data-layout="layout"
+      :data-theme-key="themeStorageKey"
     >
       <a class="site-skip" href="#site-content">Skip to content</a>
 
@@ -181,6 +192,24 @@ const locale = computed(() => ogLocale(props.lang));
         </div>
 
         <button
+          class="site-theme-toggle"
+          type="button"
+          data-site-theme-toggle
+          :aria-label="themeAction"
+          :title="themeAction"
+        >
+          <span
+            v-if="site.showIcons"
+            class="site-icon material-symbols-rounded"
+            data-site-theme-icon
+            aria-hidden="true"
+          >
+            {{ defaultTheme === "dark" ? "light_mode" : "dark_mode" }}
+          </span>
+          <span class="site-theme-toggle__label" data-site-theme-label>{{ themeLabel }}</span>
+        </button>
+
+        <button
           v-if="site.showGraph"
           class="site-graph-toggle"
           type="button"
@@ -215,16 +244,35 @@ const locale = computed(() => ogLocale(props.lang));
       >
         <aside v-if="sidebar" id="site-sidebar" class="site-sidebar">
           <div v-if="docs" class="site-sidebar__head">
-            <a class="site-brand" :href="root" :title="name">
-              <span
-                v-if="site.showIcons"
-                class="site-icon material-symbols-rounded site-brand__icon"
-                aria-hidden="true"
+            <div class="site-sidebar__head-row">
+              <a class="site-brand" :href="root" :title="name">
+                <span
+                  v-if="site.showIcons"
+                  class="site-icon material-symbols-rounded site-brand__icon"
+                  aria-hidden="true"
+                >
+                  {{ workspaceIcon }}
+                </span>
+                <span class="site-brand__text">{{ name }}</span>
+              </a>
+              <button
+                class="site-theme-toggle"
+                type="button"
+                data-site-theme-toggle
+                :aria-label="themeAction"
+                :title="themeAction"
               >
-                {{ workspaceIcon }}
-              </span>
-              <span class="site-brand__text">{{ name }}</span>
-            </a>
+                <span
+                  v-if="site.showIcons"
+                  class="site-icon material-symbols-rounded"
+                  data-site-theme-icon
+                  aria-hidden="true"
+                >
+                  {{ defaultTheme === "dark" ? "light_mode" : "dark_mode" }}
+                </span>
+                <span class="site-theme-toggle__label" data-site-theme-label>{{ themeLabel }}</span>
+              </button>
+            </div>
             <div
               v-if="site.showSearch"
               class="site-search"

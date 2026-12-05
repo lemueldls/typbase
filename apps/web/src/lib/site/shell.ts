@@ -7,6 +7,8 @@ import siteScriptCode from "virtual:typbase-site-script";
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 
+import { paletteCss, typstHeadingCss } from "~/lib/typstHtmlStyle";
+
 import type { SiteBuildNavigationGroup, SiteBuildPage } from "./build";
 
 import SiteDocument from "../../components/site/SiteDocument.vue";
@@ -18,8 +20,6 @@ export { absoluteUrl, relativeUrl };
 interface ShellInput {
   site: SiteSettings;
   settings: WorkspaceSettings;
-  /** Kept in the input shape for callers. The document gets the resolved CSS. */
-  palette?: ThemePaletteTokens;
   name: string;
   title: string;
   description: string;
@@ -30,6 +30,8 @@ interface ShellInput {
   headCss: string;
   navigation: SiteBuildNavigationGroup[];
   currentPageId: string;
+  /** Palette the site opens with before a reader toggles it. */
+  defaultTheme: "light" | "dark";
   createdAt?: number;
   updatedAt?: number;
   ogImage?: string;
@@ -60,6 +62,8 @@ export async function renderShell(input: ShellInput): Promise<string> {
     navigation: input.navigation,
     toc,
     currentPageId: input.currentPageId,
+    defaultTheme: input.defaultTheme,
+    themeKey: siteSlug(input.site.slug || input.name || "site"),
     workspaceIcon: (input.settings.icon || "folder").replaceAll("-", "_"),
     createdAt: input.createdAt,
     updatedAt: input.updatedAt,
@@ -83,11 +87,11 @@ export async function renderShell(input: ShellInput): Promise<string> {
 export async function renderHomeIndex(input: {
   site: SiteSettings;
   settings: WorkspaceSettings;
-  palette?: ThemePaletteTokens;
   name: string;
   baseUrl: string;
   navigation: SiteBuildNavigationGroup[];
   pages: SiteBuildPage[];
+  defaultTheme: "light" | "dark";
   ogImage?: string;
   ogImageAlt?: string;
   standalone?: boolean;
@@ -113,7 +117,6 @@ ${groups || `<p>${pages.length} page${pages.length === 1 ? "" : "s"} published.<
   return renderShell({
     site,
     settings: input.settings,
-    palette: input.palette,
     name,
     title: name,
     description: site.description,
@@ -124,6 +127,7 @@ ${groups || `<p>${pages.length} page${pages.length === 1 ? "" : "s"} published.<
     headCss: "",
     navigation,
     currentPageId: "",
+    defaultTheme: input.defaultTheme,
     ogImage: input.ogImage,
     ogImageAlt: input.ogImageAlt,
     ogType: "website",
@@ -134,10 +138,10 @@ ${groups || `<p>${pages.length} page${pages.length === 1 ? "" : "s"} published.<
 export async function renderNotFound(input: {
   site: SiteSettings;
   settings: WorkspaceSettings;
-  palette?: ThemePaletteTokens;
   name: string;
   baseUrl: string;
   navigation: SiteBuildNavigationGroup[];
+  defaultTheme: "light" | "dark";
   standalone?: boolean;
 }): Promise<string> {
   return renderShell({
@@ -190,12 +194,11 @@ export interface SiteFontFace {
 export function siteStyles(input: {
   site: SiteSettings;
   settings: WorkspaceSettings;
-  palette: ThemePaletteTokens;
+  palettes: { light: ThemePaletteTokens; dark: ThemePaletteTokens };
   fonts: SiteFontFace[];
   inline?: boolean;
 }): string {
-  const { palette, settings, fonts } = input;
-  const dark = isDark(palette.surface);
+  const { palettes, settings, fonts } = input;
   const radiusScale = uiScale({
     size: "default",
     density: "default",
@@ -217,16 +220,33 @@ export function siteStyles(input: {
   return `${fontFaces}
 ${iconFont}
 :root{
-  color-scheme:${dark ? "dark" : "light"};
-  --site-bg:${palette.surface};
-  --site-surface:${palette.surface2};
-  --site-surface-3:${palette.surface3};
-  --site-text:${palette.text};
-  --site-muted:${palette.textSecondary};
-  --site-border:${palette.border};
-  --site-accent:${palette.accent};
-  --site-accent-soft:${palette.accentSoft};
-  --site-code:${palette.code};
+  color-scheme:light;
+  ${paletteCss(palettes.light)}
+  --site-bg:var(--color-surface);
+  --site-surface:var(--color-surface-2);
+  --site-surface-3:var(--color-surface-3);
+  --site-text:var(--color-text);
+  --site-muted:var(--color-text-secondary);
+  --site-border:var(--color-border);
+  --site-border-strong:var(--color-border-strong);
+  --site-accent:var(--color-accent);
+  --site-accent-soft:var(--color-accent-soft);
+  --site-ok:var(--color-ok);
+  --site-ok-soft:var(--color-ok-soft);
+  --site-warning:var(--color-warning);
+  --site-warning-soft:var(--color-warning-soft);
+  --site-danger:var(--color-danger);
+  --site-danger-soft:var(--color-danger-soft);
+  --site-info:var(--color-info);
+  --site-info-soft:var(--color-info-soft);
+  --site-red:var(--color-red);
+  --site-orange:var(--color-orange);
+  --site-yellow:var(--color-yellow);
+  --site-green:var(--color-green);
+  --site-cyan:var(--color-cyan);
+  --site-blue:var(--color-blue);
+  --site-violet:var(--color-violet);
+  --site-code:var(--color-code);
   --site-radius-scale:${radiusScale};
   --site-radius-xs:calc(0.25rem * var(--site-radius-scale));
   --site-radius-sm:calc(0.375rem * var(--site-radius-scale));
@@ -237,6 +257,11 @@ ${iconFont}
   --site-code-font:"${codeFont}",ui-monospace,SFMono-Regular,monospace;
   --site-math-font:"${mathFont}",serif;
 }
+html[data-theme="dark"]{
+  color-scheme:dark;
+  ${paletteCss(palettes.dark)}
+}
+${typstHeadingCss(".site-page")}
 ${siteCss}`;
 }
 
@@ -311,17 +336,6 @@ ${items}
   </channel>
 </rss>
 `;
-}
-
-function isDark(color: string): boolean {
-  const match = /^#([0-9a-f]{6})/i.exec(color.trim());
-  if (!match) return false;
-  const value = Number.parseInt(match[1]!, 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5;
 }
 
 export function escapeHtml(value: string): string {

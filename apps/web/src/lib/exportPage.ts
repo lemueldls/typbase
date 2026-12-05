@@ -7,7 +7,6 @@ import { isTauri, saveExportFile, sniffMime } from "@typbase/storage";
 
 import { installedPacksForText, readFontPack } from "~/lib/fontPacks";
 import { pageContextBinding } from "~/lib/pageContext";
-import { THEME_COLOR_KEYS, paletteSlots } from "~/lib/palette";
 import { pluginBundleSummary, pluginProjectFiles } from "~/lib/pluginBundle";
 import {
   EXPORT_TEXT_SCALE,
@@ -16,6 +15,7 @@ import {
   publishThemePalette,
 } from "~/lib/publishPrelude";
 import { renderInWorker, setPublishRequestStore, type RenderOutcome } from "~/lib/renderWorker";
+import { paletteCss, typstHeadingCss } from "~/lib/typstHtmlStyle";
 import { createZip } from "~/lib/zip";
 
 export interface ExportOptions {
@@ -408,20 +408,14 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function paletteColor(palette: ThemePaletteTokens, key: (typeof THEME_COLOR_KEYS)[number]): string {
-  const slots = paletteSlots(palette);
-  const slot = slots[THEME_COLOR_KEYS.indexOf(key)] ?? [127, 127, 127];
-
-  return `rgb(${slot.join(",")})`;
-}
-
 /**
  * Typst's HTML export has no page to apply the fill to, so the chosen palette's
  * surface and text colors are applied to the document root. Without this a
- * dark palette renders light text on the browser's white background.
+ * dark palette renders light text on the browser's white background. The same
+ * palette variables style headings, which Typst's HTML export leaves bare.
  */
 export function styleExportHtml(html: string, palette: ThemePaletteTokens): string {
-  const style = `<style>html{background:${paletteColor(palette, "surface")};color:${paletteColor(palette, "text")}}</style>`;
+  const style = `<style>:root{${paletteCss(palette)}}html{background:var(--color-surface);color:var(--color-text)}${typstHeadingCss()}</style>`;
 
   return html.includes("</head>") ? html.replace("</head>", `${style}</head>`) : `${style}${html}`;
 }

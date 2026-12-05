@@ -455,8 +455,10 @@ function inlinePreview(files: Array<{ name: string; bytes: Uint8Array }>, html: 
   // The preview has no server behind it, so a link can only fail or replace the
   // document. Remove every target and make the anchors read as disabled.
   const doc = new DOMParser().parseFromString(output, "text/html");
-  for (const graph of doc.querySelectorAll("[data-site-graph], [data-site-graph-panel]")) {
-    graph.remove();
+  for (const control of doc.querySelectorAll(
+    "[data-site-graph], [data-site-graph-panel], [data-site-theme-toggle]",
+  )) {
+    control.remove();
   }
   for (const anchor of doc.querySelectorAll("a")) {
     anchor.removeAttribute("href");

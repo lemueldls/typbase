@@ -49,6 +49,44 @@ function mountSite() {
     });
   }
 
+  const themeKey = body.dataset.themeKey;
+  const themeToggles = document.querySelectorAll<HTMLButtonElement>("[data-site-theme-toggle]");
+
+  function currentTheme(): "light" | "dark" {
+    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  }
+
+  function applyTheme(theme: "light" | "dark", persist: boolean): void {
+    document.documentElement.dataset.theme = theme;
+    if (persist && themeKey) {
+      try {
+        localStorage.setItem(themeKey, theme);
+      } catch {
+        // Storage can be unavailable in private or embedded contexts.
+      }
+    }
+
+    const label = theme === "dark" ? "Light" : "Dark";
+    const action = `Switch to ${label.toLowerCase()} theme`;
+    for (const button of themeToggles) {
+      button.setAttribute("aria-label", action);
+      button.title = action;
+      const icon = button.querySelector<HTMLElement>("[data-site-theme-icon]");
+      if (icon) icon.textContent = theme === "dark" ? "light_mode" : "dark_mode";
+      const text = button.querySelector<HTMLElement>("[data-site-theme-label]");
+      if (text) text.textContent = label;
+    }
+
+    document.dispatchEvent(new CustomEvent("typbase:themechange", { detail: theme }));
+  }
+
+  for (const button of themeToggles) {
+    button.addEventListener("click", function () {
+      applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
+    });
+  }
+  applyTheme(currentTheme(), false);
+
   function wrapWideMath(): void {
     const page = document.querySelector<HTMLElement>(".site-page");
     if (!page) return;
