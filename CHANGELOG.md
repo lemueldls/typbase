@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0] - 2026-12-05
+
+### New
+
+- Implement math variable highlighting
+- Theme toggle in website export
+- Experimental html-based renderer
+
+### Fixed
+
+- Flex spacing
+- Workspace switching back navigation
+- Caret positioning on click past HTML render
+- Notebook compact view
+
 ## [0.5.5] - 2026-12-02
 
 ### Fixed
