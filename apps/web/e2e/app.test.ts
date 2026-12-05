@@ -259,6 +259,44 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("puts the caret at the line end when clicking past a render", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Render click end",
+      content: "= Heading\n\nBody.\n",
+    });
+    await showPage(page, id, "write");
+
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      view.focus();
+      view.dispatch({ selection: { anchor: view.state.doc.length } });
+    });
+    await page.waitForSelector(".typst-render.typst-html [data-tb-seg]", {
+      timeout: 60_000,
+    });
+
+    const point = await page.evaluate(() => {
+      const widget = document.querySelector(".typst-render.typst-html")!;
+      const segment = widget.querySelector("[data-tb-seg]")!;
+      const widgetRect = widget.getBoundingClientRect();
+      const segmentRect = segment.getBoundingClientRect();
+
+      return {
+        x: Math.min(widgetRect.right - 2, segmentRect.right + 24),
+        y: segmentRect.top + segmentRect.height / 2,
+      };
+    });
+    await page.mouse.click(point.x, point.y);
+
+    const caret = await page.evaluate(() => window.__typbase.view!.state.selection.main.head);
+    expect(caret).toBe("= Heading".length);
+
+    await page.close();
+  });
+
   it("persists edited text across a reload", async () => {
     const page = await createPage();
     await openApp(page);

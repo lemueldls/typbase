@@ -426,6 +426,48 @@ function unobserveHtmlContainer(container: HTMLElement): void {
 }
 
 /**
+ * Source position for a click on the non-text part of an HTML item. Pick the
+ * nearest visual line, then its right edge when the click is past the text and
+ * its left edge when it is before it. This keeps a click in the empty space
+ * after a block at the end of the source line instead of the start.
+ */
+function htmlBackgroundPosition(
+  container: HTMLElement,
+  segments: Map<number, HtmlTextSegment>,
+  x: number,
+  y: number,
+): number | null {
+  const boxes = [...container.querySelectorAll<HTMLElement>("[data-tb-seg]")]
+    .map((element) => {
+      const segment = segments.get(Number(element.getAttribute("data-tb-seg")));
+      const rect = element.getBoundingClientRect();
+      return segment && rect.width > 0 && rect.height > 0 ? { segment, rect } : null;
+    })
+    .filter((box): box is { segment: HtmlTextSegment; rect: DOMRect } => box !== null);
+
+  if (!boxes.length) return null;
+
+  const verticalDistance = (rect: DOMRect) =>
+    y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+  const closest = Math.min(...boxes.map(({ rect }) => verticalDistance(rect)));
+  const row = boxes.filter(({ rect }) => verticalDistance(rect) <= closest + 1);
+  const left = Math.min(...row.map(({ rect }) => rect.left));
+  const right = Math.max(...row.map(({ rect }) => rect.right));
+
+  if (x > right) return Math.max(...row.map(({ segment }) => segment.range.end));
+  if (x < left) return Math.min(...row.map(({ segment }) => segment.range.start));
+
+  let best = row[0]!;
+  for (const box of row) {
+    if (Math.abs(x - box.rect.left) < Math.abs(x - best.rect.left)) best = box;
+  }
+
+  return x <= best.rect.left + best.rect.width / 2
+    ? best.segment.range.start
+    : best.segment.range.end;
+}
+
+/**
  * Click handling shared by inline widgets and notebook outputs: typbase://
  * links are left for the host's anchor router, external links go through
  * `openExternal` (which owns any confirmation), anything else maps back into
@@ -477,7 +519,7 @@ export function attachFrameInteractions(
     event.preventDefault();
 
     if (isHtmlFrame(frame)) {
-      let position = frame.range.start;
+      let position = frame.range.end;
 
       const segmentEl = target?.closest?.("[data-tb-seg]") as HTMLElement | null;
       const segment = segmentEl
@@ -493,6 +535,10 @@ export function attachFrameInteractions(
         } else {
           position = segment.range.start;
         }
+      } else {
+        position =
+          htmlBackgroundPosition(container, segments, event.clientX, event.clientY) ??
+          frame.range.end;
       }
 
       view.focus();
