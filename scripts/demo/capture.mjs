@@ -10,6 +10,7 @@ import {
   installChromePreferences,
   seedBeforeBoot,
   show,
+  waitForPreview,
 } from "./app.mjs";
 
 /**
@@ -66,7 +67,7 @@ async function main() {
     if (wanted("query-split")) {
       await applySettings(page, SHOT_SETTINGS["query-split"]);
       await show(page, ids.home, "split");
-      await page.waitForSelector(".paged-preview svg", { timeout: 60_000 });
+      await waitForPreview(page);
       await page.waitForTimeout(400);
       await shot(page, "query-split");
     }

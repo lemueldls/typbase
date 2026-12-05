@@ -61,6 +61,13 @@ export async function ensureDirs() {
   await mkdir(VIDEOS, { recursive: true });
 }
 
+/** Waits for either the HTML flow items or the paged SVG frames. */
+export async function waitForPreview(page) {
+  await page.waitForSelector(".paged-preview__item, .paged-preview svg", {
+    timeout: 60_000,
+  });
+}
+
 /** Collapses the formatting strip so the stills are about the document. */
 export async function installChromePreferences(context) {
   await context.addInitScript(() => localStorage.setItem("typbase:formatToolbar", "false"));

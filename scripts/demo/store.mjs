@@ -8,6 +8,7 @@ import {
   installChromePreferences,
   seedBeforeBoot,
   show,
+  waitForPreview,
 } from "./app.mjs";
 
 /**
@@ -85,7 +86,7 @@ const SCENES = [
     id: "read",
     async run({ page, ids }) {
       await show(page, ids.home, "read", { editor: false });
-      await page.waitForSelector(".paged-preview svg", { timeout: 60_000 });
+      await waitForPreview(page);
       await pause(page, 700);
     },
   },
@@ -110,7 +111,7 @@ const SCENES = [
     id: "split",
     async run({ page, ids }) {
       await show(page, ids.fibonacci, "split");
-      await page.waitForSelector(".paged-preview svg", { timeout: 60_000 });
+      await waitForPreview(page);
       await pause(page, 700);
     },
   },
@@ -155,7 +156,7 @@ const SCENES = [
     async run({ page, ids }) {
       await applySettings(page, STORE_SETTINGS.dark);
       await show(page, ids.fibonacci, "split");
-      await page.waitForSelector(".paged-preview svg", { timeout: 60_000 });
+      await waitForPreview(page);
       await pause(page, 900);
     },
   },
