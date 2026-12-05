@@ -14,13 +14,13 @@ use engine::{
     links::extract_links,
     renderer::{
         html,
-        html::items::chunk_by_html_items,
+        html::items::{chunk_by_html_items, chunk_by_html_items_with_layout},
         paged::{
             items::chunk_by_items,
             svg::{render_svgs_by_items, render_svgs_by_items_with_options},
         },
     },
-    source::{RenderTarget, Side, find_fixes, sync_source_state},
+    source::{RenderTarget, Side, SynthLayout, find_fixes, sync_source_state},
     state::TypstState,
 };
 use flate2::{Compression, write::GzEncoder};
@@ -336,6 +336,107 @@ fn bench_compile_html_items(c: &mut Criterion) {
                 let text = next();
                 let render =
                     chunk_by_html_items(&id, black_box(&text), "", None, false, None, &mut state);
+                black_box(render.frames.len());
+            });
+        });
+    }
+
+    group.finish();
+}
+
+/// Editor render paths: the HTML flow-item renderer and the paged SVG
+/// renderer. Both use the same source, page width, caret, and tooltip setting.
+fn bench_editor_renderers(c: &mut Criterion) {
+    if !fonts_available() {
+        eprintln!("skipping editor_renderers benches: bundled fonts missing");
+        return;
+    }
+
+    let cases = [
+        ("plain", PLAIN.to_string()),
+        ("structure", STRUCTURE.to_string()),
+        ("math", MATH.to_string()),
+        ("large", large_document(300)),
+    ];
+
+    let mut group = c.benchmark_group("editor_renderers");
+    group.sample_size(10);
+
+    for (name, text) in &cases {
+        let mut html_state = state();
+        let html_id = page(&mut html_state, &format!("html_{name}"));
+        let _ = html_state.resize(&html_id, Some(600.0), None);
+        let mut next_html = varying(text);
+
+        group.bench_function(BenchmarkId::new("html_cold", name), |b| {
+            b.iter(|| {
+                let text = next_html();
+                let render = chunk_by_html_items_with_layout(
+                    &html_id,
+                    black_box(&text),
+                    "",
+                    Some(0),
+                    true,
+                    None,
+                    SynthLayout::Blocks,
+                    &mut html_state,
+                );
+                black_box(render.frames.len());
+            });
+        });
+
+        let mut svg_state = state();
+        let svg_id = page(&mut svg_state, &format!("svg_{name}"));
+        let _ = svg_state.resize(&svg_id, Some(600.0), None);
+        let mut next_svg = varying(text);
+
+        group.bench_function(BenchmarkId::new("svg_cold", name), |b| {
+            b.iter(|| {
+                let text = next_svg();
+                let render =
+                    render_svgs_by_items(&svg_id, black_box(&text), "", Some(0), &mut svg_state);
+                black_box(render.frames.len());
+            });
+        });
+
+        // Warm cases repeat the same text, so both renderers can reuse their
+        // memoized layout and only rebuild the frame set.
+        let _ = chunk_by_html_items_with_layout(
+            &html_id,
+            text,
+            "",
+            Some(0),
+            true,
+            None,
+            SynthLayout::Blocks,
+            &mut html_state,
+        );
+        group.bench_function(BenchmarkId::new("html_warm", name), |b| {
+            b.iter(|| {
+                let render = chunk_by_html_items_with_layout(
+                    &html_id,
+                    black_box(text.as_str()),
+                    "",
+                    Some(0),
+                    true,
+                    None,
+                    SynthLayout::Blocks,
+                    &mut html_state,
+                );
+                black_box(render.frames.len());
+            });
+        });
+
+        let _ = render_svgs_by_items(&svg_id, text, "", Some(0), &mut svg_state);
+        group.bench_function(BenchmarkId::new("svg_warm", name), |b| {
+            b.iter(|| {
+                let render = render_svgs_by_items(
+                    &svg_id,
+                    black_box(text.as_str()),
+                    "",
+                    Some(0),
+                    &mut svg_state,
+                );
                 black_box(render.frames.len());
             });
         });
@@ -678,6 +779,7 @@ criterion_group!(
     bench_delimiters,
     bench_compile,
     bench_compile_html_items,
+    bench_editor_renderers,
     bench_render_svg,
     bench_recovery,
     bench_package,
