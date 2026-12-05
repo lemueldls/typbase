@@ -4,7 +4,7 @@ layer: "library"
 
 tasks:
   build-dev:
-    script: "printf '{}' > pkg/package.json && wasm-pack build --dev --target web --scope typbase . && cp README.md pkg/README.md"
+    script: "wasm-pack build --dev --target web --scope typbase ."
     inputs:
       - "Cargo.toml"
       - "README.md"
@@ -19,7 +19,7 @@ tasks:
       - "pkg/**/*"
 
   build:
-    script: "printf '{}' > pkg/package.json && wasm-pack build --release --target web --scope typbase . && cp README.md pkg/README.md"
+    script: "wasm-pack build --release --target web --scope typbase ."
     inputs:
       - "Cargo.toml"
       - "README.md"

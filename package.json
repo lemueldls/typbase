@@ -48,5 +48,5 @@
     "takumi-js": "^2.20.0",
     "tsrs": "7.1.0-beta.tsrs5"
   },
-  "packageManager": "pnpm@12.6.0"
+  "packageManager": "pnpm@12.27.0"
 }
