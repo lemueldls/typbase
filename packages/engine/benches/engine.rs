@@ -14,6 +14,7 @@ use engine::{
     links::extract_links,
     renderer::{
         html,
+        html::items::chunk_by_html_items,
         paged::{
             items::chunk_by_items,
             svg::{render_svgs_by_items, render_svgs_by_items_with_options},
@@ -304,6 +305,41 @@ fn bench_compile(c: &mut Criterion) {
             black_box(render.chunks.len());
         });
     });
+
+    group.finish();
+}
+
+fn bench_compile_html_items(c: &mut Criterion) {
+    if !fonts_available() {
+        eprintln!("skipping compile_html_items benches: bundled fonts missing");
+        return;
+    }
+
+    let cases = [
+        ("plain", PLAIN.to_string()),
+        ("structure", STRUCTURE.to_string()),
+        ("math", MATH.to_string()),
+        ("large", large_document(200)),
+    ];
+
+    let mut group = c.benchmark_group("compile_html_items");
+    group.sample_size(10);
+
+    for (name, text) in &cases {
+        let mut state = state();
+        let id = page(&mut state, name);
+        let _ = state.resize(&id, Some(600.0), None);
+        let mut next = varying(text);
+
+        group.bench_function(BenchmarkId::from_parameter(name), |b| {
+            b.iter(|| {
+                let text = next();
+                let render =
+                    chunk_by_html_items(&id, black_box(&text), "", None, false, None, &mut state);
+                black_box(render.frames.len());
+            });
+        });
+    }
 
     group.finish();
 }
@@ -641,6 +677,7 @@ criterion_group!(
     bench_source_map,
     bench_delimiters,
     bench_compile,
+    bench_compile_html_items,
     bench_render_svg,
     bench_recovery,
     bench_package,

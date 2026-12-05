@@ -9,15 +9,20 @@
 //! the world and this note's source context. The wasm entry points compose the
 //! prelude and sync the sources, then hand the context over.
 
+use std::ops::Range;
+
 use tsify::{Ts, Tsify};
 use typst::compile;
 use typst_html::{HtmlDocument, HtmlOptions};
 use wasm_bindgen::prelude::*;
 
 use crate::{
-    bindings::{CheckResult, TypstDiagnostic, TypstFileId},
+    bindings::{CheckResult, TypstDiagnostic, TypstFileId, map_raw_span},
     renderer::{
-        html::RenderHtmlResult,
+        html::{
+            RenderHtmlResult,
+            items::{apply_frames, block_ranges, block_targets, unsupported_warning},
+        },
         recovery::{
             PROBE_BUDGET, blamed_raw_range, remove_errornous_block, remove_unmappable_block,
             split_unmappable,
@@ -40,6 +45,7 @@ impl TypstState {
         text: &str,
         prelude: &str,
         preserve_lines: Option<bool>,
+        frame_unsupported: Option<bool>,
     ) -> Result<Ts<RenderHtmlResult>, JsError> {
         let SynthResult { blocks, .. } = sync_source_state_with_layout(
             id,
@@ -51,7 +57,8 @@ impl TypstState {
         );
 
         let mut ctx = self.render_context(id).unwrap();
-        let (document, diagnostics) = render_html_ctx(&mut ctx, &blocks);
+        let (document, diagnostics) =
+            render_html_ctx_with_options(&mut ctx, &blocks, frame_unsupported.unwrap_or(false));
 
         Ok(RenderHtmlResult {
             document,
@@ -90,10 +97,20 @@ impl TypstState {
 }
 
 /// Compiles the render source to an HTML document, blanking offending blocks
-/// until it compiles or the divergence cap is hit.
+/// until it compiles or the divergence cap is hit. HTML output leaves this
+/// off, so it keeps upstream behavior; publishing and exports turn it on.
 pub(crate) fn render_html_ctx(
     ctx: &mut RenderContext<'_>,
     blocks: &[SynthBlock],
+) -> (Option<String>, Vec<TypstDiagnostic>) {
+    render_html_ctx_with_options(ctx, blocks, false)
+}
+
+/// [`render_html_ctx`] with an explicit unsupported-content framing mode.
+pub(crate) fn render_html_ctx_with_options(
+    ctx: &mut RenderContext<'_>,
+    blocks: &[SynthBlock],
+    frame_unsupported: bool,
 ) -> (Option<String>, Vec<TypstDiagnostic>) {
     let mut diagnostics = Vec::new();
     let mut compiled_warnings = None;
@@ -104,6 +121,8 @@ pub(crate) fn render_html_ctx(
 
     let mut document = None;
     let mut convergence = 0_u8;
+    let mut framed: Vec<Range<usize>> = Vec::new();
+    let mut frame_round = 0_u8;
 
     // Probe compiles the unmappable-error bisection may spend on this render.
     let mut probe_budget = PROBE_BUDGET;
@@ -114,6 +133,40 @@ pub(crate) fn render_html_ctx(
 
         document = match compiled.output {
             Ok(document) => {
+                if frame_unsupported && frame_round < 6 {
+                    // HTML export drops shapes, layouts, and other constructs
+                    // it cannot represent. Frame the smallest source block that
+                    // owns each warning, then compile again. This keeps the
+                    // exported artifact from silently losing content.
+                    let warning_ranges = compiled_warnings
+                        .as_ref()
+                        .into_iter()
+                        .flatten()
+                        .filter(|warning| unsupported_warning(&warning.message))
+                        .filter_map(|warning| {
+                            map_raw_span(
+                                warning.span,
+                                false,
+                                &warning.trace,
+                                ctx.note,
+                                ctx.world,
+                                None,
+                            )
+                        })
+                        .collect::<Vec<_>>();
+                    if !warning_ranges.is_empty() {
+                        let ranges = block_ranges(blocks, ctx.note, ctx.world);
+                        let targets = block_targets(&warning_ranges, &ranges, &framed);
+
+                        if !targets.is_empty() {
+                            apply_frames(ctx, &targets);
+                            framed.extend(targets);
+                            frame_round += 1;
+                            continue;
+                        }
+                    }
+                }
+
                 let html = typst_html::html(&document, &HtmlOptions::default());
 
                 match html {

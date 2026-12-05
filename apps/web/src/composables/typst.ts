@@ -278,15 +278,21 @@ async function installMissingFonts(
       for (const family of wanted) {
         for (const face of tauriFontFaces.filter((entry) => entry.families.includes(family))) {
           const buffer = await invoke<ArrayBuffer>("system_font_file", { index: face.index });
-          typstState.installFont(new Uint8Array(buffer));
+          const bytes = new Uint8Array(buffer);
+          typstState.installFont(bytes);
+          await registerFontFaceSource(`system:${family}:${face.index}`, family, bytes);
           installedNow.add(family);
         }
       }
     } else {
+      let faceIndex = 0;
       for (const family of wanted) {
         for (const face of localFontFaces.filter((entry) => entry.family === family)) {
           const blob = await face.blob();
-          typstState.installFont(new Uint8Array(await blob.arrayBuffer()));
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          typstState.installFont(bytes);
+          await registerFontFaceSource(`system:${family}:${faceIndex}`, family, bytes);
+          faceIndex += 1;
           installedNow.add(family);
         }
       }

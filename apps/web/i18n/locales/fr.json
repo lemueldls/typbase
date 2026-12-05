@@ -507,7 +507,13 @@
     "resetAppearance": "Reset appearance",
     "resetAppearanceHint": "Restaure le thème, les polices et les tailles par défaut.",
     "resetAppearanceButton": "Reset appearance",
-    "syncAddMemberHint": "L’accès est accordé immédiatement. Partagez un nouveau lien après modification."
+    "syncAddMemberHint": "L’accès est accordé immédiatement. Partagez un nouveau lien après modification.",
+    "editorSplitLines": "Séparer les lignes",
+    "editorSplitLinesHint": "Un bloc par ligne source.",
+    "editorRenderer": "Moteur de rendu des pages",
+    "editorRendererHint": "Pages de document uniquement. Les carnets utilisent toujours SVG.",
+    "editorRendererHtml": "HTML (expérimental)",
+    "editorRendererSvg": "SVG"
   },
   "switcher": {
     "title": "Ouvrir un espace de travail",

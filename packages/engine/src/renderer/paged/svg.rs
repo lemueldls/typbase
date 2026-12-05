@@ -218,7 +218,7 @@ pub fn render_svgs_by_items_ctx(
 /// cannot learn where the rest of the note's math is from them. It needs the
 /// ranges to notice that the cursor has moved into an equation whose overlay the
 /// last render skipped.
-fn equation_ranges_utf16(ctx: &RenderContext<'_>) -> Vec<[usize; 2]> {
+pub(crate) fn equation_ranges_utf16(ctx: &RenderContext<'_>) -> Vec<[usize; 2]> {
     let RenderContext { world, note } = ctx;
 
     let Some(raw_source) = note.raw_source(world) else {

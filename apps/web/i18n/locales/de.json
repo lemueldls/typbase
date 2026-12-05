@@ -507,7 +507,13 @@
     "resetAppearance": "Reset appearance",
     "resetAppearanceHint": "Stellt das Standard-Theme, die Schriften und Größen wieder her.",
     "resetAppearanceButton": "Reset appearance",
-    "syncAddMemberHint": "Zugriff wird sofort gewährt. Teile nach Änderungen einen neuen Link."
+    "syncAddMemberHint": "Zugriff wird sofort gewährt. Teile nach Änderungen einen neuen Link.",
+    "editorSplitLines": "Zeilen trennen",
+    "editorSplitLinesHint": "Ein Block pro Quellzeile.",
+    "editorRenderer": "Seitenrenderer",
+    "editorRendererHint": "Nur Dokumentseiten. Notizbücher verwenden immer SVG.",
+    "editorRendererHtml": "HTML (experimentell)",
+    "editorRendererSvg": "SVG"
   },
   "switcher": {
     "title": "Arbeitsbereich öffnen",

@@ -1,4 +1,5 @@
 export * from "./plugin";
+export * from "./sanitize";
 export * from "./commands";
 export * from "./diagnostics";
 export * from "./frames";
@@ -6,10 +7,11 @@ export * from "./highlight";
 export * from "./hover";
 export * from "./keymap";
 export * from "./language";
+export * from "./lint";
 export * from "./notebook";
 export * from "./static-highlight";
 export * from "./sync";
 export * from "./theme";
 export * from "./tooltip";
 export * from "./widgets";
-export type { TextRef, TypstRequestHandler } from "./types";
+export * from "./types";

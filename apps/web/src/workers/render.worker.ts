@@ -77,6 +77,7 @@ self.addEventListener(
       wants,
       merged,
       preserveLines,
+      frameUnsupported,
       documentStyle,
       spaceId,
       pageId,
@@ -162,7 +163,7 @@ self.addEventListener(
       }
 
       await runPasses(
-        () => typstState.renderHtml(file, source, prelude, preserveLines),
+        () => typstState.renderHtml(file, source, prelude, preserveLines, frameUnsupported),
         (rendered) =>
           post({
             id: currentId,

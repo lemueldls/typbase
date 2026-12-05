@@ -3,6 +3,7 @@ import type { WorkspaceStore } from "@typbase/storage";
 
 import type { SelectOption } from "~/components/ui/Select.vue";
 
+import { pushToast } from "~/composables/toasts";
 import { useTypst } from "~/composables/typst";
 import { engineAvailable } from "~/lib/engineHealth";
 import { saveExport, type ExportOptions } from "~/lib/exportPage";
@@ -108,13 +109,16 @@ async function run(): Promise<void> {
     }
 
     const typstState = await useTypst();
-    const { name, files } = await buildWorkspaceExport(
+    const { name, files, warnings } = await buildWorkspaceExport(
       props.store,
       [...selected.value],
       { ...options },
       typstState,
     );
     await saveExport(name, files);
+    if (warnings.length) {
+      pushToast({ title: warnings.join(" "), duration: 10_000 });
+    }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
   } finally {

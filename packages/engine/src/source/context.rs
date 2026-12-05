@@ -89,6 +89,8 @@ pub(crate) struct SyncedInput {
     /// Block layout the synth was built with. Editor and document output can
     /// share a raw text and prelude but not a synth.
     pub(crate) layout: SynthLayout,
+    /// True when content blocks were wrapped in host HTML elements.
+    pub(crate) host_blocks: bool,
     /// Top-level blocks, in repaired-source bytes.
     pub(crate) blocks: Vec<SynthBlock>,
     /// Equation ranges, in repaired-source bytes.

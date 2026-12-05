@@ -116,7 +116,7 @@ pub fn sync_source_state_with_layout(
     let prelude = state.prelude(id, render_target) + prelude + "\n";
     let context = state.source_context_map.get_mut(id).unwrap();
 
-    sync_source_context_with_layout(text, prelude, context, &mut state.world, layout)
+    sync_source_context_with_layout_inner(text, prelude, context, &mut state.world, layout, false)
 }
 
 /// Builds all source files for a note and updates its maps.
@@ -153,6 +153,32 @@ pub fn sync_source_context_with_layout(
     world: &mut TypstWorld,
     layout: SynthLayout,
 ) -> SynthResult {
+    sync_source_context_with_layout_inner(text, prelude, context, world, layout, false)
+}
+
+/// [`sync_source_context_with_layout`] for the HTML item renderer. Each
+/// content block is wrapped in an explicit HTML element whose span belongs to
+/// the note, so package-generated DOM can still resolve to the block that
+/// produced it.
+#[typst_macros::time]
+pub fn sync_source_context_with_layout_host_blocks(
+    text: &str,
+    prelude: String,
+    context: &mut SourceContext,
+    world: &mut TypstWorld,
+    layout: SynthLayout,
+) -> SynthResult {
+    sync_source_context_with_layout_inner(text, prelude, context, world, layout, true)
+}
+
+fn sync_source_context_with_layout_inner(
+    text: &str,
+    prelude: String,
+    context: &mut SourceContext,
+    world: &mut TypstWorld,
+    layout: SynthLayout,
+    host_blocks: bool,
+) -> SynthResult {
     // A compile with the same raw text and prelude rebuilds nothing. Restore
     // the pristine sources and map that recovery may have rewritten, then
     // hand back the cached structure. The prelude includes the pane width,
@@ -165,6 +191,7 @@ pub fn sync_source_context_with_layout(
         && last.raw == text
         && last.prelude == prelude
         && last.layout == layout
+        && last.host_blocks == host_blocks
     {
         if context.restore_sources_changed() {
             context.bump_source_revision();
@@ -204,6 +231,7 @@ pub fn sync_source_context_with_layout(
             text,
             &prelude,
             layout,
+            host_blocks,
         ))
     };
 
@@ -212,6 +240,7 @@ pub fn sync_source_context_with_layout(
         &repaired,
         &prelude,
         layout,
+        host_blocks,
     );
 
     context.raw_source_mut(world).unwrap().replace(text);
@@ -240,6 +269,7 @@ pub fn sync_source_context_with_layout(
         raw: text.to_string(),
         prelude,
         layout,
+        host_blocks,
         blocks: render.blocks.clone(),
         equation_ranges: render.equation_ranges.clone(),
         render_map: render.map,
@@ -324,6 +354,7 @@ fn build_synth_in(
     text: &str,
     prelude: &str,
     layout: SynthLayout,
+    host_blocks: bool,
 ) -> SynthBuild {
     let mut builder = SourceBuilder::new(text);
     builder.prefix(prelude);
@@ -365,6 +396,7 @@ fn build_synth_in(
                         last_block,
                         last_content_kind.or(last_kind),
                         layout,
+                        host_blocks,
                     );
                 }
             } else if !leaf.trim().is_empty() {
@@ -411,6 +443,7 @@ fn build_synth_in(
             last_block,
             last_content_kind.or(last_kind),
             layout,
+            host_blocks,
         );
     }
 
@@ -469,9 +502,10 @@ fn finish_block(
     block: &mut SynthBlock,
     kind: Option<SyntaxKind>,
     layout: SynthLayout,
+    host_blocks: bool,
 ) {
     if layout == SynthLayout::Blocks {
-        wrap_block(builder, block, kind);
+        wrap_block(builder, block, kind, host_blocks);
     }
 }
 
@@ -482,6 +516,7 @@ fn wrap_block(
     builder: &mut SourceBuilder,
     last_block: &mut SynthBlock,
     last_kind: Option<SyntaxKind>,
+    host_blocks: bool,
 ) {
     match last_kind {
         Some(
@@ -508,13 +543,15 @@ fn wrap_block(
             last_block.inline = true;
         }
         _ => {
-            builder.generated(
-                last_block.range.start,
-                "#block(stroke:0pt,width:100%)[",
-                SegmentKind::Wrapper,
-            );
+            let wrapper = if host_blocks {
+                "#html.elem(\"div\", attrs: (style: \"display: contents\", data-tb-host: \"block\"))[#block(stroke:0pt,width:100%)["
+            } else {
+                "#block(stroke:0pt,width:100%)["
+            };
+            builder.generated(last_block.range.start, wrapper, SegmentKind::Wrapper);
             builder.copy(last_block.range.clone());
-            builder.generated(last_block.range.end, "\n]", SegmentKind::Wrapper);
+            let close = if host_blocks { "\n]\n]" } else { "\n]" };
+            builder.generated(last_block.range.end, close, SegmentKind::Wrapper);
             last_block.inline = true;
             last_block.math = matches!(last_kind, Some(SyntaxKind::Equation | SyntaxKind::Math));
         }

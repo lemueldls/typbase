@@ -43,6 +43,7 @@ import {
   typstHoverTooltip,
   typstKeymap,
   typstLanguageData,
+  typstLintGutter,
   typstLinter,
   typstPlugin,
   typstRecompileEffect,
@@ -57,6 +58,7 @@ import type { FindRect } from "~/lib/pageFind";
 
 import { typstEditorTheme } from "~/lib/cmTheme";
 import { editorDisplayCompartment, editorDisplayExtension } from "~/lib/editorDisplay";
+import { hasNestedFindSegment } from "~/lib/findMarks";
 import { requestSave } from "~/lib/saveRequest";
 import {
   spellcheckCompartment,
@@ -76,6 +78,12 @@ const props = defineProps<{
    * and source mode does not, for a document and for a notebook alike.
    */
   wysiwyg: boolean;
+  /** Inline renderer: paged SVG or HTML flow items. Defaults to SVG. */
+  renderer?: "svg" | "html";
+  /** Keep one rendered block per source line instead of folding paragraphs. */
+  splitLines?: boolean;
+  /** Apply the workspace's document chrome to HTML previews. */
+  documentStyle?: boolean;
   /**
    * Notebook cell rendering. Set for a notebook page in every editable mode, so
    * it is not a mode switch on its own: `wysiwyg` still decides whether the
@@ -298,6 +306,43 @@ function onDrop(event: DragEvent) {
   if (file) void props.onAssetDrop({ file }, position);
 }
 
+function rendererExtension(fileId: FileId, typstState: TypstState): Extension {
+  return typstPlugin(
+    fileId,
+    props.spaceId,
+    props.path,
+    props.text,
+    props.prelude,
+    false,
+    typstState,
+    {
+      renderer: props.renderer ?? "svg",
+      splitLines: props.splitLines ?? true,
+      documentStyle: props.documentStyle ?? true,
+      onRequests: props.onRequests,
+      revision: props.revision,
+      onPanic: props.onPanic,
+      onCompile: () => {
+        props.onCompile?.();
+        props.onPagedCompile?.();
+      },
+      onExternalLink: openExternalLink,
+      onNavigate: props.onNavigate,
+      onNavigatePlugin: props.onNavigatePlugin,
+      notebook: props.notebook,
+      renderFrames: props.wysiwyg,
+    },
+  );
+}
+
+const rendererCompartment = new Compartment();
+const rendererSignature = computed(
+  () =>
+    `${props.renderer ?? "svg"}:${Boolean(props.splitLines ?? true)}:${Boolean(
+      props.documentStyle ?? true,
+    )}`,
+);
+
 const createView = () => {
   const previous = view.value;
   const config = createStateConfig();
@@ -345,9 +390,13 @@ function onWidgetClick(event: MouseEvent) {
   }
 }
 
+let findObserver: MutationObserver | undefined;
+
 onMounted(() => {
   createView();
   scheduleFrameMarks();
+  findObserver = new MutationObserver(scheduleEditorFindPaint);
+  findObserver.observe(container.value!, { childList: true, subtree: true });
   const element = container.value;
   element?.addEventListener("click", onWidgetClick);
   element?.addEventListener("dragover", onDragOver, true);
@@ -357,6 +406,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (frameMarkHandle !== undefined) cancelAnimationFrame(frameMarkHandle);
+  findObserver?.disconnect();
+  if (editorFindFrame !== undefined) cancelAnimationFrame(editorFindFrame);
+  editorHighlightRegistry?.delete(EDITOR_FIND_HIGHLIGHT);
+  editorHighlightRegistry?.delete(EDITOR_FIND_ACTIVE_HIGHLIGHT);
   const element = container.value;
   element?.removeEventListener("click", onWidgetClick);
   element?.removeEventListener("dragover", onDragOver, true);
@@ -478,6 +531,15 @@ watch(editorDisplaySignature, () => {
   attachVim();
 });
 
+watch(rendererSignature, () => {
+  const editor = view.value;
+  if (!editor || !(props.wysiwyg || props.notebook) || !props.fileId || !props.typstState) return;
+
+  editor.dispatch({
+    effects: rendererCompartment.reconfigure(rendererExtension(props.fileId, props.typstState)),
+  });
+});
+
 /** Page-find marks in the source. Reconfigured without touching the document. */
 const findCompartment = new Compartment();
 
@@ -502,6 +564,108 @@ watch(
   },
   { deep: true },
 );
+
+const EDITOR_FIND_HIGHLIGHT = "typst-find-editor";
+const EDITOR_FIND_ACTIVE_HIGHLIGHT = "typst-find-editor-active";
+const editorHighlightRegistry =
+  typeof CSS === "undefined"
+    ? null
+    : ((CSS as unknown as { highlights?: Map<string, unknown> }).highlights ?? null);
+const EditorHighlightCtor =
+  typeof Highlight === "undefined"
+    ? null
+    : (Highlight as unknown as new (...ranges: Range[]) => unknown);
+
+function textPosition(element: HTMLElement, offset: number): { node: Text; offset: number } | null {
+  if (offset <= 0) {
+    const first = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode();
+    return first ? { node: first as Text, offset: 0 } : null;
+  }
+
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  let cursor = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const length = node.textContent?.length ?? 0;
+    if (offset <= cursor + length) {
+      return { node: node as Text, offset: offset - cursor };
+    }
+    cursor += length;
+  }
+
+  return null;
+}
+
+function paintEditorFind(): void {
+  editorHighlightRegistry?.delete(EDITOR_FIND_HIGHLIGHT);
+  editorHighlightRegistry?.delete(EDITOR_FIND_ACTIVE_HIGHLIGHT);
+
+  const ranges = props.findSourceRanges ?? [];
+  const root = container.value;
+  if (!root) return;
+
+  for (const element of root.querySelectorAll<HTMLElement>(
+    ".typst-html-find-mark, .typst-html-find-mark--active",
+  )) {
+    element.classList.remove("typst-html-find-mark", "typst-html-find-mark--active");
+  }
+
+  if (!ranges.length) return;
+
+  const normal: Range[] = [];
+  const active: Range[] = [];
+
+  for (const element of root.querySelectorAll<HTMLElement>(
+    ".typst-render.typst-html [data-tb-from]",
+  )) {
+    const from = Number(element.dataset.tbFrom);
+    const to = Number(element.dataset.tbTo);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) continue;
+
+    for (const range of ranges) {
+      if (range.to <= from || range.from >= to) continue;
+
+      const exact = element.dataset.tbExact === "true";
+      if (!exact && hasNestedFindSegment(element, range.from, range.to)) continue;
+
+      const start = exact ? textPosition(element, Math.max(0, range.from - from)) : null;
+      const end = exact ? textPosition(element, Math.min(to - from, range.to - from)) : null;
+      if (start && end) {
+        const dom = document.createRange();
+        dom.setStart(start.node, start.offset);
+        dom.setEnd(end.node, end.offset);
+        (range.active ? active : normal).push(dom);
+        continue;
+      }
+
+      element.classList.add("typst-html-find-mark");
+      if (range.active) element.classList.add("typst-html-find-mark--active");
+    }
+  }
+
+  if (editorHighlightRegistry && EditorHighlightCtor) {
+    if (normal.length) {
+      editorHighlightRegistry.set(EDITOR_FIND_HIGHLIGHT, new EditorHighlightCtor(...normal));
+    }
+    if (active.length) {
+      editorHighlightRegistry.set(EDITOR_FIND_ACTIVE_HIGHLIGHT, new EditorHighlightCtor(...active));
+    }
+  }
+}
+
+let editorFindFrame: number | undefined;
+function scheduleEditorFindPaint(): void {
+  if (!props.findSourceRanges?.length) {
+    paintEditorFind();
+    return;
+  }
+  if (editorFindFrame !== undefined) cancelAnimationFrame(editorFindFrame);
+  editorFindFrame = requestAnimationFrame(() => {
+    editorFindFrame = undefined;
+    paintEditorFind();
+  });
+}
+
+watch(() => props.findSourceRanges, scheduleEditorFindPaint, { deep: true });
 
 const FIND_MARKS_CLASS = "typst-find-marks";
 let frameMarkHandle: number | undefined;
@@ -609,20 +773,7 @@ function createStateConfig(): EditorStateConfig {
       autocompletion(),
     );
   } else if (props.wysiwyg || props.notebook) {
-    extensions.push(
-      typstPlugin(fileId, props.spaceId, props.path, props.text, props.prelude, false, typstState, {
-        onRequests: props.onRequests,
-        revision: props.revision,
-        onPanic: props.onPanic,
-        onCompile: () => {
-          props.onCompile?.();
-          props.onPagedCompile?.();
-        },
-        onExternalLink: openExternalLink,
-        notebook: props.notebook,
-        renderFrames: props.wysiwyg,
-      }),
-    );
+    extensions.push(rendererCompartment.of(rendererExtension(fileId, typstState)));
   } else {
     extensions.push(
       EditorView.updateListener.of((update) => {
@@ -675,6 +826,7 @@ function createStateConfig(): EditorStateConfig {
     readOnlyCompartment.of(readOnlyExtensions(props.readOnly)),
     highlightSpecialChars(),
     lintGutter(),
+    typstLintGutter,
     history(),
     vimCompartment.of(vimExtension()),
     drawSelection(),

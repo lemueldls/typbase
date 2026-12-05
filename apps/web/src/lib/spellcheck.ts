@@ -6,6 +6,7 @@ import type { Lint } from "harper.js";
 import { linter } from "@codemirror/lint";
 import { Compartment, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { DEFAULT_SPELLCHECK_WORDS } from "@typbase/typing";
 
 import {
   dictionaryWord,
@@ -78,7 +79,7 @@ function syncHarper(
   words: readonly string[],
   ignoredLints: readonly IgnoredSpellcheckLint[],
 ): Promise<void> {
-  const nextWords = normalizeDictionaryWords(words);
+  const nextWords = normalizeDictionaryWords([...DEFAULT_SPELLCHECK_WORDS, ...words]);
   const nextIgnored = ignoredLintsJson(ignoredLints);
   if (sameWords(nextWords, appliedWords) && nextIgnored === appliedIgnored) return harperSync;
 

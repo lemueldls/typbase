@@ -604,8 +604,11 @@ body[data-nav="none"] .site-sidebar {
   flex: 1;
 }
 
-/* Direct children own the flow. Top margins only means a last paragraph
-   cannot add trailing space, and nested lists do not inherit the gap. */
+.site-page svg {
+  max-width: 100%;
+  height: auto;
+}
+
 .site-page > * {
   margin-block: 0;
 }

@@ -175,6 +175,9 @@ export type SplitScrollMode = "both" | "editor" | "preview" | "off";
  */
 export type EditorContentWidth = "measure" | "full";
 
+/** Renderer for document pages. Notebooks always use the paged SVG renderer. */
+export type EditorRenderer = "html" | "svg";
+
 /** Editor display options, synced with the workspace like the theme. */
 export interface EditorSettings {
   /** Show source line numbers in the gutter. */
@@ -185,6 +188,13 @@ export interface EditorSettings {
   scrollPastEnd: boolean;
   /** Vim keybindings in the editor. Off leaves CodeMirror's normal bindings. */
   vim: boolean;
+  /**
+   * Keep one rendered block per source line. Off lets Typst fold consecutive
+   * lines into paragraphs.
+   */
+  splitLines: boolean;
+  /** Renderer for document pages. Notebooks always use SVG. */
+  renderer: EditorRenderer;
   /** Follow scrolls between the editor and the rendered pane in split view. */
   splitScroll: SplitScrollMode;
   /** Cap the text column at a readable measure, or fill the pane. */
@@ -452,6 +462,9 @@ export interface CustomFont {
   hashes: string[];
 }
 
+/** Product names every workspace dictionary starts with. */
+export const DEFAULT_SPELLCHECK_WORDS = ["Typbase"];
+
 export const DEFAULT_SETTINGS: WorkspaceSettings = {
   name: "My workspace",
   homePageId: null,
@@ -476,7 +489,7 @@ export const DEFAULT_SETTINGS: WorkspaceSettings = {
   },
   customFonts: [],
   spellcheck: "off",
-  spellcheckWords: [],
+  spellcheckWords: [...DEFAULT_SPELLCHECK_WORDS],
   spellcheckIgnoredLints: [],
   theme: "auto",
   themeName: "default",
@@ -521,6 +534,8 @@ export const DEFAULT_SETTINGS: WorkspaceSettings = {
     softWrap: true,
     scrollPastEnd: false,
     vim: false,
+    splitLines: true,
+    renderer: "html",
     splitScroll: "both",
     contentWidth: "measure",
   },

@@ -10,6 +10,7 @@ tasks:
       - "README.md"
       - "pkg/package.json"
       - "src/**/*"
+      - "vendor/**/*"
       - "!src/tests/fixtures/**/*"
       - "build.rs"
       - "/Cargo.toml"
@@ -24,6 +25,7 @@ tasks:
       - "README.md"
       - "pkg/package.json"
       - "src/**/*"
+      - "vendor/**/*"
       - "!src/tests/fixtures/**/*"
       - "build.rs"
       - "/Cargo.toml"
@@ -36,6 +38,7 @@ tasks:
     inputs:
       - "Cargo.toml"
       - "src/**/*"
+      - "vendor/**/*"
       - "/Cargo.toml"
       - "/Cargo.lock"
       - "/apps/web/public/fonts/**/*"

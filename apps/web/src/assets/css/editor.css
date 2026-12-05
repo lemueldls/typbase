@@ -7,6 +7,7 @@
 :root {
   --typst-font-text: var(--font-sans);
   --typst-font-mono: var(--font-mono);
+  --typst-font-math: var(--font-math);
   --typst-font-size: var(--doc-text-size);
   --typst-font-features: var(--doc-font-features, normal);
   --typst-icon-font: var(--md-icon-font, "Material Symbols Rounded");

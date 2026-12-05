@@ -1092,6 +1092,19 @@ watch(pluginsRevision, () => {
 // Template bindings unwrap refs (":text=\"text\"" passes the string). The
 // editor/preview need the ref objects themselves, and v-bind spread keeps them.
 const sharedState = computed(() => ({ text, prelude }));
+const documentStyle = computed(() => {
+  void dataRevision.value;
+  return store?.getSettings().documentStyle ?? true;
+});
+const splitLines = computed(() => {
+  void dataRevision.value;
+  return store?.getSettings().editor.splitLines ?? true;
+});
+const pageRenderer = computed<"html" | "svg">(() => {
+  void dataRevision.value;
+  if (meta.value?.kind === "notebook") return "svg";
+  return store?.getSettings().editor?.renderer ?? "html";
+});
 
 const findOpen = ref(false);
 const findQuery = ref("");
@@ -2110,6 +2123,9 @@ function onModeKeydown(event: KeyboardEvent) {
           :space-id="workspaceId"
           :path="meta?.path ?? ''"
           :wysiwyg="modelValue === 'write'"
+          :renderer="pageRenderer"
+          :split-lines="splitLines"
+          :document-style="documentStyle"
           :notebook="meta?.kind === 'notebook' ? notebookController?.options : undefined"
           :degraded="degraded"
           :read-only="store?.readOnly || atprotoStatus.readOnly"
@@ -2152,6 +2168,9 @@ function onModeKeydown(event: KeyboardEvent) {
         v-if="boundFileId && !degraded && (modelValue === 'split' || modelValue === 'read')"
         :key="`${pageId}:preview:${stateGeneration}`"
         v-bind="sharedState"
+        :renderer="pageRenderer"
+        :split-lines="splitLines"
+        :document-style="documentStyle"
         ref="previewPane"
         :file-id="boundFileId"
         :space-id="workspaceId"
@@ -2164,6 +2183,7 @@ function onModeKeydown(event: KeyboardEvent) {
         :on-compile="onEngineCompile"
         :on-paged-compile="onPagedCompile"
         :find-marks="findFrameMarks"
+        :find-source-ranges="findSourceRanges"
         @navigate="emit('openPage', $event)"
         @navigate-plugin="emit('openPlugin', $event)"
         @jump="onPreviewJump"

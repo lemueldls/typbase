@@ -1,9 +1,15 @@
-import type { EditorState, Range } from "@codemirror/state";
+import type { Diagnostic } from "@codemirror/lint";
+import type { ChangeDesc, EditorState, Range } from "@codemirror/state";
 import type { FileId, SvgRangedFrame, TypstState } from "@typbase/engine";
 
 import { Decoration } from "@codemirror/view";
 import { EditorView, WidgetType } from "@codemirror/view";
 import { LRUCache } from "lru-cache";
+
+import type { HtmlItemFrame, HtmlTextSegment, RenderedFrame } from "./types";
+
+import { sanitizeTypstHtml } from "./sanitize";
+import { isHtmlFrame, isSvgFrame } from "./types";
 
 const containerCache = new LRUCache<number, HTMLElement>({ max: 128 });
 
@@ -13,6 +19,15 @@ const containerCache = new LRUCache<number, HTMLElement>({ max: 128 });
  */
 const frameSvgCache = new LRUCache<number, string>({ max: 512 });
 
+/** Sanitized HTML by item hash. */
+const frameHtmlCache = new LRUCache<number, string>({ max: 512 });
+
+/**
+ * Measured HTML item heights by `hash:width`. HTML reflows with the pane, so
+ * the width is part of the key.
+ */
+const frameHeightCache = new LRUCache<string, number>({ max: 1024 });
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 let sharedDefs: SVGDefsElement | undefined;
@@ -21,6 +36,11 @@ let sharedDefsMarkup = "";
 /** Hashes of frames the client can supply to a compile. */
 export function knownFrameHashes(): number[] {
   return [...frameSvgCache.keys()];
+}
+
+/** Hashes of HTML items the client can supply to a compile. */
+export function knownHtmlHashes(): number[] {
+  return [...frameHtmlCache.keys()];
 }
 
 /**
@@ -40,6 +60,30 @@ export function hydrateFrameSvgs(frames: SvgRangedFrame[]): void {
   for (const frame of frames) {
     if (frame.render.svg) frameSvgCache.set(frame.render.hash, frame.render.svg);
   }
+}
+
+/** Fills in HTML items the engine reused. */
+export function hydrateHtmlFrames(frames: HtmlItemFrame[]): void {
+  for (const frame of frames) {
+    if (!frame.render.html) {
+      frame.render.html = frameHtmlCache.get(frame.render.hash) ?? "";
+      continue;
+    }
+
+    frame.render.html = sanitizeTypstHtml(frame.render.html);
+    frameHtmlCache.set(frame.render.hash, frame.render.html);
+  }
+}
+
+/** Sanitized markup for one frame, reusing the compile cache when possible. */
+export function htmlForFrame(frame: HtmlItemFrame): string {
+  const cached = frameHtmlCache.get(frame.render.hash);
+  if (cached !== undefined) return cached;
+
+  const html = sanitizeTypstHtml(frame.render.html);
+  frameHtmlCache.set(frame.render.hash, html);
+
+  return html;
 }
 
 /**
@@ -108,6 +152,78 @@ export function frameSize(frame: SvgRangedFrame): { width: number; height: numbe
   };
 }
 
+/** Height of a rendered frame, measured for HTML and read from the box for SVG. */
+export function frameHeight(frame: RenderedFrame, width = 0, path = ""): number {
+  if (isSvgFrame(frame)) return frameSize(frame).height;
+
+  const hash = String(frame.render.hash);
+  const exact = frameHeightCache.get(`${hash}:${Math.round(width)}`);
+  if (exact !== undefined) return exact;
+
+  const measured = frameHeightCache.get(hash);
+  if (measured !== undefined) return measured;
+
+  if (path) {
+    const byRange = rangeHeightCache.get(path)?.get(frame.range.start);
+    if (byRange !== undefined) return byRange;
+  }
+
+  if (frame.render.kind === "frame") {
+    const match = frame.render.html.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    if (match) return Number(match[2]);
+  }
+
+  return 0;
+}
+
+export function rememberFrameHeight(
+  hash: number,
+  width: number,
+  height: number,
+  path?: string,
+  from?: number,
+): void {
+  if (!Number.isFinite(height) || height <= 0) return;
+  frameHeightCache.set(`${hash}:${Math.round(width)}`, height);
+  frameHeightCache.set(String(hash), height);
+
+  if (path && from !== undefined) {
+    let ranges = rangeHeightCache.get(path);
+    if (!ranges) {
+      ranges = new Map();
+      rangeHeightCache.set(path, ranges);
+    }
+    ranges.set(from, height);
+  }
+}
+
+/** Shift range heights through a document change so they follow their blocks. */
+export function shiftFrameHeights(path: string, changes: ChangeDesc): void {
+  const ranges = rangeHeightCache.get(path);
+  if (!ranges?.size) return;
+
+  const shifted = new Map<number, number>();
+  for (const [from, height] of ranges) {
+    shifted.set(changes.mapPos(from, -1), height);
+  }
+  rangeHeightCache.set(path, shifted);
+}
+
+/** Drop heights for blocks that no longer exist in the new frame set. */
+export function pruneFrameHeights(path: string, starts: readonly number[]): void {
+  const ranges = rangeHeightCache.get(path);
+  if (!ranges?.size) return;
+
+  const live = new Set(starts);
+  for (const from of ranges.keys()) {
+    if (!live.has(from)) ranges.delete(from);
+  }
+
+  if (!ranges.size) rangeHeightCache.delete(path);
+}
+
+const rangeHeightCache = new Map<string, Map<number, number>>();
+
 /**
  * Pins a container's SVG to the compiled frame size (via CSS variables). The
  * container keeps max-width: 100% so it never exceeds the line. An explicit
@@ -132,6 +248,130 @@ export function syncFrameContainer(container: HTMLElement, frame: SvgRangedFrame
   container.setHTMLUnsafe(frame.render.svg);
 }
 
+/** Marks the exact text a CodeMirror diagnostic covers. */
+function paintHtmlLints(
+  container: HTMLElement,
+  frame: HtmlItemFrame,
+  lints: readonly Diagnostic[],
+): void {
+  if (!lints.length) return;
+
+  for (const element of container.querySelectorAll<HTMLElement>("[data-tb-seg]")) {
+    const id = Number(element.getAttribute("data-tb-seg"));
+    const segment = frame.render.segments.find((candidate) => candidate.segment === id);
+    if (!segment) continue;
+
+    const hits = lints.filter(
+      (lint) => lint.to > segment.range.start && lint.from < segment.range.end,
+    );
+    if (!hits.length) continue;
+
+    if (!segment.exact) {
+      // A math or generated node has no character-for-character mapping back
+      // to source, so the whole node is the smallest honest target.
+      const severity = worstSeverity(hits);
+      const message = hits[0]?.message ?? "";
+      element.classList.add("typst-html-lint", `typst-html-lint--${severity}`);
+      element.dataset.lintMessage = message;
+      element.setAttribute("aria-label", message);
+      continue;
+    }
+
+    const text = element.textContent ?? "";
+    const length = segment.range.end - segment.range.start;
+
+    if (length === 0 || text.length !== length || element.childElementCount > 0) {
+      const severity = worstSeverity(hits);
+      const message = hits[0]?.message ?? "";
+      element.classList.add("typst-html-lint", `typst-html-lint--${severity}`);
+      element.dataset.lintMessage = message;
+      element.setAttribute("aria-label", message);
+      continue;
+    }
+
+    const intervals = hits
+      .map((lint) => ({
+        from: Math.max(0, lint.from - segment.range.start),
+        to: Math.min(length, lint.to - segment.range.start),
+        severity: lint.severity,
+        message: lint.message,
+      }))
+      .filter((interval) => interval.to > interval.from)
+      .sort((left, right) => left.from - right.from || right.to - left.to);
+
+    if (!intervals.length) continue;
+
+    const merged: typeof intervals = [];
+    for (const interval of intervals) {
+      const last = merged.at(-1);
+      if (last && interval.from <= last.to) {
+        last.to = Math.max(last.to, interval.to);
+        if (severityRank(interval.severity) > severityRank(last.severity)) {
+          last.severity = interval.severity;
+          last.message = interval.message;
+        }
+        continue;
+      }
+      merged.push({ ...interval });
+    }
+
+    if (merged.length === 1 && merged[0]!.from === 0 && merged[0]!.to === length) {
+      element.classList.add("typst-html-lint", `typst-html-lint--${merged[0]!.severity}`);
+      element.dataset.lintMessage = merged[0]!.message;
+      element.setAttribute("aria-label", merged[0]!.message);
+      continue;
+    }
+
+    const fragment = document.createDocumentFragment();
+    let cursor = 0;
+
+    for (const interval of merged) {
+      if (interval.from > cursor) {
+        fragment.append(text.slice(cursor, interval.from));
+      }
+
+      const mark = document.createElement("span");
+      mark.className = `typst-html-lint typst-html-lint--${interval.severity}`;
+      mark.dataset.lintMessage = interval.message;
+      mark.setAttribute("aria-label", interval.message);
+      mark.textContent = text.slice(interval.from, interval.to);
+      fragment.append(mark);
+      cursor = interval.to;
+    }
+
+    if (cursor < text.length) fragment.append(text.slice(cursor));
+    element.replaceChildren(fragment);
+  }
+}
+
+function severityRank(severity: Diagnostic["severity"]): number {
+  if (severity === "error") return 3;
+  if (severity === "warning") return 2;
+  return 1;
+}
+
+function worstSeverity(hits: readonly Diagnostic[]): string {
+  const severity = hits.reduce(
+    (worst, lint) => (severityRank(lint.severity) > severityRank(worst) ? lint.severity : worst),
+    "info" as Diagnostic["severity"],
+  );
+
+  return severity === "hint" ? "info" : severity;
+}
+
+/** Inserts one HTML item and records its source range on the container. */
+export function syncHtmlContainer(container: HTMLElement, frame: HtmlItemFrame): void {
+  container.dataset.frameFrom = String(frame.range.start);
+  container.dataset.frameTo = String(frame.range.end);
+
+  const key = String(frame.render.hash);
+  if (container.dataset.htmlHash === key) return;
+
+  container.dataset.htmlHash = key;
+  container.classList.toggle("typst-html--frame", frame.render.kind === "frame");
+  container.innerHTML = htmlForFrame(frame);
+}
+
 /** Fresh frame container for widgets that manage their own DOM (notebook outputs). */
 export function createFrameContainer(frame: SvgRangedFrame): HTMLElement {
   const container = document.createElement("div");
@@ -141,6 +381,48 @@ export function createFrameContainer(frame: SvgRangedFrame): HTMLElement {
   syncFrameContainer(container, frame);
 
   return container;
+}
+
+/** A shared observer so one HTML item changing height remeasures the editor. */
+const resizeObserver =
+  typeof ResizeObserver === "undefined"
+    ? undefined
+    : new ResizeObserver((entries) => {
+        const views = new Set<EditorView>();
+        for (const entry of entries) {
+          const view = observedViews.get(entry.target);
+          if (!view) continue;
+
+          const width = entry.target.clientWidth;
+          if (width > 0) {
+            const hash = Number((entry.target as HTMLElement).dataset.hash);
+            if (Number.isFinite(hash)) {
+              const container = entry.target as HTMLElement;
+              const from = Number(container.dataset.frameFrom);
+              rememberFrameHeight(
+                hash,
+                width,
+                container.offsetHeight,
+                container.dataset.typstPath,
+                Number.isFinite(from) ? from : undefined,
+              );
+            }
+          }
+          views.add(view);
+        }
+        for (const view of views) view.requestMeasure();
+      });
+
+const observedViews = new WeakMap<Element, EditorView>();
+
+function observeHtmlContainer(container: HTMLElement, view: EditorView): void {
+  observedViews.set(container, view);
+  resizeObserver?.observe(container);
+}
+
+function unobserveHtmlContainer(container: HTMLElement): void {
+  observedViews.delete(container);
+  resizeObserver?.unobserve(container);
 }
 
 /**
@@ -153,24 +435,68 @@ export function createFrameContainer(frame: SvgRangedFrame): HTMLElement {
 export function attachFrameInteractions(
   container: HTMLElement,
   view: EditorView,
-  frame: SvgRangedFrame,
+  frame: RenderedFrame,
   fileId: FileId,
   typstState: TypstState,
   openExternal: ExternalLinkOpener = openInNewTab,
+  onNavigate?: (pageId: string) => void,
+  onNavigatePlugin?: (instanceId: string) => void,
 ): void {
-  const handle = (event: MouseEvent) => {
-    event.preventDefault();
+  const segments = new Map<number, HtmlTextSegment>();
+  if (isHtmlFrame(frame)) {
+    for (const segment of frame.render.segments) {
+      segments.set(segment.segment, segment);
+    }
+  }
 
+  const handle = (event: MouseEvent) => {
     const target = event.target as Element | null;
     const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
 
     if (anchor && !event.altKey) {
       if (event.type !== "click") return;
 
+      event.preventDefault();
       const href = anchor.getAttribute("href") ?? "";
+      if (href.startsWith("typbase://page/")) {
+        const pageId = href.slice("typbase://page/".length);
+        if (pageId) onNavigate?.(pageId);
+        return;
+      }
+      if (href.startsWith("typbase://plugin/")) {
+        const instanceId = href.slice("typbase://plugin/".length);
+        if (instanceId) onNavigatePlugin?.(instanceId);
+        return;
+      }
       if (href.startsWith("typbase://")) return;
 
       openExternal(href);
+      return;
+    }
+
+    event.preventDefault();
+
+    if (isHtmlFrame(frame)) {
+      let position = frame.range.start;
+
+      const segmentEl = target?.closest?.("[data-tb-seg]") as HTMLElement | null;
+      const segment = segmentEl
+        ? segments.get(Number(segmentEl.getAttribute("data-tb-seg")))
+        : undefined;
+
+      if (segment && segmentEl) {
+        const caret = caretOffsetWithin(segmentEl, event.clientX, event.clientY);
+        if (caret !== null) {
+          position = segment.exact
+            ? Math.min(segment.range.start + caret, segment.range.end)
+            : segment.range.start;
+        } else {
+          position = segment.range.start;
+        }
+      }
+
+      view.focus();
+      view.dispatch({ selection: { anchor: position } });
       return;
     }
 
@@ -197,6 +523,75 @@ export function attachFrameInteractions(
 
   container.addEventListener("click", handle);
   container.addEventListener("mousedown", handle);
+}
+
+/**
+ * UTF-16 offset from the start of `element` to the caret at a point.
+ *
+ * `caretPositionFromPoint` is the standard API. Browsers without it get a text
+ * hit test: walk the element's text nodes, measure one character at a time,
+ * and take the nearest position. The fallback only runs on click, never during
+ * a compile or scroll.
+ */
+export function caretOffsetWithin(element: HTMLElement, x: number, y: number): number | null {
+  const doc = element.ownerDocument;
+  let node: Node | null = null;
+  let offset = 0;
+
+  const caret = doc.caretPositionFromPoint?.(x, y);
+  if (caret) {
+    node = caret.offsetNode;
+    offset = caret.offset;
+  } else {
+    const hit = nearestTextPosition(element, x, y);
+    if (!hit) return null;
+    node = hit.node;
+    offset = hit.offset;
+  }
+
+  if (!node || !element.contains(node)) return null;
+
+  const range = doc.createRange();
+  range.setStart(element, 0);
+  range.setEnd(node, offset);
+  return range.toString().length;
+}
+
+function nearestTextPosition(
+  element: HTMLElement,
+  x: number,
+  y: number,
+): { node: Text; offset: number } | null {
+  const doc = element.ownerDocument;
+  const walker = doc.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const range = doc.createRange();
+  let best: { node: Text; offset: number; distance: number } | null = null;
+
+  for (let current = walker.nextNode(); current; current = walker.nextNode()) {
+    const text = current.textContent ?? "";
+    if (!text.trim()) continue;
+
+    const node = current as Text;
+    for (let index = 0; index < text.length; index++) {
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      const rect = range.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+
+      const dx = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
+      const dy = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+      const distance = dx * dx + dy * dy;
+      const offset = x < rect.left + rect.width / 2 ? index : index + 1;
+
+      if (!best || distance < best.distance) {
+        best = { node, offset, distance };
+      }
+
+      if (distance === 0) return { node, offset };
+    }
+  }
+
+  return best ? { node: best.node, offset: best.offset } : null;
 }
 
 /**
@@ -233,13 +628,20 @@ export function frameIsInactive(
 export function frameActiveDecorations(
   view: EditorView,
   state: EditorState,
-  frame: SvgRangedFrame,
+  frame: RenderedFrame,
   lineHeights?: Map<number, number>,
+  contentWidth = 0,
+  path = "",
 ): Range<Decoration>[] {
   const decorations: Range<Decoration>[] = [];
   let lineHeight = 0;
 
-  const textTop = Number.isFinite(frame.render.textTop) ? Math.max(0, frame.render.textTop) : 0;
+  const textTop = isSvgFrame(frame)
+    ? Number.isFinite(frame.render.textTop)
+      ? Math.max(0, frame.render.textTop)
+      : 0
+    : 0;
+  const height = frameHeightOf(frame, contentWidth, path);
 
   const { number: startLine } = state.doc.lineAt(frame.range.start);
   const { number: endLine } = state.doc.lineAt(frame.range.end);
@@ -253,7 +655,7 @@ export function frameActiveDecorations(
     }
 
     if (currentLine == endLine) {
-      style += `border-bottom-left-radius:0.25rem;border-bottom-right-radius:0.25rem;min-height:${Math.max(0, frame.render.height - lineHeight)}px`;
+      style += `border-bottom-left-radius:0.25rem;border-bottom-right-radius:0.25rem;min-height:${Math.max(0, height - lineHeight)}px`;
     } else {
       lineHeight += lineHeights?.get(line.from) ?? view.lineBlockAt(line.from).height;
     }
@@ -269,19 +671,61 @@ export function frameActiveDecorations(
   return decorations;
 }
 
+function frameHeightOf(frame: RenderedFrame, width: number, path = ""): number {
+  if (isSvgFrame(frame)) return frame.render.height;
+  return frameHeight(frame, width, path);
+}
+
 export class TypstWidget extends WidgetType {
   private container: HTMLElement;
   private readonly size: { width: number; height: number };
 
   public constructor(
     private readonly view: EditorView,
-    private readonly frame: SvgRangedFrame,
+    private readonly frame: RenderedFrame,
     private readonly locked: boolean,
     private readonly fileId: FileId,
     private readonly typstState: TypstState,
     private readonly openExternal?: ExternalLinkOpener,
+    private readonly contentWidth = 0,
+    private readonly onNavigate?: (pageId: string) => void,
+    private readonly onNavigatePlugin?: (instanceId: string) => void,
+    private readonly documentStyle = true,
+    private readonly lints: readonly Diagnostic[] = [],
+    private readonly path = "",
   ) {
     super();
+
+    if (isHtmlFrame(frame)) {
+      this.size = { width: 0, height: frameHeight(frame, contentWidth, path) };
+      const container = document.createElement("div");
+      container.dataset.hash = frame.render.hash.toString();
+      container.classList.add("typst-render", "typst-html");
+      container.classList.toggle("typst-html--decorated", this.documentStyle);
+      container.dataset.frameKind = frame.render.kind;
+      if (this.path) container.dataset.typstPath = this.path;
+
+      syncHtmlContainer(container, frame);
+      paintHtmlLints(container, frame, this.lints);
+
+      if (!locked) {
+        attachFrameInteractions(
+          container,
+          view,
+          frame,
+          fileId,
+          typstState,
+          this.openExternal,
+          this.onNavigate,
+          this.onNavigatePlugin,
+        );
+      }
+
+      observeHtmlContainer(container, view);
+      this.container = container;
+
+      return;
+    }
 
     this.size = frameSize(frame);
 
@@ -299,7 +743,16 @@ export class TypstWidget extends WidgetType {
       container.dataset.hash = frame.render.hash.toString();
       container.classList.add("typst-render");
       if (!locked)
-        attachFrameInteractions(container, view, frame, fileId, typstState, this.openExternal);
+        attachFrameInteractions(
+          container,
+          view,
+          frame,
+          fileId,
+          typstState,
+          this.openExternal,
+          this.onNavigate,
+          this.onNavigatePlugin,
+        );
 
       containerCache.set(frame.render.hash, container);
       this.container = container;
@@ -312,8 +765,17 @@ export class TypstWidget extends WidgetType {
       other.frame.render.hash === this.frame.render.hash &&
       other.frame.range.start === this.frame.range.start &&
       other.frame.range.end === this.frame.range.end &&
-      other.size.width === this.size.width &&
-      other.size.height === this.size.height
+      other.documentStyle === this.documentStyle &&
+      (isHtmlFrame(this.frame)
+        ? this.lints.length === other.lints.length &&
+          this.lints.every(
+            (lint, index) =>
+              lint.from === other.lints[index]?.from &&
+              lint.to === other.lints[index]?.to &&
+              lint.severity === other.lints[index]?.severity &&
+              lint.message === other.lints[index]?.message,
+          )
+        : other.size.width === this.size.width && other.size.height === this.size.height)
     );
   }
 
@@ -322,6 +784,15 @@ export class TypstWidget extends WidgetType {
   }
 
   public override get estimatedHeight() {
+    if (isHtmlFrame(this.frame)) {
+      return frameHeight(this.frame, this.contentWidth, this.path) || 0;
+    }
     return this.frame.render.height;
+  }
+
+  public override destroy(dom: HTMLElement) {
+    if (this.container.dataset.htmlHash !== undefined) {
+      unobserveHtmlContainer(dom);
+    }
   }
 }

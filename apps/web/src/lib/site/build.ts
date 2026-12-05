@@ -319,6 +319,7 @@ export async function buildSite(
       prelude,
       wants: "html",
       preserveLines: site.preserveNewlines,
+      frameUnsupported: true,
       documentStyle: settings.documentStyle,
       spaceId: store.workspaceId,
       pageId: page.id,
@@ -331,6 +332,16 @@ export async function buildSite(
     });
     const error = firstError(rendered.diagnostics);
     if (error) throw new Error(`${page.title}: ${error}`);
+    for (const diagnosticEntry of rendered.diagnostics ?? []) {
+      const diagnostic = diagnosticEntry as { severity?: string; message?: string };
+      if (
+        diagnostic.severity === "warning" &&
+        diagnostic.message &&
+        /HTML export|MathML export/.test(diagnostic.message)
+      ) {
+        warnings.push(`${page.title}: ${diagnostic.message}`);
+      }
+    }
     if (!rendered.html) throw new Error(`${page.title}: the render produced no HTML.`);
 
     const url = pageUrls.get(page.id)!;
@@ -922,9 +933,6 @@ async function collectFonts(store: WorkspaceStore): Promise<{
     const file = `fonts/${name}`;
     files.push({ name: file, bytes: font.bytes, mimeType: siteMime(file) });
 
-    // The file has the real weight and style. Filename guesses put every
-    // Iosevka face in a family at 400 normal, so the browser picked one file
-    // for the whole page, often an italic or semibold face.
     const detected = fontFacesOf(font.bytes);
     if (detected.length) {
       for (const face of detected) {

@@ -507,7 +507,13 @@
     "resetAppearance": "Reset appearance",
     "resetAppearanceHint": "恢复默认主题、字体和界面大小。",
     "resetAppearanceButton": "Reset appearance",
-    "syncAddMemberHint": "添加后立即授予访问权限。更改权限后请分享新链接。"
+    "syncAddMemberHint": "添加后立即授予访问权限。更改权限后请分享新链接。",
+    "editorSplitLines": "拆分行",
+    "editorSplitLinesHint": "每行源文本一个块。",
+    "editorRenderer": "页面渲染器",
+    "editorRendererHint": "仅限文档页面。笔记本始终使用 SVG。",
+    "editorRendererHtml": "HTML（实验性）",
+    "editorRendererSvg": "SVG"
   },
   "switcher": {
     "title": "打开工作区",

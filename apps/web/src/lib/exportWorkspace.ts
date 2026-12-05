@@ -46,7 +46,7 @@ export async function buildWorkspaceExport(
   pageIds: string[],
   options: WorkspaceExportOptions,
   typstState?: TypstState,
-): Promise<{ name: string; files: ExportFile[] }> {
+): Promise<{ name: string; files: ExportFile[]; warnings: string[] }> {
   const pages = pageIds
     .map((id) => store.getPage(id))
     .filter((page): page is PageMeta => Boolean(page))
@@ -65,6 +65,7 @@ export async function buildWorkspaceExport(
   const encoder = new TextEncoder();
   const files: ExportFile[] = [];
   const names = new Set<string>();
+  const warnings = new Set<string>();
   const payloads = new Map<string, ExportFile>();
   const index: Array<{ title: string; href: string }> = [];
 
@@ -92,6 +93,19 @@ export async function buildWorkspaceExport(
 
       const bytes = payload.type === "file" ? payload.bytes : encoder.encode(payload.text);
       payloads.set(payload.path, { name: payload.path, bytes });
+    }
+  };
+
+  const collectWarnings = (diagnostics: unknown[] | undefined): void => {
+    for (const entry of diagnostics ?? []) {
+      const diagnostic = entry as { severity?: string; message?: string };
+      if (
+        diagnostic.severity === "warning" &&
+        diagnostic.message &&
+        /HTML export|MathML export/.test(diagnostic.message)
+      ) {
+        warnings.add(diagnostic.message);
+      }
     }
   };
 
@@ -133,6 +147,7 @@ export async function buildWorkspaceExport(
         prelude: htmlPrelude,
         wants: "html",
         preserveLines: options.preserveNewlines,
+        frameUnsupported: true,
         documentStyle,
         spaceId: store.workspaceId,
         pageId,
@@ -141,6 +156,7 @@ export async function buildWorkspaceExport(
       if (!rendered.html) {
         throw renderFailure(`The render produced no HTML for ${pagePath}`, rendered.diagnostics);
       }
+      collectWarnings(rendered.diagnostics);
 
       collect(rendered);
       addFile({
@@ -274,6 +290,7 @@ export async function buildWorkspaceExport(
         prelude: htmlPrelude,
         wants: "html",
         preserveLines: options.preserveNewlines,
+        frameUnsupported: true,
         documentStyle,
         spaceId: store.workspaceId,
         pageId: null,
@@ -282,6 +299,7 @@ export async function buildWorkspaceExport(
       if (!rendered.html) {
         throw renderFailure("The combined render produced no HTML", rendered.diagnostics);
       }
+      collectWarnings(rendered.diagnostics);
 
       collect(rendered);
       addFile({
@@ -388,6 +406,7 @@ export async function buildWorkspaceExport(
   return {
     name: pages.length === 1 ? fileBase(pages[0]!.title, pages[0]!.path) : "workspace",
     files,
+    warnings: [...warnings],
   };
 }
 

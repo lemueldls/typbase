@@ -73,6 +73,10 @@ export interface TypstPluginOptions {
    * editor recompiles.
    */
   onRequests?: TypstRequestHandler;
+  /** Which renderer to use. HTML uses flow items and MathML. */
+  renderer?: "svg" | "html";
+  /** Keep one rendered block per source line instead of folding paragraphs. */
+  splitLines?: boolean;
   /** The revision of the document. */
   revision?: () => string | number | undefined;
   /**
@@ -92,6 +96,12 @@ export interface TypstPluginOptions {
    * app dialog first.
    */
   onExternalLink?: (url: string) => void;
+  /** Opens a `typbase://page/<id>` link clicked inside a frame. */
+  onNavigate?: (pageId: string) => void;
+  /** Opens a `typbase://plugin/<id>` link clicked inside a frame. */
+  onNavigatePlugin?: (instanceId: string) => void;
+  /** Apply the app's document chrome. Defaults to true. */
+  documentStyle?: boolean;
   /**
    * Cell rendering and cell commands. When set, the editor behaves like a
    * notebook: prose cells render inline, code cells render below, and the

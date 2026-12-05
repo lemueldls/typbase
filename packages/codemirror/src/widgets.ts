@@ -1,14 +1,16 @@
+import type { Diagnostic } from "@codemirror/lint";
 import type { EditorState, Range } from "@codemirror/state";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import type { FileId, SvgRangedFrame, TypstDiagnostic, TypstState } from "@typbase/engine";
 
-import { setDiagnostics } from "@codemirror/lint";
+import { forEachDiagnostic, setDiagnostics } from "@codemirror/lint";
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin } from "@codemirror/view";
 import { LRUCache } from "lru-cache";
 
 import type { ExternalLinkOpener } from "./frames";
 import type { NotebookCell, NotebookOptions } from "./notebook";
+import type { HtmlItemFrame, HtmlMathTooltip, RenderedFrame, RenderedTooltip } from "./types";
 import type { TextRef, TypstRequestHandler } from "./types";
 
 import { mergeTypstDiagnostics, rememberDiagnostics } from "./diagnostics";
@@ -16,8 +18,12 @@ import {
   frameActiveDecorations,
   frameIsInactive,
   hydrateFrameSvgs,
+  hydrateHtmlFrames,
   installSharedDefs,
   knownFrameHashes,
+  knownHtmlHashes,
+  pruneFrameHeights,
+  shiftFrameHeights,
   TypstWidget,
 } from "./frames";
 import { cellIndexAt, notebookRefreshEffect } from "./notebook";
@@ -26,16 +32,19 @@ import { decorateNotebook, notebookRailMenuOpen } from "./notebook-widgets";
 /**
  * Compiled frames per cache key, where the key is `path:revision:appRevision`.
  */
+export type RendererKind = "svg" | "html";
+
 export const compileCache = new LRUCache<
   string,
   {
-    frames: SvgRangedFrame[];
-    tooltips: SvgRangedFrame[];
+    frames: RenderedFrame[];
+    tooltips: RenderedTooltip[];
     /** Caret the tooltips were compiled for, so a cache hit cannot hide a moved caret. */
     focus: number | null;
     /** Every equation in the note, not only the one the caret was in. */
     equationRanges: [number, number][];
     diagnostics: TypstDiagnostic[];
+    renderer: RendererKind;
   }
 >({ max: 2 });
 
@@ -51,12 +60,23 @@ export const typstRecompileEffect = StateEffect.define({});
 function compileCacheKey(
   path: string,
   typstState: TypstState,
+  renderer: RendererKind,
+  splitLines: boolean,
   revision?: () => string | number | undefined,
 ): string {
-  return `${path}:${typstState.revision()}:${revision?.() ?? ""}`;
+  return `${path}:${renderer}:${splitLines}:${typstState.revision()}:${revision?.() ?? ""}`;
 }
 
 const SCROLLBAR_ALLOWANCE = 12;
+
+function diagnosticSignature(state: EditorState): string {
+  let signature = "";
+  forEachDiagnostic(state, (diagnostic) => {
+    signature += `${diagnostic.from}:${diagnostic.to}:${diagnostic.severity}:${diagnostic.message};`;
+  });
+
+  return signature;
+}
 
 function editorRenderWidth(scrollDOM: HTMLElement, contentDOM: HTMLElement): number {
   const pane = scrollDOM.getBoundingClientRect();
@@ -78,7 +98,7 @@ function editorRenderWidth(scrollDOM: HTMLElement, contentDOM: HTMLElement): num
 
 export interface EquationOverlays {
   /** Rendered overlays, at most one when the render was given a caret. */
-  tooltips: SvgRangedFrame[];
+  tooltips: RenderedTooltip[];
   /**
    * Every equation range in the note, not only the one the caret was in. The
    * popup compares the cursor against these to know when it has entered math
@@ -105,11 +125,17 @@ export const tooltipsStateField = StateField.define<EquationOverlays>({
 interface BuildDecorationsArgs {
   state: EditorState;
   view: EditorView;
-  frames: SvgRangedFrame[];
+  frames: RenderedFrame[];
   locked: boolean;
   fileId: FileId;
+  path: string;
   typstState: TypstState;
+  contentWidth: number;
+  documentStyle: boolean;
+  lints: readonly Diagnostic[];
   openExternal?: ExternalLinkOpener;
+  onNavigate?: (pageId: string) => void;
+  onNavigatePlugin?: (instanceId: string) => void;
   /**
    * Measured source heights for the active blocks, keyed by line start. The
    * first pass runs while the blocks' widgets are still mounted, so the view
@@ -131,15 +157,23 @@ function buildDecorations({
   frames,
   locked,
   fileId,
+  path,
   typstState,
+  contentWidth,
+  documentStyle,
+  lints,
   openExternal,
+  onNavigate,
+  onNavigatePlugin,
   lineHeights,
 }: BuildDecorationsArgs): {
   decorations: DecorationSet;
-  active: SvgRangedFrame[];
+  active: RenderedFrame[];
 } {
   const decorations: Range<Decoration>[] = [];
-  const active: SvgRangedFrame[] = [];
+  const active: RenderedFrame[] = [];
+
+  let lastEnd = -1;
 
   for (const frame of frames) {
     const { start, end } = frame.range;
@@ -147,14 +181,45 @@ function buildDecorations({
     if (!frame.render) continue;
 
     if (frameIsInactive(view, state, start, end)) {
-      const widget = new TypstWidget(view, frame, locked, fileId, typstState, openExternal);
-      decorations.push(Decoration.replace({ widget, typstFrame: true }).range(start, end));
+      const startLine = state.doc.lineAt(start);
+      const endLine = state.doc.lineAt(end);
+      const from = startLine.from;
+      const to = endLine.to;
+      const leading = state.doc.sliceString(from, start);
+      const trailing = state.doc.sliceString(end, to);
+      const block =
+        startLine.number !== endLine.number || (leading.trim() === "" && trailing.trim() === "");
+
+      if (from < lastEnd) continue;
+
+      const widget = new TypstWidget(
+        view,
+        frame,
+        locked,
+        fileId,
+        typstState,
+        openExternal,
+        contentWidth,
+        onNavigate,
+        onNavigatePlugin,
+        documentStyle,
+        lints,
+        path,
+      );
+      decorations.push(
+        block
+          ? Decoration.replace({ widget, typstFrame: true, block: true }).range(from, to)
+          : Decoration.replace({ widget, typstFrame: true }).range(start, end),
+      );
+      lastEnd = block ? to : end;
 
       continue;
     }
 
     active.push(frame);
-    decorations.push(...frameActiveDecorations(view, state, frame, lineHeights));
+    decorations.push(
+      ...frameActiveDecorations(view, state, frame, lineHeights, contentWidth, path),
+    );
   }
 
   return { decorations: Decoration.set(decorations, true), active };
@@ -165,7 +230,7 @@ function buildDecorations({
  * inside the view's measure pass, after the source lines are in the DOM, so
  * the heights are the text's and not the widget's.
  */
-function measureLineHeights(view: EditorView, frames: SvgRangedFrame[]): Map<number, number> {
+function measureLineHeights(view: EditorView, frames: RenderedFrame[]): Map<number, number> {
   const heights = new Map<number, number>();
   const { state } = view;
 
@@ -187,11 +252,11 @@ function measureLineHeights(view: EditorView, frames: SvgRangedFrame[]): Map<num
 
 interface DecorateResult {
   decorations: DecorationSet;
-  tooltips: SvgRangedFrame[];
+  tooltips: RenderedTooltip[];
   equationRanges: [number, number][];
   tooltipFocus: number | null;
-  frames: SvgRangedFrame[];
-  active: SvgRangedFrame[];
+  frames: RenderedFrame[];
+  active: RenderedFrame[];
 }
 
 interface DecorateArgs {
@@ -205,12 +270,20 @@ interface DecorateArgs {
   widthChanged: boolean;
   forced: boolean;
   typstState: TypstState;
+  renderer?: RendererKind;
+  splitLines?: boolean;
   revision?: () => string | number | undefined;
   onRequests?: TypstRequestHandler;
   onPanic?: (fileId: FileId) => void;
   onCompile?: () => void;
   /** Opens a link clicked inside a rendered frame. See ExternalLinkOpener. */
   onExternalLink?: ExternalLinkOpener;
+  /** Opens a `typbase://page/<id>` link. */
+  onNavigate?: (pageId: string) => void;
+  /** Opens a `typbase://plugin/<id>` link. */
+  onNavigatePlugin?: (instanceId: string) => void;
+  /** Apply the app's document chrome (headings, code blocks, quotes). */
+  documentStyle?: boolean;
   notebook?: NotebookOptions;
   renderFrames?: boolean;
 }
@@ -226,23 +299,34 @@ function decorate({
   widthChanged,
   forced,
   typstState,
+  renderer = "svg",
+  splitLines = false,
   revision,
   onRequests,
   onPanic,
   onCompile,
   onExternalLink,
+  onNavigate,
+  onNavigatePlugin,
+  documentStyle = true,
   notebook,
   renderFrames = true,
 }: DecorateArgs): DecorateResult {
   const text = update.state.doc.toString();
   const isFlaggedForUpdate = updateFlagStore.has(path);
-  const cacheKey = compileCacheKey(path, typstState, revision);
+  const cacheKey = compileCacheKey(path, typstState, renderer, splitLines, revision);
+  const contentWidth = editorRenderWidth(update.view.scrollDOM, update.view.contentDOM);
+  const lints: Diagnostic[] = [];
+  forEachDiagnostic(update.state, (diagnostic) => lints.push(diagnostic));
 
-  let frames: SvgRangedFrame[];
-  let tooltips: SvgRangedFrame[];
+  let frames: RenderedFrame[];
+  let tooltips: RenderedTooltip[];
   let equationRanges: [number, number][];
   let diagnostics: TypstDiagnostic[];
   let tooltipFocus: number | null;
+  let usedRenderer: RendererKind = renderer;
+
+  if (update.docChanged) shiftFrameHeights(path, update.changes);
 
   const mustCompile = forced || update.docChanged || widthChanged || !compileCache.has(cacheKey);
 
@@ -252,16 +336,62 @@ function decorate({
 
     const focus = update.state.selection.main.from;
 
-    let compileResult: ReturnType<TypstState["compilePaged"]>;
+    type HtmlCompile = {
+      frames: HtmlItemFrame[];
+      tooltips: HtmlMathTooltip[];
+      styles: string | null;
+      equation_ranges: [number, number][];
+      diagnostics: TypstDiagnostic[];
+      requests: import("@typbase/engine").TypstRequest[];
+      paged_fallback: string | null;
+    };
+
+    let paged: ReturnType<TypstState["compilePaged"]> | null = null;
+    let html: HtmlCompile | null = null;
     try {
-      compileResult = typstState.compilePaged(
-        fileId,
-        text,
-        prelude,
-        focus,
-        undefined,
-        knownFrameHashes(),
-      );
+      if (renderer === "html" && !notebook) {
+        const state = typstState as unknown as {
+          compileHtmlItems: (
+            id: FileId,
+            text: string,
+            prelude: string,
+            caret: number | null | undefined,
+            includeTooltips: boolean | undefined,
+            known: number[] | null | undefined,
+            splitLines: boolean | undefined,
+          ) => HtmlCompile;
+        };
+
+        html = state.compileHtmlItems(
+          fileId,
+          text,
+          prelude,
+          focus,
+          undefined,
+          knownHtmlHashes(),
+          splitLines,
+        );
+        if (html.paged_fallback) {
+          paged = typstState.compilePaged(
+            fileId,
+            text,
+            prelude,
+            focus,
+            undefined,
+            knownFrameHashes(),
+          );
+          usedRenderer = "svg";
+        }
+      } else {
+        paged = typstState.compilePaged(
+          fileId,
+          text,
+          prelude,
+          focus,
+          undefined,
+          knownFrameHashes(),
+        );
+      }
     } catch (error) {
       // A wasm panic aborts the instance: the host recreates it and remounts
       // the editor through onPanic. Until then, render nothing rather than
@@ -278,12 +408,15 @@ function decorate({
         active: [],
       };
     }
-    dispatchDiagnostics(compileResult.diagnostics, update.state, update.view);
-    rememberDiagnostics(path, text, compileResult.diagnostics);
+
+    const compileDiagnostics = paged?.diagnostics ?? html?.diagnostics ?? [];
+    dispatchDiagnostics(compileDiagnostics, update.state, update.view);
+    rememberDiagnostics(path, text, compileDiagnostics);
     onCompile?.();
 
-    if (compileResult.requests.length > 0 && onRequests) {
-      void Promise.resolve(onRequests(compileResult.requests, spaceId)).then((wasUpdated) => {
+    const requests = paged?.requests ?? html?.requests ?? [];
+    if (requests.length > 0 && onRequests) {
+      void Promise.resolve(onRequests(requests, spaceId)).then((wasUpdated) => {
         if (!wasUpdated) return;
 
         // The cached result was compiled before the request was resolved.
@@ -294,11 +427,25 @@ function decorate({
       });
     }
 
-    installSharedDefs(compileResult.defs);
-    hydrateFrameSvgs(compileResult.frames);
+    if (paged) {
+      installSharedDefs(paged.defs);
+      hydrateFrameSvgs(paged.frames);
+      frames = paged.frames;
+      tooltips = paged.tooltips;
+      equationRanges = paged.equation_ranges;
+    } else if (html) {
+      hydrateHtmlFrames(html.frames);
+      installTypstHtmlStyles(html.styles);
+      frames = html.frames;
+      tooltips = html.tooltips;
+      equationRanges = html.equation_ranges;
+    } else {
+      frames = [];
+      tooltips = [];
+      equationRanges = [];
+    }
 
-    ({ frames, tooltips, equation_ranges: equationRanges } = compileResult);
-    diagnostics = compileResult.diagnostics;
+    diagnostics = compileDiagnostics;
     tooltipFocus = focus;
     compileCache.set(cacheKey, {
       frames,
@@ -306,11 +453,18 @@ function decorate({
       focus,
       equationRanges,
       diagnostics,
+      renderer: usedRenderer,
     });
   } else {
     const cached = compileCache.get(cacheKey)!;
     ({ frames, tooltips, equationRanges, diagnostics, focus: tooltipFocus } = cached);
+    usedRenderer = cached.renderer;
   }
+
+  pruneFrameHeights(
+    path,
+    frames.map((frame) => frame.range.start),
+  );
 
   const { view, state } = update;
 
@@ -332,8 +486,9 @@ function decorate({
       };
     }
 
+    const notebookFrames = frames as SvgRangedFrame[];
     notebook.onCells?.(cells);
-    notebook.onCompile?.({ text, frames, diagnostics });
+    notebook.onCompile?.({ text, frames: notebookFrames, diagnostics });
 
     const activeIndex = cells.length ? cellIndexAt(cells, state.selection.main.head) : null;
     notebook.onActiveCell?.(activeIndex);
@@ -344,7 +499,7 @@ function decorate({
           view,
           state,
           cells,
-          frames,
+          frames: notebookFrames,
           diagnostics,
           fileId,
           typstState,
@@ -374,8 +529,14 @@ function decorate({
     frames,
     locked,
     fileId,
+    path,
     typstState,
+    contentWidth,
+    documentStyle,
+    lints,
     openExternal: onExternalLink,
+    onNavigate,
+    onNavigatePlugin,
   });
 
   return {
@@ -443,6 +604,10 @@ export const typstStateField = StateField.define({
 });
 
 export interface TypstViewPluginOptions {
+  /** Which renderer to use. HTML uses flow items and MathML. */
+  renderer?: RendererKind;
+  /** Keep one rendered block per source line instead of folding paragraphs. */
+  splitLines?: boolean;
   onRequests?: TypstRequestHandler;
   /** Extra component of the compile cache key: app data revisions. */
   revision?: () => string | number | undefined;
@@ -455,6 +620,12 @@ export interface TypstViewPluginOptions {
   onCompile?: () => void;
   /** See TypstPluginOptions#onExternalLink. */
   onExternalLink?: ExternalLinkOpener;
+  /** See TypstPluginOptions#onNavigate. */
+  onNavigate?: (pageId: string) => void;
+  /** See TypstPluginOptions#onNavigatePlugin. */
+  onNavigatePlugin?: (instanceId: string) => void;
+  /** See TypstPluginOptions#documentStyle. */
+  documentStyle?: boolean;
   /** Cell rendering, run effects, and cell commands for notebook mode. */
   notebook?: NotebookOptions;
   renderFrames?: boolean;
@@ -564,8 +735,18 @@ export const typstViewPlugin = (
               frames: result.frames,
               locked,
               fileId,
+              path,
               typstState,
+              contentWidth: editorRenderWidth(view.scrollDOM, view.contentDOM),
+              documentStyle: options.documentStyle ?? true,
+              lints: (() => {
+                const list: Diagnostic[] = [];
+                forEachDiagnostic(view.state, (diagnostic) => list.push(diagnostic));
+                return list;
+              })(),
               openExternal: options.onExternalLink,
+              onNavigate: options.onNavigate,
+              onNavigatePlugin: options.onNavigatePlugin,
               lineHeights: heights,
             });
 
@@ -625,7 +806,16 @@ export const typstViewPlugin = (
         }
 
         const focusChanged = update.focusChanged && !(options.notebook && notebookRailMenuOpen());
-        if (update.docChanged || update.selectionSet || focusChanged || forced || refresh) {
+        const lintChanged =
+          diagnosticSignature(update.startState) !== diagnosticSignature(update.state);
+        if (
+          update.docChanged ||
+          update.selectionSet ||
+          focusChanged ||
+          lintChanged ||
+          forced ||
+          refresh
+        ) {
           queueMicrotask(() => {
             let result: DecorateResult;
             try {
@@ -640,11 +830,16 @@ export const typstViewPlugin = (
                 widthChanged,
                 forced,
                 typstState,
+                renderer: options.renderer,
+                splitLines: options.splitLines,
                 revision: options.revision,
                 onRequests: options.onRequests,
                 onPanic: options.onPanic,
                 onCompile: options.onCompile,
                 onExternalLink: options.onExternalLink,
+                onNavigate: options.onNavigate,
+                onNavigatePlugin: options.onNavigatePlugin,
+                documentStyle: options.documentStyle,
                 notebook: options.notebook,
                 renderFrames,
               });
@@ -684,6 +879,21 @@ export const typstViewPlugin = (
       },
     };
   });
+
+let installedHtmlStyles = "";
+
+export function installTypstHtmlStyles(styles: string | null | undefined): void {
+  if (!styles || styles === installedHtmlStyles) return;
+  installedHtmlStyles = styles;
+
+  let style = document.querySelector<HTMLStyleElement>("style[data-typst-html]");
+  if (!style) {
+    style = document.createElement("style");
+    style.dataset.typstHtml = "";
+    document.head.append(style);
+  }
+  style.textContent = styles;
+}
 
 function dispatchDiagnostics(
   typstDiagnostics: TypstDiagnostic[],

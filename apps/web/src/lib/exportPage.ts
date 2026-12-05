@@ -81,7 +81,7 @@ export async function buildExport(
   pageId: string,
   options: ExportOptions,
   typstState?: TypstState,
-): Promise<{ base: string; files: ExportFile[] }> {
+): Promise<{ base: string; files: ExportFile[]; warnings: string[] }> {
   const page = store.getPage(pageId);
   if (!page) throw new Error(`No page named ${pageId}`);
 
@@ -110,6 +110,7 @@ export async function buildExport(
   const encoder = new TextEncoder();
   const files: ExportFile[] = [];
   const names = new Set<string>();
+  const warnings = new Set<string>();
   const payloads = new Map<string, ExportFile>();
   const artifacts: { html?: string; pdf?: string; svg: string[] } = { svg: [] };
 
@@ -149,6 +150,7 @@ export async function buildExport(
       prelude: htmlPrelude,
       wants: "html",
       preserveLines: options.preserveNewlines,
+      frameUnsupported: true,
       documentStyle,
       spaceId: store.workspaceId,
       pageId,
@@ -156,6 +158,16 @@ export async function buildExport(
     });
     if (!rendered.html) {
       throw renderFailure("The render produced no HTML", rendered.diagnostics);
+    }
+    for (const entry of rendered.diagnostics ?? []) {
+      const diagnostic = entry as { severity?: string; message?: string };
+      if (
+        diagnostic.severity === "warning" &&
+        diagnostic.message &&
+        /HTML export|MathML export/.test(diagnostic.message)
+      ) {
+        warnings.add(diagnostic.message);
+      }
     }
 
     collect(rendered);
@@ -252,7 +264,7 @@ export async function buildExport(
     }
   }
 
-  return { base, files };
+  return { base, files, warnings: [...warnings] };
 }
 
 /** Saves either the single file or a zip of the bundle. */
@@ -415,7 +427,7 @@ export function escapeHtml(value: string): string {
  * palette variables style headings, which Typst's HTML export leaves bare.
  */
 export function styleExportHtml(html: string, palette: ThemePaletteTokens): string {
-  const style = `<style>:root{${paletteCss(palette)}}html{background:var(--color-surface);color:var(--color-text)}${typstHeadingCss()}</style>`;
+  const style = `<style>:root{${paletteCss(palette)}}html{background:var(--color-surface);color:var(--color-text)}img,svg{max-width:100%;height:auto}${typstHeadingCss()}</style>`;
 
   return html.includes("</head>") ? html.replace("</head>", `${style}</head>`) : `${style}${html}`;
 }

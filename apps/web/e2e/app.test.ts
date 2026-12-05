@@ -210,6 +210,55 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("renders document flow items as HTML", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "HTML items",
+      content: "= Heading\n\nA paragraph with *bold* and $x^2$.\n\n- one\n- two\n",
+    });
+    await showPage(page, id, "write");
+    await page.waitForSelector(".typst-render.typst-html", { timeout: 60_000 });
+
+    const widgets = page.locator(".typst-render.typst-html");
+    await expect(widgets.count()).resolves.toBeGreaterThanOrEqual(4);
+    const html = await widgets.nth(1).innerHTML();
+    expect(html).toContain("<strong>");
+    expect(html).toContain("<math");
+
+    // The page renderer setting switches document pages back to SVG.
+    await page.evaluate(() => {
+      const store = window.__typbase.store;
+      if (!store) throw new Error("missing store");
+      store.updateSettings({ editor: { ...store.getSettings().editor, renderer: "svg" } });
+    });
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll(".typst-render.typst-html").length === 0 &&
+        document.querySelectorAll(".typst-render svg").length >= 4,
+      null,
+      { timeout: 30_000 },
+    );
+
+    await page.evaluate(() => {
+      const store = window.__typbase.store;
+      if (!store) throw new Error("missing store");
+      store.updateSettings({ editor: { ...store.getSettings().editor, renderer: "html" } });
+    });
+    await page.waitForFunction(
+      () => document.querySelectorAll(".typst-render.typst-html").length >= 4,
+      null,
+      { timeout: 30_000 },
+    );
+
+    await page.evaluate(() => window.__typbase.setMode("read"));
+    await page.waitForSelector(".paged-preview__item", { timeout: 60_000 });
+    await expect(page.locator(".paged-preview__item").count()).resolves.toBeGreaterThanOrEqual(4);
+
+    await page.close();
+  });
+
   it("persists edited text across a reload", async () => {
     const page = await createPage();
     await openApp(page);
@@ -362,7 +411,17 @@ describe("typbase app", async () => {
     );
     await page.keyboard.press("Enter");
     await page.waitForSelector(".paged-preview__frame--flash", { timeout: 5_000 });
-    await page.waitForSelector(".paged-preview__mark--active", { timeout: 5_000 });
+    await page.waitForFunction(
+      () => {
+        const highlight = CSS.highlights?.get("typst-find-active");
+        return (
+          (highlight && [...highlight].some((range) => /caf[ée]/i.test(range.toString()))) ||
+          Boolean(document.querySelector(".paged-preview__mark--active"))
+        );
+      },
+      null,
+      { timeout: 5_000 },
+    );
 
     // The bar survives a mode switch, so a touch device without Mod-F gets
     // page find in the editable modes too.
@@ -382,11 +441,80 @@ describe("typbase app", async () => {
       null,
       { timeout: 30_000 },
     );
+    await page.waitForFunction(
+      () => {
+        const highlight = CSS.highlights?.get("typst-find-editor-active");
+        return Boolean(
+          highlight && [...highlight].some((range) => /typstical/i.test(range.toString())),
+        );
+      },
+      null,
+      { timeout: 10_000 },
+    );
     expect(
       await page.evaluate(
         () => document.querySelector(".page-find")?.contains(document.activeElement) ?? false,
       ),
     ).toBe(true);
+
+    // Math has no character mapping, so the find mark lands on the matched
+    // token rather than the whole equation. The native selection stays hidden
+    // so the browser cannot paint its default blue over the MathML.
+    const searchPageId = await page.evaluate(() => window.__typbase.pageId);
+    const mathId = await createTestPage(page, {
+      title: "Math target",
+      content: "$ integral_0^1 x^2 dif x $\n",
+    });
+    await showPage(page, mathId, "write");
+    await page.waitForSelector(".typst-render.typst-html math", { timeout: 30_000 });
+    if ((await page.locator(".page-find").count()) === 0) {
+      await page.keyboard.press("Control+f");
+    }
+    await page.locator(".page-find input").fill("int");
+    await page.waitForFunction(
+      () => {
+        const marks = [...document.querySelectorAll(".typst-html-find-mark--active")];
+        return marks.length === 1 && marks[0].localName === "mo" && marks[0].textContent === "∫";
+      },
+      null,
+      { timeout: 10_000 },
+    );
+
+    await page.evaluate(() => window.__typbase.setMode?.("read"));
+    await page.waitForSelector(".paged-preview", { timeout: 30_000 });
+    await page.waitForFunction(
+      () => {
+        const marks = [...document.querySelectorAll(".paged-preview__mark--inline")];
+        return marks.length === 1 && marks[0].localName === "mo" && marks[0].textContent === "∫";
+      },
+      null,
+      { timeout: 10_000 },
+    );
+
+    // Marking the display-math root must not turn it inline. The mark keeps
+    // the element's display, so the equation stays centered.
+    await page.locator(".page-find input").fill("$");
+    await page.waitForFunction(
+      () => {
+        const math = document.querySelector(".paged-preview__item math");
+        return math?.classList.contains("paged-preview__mark--inline") ?? false;
+      },
+      null,
+      { timeout: 10_000 },
+    );
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.querySelector(".paged-preview__item math")!).display,
+      ),
+    ).toBe("block math");
+
+    await page.evaluate((targetId) => {
+      window.__typbase.openPage(targetId);
+      window.__typbase.setMode("read");
+    }, searchPageId);
+    await page.waitForFunction((targetId) => window.__typbase.pageId === targetId, searchPageId, {
+      timeout: 30_000,
+    });
 
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector(".page-find"), null, {

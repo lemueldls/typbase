@@ -34,6 +34,8 @@ export interface RenderWorkerRequest {
   merged?: boolean;
   /** Keep the editor's per-line block spacing instead of natural Typst layout. */
   preserveLines?: boolean;
+  /** Frame HTML export content that has no semantic representation. */
+  frameUnsupported?: boolean;
   /** Apply Typbase's document rules for headings, links, code, and quotes. */
   documentStyle?: boolean;
   spaceId: string;
@@ -272,6 +274,7 @@ export function renderInWorker(input: {
   wants: "html" | "pdf" | "svg";
   merged?: boolean;
   preserveLines?: boolean;
+  frameUnsupported?: boolean;
   documentStyle?: boolean;
   spaceId: string;
   pageId?: string | null;
@@ -299,6 +302,7 @@ async function renderOnce(input: {
   wants: "html" | "pdf" | "svg";
   merged?: boolean;
   preserveLines?: boolean;
+  frameUnsupported?: boolean;
   documentStyle?: boolean;
   spaceId: string;
   pageId?: string | null;

@@ -5,6 +5,7 @@ import type {
   AiSettings,
   CustomThemePalettes,
   EditorContentWidth,
+  EditorRenderer,
   SpellcheckMode,
   SplitScrollMode,
   ThemeMode,
@@ -295,7 +296,8 @@ const tabs: Array<{ id: SettingsTab; icon: MaterialSymbol; label: string; keywor
     id: "editor",
     icon: "edit_note",
     label: "settings.tabEditor",
-    keywords: "editing wrap line numbers vim spellcheck spelling dictionary",
+    keywords:
+      "editing wrap line numbers vim spellcheck spelling dictionary renderer html svg experimental",
   },
   {
     id: "content",
@@ -559,6 +561,27 @@ const editorSoftWrap = computed({
   set: (value: boolean) =>
     props.store.updateSettings({
       editor: { ...settings.value.editor, softWrap: value },
+    }),
+});
+
+const editorSplitLines = computed({
+  get: () => settings.value.editor?.splitLines ?? true,
+  set: (value: boolean) =>
+    props.store.updateSettings({
+      editor: { ...settings.value.editor, splitLines: value },
+    }),
+});
+
+const editorRendererOptions = computed<SelectOption[]>(() => [
+  { value: "html", label: t("settings.editorRendererHtml") },
+  { value: "svg", label: t("settings.editorRendererSvg") },
+]);
+
+const editorRenderer = computed({
+  get: () => settings.value.editor?.renderer ?? "html",
+  set: (value: string) =>
+    props.store.updateSettings({
+      editor: { ...settings.value.editor, renderer: value as EditorRenderer },
     }),
 });
 
@@ -1317,6 +1340,27 @@ async function renameWorkspace(event: Event) {
                   v-model="editorContentWidth"
                   :options="editorContentWidthOptions"
                   :label="$t('settings.editorContentWidth')"
+                />
+              </SettingsRow>
+              <!-- <SettingsRow
+                :label="$t('settings.editorSplitLines')"
+                :hint="$t('settings.editorSplitLinesHint')"
+                anchor="editor-split-lines"
+              >
+                <UiSwitch
+                  v-model="editorSplitLines"
+                  :aria-label="$t('settings.editorSplitLines')"
+                />
+              </SettingsRow> -->
+              <SettingsRow
+                :label="$t('settings.editorRenderer')"
+                :hint="$t('settings.editorRendererHint')"
+                anchor="editor-renderer"
+              >
+                <UiSelect
+                  v-model="editorRenderer"
+                  :options="editorRendererOptions"
+                  :label="$t('settings.editorRenderer')"
                 />
               </SettingsRow>
               <SettingsRow

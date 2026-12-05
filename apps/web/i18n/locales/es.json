@@ -507,7 +507,13 @@
     "resetAppearance": "Reset appearance",
     "resetAppearanceHint": "Restaura el tema, las fuentes y los tamaños predeterminados.",
     "resetAppearanceButton": "Reset appearance",
-    "syncAddMemberHint": "El acceso se concede al instante. Comparte un enlace nuevo tras cambiarlo."
+    "syncAddMemberHint": "El acceso se concede al instante. Comparte un enlace nuevo tras cambiarlo.",
+    "editorSplitLines": "Separar líneas",
+    "editorSplitLinesHint": "Un bloque por línea de origen.",
+    "editorRenderer": "Renderizador de página",
+    "editorRendererHint": "Solo páginas de documento. Los cuadernos siempre usan SVG.",
+    "editorRendererHtml": "HTML (experimental)",
+    "editorRendererSvg": "SVG"
   },
   "switcher": {
     "title": "Abrir un espacio de trabajo",

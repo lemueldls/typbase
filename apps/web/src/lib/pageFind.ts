@@ -509,7 +509,24 @@ export function mergeFindHits(sourceHits: FindHit[], pageHits: FindHit[]): FindH
   };
 
   for (const hit of sourceHits) add(hit);
-  for (const hit of pageHits) add(hit);
+  for (const pageHit of pageHits) {
+    if (pageHit.source) {
+      const contained = sourceHits.filter(
+        (hit) =>
+          hit.source &&
+          hit.source.from >= pageHit.source!.from &&
+          hit.source.to <= pageHit.source!.to,
+      );
+      if (contained.length) {
+        for (const hit of contained) {
+          hit.marks = mergeMarks(hit.marks, pageHit.marks);
+        }
+        continue;
+      }
+    }
+
+    add(pageHit);
+  }
 
   hits.sort((left, right) => hitStart(left) - hitStart(right));
 

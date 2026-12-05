@@ -507,7 +507,13 @@
     "syncSharing": "Sharing",
     "syncStatusTitle": "Sync status",
     "syncSpacesTitle": "Spaces",
-    "syncAddMemberHint": "Access is granted immediately. Share a fresh link after changes."
+    "syncAddMemberHint": "Access is granted immediately. Share a fresh link after changes.",
+    "editorSplitLines": "Split lines",
+    "editorSplitLinesHint": "One block per source line.",
+    "editorRenderer": "Page renderer",
+    "editorRendererHint": "Document pages only. Notebooks always use SVG.",
+    "editorRendererHtml": "HTML (experimental)",
+    "editorRendererSvg": "SVG"
   },
   "switcher": {
     "title": "Open a workspace",

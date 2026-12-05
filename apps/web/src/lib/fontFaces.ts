@@ -29,23 +29,26 @@ export async function registerFontFaceSource(
 
   unregisterFontFaceSource(source);
 
+  const cssFamilies = [...new Set([family, family.toLowerCase()])];
   const faces: FontFace[] = [];
   for (const info of fontFacesOf(bytes)) {
-    const face = new FontFace(family, bytes as BufferSource, {
-      weight: String(info.weight),
-      style: info.style,
-    });
+    for (const cssFamily of cssFamilies) {
+      const face = new FontFace(cssFamily, bytes as BufferSource, {
+        weight: String(info.weight),
+        style: info.style,
+      });
 
-    try {
-      // A face that cannot load is worse than a fallback. Keep the rest.
-      // oxlint-disable-next-line no-await-in-loop
-      await face.load();
-    } catch {
-      continue;
+      try {
+        // A face that cannot load is worse than a fallback. Keep the rest.
+        // oxlint-disable-next-line no-await-in-loop
+        await face.load();
+      } catch {
+        continue;
+      }
+
+      document.fonts.add(face);
+      faces.push(face);
     }
-
-    document.fonts.add(face);
-    faces.push(face);
   }
 
   if (faces.length) registered.set(source, faces);

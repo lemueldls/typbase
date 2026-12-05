@@ -19,6 +19,7 @@ mod fonts;
 mod frame_text;
 mod headings;
 mod highlight;
+mod html_items;
 mod ide;
 mod incomplete;
 mod inputs;

@@ -1,11 +1,22 @@
 <script setup lang="ts">
-import type { TextRef } from "@typbase/codemirror";
+import type { HtmlItemFrame, TextRef } from "@typbase/codemirror";
 import type { FileId, SvgRangedFrame, TypstState } from "@typbase/engine";
 import type { EditorContentWidth } from "@typbase/typing";
 
-import { hydrateFrameSvgs, installSharedDefs, knownFrameHashes } from "@typbase/codemirror";
+import {
+  caretOffsetWithin,
+  htmlForFrame,
+  hydrateFrameSvgs,
+  hydrateHtmlFrames,
+  installSharedDefs,
+  installTypstHtmlStyles,
+  knownFrameHashes,
+  knownHtmlHashes,
+} from "@typbase/codemirror";
 
 import type { FindRect } from "~/lib/pageFind";
+
+import { hasNestedFindSegment } from "~/lib/findMarks";
 
 const openExternalLink = useExternalLink();
 
@@ -19,6 +30,12 @@ const props = defineProps<{
   dataRevision: number;
   /** Bumped when rendering state changed (e.g. system fonts installed). */
   renderRevision: number;
+  /** Renderer for the preview. Defaults to the paged SVG renderer. */
+  renderer?: "svg" | "html";
+  /** Keep one rendered block per source line instead of folding paragraphs. */
+  splitLines?: boolean;
+  /** Apply the workspace's document chrome to HTML items. */
+  documentStyle?: boolean;
   /** Match the editor: one centered column, or the full pane width. */
   contentWidth?: EditorContentWidth;
   onRequests?: (requests: unknown[], spaceId: string) => Promise<boolean> | boolean;
@@ -35,6 +52,8 @@ const props = defineProps<{
     rects: FindRect[];
     active: boolean;
   }>;
+  /** Source ranges for the current find results, used by the HTML renderer. */
+  findSourceRanges?: Array<{ from: number; to: number; active: boolean }>;
 }>();
 
 const emit = defineEmits<{
@@ -77,6 +96,53 @@ function linkAt(event: MouseEvent, frameEl: HTMLElement | null): string | null {
 function onPreviewClick(event: MouseEvent) {
   const target = event.target as Element | null;
   const frameEl = target?.closest?.("[data-frame]") as HTMLElement | null;
+
+  if (usedRenderer.value === "html") {
+    const href = linkAt(event, frameEl);
+    if (href !== null && !event.altKey) {
+      if (href.startsWith("typbase://page/")) {
+        event.preventDefault();
+        const pageId = href.slice("typbase://page/".length);
+        if (pageId) emit("navigate", pageId);
+        return;
+      }
+      if (href.startsWith("typbase://plugin/")) {
+        event.preventDefault();
+        const instanceId = href.slice("typbase://plugin/".length);
+        if (instanceId) emit("navigatePlugin", instanceId);
+        return;
+      }
+      if (/^(https?|mailto):/.test(href)) {
+        event.preventDefault();
+        void openExternalLink(href);
+      }
+      return;
+    }
+
+    if (href !== null) event.preventDefault();
+
+    const index = frameEl ? Number(frameEl.dataset.frame) : -1;
+    const item = htmlFrames.value[index];
+    if (!item) return;
+
+    let position = item.range.start;
+    const segmentEl = target?.closest?.("[data-tb-seg]") as HTMLElement | null;
+    const segment = segmentEl
+      ? item.render.segments.find(
+          (candidate) => candidate.segment === Number(segmentEl.getAttribute("data-tb-seg")),
+        )
+      : undefined;
+    if (segment && segmentEl) {
+      const caret = caretOffsetWithin(segmentEl, event.clientX, event.clientY);
+      position =
+        caret !== null && segment.exact
+          ? Math.min(segment.range.start + caret, segment.range.end)
+          : segment.range.start;
+    }
+
+    emit("jump", { from: position, to: position });
+    return;
+  }
 
   const href = linkAt(event, frameEl);
   if (href !== null && !event.altKey) {
@@ -123,7 +189,10 @@ function onPreviewClick(event: MouseEvent) {
 }
 
 const scroller = useTemplateRef("scroller");
+const usedRenderer = ref<"svg" | "html">("svg");
 const frames = ref<SvgRangedFrame[]>([]);
+const htmlFrames = ref<HtmlItemFrame[]>([]);
+const renderedHtml = computed(() => htmlFrames.value.map(htmlForFrame));
 /**
  * Raw text the current frames were compiled from. The layout maps frame
  *  ranges against this, not the live text, so a keystroke cannot move frames
@@ -134,6 +203,9 @@ const rendering = ref(false);
 /** Frame index with the find-bar flash, cleared after the animation. */
 const flashIndex = ref<number | null>(null);
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
+/** A source range revealed by global search or a source-only find hit. */
+const revealedRange = ref<{ from: number; to: number } | null>(null);
+let revealTimer: ReturnType<typeof setTimeout> | undefined;
 /** A reveal that arrived before the first render landed. */
 const pendingReveal = shallowRef<{ from: number; to: number } | null>(null);
 /** A mark reveal that arrived before the first render landed. */
@@ -149,6 +221,48 @@ const renderNow = async () => {
 
   rendering.value = true;
   try {
+    if ((props.renderer ?? "svg") === "html") {
+      let html;
+      try {
+        html = props.typstState.compileHtmlItems(
+          props.fileId,
+          props.text.value,
+          props.prelude.value,
+          undefined,
+          false,
+          knownHtmlHashes(),
+          props.splitLines ?? true,
+        );
+      } catch (error) {
+        console.error("[typst] html compile panicked:", error);
+        props.onPanic?.();
+
+        return;
+      }
+
+      if (html.requests.length > 0 && props.onRequests) {
+        const updated = await props.onRequests(html.requests, props.spaceId);
+        if (updated) {
+          scheduleRender();
+          return;
+        }
+      }
+
+      if (!html.paged_fallback) {
+        hydrateHtmlFrames(html.frames);
+        installTypstHtmlStyles(html.styles);
+
+        usedRenderer.value = "html";
+        htmlFrames.value = html.frames;
+        frames.value = [];
+        framesText.value = props.text.value;
+        props.onCompile?.();
+        props.onPagedCompile?.();
+
+        return;
+      }
+    }
+
     let result;
     try {
       result = props.typstState.compilePaged(
@@ -177,7 +291,9 @@ const renderNow = async () => {
     installSharedDefs(result.defs);
     hydrateFrameSvgs(result.frames);
 
+    usedRenderer.value = "svg";
     frames.value = result.frames;
+    htmlFrames.value = [];
     framesText.value = props.text.value;
     props.onCompile?.();
     props.onPagedCompile?.();
@@ -280,6 +396,19 @@ watch(
   () => props.contentWidth,
   () => scheduleRender(),
 );
+watch(
+  () => `${props.renderer}:${Boolean(props.splitLines ?? true)}`,
+  () => scheduleRender(),
+);
+
+function htmlItemStyle(frame: HtmlItemFrame, index: number): Record<string, string> {
+  const previous = htmlFrames.value[index - 1];
+  if (!previous) return {};
+
+  const starts = lineStarts(framesText.value);
+  const gap = lineOf(starts, frame.range.start) - lineOf(starts, previous.range.end);
+  return gap > 1 ? { marginTop: `${editorLineHeight()}px` } : {};
+}
 
 /**
  * Editor line height in px. The editor scroller uses 1.4 with the document
@@ -390,7 +519,35 @@ function frameStyle(entry: PlacedFrame): Record<string, string> {
  * back to a source range.
  */
 function revealRange(from: number, to: number): boolean {
-  void to;
+  if (usedRenderer.value === "html") {
+    revealedRange.value = { from, to };
+    if (revealTimer) clearTimeout(revealTimer);
+    revealTimer = setTimeout(() => {
+      revealedRange.value = null;
+    }, 900);
+
+    const index = htmlFrames.value.findIndex(
+      (frame) => from >= frame.range.start && from < frame.range.end,
+    );
+    const entry =
+      index >= 0 ? scroller.value?.querySelector<HTMLElement>(`[data-frame="${index}"]`) : null;
+    if (entry && scroller.value) {
+      const top =
+        entry.getBoundingClientRect().top -
+        scroller.value.getBoundingClientRect().top +
+        scroller.value.scrollTop;
+      scroller.value.scrollTo({ top: Math.max(0, top - 12), behavior: "smooth" });
+    }
+    if (index >= 0) {
+      flashIndex.value = index;
+      if (flashTimer) clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => {
+        flashIndex.value = null;
+      }, 900);
+      return true;
+    }
+  }
+
   const placed = layout.value.placed;
   if (placed.length === 0) {
     pendingReveal.value = { from, to };
@@ -421,6 +578,13 @@ function revealRange(from: number, to: number): boolean {
  * rectangles are drawn by the template, so this only places the viewport.
  */
 function revealMark(frameIndex: number, rects: FindRect[]): boolean {
+  if (usedRenderer.value === "html") {
+    const mark = props.findMarks?.find((entry) => entry.frameIndex === frameIndex);
+    if (mark) return revealRange(mark.range.from, mark.range.to);
+
+    return false;
+  }
+
   const placed = layout.value.placed;
   if (placed.length === 0) {
     pendingMark.value = { frameIndex, rects };
@@ -477,8 +641,128 @@ watch(
   },
 );
 
+const FIND_HIGHLIGHT = "typst-find";
+const ACTIVE_HIGHLIGHT = "typst-find-active";
+const highlightRegistry = (() => {
+  if (typeof CSS === "undefined") return null;
+  return (CSS as unknown as { highlights?: Map<string, unknown> }).highlights ?? null;
+})();
+const HighlightCtor =
+  typeof Highlight === "undefined"
+    ? null
+    : (Highlight as unknown as new (...ranges: Range[]) => unknown);
+
+/** A DOM range for the part of one exact text segment covered by a find. */
+function segmentRange(
+  element: HTMLElement,
+  segment: { range: { start: number; end: number }; exact: boolean },
+  from: number,
+  to: number,
+): Range | null {
+  const node = element.firstChild;
+  if (!segment.exact || !node || node.nodeType !== Node.TEXT_NODE) return null;
+
+  const text = node.textContent ?? "";
+  const start = Math.max(0, from - segment.range.start);
+  const end = Math.min(text.length, to - segment.range.start);
+  if (end <= start) return null;
+
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, end);
+  return range;
+}
+
+function paintHtmlMarks(): void {
+  const root = scroller.value;
+  if (!root) return;
+
+  for (const element of root.querySelectorAll<HTMLElement>(".paged-preview__mark--inline")) {
+    element.classList.remove(
+      "paged-preview__mark",
+      "paged-preview__mark--inline",
+      "paged-preview__mark--active",
+    );
+  }
+
+  if (usedRenderer.value !== "html") return;
+
+  highlightRegistry?.delete(FIND_HIGHLIGHT);
+  highlightRegistry?.delete(ACTIVE_HIGHLIGHT);
+
+  const ranges =
+    props.findSourceRanges?.map((range) => ({
+      from: range.from,
+      to: range.to,
+      active: range.active,
+    })) ??
+    props.findMarks?.map((mark) => ({
+      from: mark.range.from,
+      to: mark.range.to,
+      active: mark.active,
+    })) ??
+    [];
+
+  if (revealedRange.value) {
+    ranges.push({ ...revealedRange.value, active: true });
+  }
+
+  if (!ranges.length) return;
+
+  const domRanges: Range[] = [];
+  const activeRanges: Range[] = [];
+
+  for (const range of ranges) {
+    const index = htmlFrames.value.findIndex(
+      (frame) => frame.range.start <= range.from && frame.range.end >= range.to,
+    );
+    const item = index >= 0 ? root.querySelector<HTMLElement>(`[data-frame="${index}"]`) : null;
+    const frame = htmlFrames.value[index];
+    if (!item || !frame) continue;
+
+    for (const element of item.querySelectorAll<HTMLElement>("[data-tb-seg]")) {
+      const id = Number(element.getAttribute("data-tb-seg"));
+      const segment = frame.render.segments.find((candidate) => candidate.segment === id);
+      if (!segment || segment.range.end <= range.from || segment.range.start >= range.to) {
+        continue;
+      }
+
+      if (!segment.exact && hasNestedFindSegment(element, range.from, range.to)) continue;
+
+      const domRange = segmentRange(element, segment, range.from, range.to);
+      if (domRange) {
+        (range.active ? activeRanges : domRanges).push(domRange);
+        continue;
+      }
+
+      // Non-exact nodes such as math tokens have no character mapping, so the
+      // whole node is the smallest honest target.
+      element.classList.add("paged-preview__mark", "paged-preview__mark--inline");
+      if (range.active) element.classList.add("paged-preview__mark--active");
+    }
+  }
+
+  if (highlightRegistry && HighlightCtor) {
+    if (domRanges.length) {
+      highlightRegistry.set(FIND_HIGHLIGHT, new HighlightCtor(...domRanges));
+    }
+    if (activeRanges.length) {
+      highlightRegistry.set(ACTIVE_HIGHLIGHT, new HighlightCtor(...activeRanges));
+    }
+  }
+}
+
+watch(
+  [htmlFrames, () => props.findMarks, () => props.findSourceRanges, revealedRange],
+  () => void nextTick(paintHtmlMarks),
+  { deep: true },
+);
+
 onBeforeUnmount(() => {
   if (flashTimer) clearTimeout(flashTimer);
+  if (revealTimer) clearTimeout(revealTimer);
+  highlightRegistry?.delete(FIND_HIGHLIGHT);
+  highlightRegistry?.delete(ACTIVE_HIGHLIGHT);
 });
 
 /** Frame geometry measured from the DOM. Keeps scroll sync honest. */
@@ -491,6 +775,20 @@ interface FrameLayout {
 }
 
 function getFrameLayout(): FrameLayout {
+  if (usedRenderer.value === "html") {
+    const root = scroller.value;
+    const els = root?.querySelectorAll<HTMLElement>("[data-frame]") ?? [];
+    const tops: number[] = [];
+    const ranges: Array<{ start: number; end: number }> = [];
+    const base = root ? root.getBoundingClientRect().top - root.scrollTop : 0;
+    for (const [index, el] of Array.from(els).entries()) {
+      tops.push(el.getBoundingClientRect().top - base);
+      const frame = htmlFrames.value[index];
+      ranges.push(frame ? frame.range : { start: 0, end: 0 });
+    }
+    return { tops, topsEnd: tops.at(-1) ?? 0, ranges };
+  }
+
   const els = scroller.value?.querySelectorAll<HTMLElement>("[data-frame]") ?? [];
   const tops: number[] = [];
   const ranges: Array<{ start: number; end: number }> = [];
@@ -517,7 +815,25 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
   >
     <div v-if="rendering" class="paged-preview__status">rendering...</div>
     <div class="paged-preview__inner">
-      <div class="paged-preview__flow" :style="{ height: `${layout.height}px` }">
+      <div
+        v-if="usedRenderer === 'html'"
+        class="paged-preview__html typst-html"
+        :class="{ 'typst-html--decorated': documentStyle !== false }"
+      >
+        <div
+          v-for="(frame, index) in htmlFrames"
+          :key="`${frame.render.hash}:${index}`"
+          :data-frame="index"
+          class="paged-preview__item"
+          :class="{
+            'paged-preview__item--flash': flashIndex === index,
+            'paged-preview__frame--flash': flashIndex === index,
+          }"
+          :style="htmlItemStyle(frame, index)"
+          v-html="renderedHtml[index]"
+        />
+      </div>
+      <div v-else class="paged-preview__flow" :style="{ height: `${layout.height}px` }">
         <div
           v-for="(entry, index) in layout.placed"
           :key="index"
@@ -603,6 +919,22 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
   margin-inline: auto;
 }
 
+.paged-preview__html {
+  display: flow-root;
+}
+
+.paged-preview__item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2rem;
+}
+
+.paged-preview__item--flash {
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  box-shadow: 0 0 0 2px var(--color-accent);
+  animation: paged-preview-flash 0.9s var(--ease-out);
+}
+
 .paged-preview__flow {
   position: relative;
   /* The frames are absolutely positioned at their source-aligned offsets, so
@@ -657,6 +989,22 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 .paged-preview__mark--active {
   background: color-mix(in srgb, var(--color-accent) 46%, transparent);
   box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+::highlight(typst-find) {
+  background-color: color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+::highlight(typst-find-active) {
+  background-color: color-mix(in srgb, var(--color-accent) 46%, transparent);
+}
+
+.paged-preview__mark.paged-preview__mark--inline {
+  /* Undo the overlay box without changing the element's own display. A
+     display-math root marked as inline loses its centering. */
+  position: static;
+  padding: 0;
+  border-radius: 2px;
 }
 
 .paged-preview:focus-visible {

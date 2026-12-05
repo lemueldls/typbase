@@ -4,6 +4,7 @@ import type { WorkspaceStore } from "@typbase/storage";
 
 import type { SelectOption } from "~/components/ui/Select.vue";
 
+import { pushToast } from "~/composables/toasts";
 import { engineAvailable } from "~/lib/engineHealth";
 import { buildExport, saveExport, type ExportOptions } from "~/lib/exportPage";
 
@@ -70,13 +71,16 @@ async function run(): Promise<void> {
     }
 
     await props.beforeExport?.();
-    const { base, files } = await buildExport(
+    const { base, files, warnings } = await buildExport(
       props.store,
       props.pageId,
       { ...options },
       props.typstState,
     );
     await saveExport(base, files);
+    if (warnings.length) {
+      pushToast({ title: warnings.join(" "), duration: 10_000 });
+    }
     open.value = false;
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);

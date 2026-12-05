@@ -5,6 +5,8 @@ import { StateEffect, StateField } from "@codemirror/state";
 import { ViewPlugin } from "@codemirror/view";
 import { showTooltip } from "@codemirror/view";
 
+import { sanitizeTypstHtml } from "./sanitize";
+import { isMathmlTooltip } from "./types";
 import {
   replacedFrameAt,
   tooltipsStateEffect,
@@ -81,10 +83,53 @@ export const tooltipViewPlugin = () =>
         let tooltip: Tooltip | null = null;
 
         // Find which frame contains the cursor
-        for (const { render, range } of tooltips) {
+        for (const item of tooltips) {
+          const { range } = item;
           const { start, end } = range;
+          if (pos < start || pos > end) continue;
 
-          if (pos >= start && pos <= end && render) {
+          if (isMathmlTooltip(item)) {
+            const container = document.createElement("div");
+            container.classList.add("typst-popup-render", "typst-html");
+            container.innerHTML = sanitizeTypstHtml(item.html);
+
+            tooltip = {
+              pos: Math.min(start, state.doc.length),
+              end: Math.min(end, state.doc.length),
+              create(tooltipView) {
+                return {
+                  dom: container,
+                  offset: { x: 0, y: 4 },
+                  getCoords(_pos) {
+                    const docLength = tooltipView.state.doc.length;
+                    const content = tooltipView.contentDOM.getBoundingClientRect();
+                    const startCoords = tooltipView.coordsAtPos(Math.min(start, docLength));
+                    const endCoords = tooltipView.coordsAtPos(Math.min(end, docLength));
+                    const top = Math.max(
+                      content.top,
+                      Math.min(content.bottom, startCoords?.top ?? content.top),
+                    );
+                    const bottom = Math.max(
+                      top,
+                      Math.min(content.bottom, endCoords?.bottom ?? startCoords?.bottom ?? top),
+                    );
+                    const left = Math.max(
+                      content.left,
+                      Math.min(content.right, startCoords?.left ?? content.left),
+                    );
+                    const right = Math.max(left, Math.min(content.right, endCoords?.right ?? left));
+
+                    return { left, right, top, bottom };
+                  },
+                };
+              },
+            };
+
+            break;
+          }
+
+          const { render } = item;
+          if (render) {
             const container = document.createElement("div");
             container.classList.add("typst-popup-render");
 

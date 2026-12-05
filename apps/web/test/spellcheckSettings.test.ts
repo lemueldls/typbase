@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from "@typbase/typing";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -14,6 +15,12 @@ import {
  * part: u64 hashes that overflow JS numbers, and a dictionary that should
  * treat case variants as one word.
  */
+
+describe("default dictionary", () => {
+  it("includes the product name", () => {
+    expect(DEFAULT_SETTINGS.spellcheckWords).toContain("Typbase");
+  });
+});
 
 describe("normalizeDictionaryWords", () => {
   it("trims, drops empties, and skips non-strings", () => {

@@ -6,7 +6,9 @@ use flate2::{Compression, write::GzEncoder};
 use tar::{Builder, EntryType, Header};
 use typst_syntax::VirtualRoot;
 
-use crate::tests::harness;
+use crate::{
+    renderer::html::items::chunk_by_html_items_with_layout, source::SynthLayout, tests::harness,
+};
 
 const SPEC: &str = "@preview/mylib:0.1.0";
 
@@ -296,5 +298,116 @@ fn package_context_error_recovers_html_document() {
             .iter()
             .any(|diagnostic| diagnostic.range == (start..start + "#explode()".len())),
         "expected a diagnostic on the call block, got {diagnostics:#?}"
+    );
+}
+
+/// A package can drop content with a warning span that sits in the package and
+/// has no trace into the note. The host block wrapper gives the empty item a
+/// note range, so only that block is framed.
+#[test]
+fn unmappable_package_html_drop_frames_host_block() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    state
+        .install_package(
+            SPEC,
+            package_tarball_with("#let broken() = align(center)[Package content]\n"),
+        )
+        .unwrap();
+
+    let id = harness::page(&mut state, "package_html_drop");
+    let source = "#import \"@preview/mylib:0.1.0\": broken\n\nBefore.\n\n#broken()\n\nAfter.\n";
+    state.insert_source(&id, source.to_string());
+
+    let render = chunk_by_html_items_with_layout(
+        &id,
+        source,
+        "",
+        None,
+        false,
+        None,
+        SynthLayout::Blocks,
+        &mut state,
+    );
+
+    assert!(render.paged_fallback.is_none(), "{:#?}", render.diagnostics);
+
+    let start = source.find("#broken()").unwrap();
+    let broken = render
+        .frames
+        .iter()
+        .find(|frame| frame.range == (start..start + "#broken()".len()))
+        .expect("package block did not keep its host range");
+    assert_eq!(
+        broken.render.kind,
+        crate::renderer::html::items::HtmlItemKind::Frame
+    );
+    assert!(
+        broken.render.html.contains("<svg"),
+        "{}",
+        broken.render.html
+    );
+    assert!(
+        render
+            .frames
+            .iter()
+            .any(|frame| frame.render.html.contains("Before.")),
+        "{:#?}",
+        render.frames
+    );
+}
+
+/// Package-generated DOM has package spans, so the HTML item renderer wraps
+/// every content block in a note-local element.
+#[test]
+fn package_output_uses_host_block_range() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    state
+        .install_package(
+            SPEC,
+            package_tarball_with("#let greet() = text(\"Package text\")\n"),
+        )
+        .unwrap();
+
+    let id = harness::page(&mut state, "package_html_host_block");
+    let source = "#import \"@preview/mylib:0.1.0\": greet\n\nBefore.\n\n#greet()\n\nAfter.\n";
+    state.insert_source(&id, source.to_string());
+
+    let render = chunk_by_html_items_with_layout(
+        &id,
+        source,
+        "",
+        None,
+        false,
+        None,
+        SynthLayout::Blocks,
+        &mut state,
+    );
+    assert!(render.paged_fallback.is_none(), "{:#?}", render.diagnostics);
+
+    let start = source.find("#greet()").unwrap();
+    let frame = render
+        .frames
+        .iter()
+        .find(|frame| frame.range == (start..start + "#greet()".len()))
+        .expect("package block did not keep its host range");
+    assert!(
+        !frame.render.html.contains("data-tb-host"),
+        "{}",
+        frame.render.html
+    );
+    assert!(
+        frame.render.html.contains("Package text"),
+        "{}",
+        frame.render.html
     );
 }

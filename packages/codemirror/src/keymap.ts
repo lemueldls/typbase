@@ -23,7 +23,7 @@ import {
 import { nextDiagnostic } from "@codemirror/lint";
 import { gotoLine, selectNextOccurrence, selectSelectionMatches } from "@codemirror/search";
 import { Facet } from "@codemirror/state";
-import { keymap } from "@codemirror/view";
+import { keymap, type EditorView } from "@codemirror/view";
 
 import {
   cursorAddVertical,
@@ -32,6 +32,7 @@ import {
   toggleStrong,
   toggleUnderline,
 } from "./commands";
+import { replacedFrames } from "./widgets";
 
 /**
  * Whether the editor is running vim bindings. Vim handles keys from a DOM
@@ -191,5 +192,44 @@ export const typstKeymap = keymap.of([
     run: selectNextOccurrence,
     preventDefault: true,
   },
+  {
+    key: "ArrowUp",
+    run: (view) => enterRenderedBlock(view, -1),
+  },
+  {
+    key: "ArrowDown",
+    run: (view) => enterRenderedBlock(view, 1),
+  },
   ...standardKeymap.filter((binding) => binding.key !== "Escape"),
 ]);
+
+/**
+ * Vertical cursor motion stops at a block replacement because the hidden
+ * source has no cursor position inside it. Move to the matching column on the
+ * adjacent rendered line so Up/Down can enter it.
+ */
+function enterRenderedBlock(view: EditorView, direction: -1 | 1): boolean {
+  const state = view.state;
+  const selection = state.selection.main;
+  if (!selection.empty) return false;
+
+  const frames = replacedFrames(state);
+  if (!frames.length) return false;
+
+  const doc = state.doc;
+  const line = doc.lineAt(selection.head);
+  const frame = frames.find((entry) => {
+    const start = doc.lineAt(entry.from).number;
+    const end = doc.lineAt(entry.to).number;
+    return direction < 0 ? end === line.number - 1 && start <= end : start === line.number + 1;
+  });
+  if (!frame) return false;
+
+  const target = direction < 0 ? doc.lineAt(frame.to) : doc.lineAt(frame.from);
+  const column = selection.head - line.from;
+  const position = Math.min(target.from + column, target.to);
+
+  view.dispatch({ selection: { anchor: position } });
+
+  return true;
+}

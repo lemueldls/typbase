@@ -18,6 +18,7 @@
 :root {
   --typst-font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --typst-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --typst-font-math: "Latin Modern Math", math;
   --typst-font-size: 1rem;
   --typst-font-features: normal;
   /* Material Symbols Rounded ligatures, used by notebook rails. */
@@ -62,6 +63,7 @@
 
   --typst-leading-none: 1;
   --typst-leading-tight: 1.25;
+  --typst-leading-normal: 1.4;
 
   --typst-radius-xs: 0.25rem;
   --typst-radius-sm: 0.375rem;
@@ -109,6 +111,227 @@
 
 .cm-content[contenteditable="true"] .typst-render svg {
   cursor: text;
+}
+
+.typst-html,
+.typst-html * {
+  box-sizing: border-box;
+}
+
+.typst-html {
+  font-family: var(--typst-font-text);
+  font-size: var(--typst-font-size);
+  line-height: var(--typst-leading-normal);
+  color: var(--typst-color-text);
+  overflow-wrap: break-word;
+}
+
+.cm-editor .cm-content {
+  padding-right: var(--typst-space-3) !important;
+}
+
+.cm-content[contenteditable="true"] .typst-html {
+  user-select: none;
+  cursor: text;
+}
+
+/* CodeMirror hides native selection only inside .cm-line. HTML block widgets
+   are direct children of .cm-content, so a source selection set by page find
+   would paint over rendered math in the browser's default blue. */
+.cm-content .typst-html::selection,
+.cm-content .typst-html ::selection {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+.typst-html .typst-html-find-mark {
+  background-color: color-mix(in srgb, var(--typst-color-accent) 24%, transparent);
+  border-radius: 2px;
+}
+
+.typst-html .typst-html-find-mark--active {
+  background-color: color-mix(in srgb, var(--typst-color-accent) 46%, transparent);
+}
+
+.typst-render.typst-html {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.typst-render.typst-html--frame {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  contain: inline-size;
+  overflow: visible;
+}
+
+.typst-render.typst-html--frame svg {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+.typst-html
+  :where(
+    p,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    ul,
+    ol,
+    dl,
+    dt,
+    dd,
+    pre,
+    blockquote,
+    figure,
+    table,
+    math[display="block"]
+  ) {
+  margin-block: 0;
+}
+
+.typst-html :where(h1, h2, h3, h4, h5, h6) {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.typst-html :where(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+
+.typst-html :where(blockquote, figure, dl, dd) {
+  margin-inline: 0;
+}
+
+.typst-html :where(dd) {
+  margin-inline-start: 1em;
+}
+
+.typst-html :where(th) {
+  font-weight: inherit;
+  text-align: inherit;
+}
+
+.typst-html :where(hr) {
+  border: 0;
+  border-top: 1px solid var(--typst-color-border);
+}
+
+.typst-html :where(sub, sup) {
+  line-height: 0;
+}
+
+.typst-html :where(mark) {
+  color: inherit;
+}
+
+.typst-html :where(caption, figcaption) {
+  text-align: inherit;
+}
+
+.typst-html :where(ul.tb-html-list, ol.tb-html-list, dl.tb-html-list) {
+  margin: 0;
+}
+
+.typst-html :where(dl.tb-html-list) {
+  padding-inline-start: 0;
+}
+
+.typst-html :where(table) {
+  border-collapse: collapse;
+}
+
+.typst-html--decorated :where(th, td) {
+  border: 1px solid var(--typst-color-border);
+  padding: 0.25em 0.5em;
+}
+
+.typst-html--decorated :where(pre) {
+  background: var(--typst-color-surface-2);
+  border: 1px solid var(--typst-color-border);
+  border-radius: var(--typst-radius-sm);
+  padding: 0.9em;
+  overflow: auto;
+  font-family: var(--typst-font-mono);
+}
+
+.typst-html :where(code) {
+  font-family: var(--typst-font-mono);
+}
+
+.typst-html--decorated :where(blockquote) {
+  border-inline-start: 3px solid var(--typst-color-accent);
+  padding-inline-start: 1em;
+  color: var(--typst-color-text-secondary);
+}
+
+.typst-html--decorated :where(a) {
+  color: var(--typst-color-accent);
+}
+
+.typst-html :where(math) {
+  font-family: var(--typst-font-math, var(--typst-font-text));
+}
+
+.typst-html :where(img, svg) {
+  max-width: 100%;
+}
+
+.cm-editor .cm-content .cm-lintRange,
+.typst-html-lint {
+  background-image: none;
+  padding-bottom: 0;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.15em;
+}
+
+.cm-editor .cm-content .cm-lintRange,
+.typst-html-lint {
+  text-decoration-color: var(--typst-color-text-secondary);
+}
+
+.cm-editor .cm-content .cm-lintRange-error,
+.typst-html-lint--error {
+  text-decoration-color: var(--typst-color-danger);
+}
+
+.cm-editor .cm-content .cm-lintRange-warning,
+.typst-html-lint--warning {
+  text-decoration-color: var(--typst-color-warning);
+}
+
+.cm-editor .cm-content .cm-lintRange-info,
+.typst-html-lint--info {
+  text-decoration-color: var(--typst-color-text-secondary);
+}
+
+.cm-editor .cm-content .cm-lintRange-hint,
+.typst-html-lint--hint {
+  text-decoration-color: var(--typst-color-info);
+}
+
+.typst-html [data-tb-error] {
+  color: var(--typst-color-danger);
+}
+
+.typst-html .tb-html-item {
+  display: flow-root;
+}
+
+.typst-popup-render.typst-html {
+  min-width: 0;
+  max-width: min(70vw, 48rem);
+  overflow: auto;
 }
 
 /* Equation popup rendered above the caret. The inner div is positioned by the
@@ -592,4 +815,18 @@
   font-feature-settings: "liga";
   -webkit-font-feature-settings: "liga";
   -webkit-font-smoothing: antialiased;
+}
+
+/* The package's gutter handles block-widget markers; the built-in lint gutter
+   remains for its marker theme and tooltip state but has no visible column. */
+.cm-gutters .cm-gutter-lint:not(.typst-lint-gutter) {
+  display: none !important;
+}
+
+::highlight(typst-find-editor) {
+  background-color: color-mix(in srgb, var(--typst-color-accent) 24%, transparent);
+}
+
+::highlight(typst-find-editor-active) {
+  background-color: color-mix(in srgb, var(--typst-color-accent) 46%, transparent);
 }
