@@ -4,7 +4,6 @@ import type { NotebookSession } from "~/lib/notebook";
 const props = defineProps<{
   session: NotebookSession;
   disabled: boolean;
-  compact: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -14,10 +13,9 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="notebook-toolbar" :class="{ 'notebook-toolbar--compact': compact }">
+  <div class="notebook-toolbar">
     <UiButton
       variant="ghost"
-      size="small"
       icon="add"
       class="notebook-toolbar__add"
       :aria-label="$t('notebook.addCell')"
@@ -31,8 +29,6 @@ const emit = defineEmits<{
     <div class="notebook-toolbar__actions">
       <UiIconButton
         variant="ghost"
-        control="small"
-        :size="18"
         icon="play_arrow"
         :label="$t('notebook.releaseAll')"
         :disabled="disabled || Object.keys(props.session.held).length === 0"
@@ -66,15 +62,5 @@ const emit = defineEmits<{
   align-items: center;
   gap: var(--space-1);
   margin-left: auto;
-}
-
-.notebook-toolbar--compact .notebook-toolbar__add {
-  width: var(--control-sm);
-  padding: 0;
-  gap: 0;
-}
-
-.notebook-toolbar--compact .notebook-toolbar__add-label {
-  display: none;
 }
 </style>

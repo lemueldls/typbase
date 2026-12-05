@@ -154,7 +154,6 @@ useResizeObserver(pageView, (entries) => {
  * into the page menu disappear in the same step as the mode tabs.
  */
 const compact = computed(() => paneWidth.value > 0 && paneWidth.value <= 896);
-const coarsePointer = useMediaQuery("(hover: none) and (pointer: coarse)");
 
 function onKeydown(event: KeyboardEvent): void {
   if (!matchesShortcut(event, "export")) return;
@@ -2078,7 +2077,6 @@ function onModeKeydown(event: KeyboardEvent) {
       v-if="store && meta?.kind === 'notebook' && modelValue !== 'read'"
       :session="notebookSession"
       :disabled="!ready || degraded || store.readOnly || atprotoStatus.readOnly"
-      :compact="coarsePointer"
       @add-cell="addNotebookCell"
       @release-all="releaseAllNotebook"
     />
