@@ -38,13 +38,13 @@ export const DATA_LABEL_GROUPS: readonly DataLabelGroup[] = [
         visibility: "device",
         removalKey: "dataLabel.entries.tokens.removal",
       },
-      {
-        id: "ai-keys",
-        titleKey: "dataLabel.entries.aiKeys.title",
-        bodyKey: "dataLabel.entries.aiKeys.body",
-        visibility: "device",
-        removalKey: "dataLabel.entries.aiKeys.removal",
-      },
+      // {
+      //   id: "ai-keys",
+      //   titleKey: "dataLabel.entries.aiKeys.title",
+      //   bodyKey: "dataLabel.entries.aiKeys.body",
+      //   visibility: "device",
+      //   removalKey: "dataLabel.entries.aiKeys.removal",
+      // },
       {
         id: "settings",
         titleKey: "dataLabel.entries.settings.title",
@@ -153,13 +153,13 @@ export const DATA_LABEL_GROUPS: readonly DataLabelGroup[] = [
     titleKey: "dataLabel.groups.thirdParty.title",
     introKey: "dataLabel.groups.thirdParty.intro",
     entries: [
-      {
-        id: "ai-providers",
-        titleKey: "dataLabel.entries.aiProviders.title",
-        bodyKey: "dataLabel.entries.aiProviders.body",
-        visibility: "third-party",
-        removalKey: "dataLabel.entries.aiProviders.removal",
-      },
+      // {
+      //   id: "ai-providers",
+      //   titleKey: "dataLabel.entries.aiProviders.title",
+      //   bodyKey: "dataLabel.entries.aiProviders.body",
+      //   visibility: "third-party",
+      //   removalKey: "dataLabel.entries.aiProviders.removal",
+      // },
       {
         id: "font-requests",
         titleKey: "dataLabel.entries.fontRequests.title",
