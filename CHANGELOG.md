@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.1] - 2026-12-06
+
+### New
+
+- Quick actions for plugin instances
+
+### Fixed
+
+- Equation popup tooltip interaction
+- Height calculation for active frame size
+- Font selection placement
+- Frame size handling
+- Scale bracket match highlight
+- Wide page rendering overflow
+- Empty item markers and comments
+- Selection extension and visual column behavior
+
 ## [0.6.0] - 2026-12-05
 
 ### New
