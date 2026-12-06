@@ -20,6 +20,7 @@ mod frame_text;
 mod headings;
 mod highlight;
 mod html_items;
+mod html_snapshots;
 mod ide;
 mod incomplete;
 mod inputs;
