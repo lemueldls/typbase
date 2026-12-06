@@ -1895,6 +1895,48 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("scales bracket match highlights with heading text", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Bracket highlight",
+      content: "= Fibonacci sequence ()\n\nBody text.\n",
+    });
+    await showPage(page, id, "write");
+    await page.waitForFunction(
+      () => window.__typbase.view?.state.doc.toString().includes("Fibonacci"),
+      null,
+      { timeout: 60_000 },
+    );
+
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const from = view.state.doc.toString().indexOf("(");
+
+      view.focus();
+      view.dispatch({ selection: { anchor: from + 1 } });
+    });
+
+    await expect
+      .poll(() => page.locator(".cm-matchingBracket").count(), { timeout: 10_000 })
+      .toBe(2);
+    const heights = await page.evaluate(() =>
+      [...document.querySelectorAll(".cm-matchingBracket")].map((element) => ({
+        mark: element.getBoundingClientRect().height,
+        line: element.closest(".cm-line")?.getBoundingClientRect().height ?? 0,
+      })),
+    );
+
+    expect(heights).toHaveLength(2);
+    for (const entry of heights) {
+      expect(entry.line).toBeGreaterThan(30);
+      expect(entry.mark).toBeCloseTo(entry.line, 0);
+    }
+
+    await page.close();
+  });
+
   // A rendering equation popup must close as soon as the caret leaves the
   // equation or the equation is deleted. It used to stay when the editor lost
   // focus: the view plugin dispatched from inside its own update pass, which

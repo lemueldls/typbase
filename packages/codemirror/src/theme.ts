@@ -171,13 +171,14 @@ export const typstTheme = EditorView.theme({
     backgroundColor: "var(--typst-color-text-secondary)",
   },
 
-  // Bracket matching.
   ".cm-matchingBracket": {
+    display: "inline-block",
     backgroundColor: "color-mix(in srgb, var(--typst-color-ok) 20%, transparent)",
     outline: "1px solid color-mix(in srgb, var(--typst-color-ok) 45%, transparent)",
     borderRadius: "var(--typst-radius-xs)",
   },
   ".cm-nonmatchingBracket": {
+    display: "inline-block",
     backgroundColor: "color-mix(in srgb, var(--typst-color-danger) 22%, transparent)",
     outline: "1px solid color-mix(in srgb, var(--typst-color-danger) 45%, transparent)",
     borderRadius: "var(--typst-radius-xs)",
