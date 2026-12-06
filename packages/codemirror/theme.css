@@ -243,6 +243,7 @@
 
 .typst-html :where(ul.tb-html-list, ol.tb-html-list, dl.tb-html-list) {
   margin: 0;
+  padding-inline-start: 1.2em;
 }
 
 .typst-html :where(dl.tb-html-list) {
