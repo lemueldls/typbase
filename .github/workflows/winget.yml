@@ -23,8 +23,6 @@ jobs:
     permissions:
       contents: read
     env:
-      # Komac needs a classic PAT with public_repo. Fine-grained tokens cannot
-      # open the winget-pkgs PR and may lack write access to the fork.
       WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
     steps:
       - name: 🔄 Checkout
