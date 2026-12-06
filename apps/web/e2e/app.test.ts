@@ -1811,6 +1811,18 @@ describe("typbase app", async () => {
     // top must not move.
     expect(after).toHaveLength(1);
     expect(Math.abs(after[0]!.top - before[1]!.top)).toBeLessThan(0.5);
+
+    // The active source line reserves the fractional render height, not a
+    // rounded integer. Otherwise the 44.8px heading becomes 45px tall.
+    const activeHeight = await page.evaluate(() => {
+      const line = [...document.querySelectorAll(".cm-line")].find((element) =>
+        element.textContent?.includes("Heading"),
+      );
+
+      return line?.getBoundingClientRect().height ?? 0;
+    });
+    expect(Math.abs(activeHeight - before[0]!.height)).toBeLessThan(0.1);
+
     await page.close();
   });
 

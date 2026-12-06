@@ -402,7 +402,7 @@ const resizeObserver =
               rememberFrameHeight(
                 hash,
                 width,
-                container.offsetHeight,
+                container.getBoundingClientRect().height,
                 container.dataset.typstPath,
                 Number.isFinite(from) ? from : undefined,
               );
