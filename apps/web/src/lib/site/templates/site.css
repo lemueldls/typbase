@@ -135,14 +135,6 @@ math {
   font-family: var(--site-math-font);
 }
 
-.site-math-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 0.25em;
-  overscroll-behavior-x: contain;
-}
-
 .site-skip {
   position: absolute;
   left: -999px;

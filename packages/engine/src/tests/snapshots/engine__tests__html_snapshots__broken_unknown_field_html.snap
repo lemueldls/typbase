@@ -30,7 +30,7 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><math data-tb-seg=\"0\" data-tb-from=\"9\" data-tb-to=\"24\" data-tb-exact=\"false\" display=\"block\" style=\"color: #293133; font-family: &quot;concrete math&quot;; font-size: 18px; width: 100%\"><mi data-tb-seg=\"1\" data-tb-from=\"11\" data-tb-to=\"12\" data-tb-exact=\"false\">𝑥</mi><mi data-tb-seg=\"2\" data-tb-from=\"12\" data-tb-to=\"13\" data-tb-exact=\"true\">.</mi><mtext data-tb-seg=\"3\" data-tb-from=\"13\" data-tb-to=\"22\" data-tb-exact=\"false\" data-tb-error=\"true\">𝑢𝑛𝑑𝑒𝑓𝑖𝑛𝑒𝑑</mtext></math></div>",
+      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.25em; width: 100%\"><math data-tb-seg=\"0\" data-tb-from=\"9\" data-tb-to=\"24\" data-tb-exact=\"false\" display=\"block\" style=\"color: #293133; font-family: &quot;concrete math&quot;; font-size: 18px\"><mi data-tb-seg=\"1\" data-tb-from=\"11\" data-tb-to=\"12\" data-tb-exact=\"false\">𝑥</mi><mi data-tb-seg=\"2\" data-tb-from=\"12\" data-tb-to=\"13\" data-tb-exact=\"true\">.</mi><mtext data-tb-seg=\"3\" data-tb-from=\"13\" data-tb-to=\"22\" data-tb-exact=\"false\" data-tb-error=\"true\">𝑢𝑛𝑑𝑒𝑓𝑖𝑛𝑒𝑑</mtext></math></div></div>",
       "segments": [
         {
           "segment": 0,

@@ -346,7 +346,7 @@ export async function buildSite(
 
     const url = pageUrls.get(page.id)!;
     const root = rootPrefix(url);
-    const body = themeCodeColors(wrapMath(extractBody(rendered.html)), palette);
+    const body = themeCodeColors(extractBody(rendered.html), palette);
     const headCss = extractStyles(rendered.html);
     const text = htmlToText(body);
     const pageLinks = pageLinkTargets(body, allowedIds);
@@ -765,14 +765,6 @@ function themeCodeColors(html: string, palette: ThemePaletteTokens): string {
 
       return variable ? `${property}${variable}` : match;
     }),
-  );
-}
-
-/** Wide display equations scroll in their own box instead of widening the page. */
-function wrapMath(html: string): string {
-  return html.replace(
-    /<math\b[^>]*\bdisplay=(["'])block\1[^>]*>[\s\S]*?<\/math>/gi,
-    (math) => `<div class="site-math-scroll">${math}</div>`,
   );
 }
 

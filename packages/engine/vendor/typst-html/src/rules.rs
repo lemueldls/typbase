@@ -912,7 +912,25 @@ const EQUATION_RULE: ShowFn<EquationElem> = |elem, engine, styles| {
     }
     let math = math_elem.pack().spanned(elem.span());
 
-    Ok(if block { BlockElem::packed(math) } else { math })
+    Ok(if block {
+        let scroll = HtmlElem::new(tag::div)
+            .with_attr(attr::class, "typst-math-scroll")
+            .with_css(
+                css::Properties::new()
+                    .with("max-width", "100%")
+                    .with("overflow-x", "auto")
+                    .with("overflow-y", "hidden")
+                    .with("padding-bottom", "0.25em")
+                    .with("overscroll-behavior-x", "contain")
+                    .with("contain", "inline-size"),
+            )
+            .with_body(Some(math))
+            .pack()
+            .spanned(elem.span());
+        BlockElem::packed(scroll)
+    } else {
+        math
+    })
 };
 
 fn math_style(

@@ -328,6 +328,42 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("scrolls wide display math inside its own block", async () => {
+    const page = await createPage();
+    await page.setViewportSize({ width: 900, height: 800 });
+    await openApp(page);
+
+    const term = "1/n ( t(n-1) + sum_(k=2)^(n-2) (t(k-1) + t(k)) )";
+    const id = await createTestPage(page, {
+      title: "Wide display math",
+      content: `Before.\n\n$ t(n) <= O(n) + ${term} + ${term} + ${term} $\n\nAfter.\n`,
+    });
+    await showPage(page, id, "write");
+    await page.waitForSelector(".typst-math-scroll math[display='block']", {
+      timeout: 60_000,
+    });
+
+    const metrics = await page.evaluate(() => {
+      const wrapper = document.querySelector<HTMLElement>(".typst-math-scroll")!;
+      const content = document.querySelector<HTMLElement>(".cm-content")!;
+      const scroller = document.querySelector<HTMLElement>(".cm-scroller")!;
+
+      return {
+        wrapperWidth: wrapper.getBoundingClientRect().width,
+        wrapperScroll: wrapper.scrollWidth,
+        contentWidth: content.getBoundingClientRect().width,
+        scrollerWidth: scroller.clientWidth,
+      };
+    });
+
+    // The math overflows its wrapper, but the wrapper does not widen the
+    // editor column.
+    expect(metrics.wrapperScroll).toBeGreaterThan(metrics.wrapperWidth + 20);
+    expect(metrics.contentWidth).toBeLessThanOrEqual(metrics.scrollerWidth);
+
+    await page.close();
+  });
+
   it("puts the caret at the line end when clicking past a render", async () => {
     const page = await createPage();
     await openApp(page);
