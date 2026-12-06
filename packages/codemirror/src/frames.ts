@@ -152,6 +152,17 @@ export function frameSize(frame: SvgRangedFrame): { width: number; height: numbe
   };
 }
 
+/**
+ * The compiled size of a fallback `html.frame`, from the SVG viewBox.
+ */
+export function htmlFrameSize(frame: HtmlItemFrame): { width: number; height: number } | null {
+  if (frame.render.kind !== "frame") return null;
+
+  const match = frame.render.html.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+
+  return match ? { width: Number(match[1]), height: Number(match[2]) } : null;
+}
+
 /** Height of a rendered frame, measured for HTML and read from the box for SVG. */
 export function frameHeight(frame: RenderedFrame, width = 0, path = ""): number {
   if (isSvgFrame(frame)) return frameSize(frame).height;
@@ -168,10 +179,8 @@ export function frameHeight(frame: RenderedFrame, width = 0, path = ""): number 
     if (byRange !== undefined) return byRange;
   }
 
-  if (frame.render.kind === "frame") {
-    const match = frame.render.html.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
-    if (match) return Number(match[2]);
-  }
+  const size = htmlFrameSize(frame);
+  if (size) return size.height;
 
   return 0;
 }
@@ -359,17 +368,32 @@ function worstSeverity(hits: readonly Diagnostic[]): string {
   return severity === "hint" ? "info" : severity;
 }
 
+/**
+ * Pins a fallback frame to the size it compiled at.
+ */
+function syncHtmlFrameSize(container: HTMLElement, frame: HtmlItemFrame): void {
+  const size = htmlFrameSize(frame);
+  if (!size) return;
+
+  container.style.setProperty("--render-w", `${size.width}px`);
+  container.style.setProperty("--render-h", `${size.height}px`);
+}
+
 /** Inserts one HTML item and records its source range on the container. */
 export function syncHtmlContainer(container: HTMLElement, frame: HtmlItemFrame): void {
   container.dataset.frameFrom = String(frame.range.start);
   container.dataset.frameTo = String(frame.range.end);
 
   const key = String(frame.render.hash);
-  if (container.dataset.htmlHash === key) return;
+  if (container.dataset.htmlHash === key) {
+    syncHtmlFrameSize(container, frame);
+    return;
+  }
 
   container.dataset.htmlHash = key;
   container.classList.toggle("typst-html--frame", frame.render.kind === "frame");
   container.innerHTML = htmlForFrame(frame);
+  syncHtmlFrameSize(container, frame);
 }
 
 /** Fresh frame container for widgets that manage their own DOM (notebook outputs). */

@@ -229,6 +229,10 @@ fn style_prelude(
     )
 }
 
+/// Text metrics the paged renderer uses.
+const PAGED_TEXT_RULES: &str = r#"#set text(top-edge:"ascender",bottom-edge:"descender")
+#set par(leading:0.08em)"#;
+
 #[comemo::track]
 impl TypstState {
     /// The complete prelude for one note and render target: the canonical
@@ -242,8 +246,7 @@ impl TypstState {
                 formatdoc!(
                     r#"
                         #set page(fill:rgb(0,0,0,0),width:{width},height:auto,margin:0pt)
-                        #set text(top-edge:"ascender",bottom-edge:"descender")
-                        #set par(leading:0.08em)
+                        {PAGED_TEXT_RULES}
                     "#,
                     width = source_ctx.width,
                 )
@@ -256,7 +259,15 @@ impl TypstState {
                     width = source_ctx.width,
                 )
             }
-            RenderTarget::Html => formatdoc!(""),
+            RenderTarget::Html => {
+                // `html.frame` lays out paged content inside the HTML document,
+                // so it needs the same text metrics as the SVG target.
+                formatdoc!(
+                    r#"
+                        {PAGED_TEXT_RULES}
+                    "#,
+                )
+            }
         };
 
         let style = style_prelude(

@@ -259,6 +259,75 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("pins fallback HTML frames to their compiled size", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "HTML fallback frame",
+      content: "#rect(width: 10pt, height: 10pt)\n",
+    });
+    await showPage(page, id, "write");
+    await page.waitForSelector(".cm-content .typst-html--frame svg", { timeout: 60_000 });
+
+    const frameMetrics = (selector: string) =>
+      page.evaluate((sel) => {
+        const item = document.querySelector(sel);
+        const svg = item?.querySelector("svg");
+        if (!item || !svg) return null;
+
+        const box = svg.getBoundingClientRect();
+        const style = getComputedStyle(item);
+        const viewBox = (svg.getAttribute("viewBox") ?? "").split(/\s+/).map(Number);
+
+        return {
+          width: box.width,
+          height: box.height,
+          containerWidth: item.clientWidth,
+          renderW: style.getPropertyValue("--render-w").trim(),
+          renderH: style.getPropertyValue("--render-h").trim(),
+          viewBoxW: viewBox[2],
+          viewBoxH: viewBox[3],
+        };
+      }, selector);
+
+    // The editor container carries the compiled size, so the old render keeps
+    // it while a resize waits for the next compile.
+    const write = await frameMetrics(".cm-content .typst-html--frame");
+    expect(write).not.toBeNull();
+    expect(write!.renderW).toBe(`${write!.viewBoxW}px`);
+    expect(write!.renderH).toBe(`${write!.viewBoxH}px`);
+    expect(write!.width).toBeCloseTo(write!.viewBoxW, 0);
+    expect(write!.height).toBeCloseTo(write!.viewBoxH, 0);
+
+    // The split-view preview renders the same frame in its own container.
+    await page.evaluate(() => window.__typbase.setMode("read"));
+    await page.waitForSelector(".paged-preview__item.typst-html--frame svg", {
+      timeout: 60_000,
+    });
+
+    const read = await frameMetrics(".paged-preview__item.typst-html--frame");
+    expect(read).not.toBeNull();
+    expect(read!.renderW).toBe(`${read!.viewBoxW}px`);
+    expect(read!.renderH).toBe(`${read!.viewBoxH}px`);
+    expect(read!.width).toBeCloseTo(read!.viewBoxW, 0);
+    expect(read!.height).toBeCloseTo(read!.viewBoxH, 0);
+
+    // Narrow the preview column without resizing the scroller, so no new
+    // compile lands. The pinned SVG must keep its compiled width.
+    await page.evaluate(() => {
+      const inner = document.querySelector<HTMLElement>(".paged-preview__inner");
+      if (inner) inner.style.maxWidth = "20rem";
+    });
+    await page.waitForTimeout(100);
+    const narrowed = await frameMetrics(".paged-preview__item.typst-html--frame");
+    expect(narrowed).not.toBeNull();
+    expect(narrowed!.containerWidth).toBeLessThan(read!.containerWidth);
+    expect(narrowed!.width).toBeCloseTo(read!.width, 0);
+
+    await page.close();
+  });
+
   it("puts the caret at the line end when clicking past a render", async () => {
     const page = await createPage();
     await openApp(page);
@@ -3820,6 +3889,13 @@ describe("typbase app", async () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await openApp(page);
 
+    // This test pins the SVG renderer's frame geometry. HTML is the default,
+    // and its flow items have no compiled frame width to hold through a drag.
+    await page.evaluate(() => {
+      const store = window.__typbase.store;
+      store.updateSettings({ editor: { ...store.getSettings().editor, renderer: "svg" } });
+    });
+
     const id = await createTestPage(page, {
       title: "Stable widths",
       content: "A line of prose.\n",
@@ -3871,6 +3947,11 @@ describe("typbase app", async () => {
     await page.mouse.move(center.x, center.y, { steps: 8 });
     await page.mouse.up();
     await page.waitForTimeout(300);
+
+    await page.evaluate(() => {
+      const store = window.__typbase.store;
+      store.updateSettings({ editor: { ...store.getSettings().editor, renderer: "html" } });
+    });
     await page.close();
   });
 

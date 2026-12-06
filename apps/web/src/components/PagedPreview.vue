@@ -6,6 +6,7 @@ import type { EditorContentWidth } from "@typbase/typing";
 import {
   caretOffsetWithin,
   htmlForFrame,
+  htmlFrameSize,
   hydrateFrameSvgs,
   hydrateHtmlFrames,
   installSharedDefs,
@@ -402,12 +403,20 @@ watch(
 );
 
 function htmlItemStyle(frame: HtmlItemFrame, index: number): Record<string, string> {
+  const style: Record<string, string> = {};
+  const size = htmlFrameSize(frame);
+  if (size) {
+    style["--render-w"] = `${size.width}px`;
+    style["--render-h"] = `${size.height}px`;
+  }
+
   const previous = htmlFrames.value[index - 1];
-  if (!previous) return {};
+  if (!previous) return style;
 
   const starts = lineStarts(framesText.value);
   const gap = lineOf(starts, frame.range.start) - lineOf(starts, previous.range.end);
-  return gap > 1 ? { marginTop: `${editorLineHeight()}px` } : {};
+  if (gap > 1) style.marginTop = `${editorLineHeight()}px`;
+  return style;
 }
 
 /**
@@ -828,6 +837,7 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
           :class="{
             'paged-preview__item--flash': flashIndex === index,
             'paged-preview__frame--flash': flashIndex === index,
+            'typst-html--frame': frame.render.kind === 'frame',
           }"
           :style="htmlItemStyle(frame, index)"
           v-html="renderedHtml[index]"

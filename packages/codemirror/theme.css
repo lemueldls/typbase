@@ -159,7 +159,7 @@
   overflow: visible;
 }
 
-.typst-render.typst-html--frame {
+.typst-html--frame {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -167,10 +167,14 @@
   overflow: visible;
 }
 
-.typst-render.typst-html--frame svg {
-  width: 100% !important;
-  max-width: 100% !important;
-  height: auto !important;
+.typst-html--frame svg {
+  width: var(--render-w, 100%) !important;
+  max-width: none !important;
+  height: var(--render-h, auto) !important;
+}
+
+.cm-content .typst-html--frame {
+  min-height: var(--render-h, 0);
 }
 
 .typst-html

@@ -17,6 +17,53 @@ fn render(
 }
 
 #[test]
+fn framed_table_keeps_paged_text_metrics() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = "Before.\n\n#html.frame[#table(columns: 2, inset: 20pt, [Alpha], [Beta], [Gamma], [Delta])]\n\nAfter.\n";
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "html_frame_table");
+    let _ = state.resize(&id, Some(420.0), None);
+    state.insert_source(&id, text.to_string());
+
+    let html = chunk_by_html_items(&id, text, "", None, false, None, &mut state);
+    let html_frame = html
+        .frames
+        .iter()
+        .find(|frame| frame.render.kind == HtmlItemKind::Frame)
+        .expect("the explicit html.frame did not produce a frame");
+    let html_height = viewbox_height(&html_frame.render.html).expect("frame has no viewBox");
+
+    let svg = harness::compile_svg(&mut state, &id, text);
+    let table_at = text.find("#table").unwrap();
+    let svg_frame = svg
+        .frames
+        .iter()
+        .find(|frame| frame.range.contains(&table_at))
+        .expect("the table block did not produce an SVG frame");
+    let svg_height = viewbox_height(&svg_frame.render.svg).expect("SVG has no viewBox");
+
+    // The frame body uses the paged text edges, so cell padding around the
+    // table's content has the same height as the SVG renderer's. Without
+    // them the row line box is cap-height to baseline, about 20pt shorter on
+    // this table.
+    assert!(
+        (html_height - svg_height).abs() <= 1.5,
+        "html frame height {html_height}, svg frame height {svg_height}"
+    );
+}
+
+fn viewbox_height(svg: &str) -> Option<f64> {
+    let view_box = svg.split("viewBox=\"").nth(1)?.split('"').next()?;
+
+    view_box.split_whitespace().nth(3)?.parse().ok()
+}
+
+#[test]
 fn renders_flow_items_with_source_segments() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");
