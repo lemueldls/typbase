@@ -364,6 +364,100 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("extends selection one rendered frame at a time", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Arrow selection",
+      content: "Before.\n\n- item one\n- item two\n\nAfter.\n",
+    });
+    await showPage(page, id, "write");
+    await page.waitForFunction(
+      () => document.querySelectorAll(".cm-content .typst-render").length >= 3,
+      null,
+      { timeout: 60_000 },
+    );
+
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+
+      view.focus();
+      view.dispatch({ selection: { anchor: 0 } });
+    });
+
+    await page.keyboard.down("Shift");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.up("Shift");
+
+    const selection = await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const main = view.state.selection.main;
+
+      return {
+        to: main.to,
+        firstItemEnd: view.state.doc.line(3).to,
+        secondItemStart: view.state.doc.line(4).from,
+      };
+    });
+
+    // The second step stops at the end of the first list item, instead of
+    // letting CodeMirror's atomic block widgets select both list items.
+    expect(selection.to).toBe(selection.firstItemEnd);
+    expect(selection.to).toBeLessThan(selection.secondItemStart);
+
+    await page.close();
+  });
+
+  it("keeps the visual column when entering a rendered block", async () => {
+    const page = await createPage();
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Visual column",
+      content: "WWWW\n\n- item one\n",
+    });
+    await showPage(page, id, "write");
+    await page.waitForFunction(
+      () => document.querySelectorAll(".cm-content .typst-render").length >= 1,
+      null,
+      { timeout: 60_000 },
+    );
+
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+
+      view.focus();
+      view.dispatch({ selection: { anchor: 4 } });
+    });
+    await page.waitForTimeout(100);
+    const before = await page.evaluate(() => window.__typbase.view!.coordsAtPos(4)?.left ?? 0);
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(100);
+
+    const after = await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const head = view.state.selection.main.head;
+
+      return {
+        head,
+        x: view.coordsAtPos(head)?.left ?? 0,
+        line: view.state.doc.lineAt(head).text,
+      };
+    });
+
+    // The caret lands at the same visual x inside the proportional source
+    // line, not at the same code-unit column.
+    expect(after.line).toBe("- item one");
+    expect(Math.abs(after.x - before)).toBeLessThan(8);
+
+    await page.close();
+  });
+
   it("puts the caret at the line end when clicking past a render", async () => {
     const page = await createPage();
     await openApp(page);

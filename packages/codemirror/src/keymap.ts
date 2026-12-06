@@ -22,7 +22,7 @@ import {
 } from "@codemirror/commands";
 import { nextDiagnostic } from "@codemirror/lint";
 import { gotoLine, selectNextOccurrence, selectSelectionMatches } from "@codemirror/search";
-import { Facet } from "@codemirror/state";
+import { EditorSelection, Facet } from "@codemirror/state";
 import { keymap, type EditorView } from "@codemirror/view";
 
 import {
@@ -200,20 +200,29 @@ export const typstKeymap = keymap.of([
     key: "ArrowDown",
     run: (view) => enterRenderedBlock(view, 1),
   },
+  {
+    key: "Shift-ArrowUp",
+    run: (view) => extendRenderedBlock(view, -1),
+  },
+  {
+    key: "Shift-ArrowDown",
+    run: (view) => extendRenderedBlock(view, 1),
+  },
   ...standardKeymap.filter((binding) => binding.key !== "Escape"),
 ]);
 
 /**
  * Vertical cursor motion stops at a block replacement because the hidden
- * source has no cursor position inside it. Move to the matching column on the
- * adjacent rendered line so Up/Down can enter it.
+ * source has no cursor position inside it. Move into the adjacent rendered
+ * line, then resolve the visual goal column against the source text once that
+ * block's source reaches the DOM.
  */
 function enterRenderedBlock(view: EditorView, direction: -1 | 1): boolean {
   const state = view.state;
   const selection = state.selection.main;
   if (!selection.empty) return false;
 
-  const frames = replacedFrames(state);
+  const frames = replacedFrames(state).filter((frame) => frame.block);
   if (!frames.length) return false;
 
   const doc = state.doc;
@@ -226,10 +235,79 @@ function enterRenderedBlock(view: EditorView, direction: -1 | 1): boolean {
   if (!frame) return false;
 
   const target = direction < 0 ? doc.lineAt(frame.to) : doc.lineAt(frame.from);
-  const column = selection.head - line.from;
-  const position = Math.min(target.from + column, target.to);
+  const content = view.contentDOM.getBoundingClientRect();
+  const coords = view.coordsAtPos(selection.head);
+  const goal = selection.goalColumn ?? (coords === null ? undefined : coords.left - content.left);
 
-  view.dispatch({ selection: { anchor: position } });
+  if (goal === undefined) {
+    const column = selection.head - line.from;
+    view.dispatch({
+      selection: { anchor: Math.min(target.from + column, target.to) },
+    });
+
+    return true;
+  }
+
+  // Activate the block first.
+  view.dispatch({ selection: { anchor: target.from } });
+  queueMicrotask(() => {
+    if (!view.hasFocus || view.state.selection.main.head !== target.from) return;
+
+    const lineCoords = view.coordsAtPos(target.from);
+    if (!lineCoords) return;
+
+    const refined = view.posAtCoords({
+      x: content.left + goal,
+      y: (lineCoords.top + lineCoords.bottom) / 2,
+    });
+    if (refined === null) return;
+
+    const position = Math.max(target.from, Math.min(target.to, refined));
+    if (position === target.from) return;
+
+    view.dispatch({
+      selection: EditorSelection.cursor(position, undefined, undefined, goal),
+      scrollIntoView: true,
+    });
+  });
+
+  return true;
+}
+
+function extendRenderedBlock(view: EditorView, direction: -1 | 1): boolean {
+  const state = view.state;
+  const selection = state.selection.main;
+  const moved = view.moveVertically(selection, direction > 0);
+
+  if (moved.head === selection.head) return false;
+
+  const frames = replacedFrames(state).filter((frame) => frame.block);
+  let target: number | undefined;
+
+  if (direction > 0) {
+    target = frames.find((frame) => frame.from > selection.head && frame.from <= moved.head)?.to;
+  } else {
+    for (let index = frames.length - 1; index >= 0; index--) {
+      const frame = frames[index]!;
+
+      if (frame.to < selection.head && frame.to >= moved.head) {
+        target = frame.from;
+        break;
+      }
+    }
+  }
+
+  if (target === undefined || target === selection.head) return false;
+
+  const content = view.contentDOM.getBoundingClientRect();
+  const coords = view.coordsAtPos(selection.head);
+  const goal = selection.goalColumn ?? (coords === null ? undefined : coords.left - content.left);
+
+  view.dispatch({
+    selection: EditorSelection.range(selection.anchor, target, goal),
+    scrollIntoView: true,
+    userEvent: "select",
+  });
 
   return true;
 }

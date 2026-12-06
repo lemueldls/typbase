@@ -44,7 +44,7 @@ describe("presenceCursors", () => {
       state,
       "doc",
       peers({ docId: "doc", from: 3, to: 3 }),
-      [{ from: 0, to: 5 }],
+      [{ from: 0, to: 5, block: true }],
     );
     const ranges: Array<{ from: number; to: number }> = [];
     decorations.between(0, 5, (from, to) => {

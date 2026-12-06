@@ -555,6 +555,8 @@ function decorate({
 export interface ReplacedFrame {
   from: number;
   to: number;
+  /** True when the frame replaces whole source lines, not part of one line. */
+  block: boolean;
 }
 
 /**
@@ -568,7 +570,9 @@ export function replacedFrames(state: EditorState): ReplacedFrame[] {
 
   const frames: ReplacedFrame[] = [];
   decorations.between(0, state.doc.length, (from, to, value) => {
-    if (value.spec?.typstFrame === true) frames.push({ from, to });
+    if (value.spec?.typstFrame === true) {
+      frames.push({ from, to, block: value.spec?.block === true });
+    }
   });
 
   return frames;
@@ -582,7 +586,7 @@ export function replacedFrameAt(state: EditorState, pos: number): ReplacedFrame 
   let found: ReplacedFrame | null = null;
   decorations.between(0, state.doc.length, (from, to, value) => {
     if (!found && value.spec?.typstFrame === true && pos >= from && pos <= to) {
-      found = { from, to };
+      found = { from, to, block: value.spec?.block === true };
     }
   });
 
