@@ -21,6 +21,7 @@ import {
   frameIsInactive,
   frameSize,
   TypstWidget,
+  tooltipInteractionActive,
 } from "./frames";
 import {
   NOTEBOOK_CELL_TYPES,
@@ -620,6 +621,7 @@ export function decorateNotebook(args: NotebookDecorateArgs): Range<Decoration>[
     options,
   } = args;
   const decorations: Range<Decoration>[] = [];
+  const tooltipActive = tooltipInteractionActive();
 
   const byCell: SvgRangedFrame[][] = cells.map(() => []);
   for (const frame of frames) {
@@ -715,7 +717,7 @@ export function decorateNotebook(args: NotebookDecorateArgs): Range<Decoration>[
         const { start, end } = frame.range;
         if (!frame.render || end <= start) continue;
 
-        if (frameIsInactive(view, state, start, end)) {
+        if (frameIsInactive(view, state, start, end, tooltipActive)) {
           decorations.push(
             Decoration.replace({
               widget: new TypstWidget(view, frame, locked, fileId, typstState, onExternalLink),

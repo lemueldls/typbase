@@ -289,6 +289,9 @@ describe("typbase app", async () => {
         y: segmentRect.top + segmentRect.height / 2,
       };
     });
+    await page.waitForFunction(() => !document.querySelector(".app__splash"), null, {
+      timeout: 30_000,
+    });
     await page.mouse.click(point.x, point.y);
 
     const caret = await page.evaluate(() => window.__typbase.view!.state.selection.main.head);
@@ -1865,6 +1868,46 @@ describe("typbase app", async () => {
     await page.waitForFunction(() => !document.querySelector(".typst-popup-render"), null, {
       timeout: 10_000,
     });
+    await page.close();
+  });
+
+  it("keeps the equation popup while its content is selected", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Selectable equation popup",
+      content: "Before.\n\n$x^2$\n\nAfter.\n",
+    });
+    await showPage(page, id, "write");
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const text = view.state.doc.toString();
+      const from = text.indexOf("$x^2$");
+
+      view.focus();
+      view.dispatch({ selection: { anchor: from + 2 } });
+    });
+
+    await page.waitForSelector(".typst-popup-render", { timeout: 30_000 });
+    await page.waitForFunction(() => !document.querySelector(".app__splash"), null, {
+      timeout: 30_000,
+    });
+
+    const box = await page.evaluate(() => {
+      const popup = document.querySelector(".typst-popup-render")!.getBoundingClientRect();
+      return { x: popup.left + popup.width / 2, y: popup.top + popup.height / 2 };
+    });
+    await page.mouse.move(box.x, box.y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 8, box.y, { steps: 4 });
+    await page.mouse.up();
+
+    await expect(page.locator(".typst-popup-render").count()).resolves.toBe(1);
+    // Only the equation block stays in source mode. The surrounding blocks
+    // must remain rendered.
+    await expect(page.locator(".typst-render.typst-html").count()).resolves.toBe(2);
+
     await page.close();
   });
 

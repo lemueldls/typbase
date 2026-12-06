@@ -640,6 +640,42 @@ function nearestTextPosition(
   return best ? { node: best.node, offset: best.offset } : null;
 }
 
+let tooltipPointerDown = false;
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      const target = event.target;
+      tooltipPointerDown = target instanceof Element && target.closest(".cm-tooltip") !== null;
+    },
+    true,
+  );
+}
+
+export function tooltipInteractionActive(): boolean {
+  if (tooltipPointerDown) return true;
+
+  if (typeof document === "undefined") return false;
+
+  const active = document.activeElement;
+  const selection = document.getSelection();
+  const anchor = selection?.anchorNode;
+  const focus = selection?.focusNode;
+
+  for (const tooltip of document.querySelectorAll<HTMLElement>(".cm-tooltip")) {
+    if (
+      tooltip.matches(":hover") ||
+      (active !== null && tooltip.contains(active)) ||
+      (anchor !== null && anchor !== undefined && tooltip.contains(anchor)) ||
+      (focus !== null && focus !== undefined && tooltip.contains(focus))
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 /**
  * True when the selection does not touch `start..end`, so the frame can render
  * as a widget instead of showing source. Shared by the inline WYSIWYG pass and
@@ -650,16 +686,16 @@ export function frameIsInactive(
   state: EditorState,
   start: number,
   end: number,
+  ignoreFocus = false,
 ): boolean {
-  return (
-    !view.hasFocus ||
-    state.selection.ranges.every(
-      (range) =>
-        (range.from < start || range.from > end) &&
-        (range.to < start || range.to > end) &&
-        (start < range.from || start > range.to) &&
-        (end < range.from || end > range.to),
-    )
+  if (!view.hasFocus && !ignoreFocus) return true;
+
+  return state.selection.ranges.every(
+    (range) =>
+      (range.from < start || range.from > end) &&
+      (range.to < start || range.to > end) &&
+      (start < range.from || start > range.to) &&
+      (end < range.from || end > range.to),
   );
 }
 

@@ -5,6 +5,7 @@ import { StateEffect, StateField } from "@codemirror/state";
 import { ViewPlugin } from "@codemirror/view";
 import { showTooltip } from "@codemirror/view";
 
+import { tooltipInteractionActive } from "./frames";
 import { sanitizeTypstHtml } from "./sanitize";
 import { isMathmlTooltip } from "./types";
 import {
@@ -41,6 +42,8 @@ export const tooltipViewPlugin = () =>
 
       queueMicrotask(() => {
         if (!view.hasFocus) {
+          if (tooltipInteractionActive()) return;
+
           if (view.state.field(tooltipStateField)) {
             view.dispatch({ effects: tooltipStateEffect.of(null) });
           }

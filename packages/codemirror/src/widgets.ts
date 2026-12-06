@@ -25,6 +25,7 @@ import {
   pruneFrameHeights,
   shiftFrameHeights,
   TypstWidget,
+  tooltipInteractionActive,
 } from "./frames";
 import { cellIndexAt, notebookRefreshEffect } from "./notebook";
 import { decorateNotebook, notebookRailMenuOpen } from "./notebook-widgets";
@@ -172,6 +173,7 @@ function buildDecorations({
 } {
   const decorations: Range<Decoration>[] = [];
   const active: RenderedFrame[] = [];
+  const tooltipActive = tooltipInteractionActive();
 
   let lastEnd = -1;
 
@@ -180,7 +182,7 @@ function buildDecorations({
 
     if (!frame.render) continue;
 
-    if (frameIsInactive(view, state, start, end)) {
+    if (frameIsInactive(view, state, start, end, tooltipActive)) {
       const startLine = state.doc.lineAt(start);
       const endLine = state.doc.lineAt(end);
       const from = startLine.from;
