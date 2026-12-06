@@ -165,6 +165,7 @@ pub fn chunk_by_items_with_blocks(
                 let mut chunks: Vec<FrameItemsChunk> = Vec::with_capacity(blocks.len());
                 let mut text_frames: Vec<FrameTextFrame> = Vec::with_capacity(blocks.len());
                 let mut remaining_items = Vec::<BoundFrameItem>::new();
+                let mut pending_items = Vec::<BoundFrameItem>::new();
 
                 for block in blocks.iter() {
                     let Some(raw_source) = context.raw_source(world) else {
@@ -177,6 +178,10 @@ pub fn chunk_by_items_with_blocks(
                     let repaired_range = &block.range;
                     let raw_range = context.map_repaired_to_raw(repaired_range.start)
                         ..context.map_repaired_to_raw(repaired_range.end);
+                    let content_free = raw_source
+                        .text()
+                        .get(raw_range.clone())
+                        .is_some_and(|text| block_has_no_content(text, block.list_item));
 
                     let raw_lines = raw_source.lines();
                     // Fall back to the raw byte value when the boundary is
@@ -195,7 +200,7 @@ pub fn chunk_by_items_with_blocks(
                         context.map_repaired_to_render(repaired_range.end, Side::After);
 
                     let mut chunk_items = VecDeque::<BoundFrameItem>::new();
-                    let mut deferred_items = Vec::<BoundFrameItem>::new();
+                    let mut deferred_items = std::mem::take(&mut pending_items);
 
                     let mut matched = false;
 
@@ -247,9 +252,34 @@ pub fn chunk_by_items_with_blocks(
                     }
 
                     if chunk_items.is_empty() && !deferred_items.is_empty() {
-                        for deferred in deferred_items.drain(..) {
-                            bounds.absorb(&deferred);
-                            chunk_items.push_back(deferred);
+                        if content_free && !matched {
+                            if block.list_item {
+                                let first_painted = deferred_items
+                                    .iter()
+                                    .position(|item| {
+                                        item.bounds.max.x > item.bounds.min.x
+                                            && item.bounds.max.y > item.bounds.min.y
+                                    })
+                                    .map_or(0, |index| index + 1);
+
+                                let rest = if first_painted > 0 {
+                                    deferred_items.split_off(first_painted)
+                                } else {
+                                    Vec::new()
+                                };
+                                for deferred in deferred_items.drain(..) {
+                                    bounds.absorb(&deferred);
+                                    chunk_items.push_back(deferred);
+                                }
+                                pending_items.extend(rest);
+                            } else {
+                                pending_items.extend(deferred_items.drain(..));
+                            }
+                        } else {
+                            for deferred in deferred_items.drain(..) {
+                                bounds.absorb(&deferred);
+                                chunk_items.push_back(deferred);
+                            }
                         }
                     }
 
@@ -821,6 +851,90 @@ fn tooltip_chunk(
         list_item: false,
         text_top: 0.0,
     })
+}
+
+/// True when a block holds no visible content: only whitespace, comments, or
+/// an empty list item's marker.
+fn block_has_no_content(text: &str, list_item: bool) -> bool {
+    let text = if list_item {
+        strip_list_marker(text)
+    } else {
+        text
+    };
+
+    only_comments_and_whitespace(text)
+}
+
+/// Removes one list marker from the start of a block's source.
+fn strip_list_marker(text: &str) -> &str {
+    let text = text.trim_start();
+
+    for marker in ['-', '+', '*'] {
+        if let Some(rest) = text.strip_prefix(marker) {
+            return rest;
+        }
+    }
+
+    let end = text.find(char::is_whitespace).unwrap_or(text.len());
+    let marker = &text[..end];
+    let mut chars = marker.chars();
+    let Some(last) = chars.next_back() else {
+        return text;
+    };
+    let digits = chars.as_str();
+
+    if (last == '.' || last == ')')
+        && !digits.is_empty()
+        && digits.chars().all(char::is_alphanumeric)
+    {
+        &text[end..]
+    } else {
+        text
+    }
+}
+
+/// Scans past whitespace and Typst comments. Returns false at the first byte
+/// that would paint something.
+fn only_comments_and_whitespace(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let mut index = 0;
+
+    while index < bytes.len() {
+        if bytes[index].is_ascii_whitespace() {
+            index += 1;
+            continue;
+        }
+
+        if bytes[index] == b'/' && bytes.get(index + 1) == Some(&b'/') {
+            index += 2;
+            while index < bytes.len() && bytes[index] != b'\n' {
+                index += 1;
+            }
+            continue;
+        }
+
+        if bytes[index] == b'/' && bytes.get(index + 1) == Some(&b'*') {
+            index += 2;
+            let mut depth = 1_u32;
+
+            while index < bytes.len() && depth > 0 {
+                if bytes[index] == b'/' && bytes.get(index + 1) == Some(&b'*') {
+                    depth += 1;
+                    index += 2;
+                } else if bytes[index] == b'*' && bytes.get(index + 1) == Some(&b'/') {
+                    depth -= 1;
+                    index += 2;
+                } else {
+                    index += 1;
+                }
+            }
+            continue;
+        }
+
+        return false;
+    }
+
+    true
 }
 
 /// Whether a frame item paints anything, and so has to stay inside its

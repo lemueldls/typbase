@@ -71,6 +71,101 @@ fn summarize(chunks: &[FrameItemsChunk]) -> Vec<ChunkSummary> {
         .collect()
 }
 
+/// An empty list item paints its marker, but the next list's marker belongs to
+/// that next item. The partitioner used to hand both markers to the empty
+/// item, leaving the bullet alone above its text.
+#[test]
+fn empty_list_item_keeps_its_marker_separate() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let source = "+\n\n- test\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "empty_list_marker");
+    let render = harness::compile(&mut state, &id, source);
+
+    assert_eq!(render.chunks.len(), 2, "{:#?}", summarize(&render.chunks));
+    assert_eq!(render.chunks[0].range, 0..1);
+    assert_eq!(render.chunks[1].range, 3..9);
+
+    let chunk_text = |chunk: &FrameItemsChunk| {
+        chunk
+            .items
+            .iter()
+            .filter_map(|item| {
+                match &item.item {
+                    FrameItem::Text(text) => Some(text.text.as_str()),
+                    _ => None,
+                }
+            })
+            .collect::<String>()
+    };
+    let first = chunk_text(&render.chunks[0]);
+    let second = chunk_text(&render.chunks[1]);
+
+    assert!(first.contains('1'), "{first:?}");
+    assert!(!first.contains("test"), "{first:?}");
+    assert!(second.contains("test"), "{second:?}");
+    assert!(!second.contains('1'), "{second:?}");
+}
+
+/// Comments before a list paint nothing and must not take the next list's
+/// marker. The same applies when the comment sits inside an empty item.
+#[test]
+fn comments_before_a_list_keep_the_next_marker() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let chunk_text = |chunk: &FrameItemsChunk| {
+        chunk
+            .items
+            .iter()
+            .filter_map(|item| {
+                match &item.item {
+                    FrameItem::Text(text) => Some(text.text.as_str()),
+                    _ => None,
+                }
+            })
+            .collect::<String>()
+    };
+
+    for (name, source) in [
+        ("comment_only", "// +\n\n- test\n"),
+        ("comment_between", "+\n\n// +\n\n- test\n"),
+        ("item_comment", "+ // +\n\n- test\n"),
+    ] {
+        let mut state = harness::state();
+        let id = harness::page(&mut state, name);
+        let render = harness::compile(&mut state, &id, source);
+
+        let item = render
+            .chunks
+            .iter()
+            .find(|chunk| chunk_text(chunk).contains("test"))
+            .unwrap_or_else(|| panic!("{name}: text chunk missing"));
+
+        let text = chunk_text(item);
+        assert!(text.contains('•'), "{name}: item lost its marker: {text:?}");
+
+        for chunk in &render.chunks {
+            if chunk.range == item.range {
+                continue;
+            }
+
+            let other = chunk_text(chunk);
+            assert!(
+                !other.contains('•'),
+                "{name}: marker leaked into {:?}: {other:?}",
+                chunk.range,
+            );
+        }
+    }
+}
+
 #[test]
 fn clean_fixtures_render_without_diagnostics() {
     if !harness::fonts_available() {
