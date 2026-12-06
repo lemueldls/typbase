@@ -92,6 +92,7 @@ const emit = defineEmits<{ (e: "select", value: string): void }>();
           </ComboboxItem>
         </ComboboxViewport>
         <ComboboxEmpty class="combobox__empty">{{ empty }}</ComboboxEmpty>
+        <slot name="footer" />
       </ComboboxContent>
     </ComboboxPortal>
   </ComboboxRoot>

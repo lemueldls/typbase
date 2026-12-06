@@ -8,16 +8,27 @@ const props = withDefaults(
     placeholder?: string;
     /** Value used when the setting means "follow the text font". */
     fallback?: string;
+    /** Optional footer action that opens the filtered web font loader. */
+    browseLabel?: string;
     disabled?: boolean;
   }>(),
-  { label: "", placeholder: "", fallback: "", disabled: false },
+  {
+    label: "",
+    placeholder: "",
+    fallback: "",
+    browseLabel: "",
+    disabled: false,
+  },
 );
 
 const value = defineModel<string>({ default: "" });
 const open = defineModel<boolean>("open", { default: false });
 const query = defineModel<string>("query", { default: "" });
 
-const emit = defineEmits<{ (e: "select", value: string): void }>();
+const emit = defineEmits<{
+  (e: "select", value: string): void;
+  (e: "browse"): void;
+}>();
 
 const current = computed(() => props.options.find((option) => option.value === value.value));
 
@@ -43,6 +54,11 @@ function pick(next: string): void {
   open.value = false;
   emit("select", next);
 }
+
+function browse(): void {
+  open.value = false;
+  emit("browse");
+}
 </script>
 
 <template>
@@ -61,6 +77,13 @@ function pick(next: string): void {
           <span class="font-picker__value">{{ current?.label ?? value ?? fallback }}</span>
           <MsIcon name="keyboard_arrow_down" :size="18" />
         </UiButton>
+      </template>
+      <template v-if="browseLabel" #footer>
+        <div class="font-picker__actions">
+          <button type="button" class="font-picker__action" @click.stop="browse">
+            {{ browseLabel }}
+          </button>
+        </div>
       </template>
     </UiCombobox>
   </div>
@@ -91,5 +114,30 @@ function pick(next: string): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.font-picker__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+}
+
+.font-picker__action {
+  width: 100%;
+  padding: var(--space-2);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.font-picker__action:hover {
+  background: var(--color-surface-2);
 }
 </style>

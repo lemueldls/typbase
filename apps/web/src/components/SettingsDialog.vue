@@ -28,6 +28,7 @@ import {
 import type { ComboboxOption } from "~/components/ui/Combobox.vue";
 import type { SelectOption } from "~/components/ui/Select.vue";
 import type { SettingsTab } from "~/composables/settingsDialog";
+import type { FontFilter } from "~/lib/webFonts";
 
 import { BUNDLED_FONTS } from "~/composables/typst";
 import { getAiKeys, setAiKey } from "~/lib/ai/keys";
@@ -894,6 +895,8 @@ const fontUploadError = ref("");
 const missingFonts = ref<string[]>([]);
 const systemFontDialogOpen = ref(false);
 const webFontDialogOpen = ref(false);
+const webFontFilter = ref<FontFilter>("all");
+const webFontTarget = ref<"text" | "math" | "code" | null>(null);
 const fontPackDialogOpen = ref(false);
 
 watch(open, (value) => {
@@ -963,6 +966,19 @@ const fontDropZone = ref<HTMLElement | null>(null);
 const { isOverDropZone } = useDropZone(fontDropZone, (files) => {
   if (files?.length) void addFontFiles(files);
 });
+
+function openWebFonts(filter: FontFilter, target: "text" | "math" | "code" | null = null): void {
+  webFontFilter.value = filter;
+  webFontTarget.value = target;
+  webFontDialogOpen.value = true;
+}
+
+function applyWebFont(family: string): void {
+  if (!webFontTarget.value) return;
+  if (webFontTarget.value === "text") void updateFont({ font: family });
+  if (webFontTarget.value === "math") void updateFont({ mathFont: family });
+  if (webFontTarget.value === "code") void updateFont({ codeFont: family });
+}
 
 function dropFont(family: string): void {
   props.store.updateSettings({
@@ -1631,45 +1647,6 @@ async function renameWorkspace(event: Event) {
               </SettingsRow>
 
               <SettingsRow
-                :label="$t('settings.textFont')"
-                :hint="$t('settings.textFontHint')"
-                anchor="text-font"
-              >
-                <FontPicker
-                  v-model="textFont"
-                  :options="textFontOptions"
-                  :label="$t('settings.textFont')"
-                  :placeholder="$t('settings.fontSearch')"
-                />
-              </SettingsRow>
-
-              <SettingsRow
-                :label="$t('settings.mathFont')"
-                :hint="$t('settings.mathFontHint')"
-                anchor="math-font"
-              >
-                <FontPicker
-                  v-model="mathFont"
-                  :options="mathFontOptions"
-                  :label="$t('settings.mathFont')"
-                  :placeholder="$t('settings.fontSearch')"
-                />
-              </SettingsRow>
-
-              <SettingsRow
-                :label="$t('settings.codeFont')"
-                :hint="$t('settings.codeFontHint')"
-                anchor="code-font"
-              >
-                <FontPicker
-                  v-model="codeFont"
-                  :options="codeFontOptions"
-                  :label="$t('settings.codeFont')"
-                  :placeholder="$t('settings.fontSearch')"
-                />
-              </SettingsRow>
-
-              <SettingsRow
                 :label="$t('settings.ligatures')"
                 :hint="$t('settings.ligaturesHint')"
                 anchor="ligatures"
@@ -1699,6 +1676,51 @@ async function renameWorkspace(event: Event) {
               :hint="$t('settings.sectionFontsHint')"
               anchor="fonts"
             >
+              <SettingsRow
+                :label="$t('settings.textFont')"
+                :hint="$t('settings.textFontHint')"
+                anchor="text-font"
+              >
+                <FontPicker
+                  v-model="textFont"
+                  :options="textFontOptions"
+                  :label="$t('settings.textFont')"
+                  :placeholder="$t('settings.fontSearch')"
+                  :browse-label="fontProxyBase ? $t('settings.fontBrowseText') : ''"
+                  @browse="openWebFonts('text', 'text')"
+                />
+              </SettingsRow>
+
+              <SettingsRow
+                :label="$t('settings.mathFont')"
+                :hint="$t('settings.mathFontHint')"
+                anchor="math-font"
+              >
+                <FontPicker
+                  v-model="mathFont"
+                  :options="mathFontOptions"
+                  :label="$t('settings.mathFont')"
+                  :placeholder="$t('settings.fontSearch')"
+                  :browse-label="fontProxyBase ? $t('settings.fontBrowseMath') : ''"
+                  @browse="openWebFonts('math', 'math')"
+                />
+              </SettingsRow>
+
+              <SettingsRow
+                :label="$t('settings.codeFont')"
+                :hint="$t('settings.codeFontHint')"
+                anchor="code-font"
+              >
+                <FontPicker
+                  v-model="codeFont"
+                  :options="codeFontOptions"
+                  :label="$t('settings.codeFont')"
+                  :placeholder="$t('settings.fontSearch')"
+                  :browse-label="fontProxyBase ? $t('settings.fontBrowseCode') : ''"
+                  @browse="openWebFonts('code', 'code')"
+                />
+              </SettingsRow>
+
               <SettingsRow
                 :label="$t('settings.workspaceFonts')"
                 :hint="$t('settings.workspaceFontsHint')"
@@ -1802,7 +1824,7 @@ async function renameWorkspace(event: Event) {
                 :hint="$t('settings.webFontsHint')"
                 anchor="web-fonts"
               >
-                <UiButton variant="primary" @click="webFontDialogOpen = true">
+                <UiButton variant="primary" @click="openWebFonts('all')">
                   {{ $t("settings.browseWebFonts") }}
                 </UiButton>
               </SettingsRow>
@@ -2019,7 +2041,13 @@ async function renameWorkspace(event: Event) {
     </div>
 
     <SystemFontDialog v-model:open="systemFontDialogOpen" :store="store" />
-    <WebFontDialog v-model:open="webFontDialogOpen" :store="store" :api-base="fontProxyBase" />
+    <WebFontDialog
+      v-model:open="webFontDialogOpen"
+      :store="store"
+      :api-base="fontProxyBase"
+      :initial-filter="webFontFilter"
+      @installed="applyWebFont"
+    />
     <FontPackDialog v-model:open="fontPackDialogOpen" :store="store" />
   </UiDialog>
 </template>

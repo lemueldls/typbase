@@ -4,6 +4,7 @@ import type { FontProperties } from "unifont";
 
 import { pushToast } from "~/composables/toasts";
 import {
+  type FontFilter,
   installWebFontFamily,
   listWebFonts,
   resolveWebFont,
@@ -11,12 +12,17 @@ import {
   webFontProperties,
 } from "~/lib/webFonts";
 
-const props = defineProps<{
-  store: WorkspaceStore;
-  apiBase: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    store: WorkspaceStore;
+    apiBase: string;
+    initialFilter?: FontFilter;
+  }>(),
+  { initialFilter: "all" },
+);
 
 const open = defineModel<boolean>("open", { default: false });
+const emit = defineEmits<{ (e: "installed", family: string): void }>();
 const { t } = useI18n();
 
 const families = ref<string[]>([]);
@@ -32,8 +38,6 @@ const addError = ref("");
 let previewFace: FontFace | undefined;
 let previewToken = 0;
 
-type FontFilter = "all" | "text" | "code" | "math";
-
 const ROW_HEIGHT = 36;
 const OVERSCAN = 8;
 const MATH_FONT = /math(?:\b|$)|xits|asana|neo euler|stix.*math/i;
@@ -42,7 +46,7 @@ const CODE_FONT =
 const listElement = useTemplateRef<HTMLElement>("webFontList");
 const scrollTop = ref(0);
 const viewport = ref(560);
-const filter = ref<FontFilter>("all");
+const filter = ref<FontFilter>(props.initialFilter);
 const fontCategories = ref(new Map<string, string>());
 const filterOptions = computed<Array<{ value: FontFilter; label: string }>>(() => [
   { value: "all", label: t("settings.webFontsFilterAll") },
@@ -127,7 +131,7 @@ watch(open, (value) => {
   }
 
   query.value = "";
-  filter.value = "all";
+  filter.value = props.initialFilter;
   selected.value = null;
   properties.value = undefined;
   loadError.value = "";
@@ -217,6 +221,7 @@ async function addSelected(): Promise<void> {
     }
 
     pushToast({ titleKey: "settings.webFontsAdded", duration: 3500 });
+    emit("installed", family);
     open.value = false;
   } catch (cause) {
     addError.value = cause instanceof Error ? cause.message : String(cause);
@@ -257,8 +262,12 @@ async function addSelected(): Promise<void> {
       </button>
     </div>
 
-    <p v-if="loading" class="web-fonts__state">{{ $t("settings.webFontsLoading") }}</p>
-    <p v-else-if="loadError" class="web-fonts__error" role="alert">{{ loadError }}</p>
+    <div v-if="loading" class="web-fonts__placeholder">
+      <p class="web-fonts__state">{{ $t("settings.webFontsLoading") }}</p>
+    </div>
+    <div v-else-if="loadError" class="web-fonts__placeholder">
+      <p class="web-fonts__error" role="alert">{{ loadError }}</p>
+    </div>
 
     <div v-else class="web-fonts__layout">
       <div ref="webFontList" class="web-fonts__list" @scroll="onListScroll">
@@ -374,6 +383,18 @@ async function addSelected(): Promise<void> {
   height: min(52vh, 28rem);
   min-height: 16rem;
   margin-top: var(--space-3);
+}
+
+.web-fonts__placeholder {
+  display: grid;
+  place-items: center;
+  height: min(52vh, 28rem);
+  min-height: 16rem;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .web-fonts__list {
@@ -510,6 +531,11 @@ async function addSelected(): Promise<void> {
   .web-fonts__layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 0.42fr) minmax(0, 0.58fr);
+    height: min(68vh, 36rem);
+    min-height: 0;
+  }
+
+  .web-fonts__placeholder {
     height: min(68vh, 36rem);
     min-height: 0;
   }

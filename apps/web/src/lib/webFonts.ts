@@ -135,6 +135,9 @@ function preferredSubsets(properties: FontProperties | undefined): string[] {
   return subsets.length ? subsets : ["latin"];
 }
 
+/** Filter tabs in the web font loader. */
+export type FontFilter = "all" | "text" | "code" | "math";
+
 export interface WebFontInstallResult {
   added: number;
   /** No TTF or OTF face was available. */
