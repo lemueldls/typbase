@@ -2,14 +2,21 @@
 import type { PluginInstance } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
 
-const props = defineProps<{ activeInstanceId?: string | null }>();
+const props = defineProps<{
+  activeInstanceId?: string | null;
+  readOnly?: boolean;
+}>();
 
 const emit = defineEmits<{ (e: "openPlugin", instanceId: string): void }>();
 
 const plugins = usePlugins();
 const { t } = useI18n();
+const { confirm } = useConfirm();
 
 const managerOpen = ref(false);
+const renameOpen = ref(false);
+const renameTarget = ref<PluginInstance>();
+const renameTitle = ref("");
 
 const widgets = computed(() => plugins.instancesWithSurface("widget"));
 /** Instances that open in a pane or a floating window get one sidebar row. */
@@ -45,6 +52,34 @@ function openInstanceById(instanceId: string): void {
   const instance = plugins.instanceById(instanceId);
   if (instance) openRow(instance);
 }
+
+function canOpenWindow(instance: PluginInstance): boolean {
+  return Boolean(
+    plugins.surfaceOf(instance.id, "pane") && plugins.surfaceOf(instance.id, "window"),
+  );
+}
+
+function startRename(instance: PluginInstance): void {
+  renameTarget.value = instance;
+  renameTitle.value = instance.title;
+  renameOpen.value = true;
+}
+
+async function confirmRename(): Promise<void> {
+  const target = renameTarget.value;
+  renameOpen.value = false;
+  renameTarget.value = undefined;
+  if (target) await plugins.renameInstance(target.id, renameTitle.value);
+}
+
+async function removeInstance(instance: PluginInstance): Promise<void> {
+  const remove = await confirm({
+    title: t("plugins.removeInstance"),
+    description: t("plugins.confirmRemove", { name: instance.title }),
+    confirmLabel: t("plugins.removeInstance"),
+  });
+  if (remove) await plugins.removeInstance(instance.id);
+}
 </script>
 
 <template>
@@ -70,7 +105,7 @@ function openInstanceById(instanceId: string): void {
     </div>
 
     <ul v-if="rows.length" class="plugin-sidebar__list">
-      <li v-for="instance in rows" :key="instance.id">
+      <li v-for="instance in rows" :key="instance.id" class="plugin-sidebar__item">
         <button
           type="button"
           class="plugin-sidebar__row"
@@ -86,6 +121,31 @@ function openInstanceById(instanceId: string): void {
             :title="t('plugins.issues')"
           />
         </button>
+
+        <UiMenu>
+          <template #trigger>
+            <UiIconButton
+              icon="more_vert"
+              :size="20"
+              :label="t('sidebar.actions', { title: instance.title })"
+              variant="ghost"
+              class="button--tiny plugin-sidebar__row-more"
+            />
+          </template>
+          <UiMenuItem
+            v-if="canOpenWindow(instance)"
+            icon="open_in_new"
+            @select="plugins.openWindow(instance.id)"
+          >
+            {{ $t("plugins.openWindow") }}
+          </UiMenuItem>
+          <UiMenuItem icon="edit" :disabled="readOnly" @select="startRename(instance)">
+            {{ $t("plugins.renameInstance") }}
+          </UiMenuItem>
+          <UiMenuItem danger icon="delete" :disabled="readOnly" @select="removeInstance(instance)">
+            {{ $t("plugins.removeInstance") }}
+          </UiMenuItem>
+        </UiMenu>
       </li>
     </ul>
 
@@ -96,6 +156,24 @@ function openInstanceById(instanceId: string): void {
       @update:open="managerOpen = $event"
     >
       <PluginManager @open-instance="openInstanceById" />
+    </UiDialog>
+
+    <UiDialog
+      :open="renameOpen"
+      :title="$t('plugins.renameInstance')"
+      layer="top"
+      :closable="false"
+      @update:open="renameOpen = $event"
+    >
+      <div class="plugin-sidebar__rename">
+        <UiTextField v-model="renameTitle" :label="$t('plugins.instanceName')" />
+        <div class="plugin-sidebar__rename-actions">
+          <UiButton variant="primary" :disabled="!renameTitle.trim()" @click="confirmRename">
+            {{ $t("common.save") }}
+          </UiButton>
+          <UiButton @click="renameOpen = false">{{ $t("common.cancel") }}</UiButton>
+        </div>
+      </div>
     </UiDialog>
   </div>
 </template>
@@ -134,11 +212,54 @@ function openInstanceById(instanceId: string): void {
   list-style: none;
 }
 
+.plugin-sidebar__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding-right: var(--space-1-5);
+  border-radius: var(--radius-sm);
+  transition: background var(--motion-fast);
+}
+
+.plugin-sidebar__item:hover {
+  background: var(--color-surface-2);
+}
+
+.plugin-sidebar__item .plugin-sidebar__row:hover {
+  background: transparent;
+}
+
+.plugin-sidebar__item .plugin-sidebar__row-more {
+  flex: none;
+  opacity: 0;
+  border-radius: var(--radius-xs);
+  transition: opacity var(--motion-fast);
+}
+
+.plugin-sidebar__item .plugin-sidebar__row-more:hover,
+.plugin-sidebar__item .plugin-sidebar__row-more[data-state="open"] {
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.plugin-sidebar__item:hover .plugin-sidebar__row-more,
+.plugin-sidebar__item .plugin-sidebar__row-more:focus-visible,
+.plugin-sidebar__item .plugin-sidebar__row-more[data-state="open"] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .plugin-sidebar__item .plugin-sidebar__row-more {
+    opacity: 1;
+  }
+}
+
 .plugin-sidebar__row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex: 1;
   width: 100%;
+  min-width: 0;
   padding: var(--space-2);
   font-size: var(--text-md);
   font-family: inherit;
@@ -148,10 +269,6 @@ function openInstanceById(instanceId: string): void {
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
-}
-
-.plugin-sidebar__row:hover {
-  background: var(--color-surface-2);
 }
 
 .plugin-sidebar__row--active,
@@ -176,5 +293,16 @@ function openInstanceById(instanceId: string): void {
   width: min(44rem, 92vw);
   max-height: 82dvh;
   overflow-y: auto;
+}
+
+.plugin-sidebar__rename {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.plugin-sidebar__rename-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 </style>

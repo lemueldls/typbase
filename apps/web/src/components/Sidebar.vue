@@ -550,6 +550,7 @@ function onCreated(page: PageMeta) {
       <div class="sidebar__section sidebar__section--plugins">
         <PluginSidebar
           :active-instance-id="activePluginId"
+          :read-only="store.readOnly"
           @open-plugin="emit('openPlugin', $event)"
         />
       </div>

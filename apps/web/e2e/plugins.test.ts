@@ -1088,6 +1088,37 @@ describe("plugin system", async () => {
     await page.close();
   });
 
+  it("renames and removes an instance from the sidebar row actions", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const instanceId = await page.evaluate(() => window.__typbase.installPlugin("local:drawing"));
+    await page.waitForSelector(".plugin-sidebar__row", { timeout: 30_000 });
+
+    const row = page.locator(".plugin-sidebar__item").first();
+    await row.hover();
+    await row.locator(".plugin-sidebar__row-more").click();
+    await page.locator(".menu .menu__item", { hasText: "Rename instance" }).click();
+    await page.locator(".plugin-sidebar__rename input").fill("Sidebar sketch");
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await page.waitForFunction(
+      (id) => window.__typbase.store.getPluginInstance(id)?.title === "Sidebar sketch",
+      instanceId,
+      { timeout: 30_000 },
+    );
+
+    await row.hover();
+    await row.locator(".plugin-sidebar__row-more").click();
+    await page.locator(".menu .menu__item", { hasText: "Remove instance" }).click();
+    await page.locator(".dialog--confirm").getByRole("button", { name: "Remove instance" }).click();
+
+    await page.waitForFunction((id) => !window.__typbase.store.getPluginInstance(id), instanceId, {
+      timeout: 30_000,
+    });
+    await page.close();
+  });
+
   it("renders the studio with an editor for a local plugin", async () => {
     const page = await createPage();
     const errors: string[] = [];
