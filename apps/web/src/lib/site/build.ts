@@ -346,7 +346,7 @@ export async function buildSite(
 
     const url = pageUrls.get(page.id)!;
     const root = rootPrefix(url);
-    const body = themeCodeColors(extractBody(rendered.html), palette);
+    const body = themeInlineColors(stripMathFontFamily(extractBody(rendered.html)), palette);
     const headCss = extractStyles(rendered.html);
     const text = htmlToText(body);
     const pageLinks = pageLinkTargets(body, allowedIds);
@@ -750,22 +750,42 @@ function preflightSource(
 }
 
 /**
- * Typst bakes raw code token colors as inline hex. Point colors that match the
- * build palette at the CSS variables so a reader's theme toggle recolors code.
+ * Typst bakes palette colors into inline hex. Point colors that match the
+ * build palette at the CSS variables so a reader's theme toggle recolors math,
+ * code, and any other inline-token color.
  */
-function themeCodeColors(html: string, palette: ThemePaletteTokens): string {
+function themeInlineColors(html: string, palette: ThemePaletteTokens): string {
   const variables = new Map<string, string>();
   for (const [name, value] of Object.entries(paletteCssVars(palette))) {
     variables.set(value.toLowerCase(), `var(${name})`);
   }
 
-  return html.replace(/<(pre|code)\b[\s\S]*?<\/\1>/gi, (block) =>
-    block.replace(/(color\s*:\s*)(#[0-9a-f]{6})/gi, (match, property: string, color: string) => {
+  return html.replace(
+    /(color\s*:\s*)(#[0-9a-f]{6})/gi,
+    (match, property: string, color: string) => {
       const variable = variables.get(color.toLowerCase());
 
       return variable ? `${property}${variable}` : match;
-    }),
+    },
   );
+}
+
+/** Math root styles carry Typst's lowercased family; the site CSS owns it. */
+function stripMathFontFamily(html: string): string {
+  return html.replace(/<math\b([^>]*)>/gi, (match, attrs: string) => {
+    const style = /\sstyle="([^"]*)"/i.exec(attrs);
+    if (!style) return match;
+
+    const decoded = style[1]!.replace(/&quot;|&#34;/gi, '"');
+    const cleaned = decoded
+      .split(";")
+      .filter((declaration) => !/^\s*font-family\s*:/i.test(declaration))
+      .join(";")
+      .trim();
+    const encoded = cleaned.replace(/"/g, "&quot;");
+
+    return cleaned ? match.replace(style[0], ` style="${encoded}"`) : match.replace(style[0], "");
+  });
 }
 
 function extractBody(html: string): string {
