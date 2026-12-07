@@ -221,7 +221,7 @@ function pick(suggestion: ActorSuggestion): void {
 }
 
 .actor-typeahead__avatar--icon {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .actor-typeahead__copy {

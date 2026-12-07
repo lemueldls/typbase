@@ -4,9 +4,11 @@ import type { PublishSettings } from "@typbase/typing";
 import type { AtprotoService } from "~/lib/atproto";
 
 import { pageContextBinding } from "~/lib/pageContext";
+import { customFontCss } from "~/lib/postFonts";
+import { summarize } from "~/lib/postSummary";
+import { injectHead, postPath } from "~/lib/publicPost";
 import { publishPrelude, publishThemePalette } from "~/lib/publishPrelude";
 import { renderInWorker, setPublishRequestStore } from "~/lib/renderWorker";
-import { workspacePath } from "~/lib/workspaceRoute";
 
 export interface PublishOptions {
   /** Overrides the workspace publish defaults for this one publish. */
@@ -77,7 +79,11 @@ export async function publishPage(
   }
 
   const airspace = atproto.requireWorkspace();
-  const html = await airspace.blobs.upload(new TextEncoder().encode(rendered.html), {
+  const fontCss = await customFontCss(store);
+  const postHtml = fontCss
+    ? injectHead(rendered.html, `<style data-typbase-fonts>${fontCss}</style>`)
+    : rendered.html;
+  const html = await airspace.blobs.upload(new TextEncoder().encode(postHtml), {
     mimeType: "text/html",
   });
 
@@ -98,13 +104,16 @@ export async function publishPage(
   }
 
   const now = new Date().toISOString();
+  const origin = (atproto.appUrl || window.location.origin).replace(/\/+$/, "");
+  const did = atproto.requireSession().did;
+
   await airspace.workspace.post.put(pageId, {
     title: page.title,
     summary: summarize(source),
     html: html.blob,
     ...(pdf ? { pdf: pdf.blob } : {}),
     source,
-    sourceUri: `${window.location.origin}${workspacePath(store.workspaceId)}?page=${page.id}`,
+    sourceUri: `${origin}${postPath(did, pageId)}`,
     langs: effective.langs,
     tags: effective.tags,
     createdAt: now,
@@ -136,19 +145,4 @@ export async function unpublishPage(
   const airspace = atproto.requireWorkspace();
   await airspace.post.delete(pageId);
   await store.setPagePublished(pageId, null, null);
-}
-
-/** Plain-text summary: first paragraph-ish run, capped. */
-export function summarize(source: string): string {
-  const firstLine =
-    source
-      .split("\n")
-      .map((line) => line.trim())
-      .find((line) => line && !line.startsWith("=") && !line.startsWith("#")) ?? "";
-  const plain = firstLine
-    .replace(/[*_`$]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  return plain.length > 400 ? `${plain.slice(0, 397)}...` : plain;
 }

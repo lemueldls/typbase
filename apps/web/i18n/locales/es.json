@@ -677,12 +677,16 @@
     "loading": "Cargando…",
     "nothing": "Aún no hay nada publicado.",
     "updated": "Actualizado el {date}",
-    "viewSource": "ver fuente",
+    "viewSource": "Ver fuente",
+    "readPost": "Leer publicación",
+    "copySource": "Copiar fuente",
+    "postUnavailable": "Esta publicación no está disponible.",
     "publishedCount": "una nota publicada | {count} notas publicadas",
     "description": "Notas y sitios web publicados por {name} en Typbase.",
     "openTypbase": "Abrir Typbase",
     "viewBluesky": "Ver en Bluesky",
     "websites": "Sitios web",
+    "posts": "Publicaciones",
     "websiteCount": "un sitio web | {count} sitios web"
   },
   "formatting": {

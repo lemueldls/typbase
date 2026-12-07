@@ -120,7 +120,7 @@ function ago(timestamp: number): string {
 }
 
 .sync-status--off .sync-status__dot {
-  background: var(--color-text-tertiary);
+  background: var(--color-text-secondary);
   box-shadow: none;
 }
 

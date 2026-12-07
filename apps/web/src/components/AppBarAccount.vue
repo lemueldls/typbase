@@ -197,7 +197,7 @@ const label = computed(() => {
 }
 
 .app-bar-account__card-avatar--placeholder {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .app-bar-account__copy {
@@ -221,7 +221,7 @@ const label = computed(() => {
 .app-bar-account__did {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
 

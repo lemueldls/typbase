@@ -218,7 +218,7 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 .account-label__removal-label {
   margin-right: var(--space-1);
   font-weight: 500;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .account-label__checks {

@@ -105,6 +105,8 @@ release_url="https://github.com/$repo/releases/tag/$TAG"
     fi
 
     echo
+    echo "## Changes"
+    echo
     echo "<!-- typbase-release-links:end -->"
     echo
     awk '

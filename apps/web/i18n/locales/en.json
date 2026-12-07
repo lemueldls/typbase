@@ -677,12 +677,16 @@
     "loading": "Loading…",
     "nothing": "Nothing published yet.",
     "updated": "Updated {date}",
-    "viewSource": "view source",
+    "viewSource": "View source",
+    "readPost": "Read post",
+    "copySource": "Copy source",
+    "postUnavailable": "This post is unavailable.",
     "publishedCount": "one published note | {count} published notes",
     "description": "Published notes and websites by {name} on Typbase.",
     "viewBluesky": "View on Bluesky",
     "openTypbase": "Open Typbase",
     "websites": "Websites",
+    "posts": "Posts",
     "websiteCount": "one website | {count} websites"
   },
   "notebook": {

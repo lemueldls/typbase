@@ -106,7 +106,7 @@ html:not(.icons-ready) .cm-completionIcon::after {
 @font-face {
   font-family: "Concrete Math";
   src: url("/fonts/math/ConcreteMath-Regular.otf") format("opentype");
-  font-weight: 400;
+  font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
@@ -186,7 +186,7 @@ html:not(.icons-ready) .cm-completionIcon::after {
 @font-face {
   font-family: "concrete math";
   src: url("/fonts/math/ConcreteMath-Regular.otf") format("opentype");
-  font-weight: 400;
+  font-weight: 500;
   font-style: normal;
   font-display: swap;
 }

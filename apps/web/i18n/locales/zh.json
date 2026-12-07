@@ -678,11 +678,15 @@
     "nothing": "尚未发布任何内容。",
     "updated": "更新于 {date}",
     "viewSource": "查看源码",
+    "readPost": "阅读文章",
+    "copySource": "复制源码",
+    "postUnavailable": "这篇文章不可用。",
     "publishedCount": "{count} 篇已发布笔记 | {count} 篇已发布笔记",
     "description": "{name} 在 Typbase 上发布的笔记和网站。",
     "openTypbase": "打开 Typbase",
     "viewBluesky": "在 Bluesky 查看",
     "websites": "网站",
+    "posts": "文章",
     "websiteCount": "{count} 个网站 | {count} 个网站"
   },
   "formatting": {

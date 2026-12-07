@@ -2,6 +2,7 @@
 import type { WorkspaceStore } from "@typbase/storage";
 
 import { pushToast } from "~/composables/toasts";
+import { postPath } from "~/lib/publicPost";
 import { publishPage, unpublishPage } from "~/lib/publish";
 
 const props = defineProps<{
@@ -61,7 +62,10 @@ async function onPublish() {
 }
 
 async function copyLink() {
-  const uri = meta.value?.publishUri;
+  const service = atproto.value;
+  const did = service?.status.did;
+  const uri =
+    service && did ? `${service.appUrl}${postPath(did, props.pageId)}` : meta.value?.publishUri;
   if (!uri) return;
 
   try {
@@ -110,7 +114,7 @@ function saveDefaults(): void {
       includePdf: includePdf.value,
     },
   });
-  pushToast({ titleKey: "common.saved", duration: 1800 });
+  pushToast({ titleKey: "save.saved", duration: 1800 });
 }
 
 watch(open, (value) => {
@@ -142,7 +146,6 @@ watch(
     class="publish-dialog"
     :title="t('pageView.publish')"
     :description="t('pageView.publishHint')"
-    :closable="false"
   >
     <div v-if="meta?.publishedAt" class="publish__status">
       <MsIcon name="public" :size="20" />
@@ -190,9 +193,6 @@ watch(
     </p>
 
     <div class="dialog__actions publish-dialog__actions">
-      <DialogClose as-child>
-        <UiButton variant="ghost">{{ t("common.close") }}</UiButton>
-      </DialogClose>
       <UiButton v-if="meta?.publishedAt" variant="ghost" :disabled="busy" @click="copyLink">
         <MsIcon :name="copied ? 'check' : 'content_copy'" :size="20" />
         {{ copied ? t("common.copied") : t("pageView.copyLink") }}

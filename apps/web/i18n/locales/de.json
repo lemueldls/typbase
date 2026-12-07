@@ -678,11 +678,15 @@
     "nothing": "Noch nichts veröffentlicht.",
     "updated": "Aktualisiert am {date}",
     "viewSource": "Quelle ansehen",
+    "readPost": "Beitrag lesen",
+    "copySource": "Quelltext kopieren",
+    "postUnavailable": "Dieser Beitrag ist nicht verfügbar.",
     "publishedCount": "eine veröffentlichte Notiz | {count} veröffentlichte Notizen",
     "description": "Veröffentlichte Notizen und Websites von {name} auf Typbase.",
     "openTypbase": "Typbase öffnen",
     "viewBluesky": "Auf Bluesky ansehen",
     "websites": "Websites",
+    "posts": "Beiträge",
     "websiteCount": "eine Website | {count} Websites"
   },
   "formatting": {
