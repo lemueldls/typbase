@@ -15,6 +15,12 @@ dry_run=${DRY_RUN:-false}
 repo_root=$(cd "$script_dir/../.." && pwd)
 cd "$repo_root"
 
+if [[ "$dry_run" != "true" ]]; then
+    current_branch=$(git branch --show-current)
+    [[ "$current_branch" == "main" ]] ||
+        die "bump-version must run on main, not ${current_branch:-detached HEAD}"
+fi
+
 if [[ "$dry_run" == "true" ]]; then
     version=$(node scripts/release/bump-version.mjs "$BUMP" --dry-run)
 else

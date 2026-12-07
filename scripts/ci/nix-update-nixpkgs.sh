@@ -16,6 +16,16 @@ if [[ -z "${NIXPKGS_FORK:-}" || -z "${NIXPKGS_TOKEN:-}" ]]; then
     exit 0
 fi
 
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd "$script_dir/../.." && pwd)
+
+source_version=$(sed -n 's/^  version = "\([^"]*\)";$/\1/p' "$repo_root/nix/nixpkgs/typbase.nix")
+[[ "$source_version" == "$version" ]] ||
+    {
+        echo "The release checkout has typbase $source_version, not $version." >&2
+        exit 1
+    }
+
 branch="typbase-$version"
 export GH_TOKEN="$NIXPKGS_TOKEN"
 pr_head="${NIXPKGS_FORK%%/*}:$branch"
@@ -24,9 +34,6 @@ if gh pr list --repo NixOS/nixpkgs --head "$pr_head" --json number --jq '.[0].nu
     echo "A pull request for this version already exists."
     exit 0
 fi
-
-script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo_root=$(cd "$script_dir/../.." && pwd)
 
 work=${NIXPKGS_DIR:-"$repo_root/nixpkgs"}
 if [[ -e "$work" ]]; then

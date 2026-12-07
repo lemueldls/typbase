@@ -28,6 +28,13 @@ for attempt in $(seq 1 "$attempts"); do
     git fetch origin "$branch"
     git reset --hard "origin/$branch"
 
+    config_version=$(jq -r '.version' apps/native/tauri.conf.json)
+    [[ "$config_version" == "$version" ]] ||
+        {
+            echo "$branch has typbase $config_version, not $version." >&2
+            exit 1
+        }
+
     # The bump workflow already wrote <version> into the derivations, so asking
     # nix-update for that version would treat it as unchanged and skip the hashes
     # too. `skip` updates only the hashes, which is what a release needs.

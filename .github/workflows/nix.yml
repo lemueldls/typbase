@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
-          ref: ${{ github.event.repository.default_branch }}
+          ref: main
 
       - name: 🏷️ Resolve version
         id: version
@@ -51,7 +51,7 @@ jobs:
 
       - name: 🔄 Update nix derivations
         env:
-          BRANCH: ${{ github.event.repository.default_branch }}
+          BRANCH: main
           SSH_SIGNING_KEY: ${{ secrets.SSH_SIGNING_KEY }}
         run: bash scripts/ci/nix-update-flake.sh "${{ steps.version.outputs.version }}"
 
@@ -67,6 +67,8 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 1
+          # The tag carries the version bump for nix/nixpkgs/typbase.nix.
+          ref: ${{ inputs.tagName || github.event.release.tag_name }}
 
       - name: 🏷️ Resolve version
         id: version
