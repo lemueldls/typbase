@@ -1037,7 +1037,7 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
 }
 
 .sync__member-avatar--placeholder {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .sync__member-copy {
@@ -1070,7 +1070,7 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
 }
 
 .sync__member-did {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   overflow-wrap: anywhere;

@@ -722,7 +722,7 @@ function ago(timestamp: number): string {
   margin: var(--space-1) 0;
   font-size: var(--text-xs);
   text-align: center;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .account-dialog__or::before,
@@ -992,7 +992,7 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__avatar--placeholder {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .account-dialog__active-copy {
@@ -1016,7 +1016,7 @@ function ago(timestamp: number): string {
 .account-dialog__did {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
 
@@ -1107,7 +1107,7 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__account-avatar--placeholder {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .account-dialog__account-copy {

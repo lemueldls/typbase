@@ -69,7 +69,7 @@ const tags = defineModel<string[]>({ default: () => [] });
   align-items: center;
   gap: var(--space-0-5);
   max-width: 100%;
-  padding: var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-1-5);
+  padding: var(--space-0-5) var(--space-0-5) var(--space-0-5) var(--space-2);
   font-size: var(--text-sm);
   color: var(--color-text);
   background: var(--color-accent-soft);

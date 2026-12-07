@@ -116,6 +116,6 @@ useHead({ link: [{ rel: "canonical", href: pageUrl }] });
 }
 
 .privacy__footer-sep {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 </style>
