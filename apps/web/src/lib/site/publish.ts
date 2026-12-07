@@ -39,7 +39,7 @@ export interface PublishSiteResult {
 const hashKey = (did: string, key: string): string => `site:hashes:${did}:${key}`;
 
 /**
- * Wisp's domain XRPC only sends CORS headers for its own origin. The browser
+ * wisp.place's domain XRPC only sends CORS headers for its own origin. The browser
  * build sends the call through the proxy service, which forwards it from a
  * Worker. The native command already bypasses CORS and keeps the direct path.
  */
@@ -69,7 +69,7 @@ export function createWispDomainRequest(proxyUrl?: string): WispRequestTransport
   };
 }
 
-/** Wisp only serves its domain XRPC from its own origin, so send that one through the proxy. */
+/** wisp.place only serves its domain XRPC from its own origin, so send that one through the proxy. */
 function proxyWispUrl(proxy: string, url: string): string {
   const parsed = new URL(url);
   if (parsed.hostname !== "wisp.place") return url;
@@ -83,8 +83,8 @@ export const wispDomainRequest = createWispDomainRequest();
 
 /**
  * Builds the site from the workspace and publishes it to the signing account's
- * public repo. Wisp handles the hosting records. Standard.site handles discovery.
- * The Wisp manifest is written last, so a failure before that leaves the
+ * public repo. wisp.place handles the hosting records. Standard.site handles discovery.
+ * The wisp.place manifest is written last, so a failure before that leaves the
  * previous site serving.
  */
 export async function publishSite(
@@ -147,7 +147,7 @@ export async function publishSite(
       (!nextSite.wisp.customDomain && !nextSite.wisp.subdomain)
     ) {
       standardSkipped =
-        "Standard.site records need a claimed subdomain or custom domain, so the shared Wisp URL was published without them.";
+        "Standard.site records need a claimed subdomain or custom domain, so the shared wisp.place URL was published without them.";
     } else {
       progress({ stage: "standard", message: "Writing publication records" });
       standard = await publishStandardSite(repo, {
@@ -186,7 +186,7 @@ export async function publishSite(
     : build;
 
   if (standard) {
-    // Persist the new record keys before the Wisp write. If the manifest write
+    // Persist the new record keys before the wisp.place write. If the manifest write
     // fails, a retry updates the same records instead of creating duplicates.
     store.updateSettings({
       site: {
@@ -216,7 +216,7 @@ export async function publishSite(
     fileHashes: previousHashes,
     onProgress: (entry) => {
       if (entry.stage === "manifest") {
-        progress({ stage: "manifest", message: "Writing Wisp manifest" });
+        progress({ stage: "manifest", message: "Writing wisp.place manifest" });
         return;
       }
       progress({

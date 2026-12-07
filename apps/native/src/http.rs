@@ -2,7 +2,7 @@
 //!
 //! reqwest's rustls backend ships without a crypto provider. Tauri and the
 //! updater install `ring` on first use, but a command may run before either.
-//! Install it here so the first Wisp or update request does not panic.
+//! Install it here so the first wisp.place or update request does not panic.
 //!
 //! Android's rustls platform verifier needs a JNI context that only the
 //! hosting runtime sets up, and panics without one. Mozilla's compiled-in

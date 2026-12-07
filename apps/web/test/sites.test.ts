@@ -63,7 +63,7 @@ function nodeTypes(entries: Array<{ node: WispTestNode }>): string[] {
   ]);
 }
 
-describe("Wisp publisher", () => {
+describe("wisp.place publisher", () => {
   it("writes settings before the manifest", async () => {
     const repo = new FakeRepo();
     await publishWispSite(repo, {
@@ -78,7 +78,7 @@ describe("Wisp publisher", () => {
       | undefined;
     expect(manifest?.site).toBe("notes");
     expect(manifest?.fileCount).toBe(2);
-    // Wisp validates the node union by `$type`. Without it the record is
+    // wisp.place validates the node union by `$type`. Without it the record is
     // rejected and the host fences the site after repeated fetch failures.
     expect(nodeTypes(manifest?.root.entries ?? [])).toEqual([
       "place.wisp.fs#directory",
@@ -224,7 +224,7 @@ describe("public repo record reads", () => {
   });
 });
 
-describe("Wisp domains", () => {
+describe("wisp.place domains", () => {
   it("sends claims through the injected transport with service auth", async () => {
     const repo = new FakeRepo();
     const calls: WispRequest[] = [];
@@ -263,7 +263,7 @@ describe("Wisp domains", () => {
     });
   });
 
-  it("surfaces the Wisp error body when a claim is rejected", async () => {
+  it("surfaces the wisp.place error body when a claim is rejected", async () => {
     const repo = new FakeRepo();
     const domains = createWispDomains(
       repo,
@@ -345,7 +345,7 @@ describe("site URLs", () => {
     expect(siteSlug("Привет мир")).toBe("привет-мир");
   });
 
-  it("uses the shared path for the public Wisp host", () => {
+  it("uses the shared path for the public wisp.place host", () => {
     expect(wispSiteUrl("did:plc:abc", "notes")).toBe("https://sites.wisp.place/did:plc:abc/notes");
     expect(wispSiteUrl("did:plc:abc", "notes", "https://wisp.example.com")).toBe(
       "https://sites.wisp.example.com/did:plc:abc/notes",

@@ -12,7 +12,7 @@ export function siteSlug(value: string): string {
   return slug || "site";
 }
 
-/** Wisp record key: the rkey grammar only accepts ASCII. */
+/** wisp.place record key: the rkey grammar only accepts ASCII. */
 export function siteRkey(site: SiteSettings, fallback: string): string {
   return asciiSlug(site.wisp.siteRkey || site.slug || site.name || fallback);
 }

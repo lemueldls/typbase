@@ -29,8 +29,8 @@ export const OAUTH_SCOPES: readonly string[] = [
   "repo:at.typbase.theme",
   "repo:at.typbase.themeRelease",
   "repo:at.typbase.install",
-  // Site publishing writes the public Wisp manifest and Standard.site
-  // discovery records. Domain management goes through Wisp's service XRPC.
+  // Site publishing writes the public wisp.place manifest and Standard.site
+  // discovery records. Domain management goes through wisp.place's service XRPC.
   "repo:place.wisp.fs",
   "repo:place.wisp.settings",
   "repo:place.wisp.subfs",

@@ -11,8 +11,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Wisp domain proxy", () => {
-  it("answers a preflight without contacting Wisp", async () => {
+describe("wisp.place domain proxy", () => {
+  it("answers a preflight without contacting wisp.place", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
@@ -29,7 +29,7 @@ describe("Wisp domain proxy", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("forwards the claim body and authorization to Wisp", async () => {
+  it("forwards the claim body and authorization to wisp.place", async () => {
     const fetchMock = vi.fn(() =>
       Promise.resolve(
         new Response(JSON.stringify({ domain: "docs.typbase.at" }), {

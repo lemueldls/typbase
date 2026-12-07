@@ -23,7 +23,7 @@ export default defineHandler(async (event) => {
   if (!ALLOWED.has(nsid)) {
     throw new HTTPError({
       status: 404,
-      message: `No Wisp proxy endpoint for \`${event.url.pathname}\`.`,
+      message: `No wisp.place proxy endpoint for \`${event.url.pathname}\`.`,
     });
   }
 

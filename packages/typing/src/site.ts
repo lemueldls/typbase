@@ -47,7 +47,7 @@ export interface SiteDeployState {
 }
 
 export interface SiteWispSettings {
-  /** Hosting service, defaulting to the public Wisp instance. */
+  /** Hosting service, defaulting to the public wisp.place instance. */
   serviceUrl: string;
   /** Service DID used for the domain XRPC audience. */
   serviceDid: string;
@@ -59,14 +59,14 @@ export interface SiteWispSettings {
   customDomain: string;
   domainStatus: "none" | "pending" | "verified" | "error";
   domainError: string;
-  /** DNS records Wisp returned for a pending custom domain. */
+  /** DNS records wisp.place returned for a pending custom domain. */
   domainDns: { txtName: string; txtValue: string; cnameTarget: string } | null;
   /** Account that publishes the site. Only that account may deploy. */
   publisherDid: string | null;
   lastDeploy: SiteDeployState | null;
   /**
    * SHA-256 per published file path. Synced with the workspace so another
-   * device can reuse Wisp blobs instead of uploading every file again.
+   * device can reuse wisp.place blobs instead of uploading every file again.
    */
   fileHashes?: Record<string, string>;
 }
@@ -87,7 +87,7 @@ export interface SiteSettings {
   /** Display name. Empty follows the workspace name. */
   name: string;
   description: string;
-  /** URL-safe site name, also the Wisp site rkey. */
+  /** URL-safe site name, also the wisp.place site rkey. */
   slug: string;
   /** Page shown at `/`. Empty follows the workspace home page. */
   homePageId: string | null;

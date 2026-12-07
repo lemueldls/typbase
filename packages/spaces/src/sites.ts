@@ -65,7 +65,7 @@ export interface WispDomainClaim {
 
 export type WispHttpMethod = "GET" | "POST";
 
-/** One raw HTTP exchange with the Wisp service. */
+/** One raw HTTP exchange with the wisp.place service. */
 export interface WispRequest {
   readonly url: string;
   readonly method: WispHttpMethod;
@@ -79,7 +79,7 @@ export interface WispResponse {
 }
 
 /**
- * The browser cannot reach Wisp's domain XRPC from a Tauri origin because the
+ * The browser cannot reach wisp.place's domain XRPC from a Tauri origin because the
  * service's CORS policy rejects `tauri://localhost`. The app injects a native
  * transport there. Everything else uses `fetch`.
  */
@@ -300,8 +300,8 @@ type WispTreeEntry = WispTreeFile | WispTreeDirectory | WispTreeSubfs;
 type WispNamespace = "place.wisp.fs" | "place.wisp.subfs";
 
 /**
- * Writes one site to Wisp: upload the changed blobs, make the manifest
- * (splitting it when it grows past Wisp's record limits), then write the
+ * Writes one site to wisp.place: upload the changed blobs, make the manifest
+ * (splitting it when it grows past wisp.place's record limits), then write the
  * settings and manifest records. The manifest goes last so a failed upload
  * leaves the previous site in place.
  */
@@ -311,12 +311,12 @@ export async function publishWispSite(
 ): Promise<WispPublishResult> {
   if (options.files.length > MAX_FILES) {
     throw new Error(
-      `This site has ${options.files.length} files. Wisp accepts at most ${MAX_FILES}.`,
+      `This site has ${options.files.length} files. wisp.place accepts at most ${MAX_FILES}.`,
     );
   }
   const totalBytes = options.files.reduce((sum, file) => sum + file.bytes.length, 0);
   if (totalBytes > MAX_SITE_BYTES) {
-    throw new Error("This site is larger than Wisp's 300 MB per-site limit.");
+    throw new Error("This site is larger than wisp.place's 300 MB per-site limit.");
   }
 
   const existing = await readWispSite(repo, repo.did, options.siteRkey);
@@ -381,7 +381,7 @@ export async function publishWispSite(
       continue;
     }
 
-    // Different paths can have identical bytes. Wisp blob refs are content
+    // Different paths can have identical bytes. wisp.place blob refs are content
     // addressed, so one upload serves every path with that hash.
     const duplicate = byHash.get(hash);
     if (duplicate) {
@@ -479,7 +479,7 @@ export async function publishWispSite(
   };
 }
 
-/** The shared-path URL Wisp always exposes, independent of a custom domain. */
+/** The shared-path URL wisp.place always exposes, independent of a custom domain. */
 export function wispSiteUrl(
   did: string,
   siteRkey: string,
@@ -500,7 +500,7 @@ export function wispSiteUrl(
   return `${protocol}//${siteHost}/${did}/${siteRkey}`;
 }
 
-/** Deletes the site records Wisp can reconstruct from. Best effort per record. */
+/** Deletes the site records wisp.place can reconstruct from. Best effort per record. */
 export async function deleteWispSite(repo: PublicRepo, siteRkey: string): Promise<void> {
   const existing = await readWispSite(repo, repo.did, siteRkey);
   await repo.deleteRecord(WISP_FS, siteRkey).catch(() => undefined);
@@ -567,7 +567,7 @@ interface WispSplitPlan {
 }
 
 /**
- * Wisp splits large manifests into `place.wisp.subfs` records. The planner
+ * wisp.place splits large manifests into `place.wisp.subfs` records. The planner
  * replaces oversized directories with flat subfs references. Each chunk stays
  * under the same 200-file, 75 KB budget the reference CLI uses.
  */
@@ -731,8 +731,8 @@ function countFiles(entry: WispTreeEntry | WispTreeDirectory): number {
 }
 
 /**
- * Wisp settings rarely change. Rewriting an identical record adds a commit to
- * the firehose and makes every publish look like a settings update to Wisp.
+ * wisp.place settings rarely change. Rewriting an identical record adds a commit to
+ * the firehose and makes every publish look like a settings update to wisp.place.
  */
 function wispSettingsEqual(
   existing: Record<string, unknown> | null | undefined,
@@ -1026,7 +1026,7 @@ export interface PublicSite {
 /**
  * Lists the `site.standard.publication` records an account published. These
  * are the discoverable website records, so they include the site name and
- * description that the Wisp manifest does not store.
+ * description that the wisp.place manifest does not store.
  */
 export async function listPublicSites(identity: {
   did: string;

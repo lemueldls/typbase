@@ -27,7 +27,7 @@ jobs:
           if [[ -n "$WISPCTL_APP_PASSWORD" && -n "$WISP_HANDLE" ]]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Wisp credentials are not set; skipping the deploy."
+            echo "wisp.place credentials are not set; skipping the deploy."
             echo "deploy=false" >> "$GITHUB_OUTPUT"
           fi
 

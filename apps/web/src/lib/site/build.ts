@@ -104,7 +104,7 @@ export type SiteBuildNavigationGroup = SiteNavigationGroup;
 export interface SiteBuildOptions {
   /** Canonical origin and optional base path, without a trailing slash. */
   baseUrl?: string;
-  /** Signed-in DID, used for the default shared Wisp URL in the UI. */
+  /** Signed-in DID, used for the default shared wisp.place URL in the UI. */
   did?: string | null;
   /** Build the page shell with inline styles and no external files. */
   inline?: boolean;
@@ -535,7 +535,7 @@ export async function buildSite(
   const totalBytes = unique.reduce((sum, file) => sum + file.bytes.length, 0);
   if (unique.length > 1000) {
     throw new Error(
-      `This site has ${unique.length} files. Wisp accepts at most 1000 files per site.`,
+      `This site has ${unique.length} files. wisp.place accepts at most 1000 files per site.`,
     );
   }
   if (totalBytes > 300 * 1024 * 1024) {

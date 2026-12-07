@@ -2,7 +2,7 @@ import { defineHandler } from "nitro";
 
 export default defineHandler(() => ({
   name: "typbase-wisp-proxy",
-  description: "Forward Wisp's domain XRPC calls that its CORS policy blocks.",
+  description: "Forward wisp.place's domain XRPC calls that its CORS policy blocks.",
   endpoints: [
     "place.wisp.v2.domain.claim",
     "place.wisp.v2.domain.claimSubdomain",

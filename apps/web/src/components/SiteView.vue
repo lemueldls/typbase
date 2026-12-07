@@ -120,7 +120,7 @@ const sharedUrl = computed(() => {
 
   return wispSiteUrl(did, key, site.value.wisp.serviceUrl);
 });
-/** Wisp treats the shared path as a directory. Show the address without the slash. */
+/** wisp.place treats the shared path as a directory. Show the address without the slash. */
 function cleanSiteUrl(url: string): string {
   return url.replace(/\/+$/, "");
 }
@@ -633,7 +633,7 @@ async function refreshDomain(): Promise<void> {
   }
 }
 
-/** Attach a domain that was already claimed through Wisp's own dashboard. */
+/** Attach a domain that was already claimed through wisp.place's own dashboard. */
 async function checkExistingCustomDomain(): Promise<void> {
   const domain = customDomainInput.value.trim().toLowerCase();
   if (!domain) return;
