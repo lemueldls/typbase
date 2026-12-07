@@ -458,6 +458,88 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("reads a public post at its permalink", async () => {
+    const page = await createPage();
+    const did = "did:plc:abcdefghijklmnopqrstuvwx";
+    const cid = "bafkqabdiorwwy";
+    const postHtml =
+      "<!doctype html><html><head><title>Test post</title></head><body><h1>Test post</h1><p>Hello from the post.</p></body></html>";
+    const record = {
+      uri: `at://${did}/at.typbase.post/page-1`,
+      cid,
+      value: {
+        $type: "at.typbase.post",
+        title: "Test post",
+        summary: "A summary.",
+        html: { $type: "blob", ref: { $link: cid }, mimeType: "text/html", size: postHtml.length },
+        source: "= Test post\n\nHello from the post.",
+        sourceUri: `https://typbase.at/p/${did}/page-1`,
+        tags: ["test"],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-02T00:00:00.000Z",
+      },
+    };
+
+    const cors = { "access-control-allow-origin": "*", "content-type": "application/json" };
+
+    await page.route("https://plc.directory/**", (route) =>
+      route.fulfill({
+        status: 200,
+        headers: cors,
+        body: JSON.stringify({
+          id: did,
+          service: [
+            {
+              id: "#atproto_pds",
+              type: "AtprotoPersonalDataServer",
+              serviceEndpoint: "https://pds.test",
+            },
+          ],
+        }),
+      }),
+    );
+    await page.route("https://pds.test/**", (route) => {
+      const request = route.request();
+      if (request.url().includes("/com.atproto.repo.getRecord")) {
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(record) });
+      }
+      if (request.url().includes("/com.atproto.sync.getBlob")) {
+        return route.fulfill({
+          status: 200,
+          headers: { "access-control-allow-origin": "*", "content-type": "text/html" },
+          body: postHtml,
+        });
+      }
+
+      return route.fulfill({ status: 404, headers: cors, body: "{}" });
+    });
+    await page.route("https://public.api.bsky.app/**", (route) =>
+      route.fulfill({ status: 404, headers: cors, body: "{}" }),
+    );
+
+    await page.goto(url(`/p/${did}/page-1`), { waitUntil: "load" });
+    await page.waitForSelector(".post__frame", { timeout: 60_000 });
+
+    const frame = page.locator(".post__frame");
+    expect(await frame.getAttribute("title")).toBe("Test post");
+    expect(await frame.getAttribute("sandbox")).not.toContain("allow-scripts");
+    expect(await frame.getAttribute("srcdoc")).toContain("@font-face");
+    expect(await frame.getAttribute("srcdoc")).toContain('<base target="_blank">');
+
+    await expect(page.frameLocator(".post__frame").locator("h1").innerText()).resolves.toBe(
+      "Test post",
+    );
+    await page.locator(".post__source .ui-collapsible__trigger").click();
+    await page.waitForSelector(".post__source .cm-content", { timeout: 30_000 });
+    expect(await page.locator(".post__source .cm-content").innerText()).toContain(
+      "Hello from the post.",
+    );
+    expect(await page.locator(".post__source .cm-content").getAttribute("contenteditable")).toBe(
+      "false",
+    );
+    await page.close();
+  });
+
   it("puts the caret at the line end when clicking past a render", async () => {
     const page = await createPage();
     await openApp(page);

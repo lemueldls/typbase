@@ -236,6 +236,11 @@ export class AtprotoService {
     void this.refreshProfile();
   }
 
+  /** Public app origin, used for stable links in public records. */
+  get appUrl(): string {
+    return this.opts.appUrl.replace(/\/+$/, "");
+  }
+
   get status(): AtprotoStatus {
     const syncStatus = this.sync?.status();
 

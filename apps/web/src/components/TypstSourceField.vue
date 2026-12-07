@@ -15,6 +15,8 @@ const props = defineProps<{
   placeholder?: string;
   /** Accessible name, since the settings row's text is not tied to the editor. */
   ariaLabel?: string;
+  /** View-only source, used by public post source disclosures. */
+  readonly?: boolean;
 }>();
 
 const emit = defineEmits<{ (e: "change", value: string): void }>();
@@ -25,8 +27,9 @@ let dirty = false;
 
 const fieldTheme = EditorView.theme({
   "&": {
-    minHeight: "8rem",
-    maxHeight: "20rem",
+    minHeight: props.readonly ? "0" : "8rem",
+    maxHeight: props.readonly ? "none" : "20rem",
+    ...(props.readonly ? { height: "100%" } : {}),
     fontSize: "var(--text-sm)",
     color: "var(--color-text)",
     backgroundColor: "transparent",
@@ -89,6 +92,8 @@ onMounted(() => {
         // Bracket pairs, comment tokens, and word characters without a
         // language: `closeBrackets` reads the pairs from here.
         typstLanguageData,
+        EditorState.readOnly.of(props.readonly ?? false),
+        EditorView.editable.of(!props.readonly),
         closeBrackets(),
         drawSelection(),
         history(),
@@ -101,6 +106,7 @@ onMounted(() => {
         ]),
         EditorView.contentAttributes.of({
           spellcheck: "false",
+          ...(props.readonly ? { "aria-readonly": "true" } : {}),
           ...(props.ariaLabel ? { "aria-label": props.ariaLabel } : {}),
         }),
         ...(props.placeholder ? [placeholderExtension(props.placeholder)] : []),
@@ -137,10 +143,20 @@ onBeforeUnmount(() => {
 
 <style>
 .source-field {
+  height: 8rem;
+  min-height: 6rem;
+  max-height: 32rem;
   overflow: hidden;
+  resize: vertical;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+}
+
+.source-field > .cm-editor {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
 }
 
 .source-field:focus-within {

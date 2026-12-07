@@ -2016,7 +2016,7 @@ function onModeKeydown(event: KeyboardEvent) {
             @select="publishOpen = true"
           >
             <span class="page-view__menu-label">
-              {{ meta?.publishedAt ? $t("pageView.republish") : $t("pageView.publish") }}
+              {{ meta?.publishedAt ? $t("pageView.publishOptions") : $t("pageView.publish") }}
             </span>
           </UiMenuItem>
 

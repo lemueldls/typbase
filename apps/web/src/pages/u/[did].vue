@@ -8,6 +8,7 @@ import type { PublicProfile } from "~/lib/actor";
 import { fetchPublicProfile } from "~/lib/actor";
 import { APP_NAME, formatDocumentTitle } from "~/lib/documentTitle";
 import { openExternal } from "~/lib/openExternal";
+import { postPath, postRkey } from "~/lib/publicPost";
 
 const routeDid = useRouteParams<string>("did");
 
@@ -21,13 +22,7 @@ const author = ref<PublicProfile>({
   avatar: null,
   banner: null,
 });
-const posts = ref<
-  Array<{
-    uri: string;
-    value: PostValue;
-    html: string;
-  }>
->([]);
+const posts = ref<Array<{ uri: string; value: PostValue }>>([]);
 const sites = ref<PublicSite[]>([]);
 
 watchImmediate(routeDid, async (input) => {
@@ -55,24 +50,14 @@ watchImmediate(routeDid, async (input) => {
 
     const [siteList, records] = await Promise.all([
       listPublicSites(identity).catch(() => []),
-      Promise.all(
-        (await client.post.list()).map(async (record) => {
-          const url = await client.blobs.url(record.value.html);
-          if (!url) return null;
-
-          const response = await fetch(url);
-          if (!response.ok) return null;
-
-          return { uri: record.uri, value: record.value, html: await response.text() };
-        }),
-      ),
+      client.post.list(),
     ]);
 
     sites.value = siteList;
 
     // Post keys are page ids, not TIDs, so order by the record's timestamps.
     posts.value = records
-      .filter((record) => record !== null)
+      .map((record) => ({ uri: record.uri, value: record.value }))
       .sort((a, b) =>
         String(b.value.updatedAt ?? b.value.createdAt ?? "").localeCompare(
           String(a.value.updatedAt ?? a.value.createdAt ?? ""),
@@ -208,21 +193,18 @@ definePageMeta({ ssr: false });
       </p>
 
       <section v-if="posts.length" class="profile__posts">
+        <h2 class="profile__section-title">{{ $t("profile.posts") }}</h2>
         <article v-for="post in posts" :key="post.uri" class="profile__post">
           <div class="profile__post-head">
-            <h2>{{ post.value.title }}</h2>
+            <h2>
+              <NuxtLink class="profile__post-title" :to="postPath(author.did, postRkey(post.uri))">
+                {{ post.value.title }}
+              </NuxtLink>
+            </h2>
             <div class="profile__meta">
               <span v-if="post.value.updatedAt">{{
                 $t("profile.updated", { date: formatDate(post.value.updatedAt) })
               }}</span>
-              <a
-                v-if="post.value.sourceUri"
-                class="profile__link"
-                :href="String(post.value.sourceUri)"
-                rel="noopener"
-              >
-                {{ $t("profile.viewSource") }}
-              </a>
             </div>
           </div>
           <div v-if="post.value.summary" class="profile__summary">
@@ -233,12 +215,16 @@ definePageMeta({ ssr: false });
               #{{ tag }}
             </span>
           </div>
-          <iframe
-            class="profile__frame"
-            :srcdoc="post.html"
-            sandbox="allow-same-origin allow-scripts"
-            loading="lazy"
-          />
+          <UiButton
+            as="a"
+            :href="postPath(author.did, postRkey(post.uri))"
+            variant="plain"
+            class="profile__post-read"
+            @click.prevent="navigateTo(postPath(author.did, postRkey(post.uri)))"
+          >
+            {{ $t("profile.readPost") }}
+            <MsIcon name="arrow_forward" :size="18" />
+          </UiButton>
         </article>
       </section>
     </template>
@@ -383,12 +369,13 @@ definePageMeta({ ssr: false });
   text-align: center;
 }
 
-.profile__sites {
-  margin-top: var(--space-5);
+.profile__sites,
+.profile__posts {
+  margin-top: var(--space-6);
 }
 
 .profile__section-title {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-3);
   font-size: var(--text-xl);
   font-weight: 600;
 }
@@ -450,7 +437,7 @@ definePageMeta({ ssr: false });
 
 .profile__site-description {
   margin-top: var(--space-1);
-  color: var(--color-text-secondary);
+  /* color: var(--color-text-secondary); */
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
@@ -458,14 +445,15 @@ definePageMeta({ ssr: false });
 .profile__site-open {
   flex: none;
   /* margin-top: 0.2rem; */
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .profile__posts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-5);
+  display: block;
+}
+
+.profile__post + .profile__post {
+  margin-top: var(--space-3);
 }
 
 .profile__post {
@@ -483,8 +471,18 @@ definePageMeta({ ssr: false });
 }
 
 .profile__post-head h2 {
+  margin: 0;
   font-size: var(--text-xl);
   font-weight: 600;
+}
+
+.profile__post-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.profile__post-title:hover {
+  color: var(--color-accent);
 }
 
 .profile__meta {
@@ -516,6 +514,11 @@ definePageMeta({ ssr: false });
   color: var(--color-text-secondary);
 }
 
+.profile__post-read {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+}
+
 @media (max-width: 48rem) {
   .profile {
     padding-top: calc(var(--space-3) + var(--safe-top));
@@ -539,13 +542,5 @@ definePageMeta({ ssr: false });
   .profile__identity h1 {
     font-size: var(--text-2xl);
   }
-}
-
-.profile__frame {
-  width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: #fff;
-  min-height: 300px;
 }
 </style>
