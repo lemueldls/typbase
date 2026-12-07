@@ -9,6 +9,7 @@ import {
   verifyPluginPath,
   writePluginBundle,
 } from "./plugin";
+import { publishRelease } from "./release";
 import { publishThemeFile, verifyTheme } from "./theme";
 
 const HELP = `typbase
@@ -21,10 +22,16 @@ Usage:
   typbase plugin verify <dir|file.tbplugin> [--json]
   typbase plugin build <dir> [--out <dir>]
   typbase plugin publish <dir> --identifier <handle> [--slug <slug>]
+  typbase release publish --tag <tag> [--project typbase] [--channel latest] [--repo owner/name] [--dry-run]
 
 Publishing accepts --password or ATP_PASSWORD, and --service or ATP_SERVICE.
 The default service is https://bsky.social. Use an app password, not your
 account password.
+
+release publish writes software.release.project, manifest, version, and
+channel records for a GitHub release. Set GITHUB_TOKEN to read the release
+through the GitHub API, or pass --release-json for a saved API response.
+--did sets the publisher in a dry run; without it the plan uses a placeholder.
 `;
 
 const { values, positionals } = parseArgs({
@@ -43,6 +50,13 @@ const { values, positionals } = parseArgs({
     slug: { type: "string" },
     release: { type: "string" },
     changelog: { type: "string" },
+    repo: { type: "string" },
+    tag: { type: "string" },
+    project: { type: "string" },
+    channel: { type: "string" },
+    "release-json": { type: "string" },
+    "dry-run": { type: "boolean" },
+    did: { type: "string" },
   },
 });
 
@@ -175,6 +189,56 @@ async function main(): Promise<void> {
     }
 
     fail(`unknown plugin command "${String(action)}"`);
+  }
+
+  if (group === "release") {
+    if (action === "publish") {
+      if (!values.tag) fail("release publish needs --tag");
+      const result = await publishRelease({
+        repo: values.repo ?? process.env.GITHUB_REPOSITORY ?? "lemueldls/typbase",
+        tag: values.tag,
+        project: values.project,
+        channel: values.channel,
+        releaseJson: values["release-json"],
+        githubToken: process.env.GITHUB_TOKEN,
+        did: values.did,
+        dryRun: values["dry-run"] === true,
+        identifier: values.identifier,
+        password: values.password,
+        service: values.service,
+      });
+      if (values.json) printJson(result);
+      else {
+        console.log(
+          `${result.published ? "published" : "dry run (no records written)"}  ${result.project} ${result.version}`,
+        );
+        console.log(`publisher: ${result.did}`);
+        console.log(`project: ${result.projectUri}`);
+        console.log(`manifest: ${result.manifestUri ?? "(new TID)"}`);
+        console.log(`version: ${result.versionUri}`);
+        console.log(`channel: ${result.channelUri}`);
+        console.log(`artifacts: ${result.artifacts.length}`);
+        for (const artifact of result.artifacts) {
+          const target = artifact.target
+            ? [artifact.target.os, artifact.target.architectures?.join(", ")]
+                .filter(Boolean)
+                .join(" ")
+            : "unspecified";
+          console.log(`  ${artifact.fileName}  ${target}  ${artifact.size} bytes  ${artifact.cid}`);
+        }
+        for (const skipped of result.skipped) {
+          console.log(`skipped ${skipped.name}: ${skipped.reason}`);
+        }
+        for (const warning of result.warnings) console.log(`warning: ${warning}`);
+        if (result.published) {
+          console.log(`version ${result.versionCreated ? "created" : "already present"}`);
+          console.log(`channel ${result.channelChanged ? "updated" : "already current"}`);
+        }
+      }
+      return;
+    }
+
+    fail(`unknown release command "${String(action)}"`);
   }
 
   fail(`unknown command "${String(group)}"`);

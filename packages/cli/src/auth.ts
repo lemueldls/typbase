@@ -9,6 +9,7 @@ export interface AuthOptions {
 export interface PublishSession {
   session: Awaited<ReturnType<typeof passwordSession>>;
   did: string;
+  service: string;
 }
 
 /** App-password login for CI and non-interactive publishing. */
@@ -23,5 +24,5 @@ export async function publishSession(options: AuthOptions): Promise<PublishSessi
 
   const session = await passwordSession({ identifier, password, service });
 
-  return { session, did: session.did };
+  return { session, did: session.did, service };
 }

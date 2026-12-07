@@ -95,6 +95,44 @@ jobs:
         run: |
           gh release edit "${{ needs.prepare.outputs.tag }}" --repo "${{ github.repository }}" --draft=false --latest
 
+  release-software:
+    name: 🔭 release.software
+    needs:
+      - prepare
+      - publish-release
+    runs-on: ubuntu-slim
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - name: 🔄 Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 1
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: 🦀 Setup Rust
+        uses: moonrepo/setup-rust@abb2d32350334249b178c401e5ec5836e0cd88d3 # v1.3.0
+
+      - name: 🌙 Setup moon
+        uses: ./.github/actions/setup-moon
+
+      - name: 📥 Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: 🔨 Build the CLI
+        run: pnpm moon run cli:build
+
+      - name: 🔭 Publish release records
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ATP_IDENTIFIER: ${{ secrets.ATP_IDENTIFIER }}
+          ATP_PASSWORD: ${{ secrets.ATP_PASSWORD }}
+          ATP_SERVICE: ${{ vars.ATP_SERVICE }}
+        run: bash scripts/ci/release-software.sh
+
   npm:
     name: 📦 npm
     needs:
