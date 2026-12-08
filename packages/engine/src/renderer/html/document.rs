@@ -158,9 +158,13 @@ pub(crate) fn render_html_ctx_with_options(
                         let ranges = block_ranges(blocks, ctx.note, ctx.world);
                         let targets = block_targets(&warning_ranges, &ranges, &framed);
 
-                        if !targets.is_empty() {
-                            apply_frames(ctx, &targets);
-                            framed.extend(targets);
+                        if targets.unframeable {
+                            break;
+                        }
+
+                        if !targets.ranges.is_empty() {
+                            apply_frames(ctx, &targets.ranges);
+                            framed.extend(targets.ranges);
                             frame_round += 1;
                             continue;
                         }

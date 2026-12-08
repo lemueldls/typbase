@@ -585,3 +585,132 @@ fn host_block_keeps_fallback_frames() {
         render.frames[0].render.html
     );
 }
+
+/// A definition used by an unsupported construct must stay outside the
+/// fallback frame. Wrapping the definition in `#block` would scope it and
+/// leave later uses resolving the math symbol instead.
+#[test]
+fn structural_definition_stays_outside_fallback() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = r#"#let smash(body, side: center) = math.display(
+  box(width: 0pt, align(
+    side.inv(),
+    box(width: float.inf * 1pt, $ script(body) $))
+  )
+)
+#let marker(x) = [CUSTOM]
+
+$ integral_smash(a+b)^smash(x+y) $
+
+$ marker(x) $
+"#;
+    let first = text.find("$ integral_smash(a+b)").expect("first equation");
+    let second = text.find("$ marker(x)").expect("second equation");
+    let (render, _state) = render(text);
+
+    assert!(render.paged_fallback.is_none(), "{:?}", render.diagnostics);
+
+    let first_frame = render
+        .frames
+        .iter()
+        .find(|frame| frame.range.start <= first && frame.range.end > first)
+        .expect("first equation frame");
+    assert_eq!(first_frame.range.start, first, "{:#?}", render.frames);
+    assert_eq!(first_frame.render.kind, HtmlItemKind::Frame);
+
+    let second_frame = render
+        .frames
+        .iter()
+        .find(|frame| frame.range.start <= second && frame.range.end > second)
+        .expect("second equation frame");
+    assert_eq!(second_frame.render.kind, HtmlItemKind::Html);
+    assert!(
+        second_frame.render.html.contains("CUSTOM"),
+        "the later equation did not see the definition:\n{}",
+        second_frame.render.html
+    );
+    assert!(
+        second_frame.render.html.contains("<math"),
+        "{}",
+        second_frame.render.html
+    );
+}
+
+/// Document HTML attributes a warning in a definition to the next content
+/// block, so the definition keeps its scope and the page keeps its output.
+#[test]
+fn document_html_does_not_frame_structural_blocks() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = r#"#let smash(body, side: center) = math.display(
+  box(width: 0pt, align(
+    side.inv(),
+    box(width: float.inf * 1pt, $ script(body) $))
+  )
+)
+
+$ integral_smash(a+b)^smash(x+y) $
+
+$ integral_smash(c+d)^smash(u+v) $
+"#;
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "document_structural_fallback");
+    let result = crate::source::sync_source_state_with_layout(
+        &id,
+        text,
+        "",
+        crate::source::RenderTarget::Html,
+        crate::source::SynthLayout::Source,
+        &mut state,
+    );
+    let mut ctx = state.render_context(&id).unwrap();
+    let (document, diagnostics) = crate::renderer::html::document::render_html_ctx_with_options(
+        &mut ctx,
+        &result.blocks,
+        true,
+    );
+    let html = document.expect("framed document did not produce HTML");
+
+    assert!(html.contains("<svg"), "{html}");
+    assert!(
+        !html.contains('\u{2A33}'),
+        "the custom smash did not shadow the math symbol:\n{html}"
+    );
+    assert!(
+        !diagnostics.iter().any(|diagnostic| {
+            diagnostic
+                .message
+                .contains("was ignored during HTML export")
+        }),
+        "{diagnostics:#?}"
+    );
+}
+
+#[test]
+fn block_targets_never_frame_structural_blocks() {
+    let blocks = vec![
+        crate::renderer::html::items::BlockRange {
+            range: 0..10,
+            structural: true,
+        },
+        crate::renderer::html::items::BlockRange {
+            range: 11..20,
+            structural: false,
+        },
+    ];
+
+    let targets = crate::renderer::html::items::block_targets(&[2..5], &blocks, &[]);
+    assert_eq!(targets.ranges, vec![11..20]);
+    assert!(!targets.unframeable);
+
+    let targets = crate::renderer::html::items::block_targets(&[2..5], &blocks[..1], &[]);
+    assert!(targets.ranges.is_empty());
+    assert!(targets.unframeable);
+}

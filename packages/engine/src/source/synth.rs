@@ -52,6 +52,11 @@ pub struct SynthBlock {
     /// box does not apply to these: the equation's own box is the crop, and
     /// extending it would change math spacing.
     pub math: bool,
+
+    /// True for definitions, rules, imports, comments, and other nodes that
+    /// produce no drawable chunk. Wrapping one in `#block` changes its scope
+    /// or how far a rule applies, so fallbacks must never frame it.
+    pub structural: bool,
 }
 
 /// Output target for rendering.
@@ -409,6 +414,7 @@ fn build_synth_in(
                     inline: false,
                     list_item: false,
                     math: false,
+                    structural: false,
                 });
             }
         } else {
@@ -430,6 +436,7 @@ fn build_synth_in(
                     inline: false,
                     list_item: false,
                     math: false,
+                    structural: false,
                 });
             }
         }
@@ -504,9 +511,37 @@ fn finish_block(
     layout: SynthLayout,
     host_blocks: bool,
 ) {
+    block.structural = kind.is_some_and(is_structural_kind);
+
     if layout == SynthLayout::Blocks {
         wrap_block(builder, block, kind, host_blocks);
     }
+}
+
+/// Nodes that define names or change rules. Framing one in a `#block` changes
+/// its scope or how far the rule applies.
+fn is_structural_kind(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::LetBinding
+            | SyntaxKind::SetRule
+            | SyntaxKind::ShowRule
+            | SyntaxKind::ModuleImport
+            | SyntaxKind::ModuleInclude
+            | SyntaxKind::LineComment
+            | SyntaxKind::BlockComment
+    )
+}
+
+/// Nodes the synth copies without a `#block` wrapper. This includes content
+/// such as contextual expressions and line breaks, which are still framable
+/// later.
+fn is_unwrapped_kind(kind: SyntaxKind) -> bool {
+    is_structural_kind(kind)
+        || matches!(
+            kind,
+            SyntaxKind::Contextual | SyntaxKind::Linebreak | SyntaxKind::Semicolon
+        )
 }
 
 /// Wraps a block of Typst source for rendering, recording the copy and the
@@ -519,18 +554,7 @@ fn wrap_block(
     host_blocks: bool,
 ) {
     match last_kind {
-        Some(
-            SyntaxKind::LetBinding
-            | SyntaxKind::SetRule
-            | SyntaxKind::ShowRule
-            | SyntaxKind::ModuleImport
-            | SyntaxKind::ModuleInclude
-            | SyntaxKind::Contextual
-            | SyntaxKind::Linebreak
-            | SyntaxKind::Semicolon
-            | SyntaxKind::LineComment
-            | SyntaxKind::BlockComment,
-        ) => {
+        Some(kind) if is_unwrapped_kind(kind) => {
             builder.copy(last_block.range.clone());
         }
         Some(SyntaxKind::ListItem | SyntaxKind::EnumItem | SyntaxKind::TermItem) => {

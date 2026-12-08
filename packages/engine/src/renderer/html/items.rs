@@ -264,8 +264,16 @@ pub fn chunk_by_html_items_ctx(
                     }
                 }
 
-                let frame_targets = frame_targets(&items, &warning_ranges, &block_ranges);
-                let frame_targets = frame_targets
+                let targets = frame_targets(&items, &warning_ranges, &block_ranges);
+                if targets.unframeable {
+                    paged_fallback = Some(String::from(
+                        "content was dropped from a definition or rule and cannot be framed",
+                    ));
+                    break None;
+                }
+
+                let frame_targets = targets
+                    .ranges
                     .into_iter()
                     .filter(|range| !framed.iter().any(|seen| seen == range))
                     .collect::<Vec<_>>();
@@ -502,7 +510,12 @@ pub fn chunk_by_html_items_ctx(
 #[derive(Debug)]
 struct Item<'a> {
     nodes: Vec<&'a HtmlNode>,
+    /// Content blocks this item replaces in the editor.
     range: Range<usize>,
+    /// DOM span union, including any definition or rule body the rendered
+    /// content came from. Warning targets match this. The editable range does
+    /// not include those structural blocks.
+    source_range: Range<usize>,
     kind: HtmlItemKind,
     inline: bool,
     /// List or definition-list parent whose attributes the item needs for
@@ -522,7 +535,7 @@ fn build_items<'a>(
     document: &'a HtmlDocument,
     span_map: &SpanMap,
     framed: &[Range<usize>],
-    block_ranges: &[Range<usize>],
+    block_ranges: &[BlockRange],
 ) -> Vec<Item<'a>> {
     let Some(body) = body_of(document) else {
         return Vec::new();
@@ -765,7 +778,7 @@ fn flush_inline<'a>(
     items: &mut Vec<Item<'a>>,
     span_map: &SpanMap,
     framed: &[Range<usize>],
-    block_ranges: &[Range<usize>],
+    block_ranges: &[BlockRange],
     cursor: &mut usize,
 ) {
     if pending.is_empty() {
@@ -789,7 +802,7 @@ fn push_item<'a>(
     items: &mut Vec<Item<'a>>,
     span_map: &SpanMap,
     framed: &[Range<usize>],
-    block_ranges: &[Range<usize>],
+    block_ranges: &[BlockRange],
     wrapper: Option<&'a HtmlElement>,
     wrapper_range: Option<Range<usize>>,
     list_start: Option<usize>,
@@ -814,40 +827,45 @@ fn push_item_at<'a>(
     items: &mut Vec<Item<'a>>,
     span_map: &SpanMap,
     framed: &[Range<usize>],
-    block_ranges: &[Range<usize>],
+    block_ranges: &[BlockRange],
     wrapper: Option<&'a HtmlElement>,
     wrapper_range: Option<Range<usize>>,
     list_start: Option<usize>,
     cursor: &mut usize,
     forced_range: Option<Range<usize>>,
 ) {
-    let mut range = forced_range.or_else(|| {
+    let mut source_range = forced_range.or_else(|| {
         nodes
             .iter()
             .filter_map(|node| node_range(node, span_map))
             .reduce(union)
     });
 
-    if range.is_none() {
-        // Content from another file, such as an embedded page, has no span in
-        // this note. Attach it to the next top-level block, which is the call
-        // that pulled it in.
-        range = block_ranges
-            .iter()
-            .find(|block| block.start >= *cursor)
-            .cloned();
+    // Content from another file, such as an embedded page, has no span in this
+    // note. Attach it to the next content block, which is the call that pulled
+    // it in. A definition or rule is never a content target.
+    if source_range.is_none()
+        && let Some(block) = next_content_block(block_ranges, *cursor)
+    {
+        source_range = Some(block.range.clone());
     }
 
-    let Some(mut range) = range else {
+    let Some(source_range) = source_range else {
+        return;
+    };
+
+    let Some(mut range) = content_range(&source_range, block_ranges).or_else(|| {
+        next_content_block(block_ranges, source_range.start).map(|block| block.range.clone())
+    }) else {
         return;
     };
 
     // Content included from another file can carry the including call's span or
     // no useful span at all. If the mapped range runs behind DOM order, use the
-    // next top-level block, which is the call that pulled the content in.
+    // next content block, which is the call that pulled the content in.
     if range.start < *cursor {
-        if let Some(block) = block_ranges.iter().find(|block| block.start >= *cursor) {
-            range = block.clone();
+        if let Some(block) = next_content_block(block_ranges, *cursor) {
+            range = block.range.clone();
         }
     }
 
@@ -866,12 +884,17 @@ fn push_item_at<'a>(
         range = tracked.clone();
     } else {
         // DOM spans often cover only the rendered text, not the Typst call or
-        // heading marker that produced it. Expand to the source blocks this
-        // item came from so replacing it hides the whole expression.
+        // heading marker that produced it. Expand to the content blocks this
+        // item came from so replacing it hides the whole expression. A
+        // definition or rule between those blocks stays outside the item.
         let expanded = block_ranges
             .iter()
-            .filter(|block| block.start < range.end && block.end > range.start)
-            .fold(range.clone(), |left, right| union(left, right.clone()));
+            .filter(|block| {
+                !block.structural && block.range.start < range.end && block.range.end > range.start
+            })
+            .fold(range.clone(), |left, right| {
+                union(left, right.range.clone())
+            });
         range = expanded;
     }
 
@@ -884,6 +907,7 @@ fn push_item_at<'a>(
     items.push(Item {
         nodes,
         range,
+        source_range,
         kind,
         inline: false,
         wrapper,
@@ -891,6 +915,26 @@ fn push_item_at<'a>(
         list_start,
         host: false,
     });
+}
+
+fn next_content_block(blocks: &[BlockRange], at: usize) -> Option<&BlockRange> {
+    blocks
+        .iter()
+        .find(|block| !block.structural && block.range.start >= at)
+}
+
+fn content_range(source: &Range<usize>, blocks: &[BlockRange]) -> Option<Range<usize>> {
+    blocks
+        .iter()
+        .filter(|block| {
+            !block.structural && block.range.start < source.end && block.range.end > source.start
+        })
+        .fold(None, |range, block| {
+            Some(range.map_or_else(
+                || block.range.clone(),
+                |range: Range<usize>| union(range, block.range.clone()),
+            ))
+        })
 }
 
 fn union(left: Range<usize>, right: Range<usize>) -> Range<usize> {
@@ -1138,11 +1182,17 @@ fn node_range(node: &HtmlNode, map: &SpanMap) -> Option<Range<usize>> {
     }
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct BlockRange {
+    pub range: Range<usize>,
+    pub structural: bool,
+}
+
 pub(crate) fn block_ranges(
     blocks: &[SynthBlock],
     context: &SourceContext,
     world: &TypstWorld,
-) -> Vec<Range<usize>> {
+) -> Vec<BlockRange> {
     let Some(raw_source) = context.raw_source(world) else {
         return Vec::new();
     };
@@ -1154,68 +1204,124 @@ pub(crate) fn block_ranges(
         .filter_map(|block| {
             let start = context.map_repaired_to_raw(block.range.start).min(len);
             let end = context.map_repaired_to_raw(block.range.end).min(len);
-            Some(lines.byte_to_utf16(start)?..lines.byte_to_utf16(end)?)
+            Some(BlockRange {
+                range: lines.byte_to_utf16(start)?..lines.byte_to_utf16(end)?,
+                structural: block.structural,
+            })
         })
         .collect()
 }
 
+#[derive(Debug, Default)]
+pub(crate) struct BlockTargets {
+    pub ranges: Vec<Range<usize>>,
+    /// A warning lives in a definition, rule, import, or comment and no
+    /// content block is left to frame for it. The caller must fall back to
+    /// paged layout instead of wrapping the structural block.
+    pub unframeable: bool,
+}
+
 /// Source blocks that own HTML export warnings, skipping ranges already
 /// framed. Document HTML has no item wrappers, so the block range is the
-/// smallest safe target.
+/// smallest safe target. A warning inside a structural block is attributed to
+/// the next content block, which is where the definition or rule is first
+/// used. Structural blocks are never framed because a `#block` around them
+/// changes their scope.
 pub(crate) fn block_targets(
     warnings: &[Range<usize>],
-    blocks: &[Range<usize>],
+    blocks: &[BlockRange],
     framed: &[Range<usize>],
-) -> Vec<Range<usize>> {
-    let mut targets = Vec::new();
+) -> BlockTargets {
+    let mut targets = BlockTargets::default();
 
     for warning in warnings {
-        if let Some(block) = blocks
-            .iter()
-            .find(|block| block.start <= warning.start && block.end >= warning.end)
-            && !framed.iter().any(|seen| seen == block)
-        {
-            targets.push(block.clone());
+        if let Some(block) = blocks.iter().find(|block| {
+            !block.structural
+                && block.range.start <= warning.start
+                && block.range.end >= warning.end
+        }) {
+            if !framed.iter().any(|seen| seen == &block.range) {
+                targets.ranges.push(block.range.clone());
+            }
+            continue;
         }
+
+        let Some(block) = blocks.iter().find(|block| {
+            block.structural && block.range.start <= warning.start && block.range.end >= warning.end
+        }) else {
+            continue;
+        };
+
+        let Some(next) = blocks.iter().find(|candidate| {
+            !candidate.structural
+                && candidate.range.start >= block.range.end
+                && !framed.iter().any(|seen| seen == &candidate.range)
+        }) else {
+            targets.unframeable = true;
+            continue;
+        };
+
+        targets.ranges.push(next.range.clone());
     }
 
-    targets.sort_by_key(|range| range.start);
-    targets.dedup();
+    targets.ranges.sort_by_key(|range| range.start);
+    targets.ranges.dedup();
 
     targets
+}
+
+#[derive(Debug, Default)]
+struct FrameTargets {
+    ranges: Vec<Range<usize>>,
+    unframeable: bool,
 }
 
 fn frame_targets(
     items: &[Item<'_>],
     warnings: &[Range<usize>],
-    block_ranges: &[Range<usize>],
-) -> Vec<Range<usize>> {
-    let mut targets = Vec::new();
+    block_ranges: &[BlockRange],
+) -> FrameTargets {
+    let mut targets = FrameTargets::default();
 
     for warning in warnings {
-        if let Some(item) = items
-            .iter()
-            .find(|item| item.range.start <= warning.start && item.range.end >= warning.end)
-        {
-            targets.push(
-                item.wrapper_range
-                    .clone()
-                    .filter(|range| range.start <= warning.start && range.end >= warning.end)
-                    .unwrap_or_else(|| item.range.clone()),
-            );
-        } else if let Some(block) = block_ranges
-            .iter()
-            .find(|block| block.start <= warning.start && block.end >= warning.end)
-        {
-            // A construct that HTML dropped may not produce a DOM node at all,
-            // so there is no item to attach it to. Frame the source block that
-            // owns the warning span instead.
-            targets.push(block.clone());
+        // Match the warning against the DOM span union, which can include the
+        // definition or rule body the rendered content came from. Frame the
+        // item's content range, not the definition.
+        if let Some(item) = items.iter().find(|item| {
+            item.source_range.start <= warning.start && item.source_range.end >= warning.end
+        }) {
+            let range = item
+                .wrapper_range
+                .clone()
+                .filter(|range| range.start <= warning.start && range.end >= warning.end)
+                .unwrap_or_else(|| item.range.clone());
+            if range.start < range.end {
+                targets.ranges.push(range);
+            } else {
+                targets.unframeable = true;
+            }
+            continue;
         }
+
+        if let Some(block) = block_ranges.iter().find(|block| {
+            !block.structural
+                && block.range.start <= warning.start
+                && block.range.end >= warning.end
+        }) {
+            // A construct that HTML dropped may not produce a DOM node at all,
+            // so there is no item to attach it to. Frame the content block that
+            // owns the warning span instead.
+            targets.ranges.push(block.range.clone());
+            continue;
+        }
+
+        // The warning belongs to a definition, rule, import, or comment. Never
+        // frame that block. The caller falls back to paged layout.
+        targets.unframeable = true;
     }
 
-    targets.sort_by_key(|range| range.start);
-    targets.dedup();
+    targets.ranges.sort_by_key(|range| range.start);
+    targets.ranges.dedup();
 
     targets
 }
