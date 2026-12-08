@@ -1290,7 +1290,21 @@ const refreshFindDebounced = useDebounceFn(() => {
   if (findOpen.value) void ensureFindFrames();
 }, 250);
 
+function selectedTextForFind(): string {
+  const editorSelection = getSelection()?.text;
+  if (editorSelection?.trim()) return editorSelection;
+
+  const active = document.activeElement;
+  const findRoot = document.querySelector(".page-find");
+  if (active && findRoot?.contains(active)) return "";
+
+  return window.getSelection()?.toString() ?? "";
+}
+
 function openFind(): void {
+  const selectedText = selectedTextForFind().trim();
+  if (selectedText) findQuery.value = selectedText;
+
   if (!findOpen.value) {
     findActive.value = 0;
     findOpen.value = true;
