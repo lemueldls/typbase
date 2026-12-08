@@ -354,7 +354,7 @@
     "syncNewHere": "Nouveau sur Atmosphere ?",
     "syncCreateAccount": "Créez un compte sur Bluesky",
     "syncNewHereHint": "N'importe quel compte Atmosphere convient, même déjà utilisé.",
-    "syncAlpha": "La synchronisation entre appareils est en alpha et nécessite un PDS compatible avec Atproto Spaces. La connexion permet quand même de publier des pages.",
+    "syncBeta": "La synchronisation entre appareils est en beta et nécessite un PDS compatible avec Atproto Spaces. La connexion permet quand même de publier des pages.",
     "syncLearnMore": "En savoir plus",
     "syncUnknownHandle": "Aucun compte Atmosphere trouvé pour « {identifier} ».",
     "syncOff": "La synchronisation est désactivée pour ce compte.",

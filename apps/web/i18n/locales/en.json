@@ -354,7 +354,7 @@
     "syncNewHere": "New to the Atmosphere?",
     "syncCreateAccount": "Create an account on Bluesky",
     "syncNewHereHint": "Any Atmosphere account works, including one you already use.",
-    "syncAlpha": "Cross-device sync is in alpha and needs a PDS that supports Atproto Spaces. Signing in still lets you publish pages.",
+    "syncBeta": "Cross-device sync is in beta and needs a PDS that supports Atproto Spaces. Signing in still lets you publish pages.",
     "syncLearnMore": "Learn more",
     "syncUnknownHandle": "No Atmosphere account found for “{identifier}”.",
     "syncOff": "Sync is off for this account.",

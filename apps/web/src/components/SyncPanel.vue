@@ -32,7 +32,7 @@ const { atproto, atprotoStatus, atprotoReady, joinWorkspace, workspaceId, worksp
 const settingsDialog = useSettingsDialog();
 const accountDialog = useAccountDialog();
 
-const SPACES_ALPHA_URL = "https://atproto.com/blog/atproto-spaces-alpha";
+const SPACES_BETA_URL = "https://atproto.com/blog/the-spaces-public-beta-is-now-live";
 
 const profile = computed(() => atprotoStatus.value.profile);
 const activeAccount = computed(
@@ -397,12 +397,12 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
           <p class="sync__note">
             <MsIcon name="info" :size="18" />
             <span>
-              {{ $t("settings.syncAlpha") }}
+              {{ $t("settings.syncBeta") }}
               <a
                 class="sync__link"
-                :href="SPACES_ALPHA_URL"
+                :href="SPACES_BETA_URL"
                 rel="noopener noreferrer"
-                @click.prevent="openExternal(SPACES_ALPHA_URL)"
+                @click.prevent="openExternal(SPACES_BETA_URL)"
               >
                 {{ $t("settings.syncLearnMore") }}
               </a>
@@ -444,12 +444,12 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
             <SyncStatus />
 
             <p v-if="spacesUnsupported" class="sync__hint">
-              {{ $t("settings.syncAlpha") }}
+              {{ $t("settings.syncBeta") }}
               <a
                 class="sync__link"
-                :href="SPACES_ALPHA_URL"
+                :href="SPACES_BETA_URL"
                 rel="noopener noreferrer"
-                @click.prevent="openExternal(SPACES_ALPHA_URL)"
+                @click.prevent="openExternal(SPACES_BETA_URL)"
               >
                 {{ $t("settings.syncLearnMore") }}
               </a>
@@ -983,7 +983,6 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
   margin-top: 0.1rem;
 }
 
-/* The Spaces alpha caveat, quieter than the sign-in copy. */
 .sync__note {
   display: flex;
   align-items: flex-start;

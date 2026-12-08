@@ -354,7 +354,7 @@
     "syncNewHere": "第一次接触 Atmosphere？",
     "syncCreateAccount": "在 Bluesky 创建账户",
     "syncNewHereHint": "任何 Atmosphere 账号都可以，包括已有账号。",
-    "syncAlpha": "跨设备同步尚处 alpha 阶段，需要支持 Atproto Spaces 的 PDS。登录后仍可发布页面。",
+    "syncBeta": "跨设备同步尚处 beta 阶段，需要支持 Atproto Spaces 的 PDS。登录后仍可发布页面。",
     "syncLearnMore": "了解更多",
     "syncUnknownHandle": "未找到 {identifier} 对应的 Atmosphere 账号。",
     "syncOff": "此账户的同步已关闭。",
