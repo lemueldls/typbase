@@ -1,7 +1,6 @@
 //! Partitioning: which frame items end up in which editor chunk.
 //!
-//! Snapshots are JSON (insta's `assert_json_snapshot!`). They pin the editor
-//! ranges and geometry of every fixture, clean and recovered.
+//! Snapshots are JSON (insta's `assert_json_snapshot!`). They pin editor ranges and geometry of every fixture, clean and recovered.
 
 use serde::Serialize;
 use typst::layout::{Abs, FrameItem};
@@ -26,8 +25,7 @@ fn round(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
 }
 
-/// The first text line's baseline and the editor's baseline offset for it
-/// (the text ascender plus the editor's half-leading), both in points.
+/// First text line's baseline and the editor's baseline offset for it (text ascender plus editor half-leading), both in points.
 fn editor_first_line(chunk: &FrameItemsChunk) -> Option<(f64, f64)> {
     chunk
         .items
@@ -71,9 +69,8 @@ fn summarize(chunks: &[FrameItemsChunk]) -> Vec<ChunkSummary> {
         .collect()
 }
 
-/// An empty list item paints its marker, but the next list's marker belongs to
-/// that next item. The partitioner used to hand both markers to the empty
-/// item, leaving the bullet alone above its text.
+/// An empty list item paints its marker, but the next list's marker belongs to that next item.
+/// The partitioner used to hand both markers to the empty item, leaving the bullet alone above its text.
 #[test]
 fn empty_list_item_keeps_its_marker_separate() {
     if !harness::fonts_available() {
@@ -111,8 +108,7 @@ fn empty_list_item_keeps_its_marker_separate() {
     assert!(!second.contains('1'), "{second:?}");
 }
 
-/// Comments before a list paint nothing and must not take the next list's
-/// marker. The same applies when the comment sits inside an empty item.
+/// Comments before a list paint nothing and must not take the next list's marker. Same applies when the comment sits inside an empty item.
 #[test]
 fn comments_before_a_list_keep_the_next_marker() {
     if !harness::fonts_available() {
@@ -166,6 +162,47 @@ fn comments_before_a_list_keep_the_next_marker() {
     }
 }
 
+/// A structural show rule has no rendered content of its own. The first list marker after it must stay with that list item rather than replacing the directive in the editor.
+#[test]
+fn show_rule_before_list_keeps_the_list_marker() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let source = "#show math.equation.where(block: true): set align(left)\n\n+ Item $X$\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "show_rule_before_list");
+    let render = harness::compile(&mut state, &id, source);
+
+    let chunk_text = |chunk: &FrameItemsChunk| {
+        chunk
+            .items
+            .iter()
+            .filter_map(|item| {
+                match &item.item {
+                    FrameItem::Text(text) => Some(text.text.as_str()),
+                    _ => None,
+                }
+            })
+            .collect::<String>()
+    };
+
+    let item = render
+        .chunks
+        .iter()
+        .find(|chunk| chunk_text(chunk).contains("Item"))
+        .expect("list item chunk missing");
+    assert!(chunk_text(item).contains('1'), "item lost its marker");
+    assert!(
+        !render
+            .chunks
+            .iter()
+            .any(|chunk| { chunk.range.start == 0 && chunk_text(chunk).contains('1') }),
+        "show rule chunk took the list marker",
+    );
+}
+
 #[test]
 fn clean_fixtures_render_without_diagnostics() {
     if !harness::fonts_available() {
@@ -195,8 +232,7 @@ fn clean_fixtures_render_without_diagnostics() {
     }
 }
 
-/// Chunk ranges must stay inside the raw source and be non-empty. The tooltip
-/// chunks follow the same rule.
+/// Chunk ranges must stay inside the raw source and be non-empty. Tooltip chunks follow the same rule.
 #[test]
 fn chunk_ranges_are_in_source() {
     if !harness::fonts_available() {
@@ -222,9 +258,7 @@ fn chunk_ranges_are_in_source() {
     }
 }
 
-/// Taller neighbors pull a chunk's crop above its first text line. The editor
-/// pads the first source line by that gap while editing the block, so the text
-/// does not hop up when the render is replaced by source.
+/// Taller neighbors pull a chunk's crop above its first text line. The editor pads the first source line by that gap while editing the block, so text does not hop up when the render is replaced by source.
 #[test]
 fn text_top_is_the_space_above_the_first_text_line() {
     if !harness::fonts_available() {
@@ -287,11 +321,8 @@ fn text_top_is_the_space_above_the_first_text_line() {
     }
 }
 
-/// A block whose only error sits in a nested equation survives: the mark is put
-/// on the expression and the block keeps rendering. Without an equation range
-/// for it, recovery has nothing to scope the mark to and deletes the block
-/// whole, so the list item, heading, or term item vanishes from the editor.
-#[test]
+/// A block whose only error sits in a nested equation survives: the mark lands on the expression and the block keeps rendering.
+/// Recovery needs an equation range to scope the mark. Otherwise it deletes the block whole, and the list item, heading, or term item vanishes from the editor.#[test]
 fn a_block_with_nested_math_error_keeps_its_chunk() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");
@@ -334,8 +365,7 @@ fn a_block_with_nested_math_error_keeps_its_chunk() {
         "the content block was deleted instead of marked: {chunks:#?}",
     );
 
-    // The diagnostic is reported on the equation, not on the whole block, so
-    // the editor underlines the identifier rather than the item.
+    // Diagnostic is reported on the equation, not the whole block, so the editor underlines the identifier rather than the item.
     let marked: Vec<_> = render
         .diagnostics
         .iter()
@@ -353,8 +383,7 @@ fn a_block_with_nested_math_error_keeps_its_chunk() {
     );
 }
 
-/// The same rule for a content block, which is the other shape where the
-/// equation is not a child of the root.
+/// Same rule for a content block, the other shape where the equation is not a child of the root.
 #[test]
 fn a_content_block_with_nested_math_error_keeps_its_chunk() {
     if !harness::fonts_available() {
@@ -436,10 +465,7 @@ fn broken_partition_snapshots() {
     }
 }
 
-/// A generated decoration with no span of its own (the underline from
-/// `#show link:underline`) must stay in the chunk of the text it decorates,
-/// not leak into the next inline item, where it would be drawn outside the
-/// frame and clipped.
+/// A generated decoration with no span of its own (the underline from #show link:underline) must stay in the chunk of the text it decorates, not leak into the next inline item where it would be drawn outside the frame and clipped.
 #[test]
 fn link_underline_stays_with_its_item() {
     if !harness::fonts_available() {
@@ -476,8 +502,7 @@ fn link_underline_stays_with_its_item() {
     }
 }
 
-/// List markers are generated text with no span of their own. Each one must
-/// land in its own item's chunk, or the first item renders without a bullet.
+/// List markers are generated text with no span of their own. Each must land in its own item's chunk, or the first item renders without a bullet.
 #[test]
 fn list_markers_stay_with_their_items() {
     use typst::layout::FrameItem;
@@ -529,10 +554,7 @@ fn list_markers_stay_with_their_items() {
     );
 }
 
-/// A comment on the item's line is parsed as a separate top-level node. It
-/// must not become the block's kind: without the item's `inline` and
-/// `list_item` flags, the marker deferred from the previous item is not
-/// prepended to this chunk and lands in the next paragraph instead.
+/// A comment on the item's line is parsed as a separate top-level node. It must not become the block's kind: the item needs inline and list_item flags, or the marker deferred from the previous item is not prepended to this chunk and lands in the next paragraph.
 #[test]
 fn list_marker_survives_a_trailing_comment() {
     use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
@@ -603,11 +625,7 @@ fn list_marker_survives_a_trailing_comment() {
     }
 }
 
-/// A list item whose only content is generated has no frame item whose span
-/// sits inside the item: `#typbase.page-link` takes the text from its query,
-/// and that glyph span points back into the prelude. The title is not the
-/// previous block's source either, so the item must still get a chunk of its
-/// own with its marker and rendered title instead of leaving them in `before`.
+/// A list item whose only content is generated has no frame item whose span sits inside the item: #typbase.page-link takes text from its query, and that glyph span points back into the prelude. The title is not the previous block's source, so the item still gets its own chunk with marker and rendered title rather than leaving them in before.
 #[test]
 fn page_link_item_keeps_its_own_chunk() {
     use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
@@ -631,8 +649,7 @@ fn page_link_item_keeps_its_own_chunk() {
         let id = harness::page(&mut state, name);
         state.resize(&id, Some(600.0), None);
 
-        // Answer the page-link query so the item renders the title instead of
-        // failing on a missing file.
+        // Answer the page-link query so the item renders the title rather than failing on a missing file.
         let query = state.create_file_id("/typbase/query/pages/by-id/target.json");
         state.insert_file(&query, br#"{"title":"Target"}"#.to_vec());
 
@@ -684,11 +701,7 @@ fn page_link_item_keeps_its_own_chunk() {
     }
 }
 
-/// The editor stacks chunk widgets by height and never reads their page
-/// offsets, so the compiled spacing between two items only reaches the screen
-/// when the upper item's chunk includes it. Without that, `list(spacing:)`
-/// changes nothing visible.
-#[test]
+/// The editor stacks chunk widgets by height and never reads page offsets. Compiled spacing between two items reaches the screen only when the upper item's chunk includes it. Otherwise list(spacing:) changes nothing visible.#[test]
 fn list_items_own_the_compiled_gap() {
     use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
 
@@ -716,8 +729,7 @@ fn list_items_own_the_compiled_gap() {
         );
     }
 
-    // The prelude takes the rule instead of the page source so the first
-    // item's chunk is not the one a leading structural block receives.
+    // Prelude takes the rule instead of page source, so the first item's chunk is not the one a leading structural block receives.
     let loose = chunk_by_items(
         &id,
         source,
@@ -735,9 +747,7 @@ fn list_items_own_the_compiled_gap() {
         tight.chunks[0].height,
     );
 
-    // Content after the list must not stretch the last item: the trailing gap
-    // belongs to the boundary, and a taller item widget would cover the space
-    // before the next block.
+    // Content after the list must not stretch the last item. The trailing gap belongs to the boundary, and a taller item widget would cover the space before the next block.
     let followed = chunk_by_items(
         &id,
         "- one\n- two\n- three\ntext\n",
@@ -756,9 +766,7 @@ fn list_items_own_the_compiled_gap() {
     );
 }
 
-/// A list item is copied unwrapped, so without the line-box crop its chunk
-/// starts at the glyph. The editor draws the source text on the line
-/// baseline, so the crop starts at the editor's line top instead.
+/// A list item is copied unwrapped, so without the line-box crop its chunk starts at the glyph. The editor draws source text on the line baseline, so the crop starts at the editor's line top.
 #[test]
 fn list_item_chunks_start_at_the_editor_line_top() {
     use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
@@ -796,9 +804,7 @@ fn list_item_chunks_start_at_the_editor_line_top() {
     }
 }
 
-/// A wrapped text block crops to its block box, the invisible 0pt-stroke
-/// wrapper. The editor's line box (ascender plus half-leading) is above that,
-/// so the crop moves up and the rendered text lands on the source baseline.
+/// A wrapped text block crops to its block box, the invisible 0pt-stroke wrapper. The editor's line box (ascender plus half-leading) sits above that, so the crop moves up and rendered text lands on the source baseline.
 #[test]
 fn paragraph_chunks_start_at_the_editor_line_top() {
     use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
@@ -826,9 +832,7 @@ fn paragraph_chunks_start_at_the_editor_line_top() {
     );
 }
 
-/// A single-line chunk crops to exactly one editor line box, the heading's
-/// CSS line box included. Without the bottom half-leading, a heading's source
-/// line is taller than its render, and the pane below it shifts on entry.
+/// A single-line chunk crops to exactly one editor line box, the heading's CSS line box included. Without bottom half-leading, a heading's source line is taller than its render, and the pane below shifts on entry.
 #[test]
 fn heading_chunks_fill_the_editor_line_box() {
     use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
@@ -875,8 +879,7 @@ fn heading_chunks_fill_the_editor_line_box() {
     );
 }
 
-/// The editor line box does not apply to a block equation: its crop stays on
-/// the equation's own box so math spacing does not change.
+/// The editor line box does not apply to a block equation: its crop stays on the equation's own box so math spacing does not change.
 #[test]
 fn equation_chunks_keep_their_own_box() {
     use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
@@ -907,10 +910,7 @@ fn equation_chunks_keep_their_own_box() {
     );
 }
 
-/// The editor's syntax-highlight field rewrites the world's raw source in the
-/// transaction, before the plugin's compile microtask. That must not make the
-/// sync reuse the previous text: the stale blocks have the old ranges, and a
-/// replace decoration built from them hides the text that followed the block.
+/// The editor's syntax-highlight field rewrites the world's raw source in the transaction, before the plugin's compile microtask. That must not make sync reuse previous text: stale blocks carry old ranges, and a replace decoration built from them hides text that followed the block.
 #[test]
 fn highlight_between_compiles_keeps_frame_ranges_current() {
     if !harness::fonts_available() {
@@ -932,7 +932,7 @@ fn highlight_between_compiles_keeps_frame_ranges_current() {
         "first text should make one chunk",
     );
 
-    // Exactly what `TypstState::highlight` does on every keystroke.
+    // Exactly what TypstState::highlight does on every keystroke.
     let _ = state.highlight(&id, second);
 
     let second_render = render_svgs_by_items(&id, second, "", None, &mut state);

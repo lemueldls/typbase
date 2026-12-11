@@ -1,8 +1,6 @@
 //! Span index reuse across frame walks.
 //!
-//! A caret move compiles again with the same sources, so the offsets the last
-//! walk resolved still hold. A source rewrite, from recovery or a new sync,
-//! renumbers the tree and must drop them.
+//! A caret move recompiles with same sources, so offsets the last walk resolved still hold. A source rewrite from recovery or a new sync renumbers the tree and must drop them.
 
 use typst_syntax::LinkedNode;
 
@@ -37,7 +35,7 @@ fn a_second_walk_reuses_the_index_until_a_source_changes() {
     let entries = context.span_index_entries();
     assert!(entries > 0, "the walk recorded nothing");
 
-    // Same sources, new walk: the index stays.
+    // Same sources, new walk: index stays.
     context.begin_frame_walk();
     assert_eq!(
         context.span_index_entries(),
@@ -45,8 +43,7 @@ fn a_second_walk_reuses_the_index_until_a_source_changes() {
         "an unchanged source rebuilt the index"
     );
 
-    // Recovery rewrites the render source through the mutable accessor. The
-    // next walk must not answer from ranges that belong to the old tree.
+    // Recovery rewrites render source through mutable accessor. Next walk must not answer from ranges of old tree.
     let _ = context.render_source_mut(&mut state.world);
     context.begin_frame_walk();
     assert_eq!(

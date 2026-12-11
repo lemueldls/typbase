@@ -12,14 +12,13 @@ use crate::{
 
 const SPEC: &str = "@preview/mylib:0.1.0";
 
-/// A minimal Universe package. Real tarballs have a leading `.` directory
-/// entry and file paths relative to the package root.
+/// Minimal Universe package. Real tarballs include a leading "." directory entry
+/// with paths relative to the package root.
 fn package_tarball() -> Vec<u8> {
     package_tarball_with("#let answer = 42\n")
 }
 
-/// [`package_tarball`] with a custom `lib.typ`, for tests that need a package
-/// function which fails in a specific way.
+/// [`package_tarball`] with a custom lib.typ for tests needing a package function that fails a specific way.
 fn package_tarball_with(lib: &str) -> Vec<u8> {
     let mut builder = Builder::new(GzEncoder::new(Vec::new(), Compression::default()));
 
@@ -90,8 +89,7 @@ fn package_import_compiles_after_install() {
     assert!(render.diagnostics.is_empty(), "{:#?}", render.diagnostics);
 }
 
-/// A missing package is recorded as a request for the host to answer instead
-/// of panicking the compile.
+/// A missing package is recorded as a host request, not a compile panic.
 #[test]
 fn missing_package_is_requested() {
     let mut state = harness::state();
@@ -110,9 +108,7 @@ fn missing_package_is_requested() {
     );
 }
 
-/// `lib.typ` whose `explode` panics after `context` deferral: the shape that
-/// loses the eval trace. Diagraph's plugin call inside `layout` is the real
-/// case.
+/// lib.typ whose explode panics after context deferral, losing the eval trace. Diagraph's plugin call inside layout is the real case.
 const CONTEXT_PANIC_LIB: &str = "#let explode() = layout(size => context { panic(\"boom\") })\n";
 
 fn state_with_context_panic() -> crate::state::TypstState {
@@ -124,9 +120,7 @@ fn state_with_context_panic() -> crate::state::TypstState {
     state
 }
 
-/// A package error raised after `context` deferral reports a span and trace
-/// that all sit in the package, so no diagnostic maps to a block. Recovery
-/// must bisect the blocks, blank the calling block, and render the rest.
+/// A package error after context deferral reports spans and traces inside the package, so no diagnostic maps to a block. Recovery bisects blocks, blanks the calling block, renders the rest.
 #[test]
 fn package_context_error_recovers() {
     if !harness::fonts_available() {
@@ -157,8 +151,7 @@ fn package_context_error_recovers() {
     );
 }
 
-/// Two unmappable blocks each get their own range: the blamed prefix's errors
-/// are reported per block, not lumped onto the first one.
+/// Two unmappable blocks each get their own range. Blamed prefix errors report per block.
 #[test]
 fn two_unmappable_blocks_get_their_own_ranges() {
     if !harness::fonts_available() {
@@ -192,8 +185,7 @@ fn two_unmappable_blocks_get_their_own_ranges() {
     );
 }
 
-/// A block with more than one call keeps the block range: narrowing to a
-/// guessed call would point at the wrong line.
+/// A block with more than one call keeps the block range. Narrowing to a guessed call points at the wrong line.
 #[test]
 fn multi_call_block_keeps_block_range() {
     if !harness::fonts_available() {
@@ -223,11 +215,9 @@ fn multi_call_block_keeps_block_range() {
     );
 }
 
-/// The HTML frames renderer (plugin surfaces) recovers the same way and gets
-/// the same blamed range.
+/// HTML frames renderer (plugin surfaces) recovers the same way with the same blamed range.
 ///
-/// `layout` does not run its callback in the HTML target, so the package
-/// errors through `locate` instead: same missing trace, different entry.
+/// layout does not run its callback in the HTML target, so the package errors through locate. Same missing trace, different entry.
 #[test]
 fn package_context_error_recovers_html() {
     if !harness::fonts_available() {
@@ -260,8 +250,7 @@ fn package_context_error_recovers_html() {
     );
 }
 
-/// The full-document HTML render (publish, export, chat) recovers the same
-/// way.
+/// Full-document HTML render (publish, export, chat) recovers the same way.
 #[test]
 fn package_context_error_recovers_html_document() {
     if !harness::fonts_available() {
@@ -301,9 +290,7 @@ fn package_context_error_recovers_html_document() {
     );
 }
 
-/// A package can drop content with a warning span that sits in the package and
-/// has no trace into the note. The host block wrapper gives the empty item a
-/// note range, so only that block is framed.
+/// A package can drop content with a warning span in the package and no trace into the note. The host block wrapper gives the empty item a note range, so only that block is framed.
 #[test]
 fn unmappable_package_html_drop_frames_host_block() {
     if !harness::fonts_available() {
@@ -361,8 +348,7 @@ fn unmappable_package_html_drop_frames_host_block() {
     );
 }
 
-/// Package-generated DOM has package spans, so the HTML item renderer wraps
-/// every content block in a note-local element.
+/// Package-generated DOM has package spans, so the HTML item renderer wraps every content block in a note-local element.
 #[test]
 fn package_output_uses_host_block_range() {
     if !harness::fonts_available() {

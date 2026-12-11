@@ -1,14 +1,13 @@
-//! IDE consistency: autocomplete, hover, and jump must read the pristine
-//! synth even after a render ran error recovery. The regression this suite
-//! pins down: recovery used to mark up the one shared synth file, which broke
-//! property access (`integral.triple`) and hover until the next clean sync.
+//! IDE consistency: autocomplete, hover, and jump read pristine synth even
+//! after error recovery. regression: recovery marked up shared synth file,
+//! breaking property access (`integral.triple`) and hover until next clean sync.
 
 use crate::{
     bindings::TypstJump,
     tests::{fixtures, harness},
 };
 
-/// A page with one undefined math ident (recovery marks it red) and two
+/// page with one undefined math ident (recovery marks it red) and two
 /// completion targets after it: a plain math ident and a property access.
 fn recovered_page() -> fixtures::Fixture {
     fixtures::get("broken", "recovered_page")
@@ -18,10 +17,10 @@ fn utf16_offset(text: &str, byte_offset: usize) -> usize {
     text[..byte_offset].chars().map(char::len_utf16).sum()
 }
 
-/// Completes a prefix and asserts both the label and the `from` offset
-/// CodeMirror uses to filter the option list. `expected_from` is the byte
-/// offset the replacement should start at: the start of a plain ident, or the
-/// start of the field part for property access.
+/// completes a prefix and asserts the label and `from` offset CodeMirror uses
+/// to filter the option list. `expected_from` is the byte offset the
+/// replacement starts at: start of a plain ident, or start of the field part
+/// for property access.
 fn assert_completion(
     state: &mut crate::state::TypstState,
     id: &crate::bindings::TypstFileId,
@@ -120,12 +119,11 @@ fn autocomplete_survives_recovered_render() {
     assert_completion(&mut state, &id, text, "integral.tri", field, "triple");
 }
 
-/// A completion query reads the synth source, and that source is otherwise only
-/// rebuilt as a side effect of a render. Write mode renders in a microtask, so
-/// its queries are current. Split and source mode render on a debounce, and
-/// CodeMirror's own activation delay is shorter than that, so a query arrived
-/// first and answered for the previous keystroke. The editor syncs the sources
-/// without rendering, which is what this covers.
+/// completion query reads synth source, otherwise rebuilt only as render side
+/// effect. write mode renders in a microtask, so its queries are current.
+/// split and source mode render on debounce. CodeMirror activation delay is
+/// shorter, so a query can answer the previous keystroke. editor syncs sources
+/// without rendering. this covers that.
 #[test]
 fn autocomplete_follows_a_synced_keystroke() {
     let before = "Before.\n\n#let alpha = 1\n\n#";
@@ -134,7 +132,7 @@ fn autocomplete_follows_a_synced_keystroke() {
     let mut state = harness::state();
     let id = harness::page(&mut state, "ide_source_sync");
 
-    // A render, which is what leaves the engine with `before`.
+    // render leaves engine with `before`.
     let render = harness::compile(&mut state, &id, before);
     assert!(render.document.is_some());
 
@@ -158,8 +156,8 @@ fn autocomplete_follows_a_synced_keystroke() {
         "the rendered text should complete its own binding: {labels:?}",
     );
 
-    // The keystroke, with no render since. The engine's document still describes
-    // `before`, so this is the case that used to answer for the old text.
+    // keystroke with no render since. engine document still describes
+    // `before`, so this is the case that answered for old text.
     crate::source::sync_source_state(&id, after, "", crate::source::RenderTarget::Svg, &mut state);
 
     let labels = labels_at(&mut state, after);
@@ -173,9 +171,9 @@ fn autocomplete_follows_a_synced_keystroke() {
     );
 }
 
-/// Syncing builds sources and nothing else. A render is what discovers a missing
-/// package or file, and the request protocol belongs to the render, so a sync
-/// that asked for them would resolve them on every keystroke.
+/// syncing builds sources only. render discovers missing package or file, and
+/// request protocol belongs to render, so a sync asking for them would resolve
+/// them on every keystroke.
 #[test]
 fn syncing_sources_requests_nothing() {
     let mut state = harness::state();
@@ -196,13 +194,13 @@ fn syncing_sources_requests_nothing() {
     );
 }
 
-/// Field completion traces the expression, and a trace is a recompile of the
-/// note's source rather than a lookup in the last rendered document. So it reads
-/// whatever text the sources contain, which before a source sync was the text of the
-/// last render. Renaming the binding between the two texts decides the list, and
-/// the field name is a dictionary key so it cannot come from anywhere else.
+/// field completion traces the expression, and a trace is a recompile of note
+/// source rather than a lookup in last rendered document. it reads whatever text
+/// sources contain, which before a source sync was last render's text. renaming
+/// the binding between the two texts decides the list, and field name is a
+/// dictionary key so it cannot come from anywhere else.
 ///
-/// Every math function is also in the general math list, which is why completing
+/// every math function is also in general math list, so completing
 /// `integral.tri` proves nothing on its own: `triple` turns up either way.
 #[test]
 fn field_completion_follows_a_synced_keystroke() {
@@ -235,7 +233,7 @@ fn field_completion_follows_a_synced_keystroke() {
         "the rendered text should complete its own dictionary: {fields:?}",
     );
 
-    // The keystroke, with no render since.
+    // keystroke with no render since.
     crate::source::sync_source_state(&id, after, "", crate::source::RenderTarget::Svg, &mut state);
 
     let fields = fields_at(&mut state, after);
@@ -249,12 +247,11 @@ fn field_completion_follows_a_synced_keystroke() {
     );
 }
 
-/// Click-to-source maps a point in the frames the preview is painting, so the
-/// document it reads has to be the one from that render. The editor's lint source
-/// compiles the same note for diagnostics, and it used to store its document in
-/// the same slot: in split mode the linter runs at 400ms against the preview's
-/// 160ms, so the slot ended up with a document from text nobody was looking
-/// at, and a click resolved against the wrong layout.
+/// click to source maps a point in frames preview paints, so document it reads
+/// must be from that render. editor lint source compiles same note for
+/// diagnostics and used to store its document in same slot: in split mode linter
+/// runs at 400ms against preview's 160ms, so slot ended with a document from
+/// text nobody was looking at, and click resolved against wrong layout.
 #[test]
 fn a_diagnostics_pass_leaves_the_painted_document_alone() {
     let mut state = harness::state();
@@ -265,8 +262,7 @@ fn a_diagnostics_pass_leaves_the_painted_document_alone() {
     let jump_at_paint = state.jump_paged_at(&id, 10.0, 10.0);
     assert!(jump_at_paint.is_some(), "the painted document is not there");
 
-    // What the lint source runs: the same recovery, no frame rendering, and no
-    // document stored.
+    // lint source runs same recovery, no frame rendering, no document stored.
     let edited = "Before.\n\n= A much longer heading than the last one\n\nAfter.\n";
     let _ = harness::compile(&mut state, &id, edited);
 
@@ -375,8 +371,8 @@ fn jump_maps_repaired_positions_to_raw() {
     }
 }
 
-/// Runs a completion query with the cursor at the end of `marker`, which
-/// includes the text already typed at the completion site.
+/// runs a completion query with cursor at end of `marker`, including text
+/// already typed at completion site.
 fn query_result_data(
     text: &str,
     marker: &str,

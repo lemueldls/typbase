@@ -1,9 +1,8 @@
 //! HTML item snapshots.
 //!
-//! These pin the flow-item boundaries, source mappings, rendered markup, and
-//! fallback decisions for the same fixtures the paged renderer snapshots. The
-//! suite uses the editor's default block layout, so host wrappers and package
-//! ranges are part of the result.
+//! pin flow-item boundaries, source mappings, rendered markup, and fallback
+//! decisions for paged renderer fixtures. suite uses editor default block
+//! layout, so host wrappers and package ranges are part of the result.
 
 use serde::Serialize;
 

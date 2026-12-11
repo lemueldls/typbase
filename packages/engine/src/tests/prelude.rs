@@ -4,8 +4,7 @@ use typst::layout::FrameItem;
 
 use crate::tests::harness;
 
-/// A page link takes its text as a trailing content block or the named `body`,
-/// and falls back to the target page's title when neither is given.
+/// A page link takes its text as a trailing content block or named body, falling back to the target page's title when neither is given.
 #[test]
 fn page_link_accepts_a_trailing_body() {
     if !harness::fonts_available() {

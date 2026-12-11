@@ -45,11 +45,7 @@ fn equations_are_recorded_with_dollar_bounds() {
     }
 }
 
-/// A keystroke used to parse the same bytes up to four times: the editor's
-/// highlight field, the delimiter repair, the repaired synth, and the pristine
-/// synth. They share one tree now, so a cached tree is keyed on its text and has
-/// to describe the text it was asked for, never the one before it.
-#[test]
+/// A keystroke parses same bytes up to four times: editor's highlight field, delimiter repair, repaired synth, pristine synth. They share one tree now. Cached tree keyed on its text must describe the text it was asked for, not earlier text.#[test]
 fn the_shared_parse_always_matches_its_text() {
     let fixture = fixtures::get("clean", "math_nested");
     let mut state = harness::state();
@@ -57,9 +53,7 @@ fn the_shared_parse_always_matches_its_text() {
 
     let context = state.source_context_map.get_mut(&id).unwrap();
 
-    // The tree the highlight pass leaves behind must not leak into the passes
-    // that follow it on a different text. `len` counts the bytes the tree
-    // covers, and the two texts here differ in length.
+    // Tree highlight pass leaves behind must not leak into passes that follow on different text. `len` counts bytes tree covers, and two texts here differ in length.
     let first_len = context.parse_cached(&fixture.source).len();
     let other = context.parse_cached("Before.\n");
     assert_ne!(
@@ -74,11 +68,7 @@ fn the_shared_parse_always_matches_its_text() {
     );
 }
 
-/// Math reaches the error-recovery pass through these ranges, and recovery
-/// falls back to deleting the whole block when it cannot find one. An equation
-/// nested in a list item, heading, term item, or content block is not a
-/// top-level child, so a walk that stopped at the root missed it and the block
-/// around it disappeared instead of showing the error in red.
+/// Math reaches error-recovery pass through these ranges, and recovery falls back to deleting whole block when it cannot find one. An equation nested in a list item, heading, term item, or content block is not a top-level child, so a walk that stopped at root missed it and block around it disappeared instead of showing error in red.
 #[test]
 fn nested_equations_are_recorded_with_dollar_bounds() {
     let fixture = fixtures::get("clean", "math_nested");
@@ -93,8 +83,7 @@ fn nested_equations_are_recorded_with_dollar_bounds() {
         .map(|range| &fixture.source[range.clone()])
         .collect();
 
-    // The heading, two list items, a term item, a content block, and the
-    // equation with a nested introspectable element.
+    // Heading, two list items, a term item, a content block, and equation with nested introspectable element.
     assert_eq!(result.equation_ranges.len(), 6, "found {found:#?}");
     assert!(
         found
@@ -139,8 +128,7 @@ fn structural_nodes_pass_through_unwrapped() {
     );
 }
 
-/// A synth built twice from the same raw text must be byte-identical. This is
-/// the property recovery-free rendering relies on.
+/// A synth built twice from same raw text must be byte-identical. Property recovery-free rendering relies on.
 #[test]
 fn synth_is_deterministic() {
     for fixture in fixtures::clean() {
@@ -161,8 +149,7 @@ fn synth_is_deterministic() {
     }
 }
 
-/// A compile that repeats the same raw text and prelude skips the synth build
-/// and restores the pristine render source, so recovery starts clean.
+/// A compile repeating same raw text and prelude skips synth build and restores pristine render source, so recovery starts clean.
 #[test]
 fn unchanged_input_restores_the_pristine_render_source() {
     if !harness::fonts_available() {
@@ -194,8 +181,7 @@ fn unchanged_input_restores_the_pristine_render_source() {
         "recovery did not rewrite the render source",
     );
 
-    // A sync with the same raw text and prelude restores the pristine render
-    // source, so the next compile starts from a clean slate.
+    // A sync with same raw text and prelude restores pristine render source, so next compile starts from clean slate.
     let _ = sync_source_state(&id, text, "", RenderTarget::Svg, &mut state);
 
     assert_eq!(
@@ -214,10 +200,7 @@ fn unchanged_input_restores_the_pristine_render_source() {
     );
 }
 
-/// The editor's syntax-highlight field runs in the transaction, before the
-/// plugin's compile microtask, and rewrites the world's raw source. The sync
-/// cache keys on its own input text, not on that source, or every compile
-/// after an edit serves the previous text's blocks and render source.
+/// Editor's syntax-highlight field runs in transaction, before plugin's compile microtask, and rewrites world's raw source. Sync cache keys on its own input text, not on that source, or every compile after an edit serves previous text's blocks and render source.
 #[test]
 fn highlight_between_syncs_does_not_hit_the_early_out() {
     let mut state = harness::state();
@@ -251,8 +234,7 @@ fn highlight_between_syncs_does_not_hit_the_early_out() {
     );
 }
 
-/// The prelude includes the pane width, theme, fonts, and text size, so any of
-/// those changing must rebuild instead of hitting the early-out.
+/// Prelude includes pane width, theme, fonts, text size, so any of those changing must rebuild instead of hitting early-out.
 #[test]
 fn prelude_changes_rebuild_the_synth() {
     let mut state = harness::state();
@@ -280,9 +262,7 @@ fn prelude_changes_rebuild_the_synth() {
     );
 }
 
-/// Blank source lines open a paragraph break through the block wrappers, not
-/// through generated vertical space: every top-level block gets the wrapper's
-/// own `above`/`below`, so gaps do not change with what a block contains.
+/// Blank source lines open a paragraph break through block wrappers, not through generated vertical space: every top-level block gets wrapper's own `above`/`below`, so gaps do not change with what a block contains.
 #[test]
 fn blank_lines_add_no_generated_spacing() {
     let mut state = harness::state();
@@ -334,8 +314,7 @@ fn blank_lines_add_no_generated_spacing() {
     );
 }
 
-/// Document output compiles the source as written. The wrapper spacing that
-/// the editor needs would otherwise add a block gap between every source line.
+/// Document output compiles source as written. Wrapper spacing editor needs adds a block gap between every source line.
 #[test]
 fn source_layout_keeps_the_source_as_written() {
     let mut state = harness::state();
@@ -363,8 +342,7 @@ fn source_layout_keeps_the_source_as_written() {
     assert_eq!(result.blocks.len(), 3, "block discovery changed");
 }
 
-/// The HTML export that publishing uses keeps Typst's paragraph structure.
-/// The wrapped layout turned every source line into its own div.
+/// HTML export publishing uses keeps Typst's paragraph structure. Wrapped layout turned every source line into its own div.
 #[test]
 fn source_layout_renders_natural_paragraphs() {
     if !harness::fonts_available() {
@@ -400,8 +378,7 @@ fn source_layout_renders_natural_paragraphs() {
     );
 }
 
-/// Turning the document style off keeps the theme, text, fonts, and syntax
-/// theme, and drops the decorative rules.
+/// Turning document style off keeps theme, text, fonts, syntax theme, and drops decorative rules.
 #[test]
 fn plain_document_style_omits_decorations() {
     let mut state = harness::state();
@@ -421,9 +398,7 @@ fn plain_document_style_omits_decorations() {
     assert!(plain.contains("#set raw("));
 }
 
-/// The HTML target has to keep Typst's `<blockquote>` element. The paged
-/// layout styles a quote as a bordered block, which would otherwise become a
-/// plain div in the website output.
+/// HTML target must keep Typst's `<blockquote>` element. Paged layout styles a quote as a bordered block, which becomes a plain div in website output.
 #[test]
 fn html_quotes_keep_the_blockquote_element() {
     if !harness::fonts_available() {

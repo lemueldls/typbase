@@ -1,5 +1,4 @@
-//! Error recovery: broken math must render a document, keep the pristine synth
-//! untouched, and produce stable SVG output.
+//! Error recovery: broken math renders a document, keeps the pristine synth untouched, produces stable SVG.
 
 use crate::{
     renderer::paged::{items::chunk_by_items_with_blocks, svg::render_svgs_by_items},
@@ -29,8 +28,7 @@ fn broken_fixtures_render_through_recovery() {
     }
 }
 
-/// Every `.expect` line must show up in the diagnostics. The sidecars keep the
-/// required warnings next to the source that produces them.
+/// Every `.expect` line shows up in diagnostics. Sidecars keep required warnings next to the source that produces them.
 #[test]
 fn fixture_warnings_match_their_expectations() {
     if !harness::fonts_available() {
@@ -62,8 +60,7 @@ fn fixture_warnings_match_their_expectations() {
     }
 }
 
-/// Recovery may rewrite the render source, but never the pristine synth or
-/// its mapper. IDE features read both of those between renders.
+/// Recovery may rewrite render source, never pristine synth or mapper. IDE features read both between renders.
 #[test]
 fn recovery_keeps_pristine_synth_and_mapper() {
     for fixture in fixtures::broken() {
@@ -119,10 +116,7 @@ fn recovery_keeps_pristine_synth_and_mapper() {
     }
 }
 
-/// Layout goldens for the recovered documents. These catch accidental drift
-/// in partitioning, placeholder sizing, or the repair insertion point. The
-/// list is curated: full SVG snapshots are large, so a fixture opts in here
-/// instead of every recovery fixture paying for goldens.
+/// Layout goldens for recovered documents. Catch drift in partitioning, placeholder sizing, repair insertion point. Curated list: full SVG snapshots are large, so a fixture opts in here instead of every recovery fixture paying.
 const SVG_GOLDENS: &[&str] = &[
     "empty_quotes",
     "empty_sub",
@@ -162,9 +156,7 @@ fn recovery_svg_snapshots() {
     }
 }
 
-/// A bare `_` inside a math call argument used to fail the red-mark wrapper:
-/// the token lands in a content block, `_` is markup syntax again, the wrapper
-/// never compiled, and recovery re-marked it until the block blanked out.
+/// A bare `_` inside a math call argument broke the red-mark wrapper: the token lands in a content block, `_` is markup syntax again, the wrapper never compiled, recovery re-marked until the block blanked.
 #[test]
 fn math_call_underscore_keeps_its_chunk() {
     if !harness::fonts_available() {

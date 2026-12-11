@@ -1,10 +1,6 @@
-//! Source-map invariants: every byte of every fixture must round-trip
-//! through copied segments, generated spans must clamp to their insertion
-//! point, and both directions must stay in bounds and monotone.
+//! Source-map invariants: every byte of every fixture must round-trip through copied segments, generated spans must clamp to their insertion point, and both directions must stay in bounds and monotone.
 //!
-//! The checks are independent of the lookup implementation: they walk the
-//! segment list, compare copied bytes against the real texts, and probe every
-//! offset rather than sampling.
+//! Checks walk the segment list, compare copied bytes against real texts, and probe every offset.
 
 use crate::{
     source::{RenderTarget, Segment, Side, SourceMap, sync_source_state},
@@ -185,8 +181,7 @@ fn check_index_report_is_clean_for_all_fixtures() {
     }
 }
 
-/// A document that starts with blank lines has no source bytes before its
-/// first segment. Mapping offset 0 must clamp, not underflow.
+/// A document starting with blank lines has no source bytes before its first segment. Mapping offset 0 must clamp, not underflow.
 #[test]
 fn leading_blank_lines_clamp_instead_of_underflowing() {
     let fixture = fixtures::get("adversarial", "leading_blank");
@@ -207,8 +202,7 @@ fn leading_blank_lines_clamp_instead_of_underflowing() {
     assert_eq!(context.map_synth_to_raw(prefix), 2);
 }
 
-/// Cursor queries at offset 0 of a document with leading blank lines used to
-/// panic in the mapper. Both IDE entry points must survive.
+/// Cursor queries at offset 0 on a document with leading blank lines must not panic in the mapper. Both IDE entry points must survive.
 #[test]
 fn cursor_queries_at_offset_zero_do_not_panic() {
     if !harness::fonts_available() {
@@ -226,8 +220,7 @@ fn cursor_queries_at_offset_zero_do_not_panic() {
     let _ = state.hover(&id, 0, 1);
 }
 
-/// Two unknown variables in one equation are marked in one recovery pass.
-/// Each mark's raw range must cover exactly its own identifier.
+/// Two unknown variables in one equation are marked in one recovery pass. Each mark's raw range must cover exactly its own identifier.
 #[test]
 fn two_errors_in_one_equation_keep_their_raw_ranges() {
     if !harness::fonts_available() {

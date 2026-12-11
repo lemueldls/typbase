@@ -72,8 +72,7 @@ fn compile_surface(
     let plugin_id = state.create_file_id(&format!("/typbase/plugin/demo/{entry}"));
     state.insert_source(&plugin_id, source.to_string());
 
-    // The host resolves query requests before the final compile, so the test
-    // provides the same JSON up front.
+    // Host resolves query requests before the final compile, so the test provides the same JSON up front.
     for (path, text) in files {
         let id = state.create_file_id(path);
         state.insert_file(&id, text.as_bytes().to_vec());
@@ -140,8 +139,7 @@ fn calendar_surface_compiles_and_emits_a_patch() {
         html.contains("event.create"),
         "create action missing from: {html}"
     );
-    // The action render includes the appended record in its patch. The UI
-    // itself stays pre-patch until the host rerenders.
+    // Action render includes the appended record in its patch. UI stays pre-patch until host rerenders.
     assert!(
         html.contains("&quot;op&quot;: &quot;append&quot;"),
         "append op missing from: {html}"
@@ -160,8 +158,7 @@ fn unresolved_requests_render_recovery_instead_of_panicking() {
         return;
     }
 
-    // The host answers `#typbase.query` after the first compile. That pass
-    // sees missing-file diagnostics and must not panic on them.
+    // Host answers #typbase.query after the first compile. That pass sees missing-file diagnostics and must not panic.
     let ctx = ctx(
         "{}",
         "null",
@@ -210,9 +207,7 @@ fn drawing_surface_compiles_with_theme_colors_and_a_chain() {
         "canvas component missing from: {html}"
     );
 
-    // The snippet in a note: the module aliased, addressed through the slug
-    // from the context rather than a hardcoded path. The code block is
-    // syntax-highlighted, so strip the spans and assert on the text.
+    // Snippet in a note aliases the module and addresses it through the slug from context, not a hardcoded path. The code block is syntax-highlighted, so strip spans and assert on text.
     let mut text = html.clone();
     while let Some(open) = text.find('<') {
         let Some(close) = text[open..].find('>') else {

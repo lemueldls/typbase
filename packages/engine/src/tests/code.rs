@@ -1,6 +1,5 @@
-//! Embedded code ranges are the editor's cue to set scripting in a monospaced
-//! face. They cover the whole `#...` expression, including text that has no
-//! highlight tag.
+//! Embedded code ranges cue the editor to set scripting in a monospaced face.
+//! Cover the whole `#...` expression, including text with no highlight tag.
 
 use crate::flatten::extract_code_spans;
 

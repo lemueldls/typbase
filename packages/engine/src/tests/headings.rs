@@ -1,5 +1,5 @@
-//! The page outline reads top-level headings only. A heading inside a raw
-//! block, a code block, or a content block is text, not structure.
+//! Page outline reads top-level headings only. Heading inside raw, code, or
+//! content block is text, not structure.
 
 use crate::flatten::extract_headings;
 

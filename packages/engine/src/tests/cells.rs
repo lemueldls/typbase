@@ -1,8 +1,8 @@
-//! Notebook cell extraction: attributes, headings, and what must not be one.
+//! Notebook cell extraction: attributes, headings, exclusions.
 
 use crate::flatten::extract_cells;
 
-/// Cell kinds in source order, for the readable assertions below.
+/// Cell kinds in source order.
 fn kinds(text: &str) -> Vec<String> {
     extract_cells(text)
         .into_iter()
@@ -10,7 +10,7 @@ fn kinds(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// The text of each cell's content, so a swallowed line shows up as a failure.
+/// Each cell's content text. A swallowed line shows as failure.
 fn contents(text: &str) -> Vec<String> {
     extract_cells(text)
         .into_iter()
@@ -31,8 +31,7 @@ fn a_document_without_boundaries_is_one_prose_cell() {
     assert_eq!(contents(text), vec!["= Title\n\nBody."]);
 }
 
-/// A top-level heading starts a cell, so a plain document reads as a notebook
-/// without being rewritten.
+/// Top-level heading starts a cell, so a plain document reads as a notebook.
 #[test]
 fn a_heading_starts_a_cell() {
     let text = "= First\n\nOne.\n\n= Second\n\nTwo.\n";
@@ -76,10 +75,8 @@ fn a_name_is_carried_through() {
     assert_eq!(cells[0].kind, "hidden");
 }
 
-/// The `//%` marker makes the boundary even when a field is unknown or
-/// half-typed. The cell reads as prose until the kind is valid, so the divider
-/// never jumps while the line is edited.
-#[test]
+/// Marker makes a boundary even with unknown or half-typed fields. Cell reads
+/// as prose until kind is valid. Divider stays put while editing.#[test]
 fn an_unknown_kind_keeps_the_boundary_and_reads_as_prose() {
     let text = "//% kind=prose\nA.\n\n//% kind=nope\nB.\n\n//% kind=code\n#let x = 1\n";
 
@@ -109,8 +106,7 @@ fn unknown_fields_are_ignored() {
     assert_eq!(cells[0].kind, "code");
 }
 
-/// A double-quoted name keeps its spaces, and an unclosed quote keeps the cell
-/// while the name is still being typed.
+/// Double-quoted name keeps spaces. Unclosed quote keeps the cell while typing.
 #[test]
 fn a_quoted_name_keeps_spaces() {
     let cells = extract_cells("//% kind=code name=\"my setup\"\nx\n");
@@ -137,9 +133,8 @@ fn an_unclosed_name_quote_keeps_the_cell() {
     assert_eq!(&text[cells[0].content_start..cells[0].content_end], "Body.");
 }
 
-/// An attribute sharing its line with content is not an attribute: the cell's
-/// attribute range starts at the line, so the heading would land inside it and
-/// disappear when the kind is rewritten.
+/// Attribute sharing a line with content is not an attribute: its range starts
+/// at the line, so a heading lands inside and vanishes on rewrite.
 #[test]
 fn an_attribute_mid_line_is_not_an_attribute() {
     let text = "= Title //%\n\nBody.\n";
@@ -171,8 +166,7 @@ fn trailing_blank_lines_belong_to_the_gap_not_the_cell() {
     assert_eq!(contents(text), vec!["Body.", "Tail."]);
 }
 
-/// A cell that began at a heading has no attribute line, so the header has
-/// nothing to replace.
+/// Cell begun at a heading has no attribute line. Header has nothing to replace.
 #[test]
 fn a_heading_cell_has_no_attribute_range() {
     let text = "= Title\n\nBody.\n";
@@ -183,8 +177,8 @@ fn a_heading_cell_has_no_attribute_range() {
     assert_eq!(cells[0].content_start, 0);
 }
 
-/// An attribute line inside a raw block is code, not a boundary: the raw
-/// block's text belongs to the cell that contains it.
+/// Attribute line inside a raw block is code, not a boundary. Raw block text
+/// belongs to its containing cell.
 #[test]
 fn an_attribute_inside_a_raw_block_stays_text() {
     let text = "```\n//% kind=code\n```\n";
@@ -193,9 +187,8 @@ fn an_attribute_inside_a_raw_block_stays_text() {
     assert_eq!(contents(text), vec!["```\n//% kind=code\n```"]);
 }
 
-/// `// %%` was the marker before `//%`. It is an ordinary comment now, so it
-/// neither splits a cell nor names a kind. Pinned so the old spelling cannot
-/// quietly come back.
+/// `// %%` was the old marker. Ordinary comment now: no split, no kind. Pinned
+/// so old spelling cannot return.
 #[test]
 fn the_old_marker_is_a_plain_comment() {
     assert_eq!(kinds("// %%\nBody.\n"), vec!["prose"]);
@@ -205,7 +198,7 @@ fn the_old_marker_is_a_plain_comment() {
     assert_eq!(kinds("//% kind=code\n#let x = 1\n"), vec!["code"]);
 }
 
-/// Ranges are UTF-16, because CodeMirror positions are.
+/// Ranges are UTF-16 for CodeMirror positions.
 #[test]
 fn cell_ranges_are_utf16() {
     let text = "😀\n\n//% kind=code\n#let x = 1\n";

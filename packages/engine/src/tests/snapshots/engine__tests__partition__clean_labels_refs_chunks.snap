@@ -8,10 +8,10 @@ expression: summarize(&render.chunks)
       31,
       48
     ],
-    "items": 2,
-    "width": 196.03,
+    "items": 3,
+    "width": 198.75,
     "height": 44.8,
-    "x": 2.72,
+    "x": 0.0,
     "y": -1.87
   },
   {

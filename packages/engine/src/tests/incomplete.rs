@@ -1,20 +1,13 @@
-//! Mid-typing documents: unfinished raw, code, and comment constructs must
-//! render the text around them without panicking the engine.
+//! Mid-typing documents: unfinished raw, code, and comment constructs must render nearby text without panicking.
 //!
-//! The repair closes a construct at the first blank line inside it (or at its
-//! end), so the paragraph behind it keeps its own block. Every fixture here
-//! has the shape `Before.`, the unfinished construct, then
-//! `After the incomplete block.`, and losing that trailing paragraph is the
-//! failure these tests exist for.
+//! Repair closes a construct at the first blank line inside it (or at its end), so the following paragraph keeps its own block. Every fixture has shape `Before.`, unfinished construct, then `After the incomplete block.`. Losing that trailing paragraph is the failure these tests cover.
 
 use crate::{
     renderer::paged::PagedRender,
     tests::{fixtures, harness},
 };
 
-/// Fixtures whose trailing paragraph is separated by a blank line, so it must
-/// keep rendering. The `_eof` and `_no_blank` variants end inside the
-/// construct instead.
+/// Fixtures whose trailing paragraph is separated by a blank line and must keep rendering. `_eof` and `_no_blank` variants end inside the construct.
 const TRAILING_PARAGRAPH: &[&str] = &[
     "incomplete_after_heading",
     "incomplete_array",
@@ -51,8 +44,7 @@ fn covers(render: &PagedRender, range: (usize, usize)) -> bool {
         .any(|chunk| chunk.range.start <= range.0 && chunk.range.end >= range.1)
 }
 
-/// Every unfinished construct still compiles to a document. Before the repair
-/// this panicked on unclosed fences and block comments.
+/// Every unfinished construct must still compile to a document, including unclosed fences and block comments.
 #[test]
 fn incomplete_fixtures_render_through_recovery() {
     if !harness::fonts_available() {
@@ -79,9 +71,7 @@ fn incomplete_fixtures_render_through_recovery() {
     }
 }
 
-/// The paragraph after the unfinished construct keeps its own chunk. This is
-/// the assertion the older suites lacked: they passed while the construct
-/// swallowed and blanked everything after it.
+/// The paragraph after the unfinished construct keeps its own chunk. Constructs must not swallow following text.
 #[test]
 fn trailing_paragraph_still_renders() {
     if !harness::fonts_available() {
@@ -141,8 +131,7 @@ fn leading_paragraph_survives() {
     }
 }
 
-/// Compiling the same unfinished text twice is stable: the repair is
-/// deterministic and the early-out restores the same pristine sources.
+/// Repeated compiles of the same unfinished text stay stable. Repair is deterministic and early-out restores the same pristine sources.
 #[test]
 fn incomplete_compiles_are_stable() {
     if !harness::fonts_available() {

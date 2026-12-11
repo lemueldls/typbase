@@ -47,10 +47,8 @@ fn framed_table_keeps_paged_text_metrics() {
         .expect("the table block did not produce an SVG frame");
     let svg_height = viewbox_height(&svg_frame.render.svg).expect("SVG has no viewBox");
 
-    // The frame body uses the paged text edges, so cell padding around the
-    // table's content has the same height as the SVG renderer's. Without
-    // them the row line box is cap-height to baseline, about 20pt shorter on
-    // this table.
+    // paged text edges carry cell padding. row line box is otherwise
+    // cap-height to baseline, about 20pt shorter on this table.
     assert!(
         (html_height - svg_height).abs() <= 1.5,
         "html frame height {html_height}, svg frame height {svg_height}"
@@ -77,8 +75,7 @@ fn renders_flow_items_with_source_segments() {
     assert!(render.paged_fallback.is_none());
     assert!(render.fallbacks.is_empty());
 
-    // A paragraph's two source lines are one item, and the heading's marker is
-    // part of its range.
+    // paragraph's two source lines are one item, heading marker part of its range.
     assert_eq!(render.frames[0].range, 0..14);
     assert_eq!(render.frames[1].range, 16..57);
     assert_eq!(render.frames[2].range, 59..68);
@@ -96,8 +93,8 @@ fn renders_flow_items_with_source_segments() {
     assert!(render.frames[6].render.html.contains("color: #0074d9"));
     assert!(render.frames[0].render.segments.len() >= 3);
 
-    // The display equation covers its own source and produces a MathML
-    // tooltip for the caret, not an SVG overlay.
+    // display equation covers its own source and produces a MathML tooltip
+    // for the caret, not an SVG overlay.
     assert_eq!(render.tooltips.len(), 1);
     assert_eq!(render.tooltips[0].range, 83..92);
     assert!(render.tooltips[0].html.contains("<math"));
@@ -357,8 +354,8 @@ fn display_siblings_of_one_source_line_form_one_item() {
         return;
     }
 
-    // A display equation with text on both sides compiles to three block
-    // siblings that share one source line. They must render together.
+    // display equation with text on both sides compiles to three block
+    // siblings sharing one source line. they must render together.
     let text = "a $ sum $ b\n";
     let (render, _state) = render(text);
 
@@ -405,8 +402,8 @@ fn heading_weight_survives_the_host_reset() {
         return;
     }
 
-    // Without the app's heading show rule, Typst's own heading weight applies.
-    // The host CSS resets h1-h6 to inherit, so the run must carry the weight.
+    // without app heading show rule, Typst's own heading weight applies.
+    // host CSS resets h1-h6 to inherit, so the run carries the weight.
     let mut state = harness::state();
     let id = harness::page(&mut state, "html_heading_weight");
     state.set_document_style(&id, false);
@@ -586,9 +583,9 @@ fn host_block_keeps_fallback_frames() {
     );
 }
 
-/// A definition used by an unsupported construct must stay outside the
-/// fallback frame. Wrapping the definition in `#block` would scope it and
-/// leave later uses resolving the math symbol instead.
+/// definition used by an unsupported construct must stay outside the fallback
+/// frame. wrapping it in `#block` would scope it and leave later uses
+/// resolving the math symbol.
 #[test]
 fn structural_definition_stays_outside_fallback() {
     if !harness::fonts_available() {
@@ -640,7 +637,7 @@ $ marker(x) $
     );
 }
 
-/// Document HTML attributes a warning in a definition to the next content
+/// document HTML attributes a warning in a definition to the next content
 /// block, so the definition keeps its scope and the page keeps its output.
 #[test]
 fn document_html_does_not_frame_structural_blocks() {

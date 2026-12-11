@@ -1,6 +1,4 @@
-//! Seeded property checks for the offset maps and the delimiter repair.
-//! These generate arbitrary edits and inputs instead of hand-picked cases, so
-//! an invariant break shows up as a failing seed.
+//! Seeded property checks for offset maps and delimiter repair. They generate arbitrary edits and inputs instead of hand-picked cases, so an invariant break shows up as a failing seed.
 
 use crate::source::{RawFixups, SegmentKind, Side, SourceMap, find_fixes};
 

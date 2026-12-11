@@ -1,5 +1,5 @@
-//! Equation ranges are the editor's cue to set math in a monospaced face.
-//! They cover the whole `$...$`, including math text that has no highlight tag.
+//! Equation ranges cue the editor to set math in a monospaced face. Cover the
+//! whole `$...$`, including math text with no highlight tag.
 
 use crate::flatten::extract_equations;
 

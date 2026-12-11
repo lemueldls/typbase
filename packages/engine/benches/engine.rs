@@ -129,7 +129,7 @@ fn large_notebook(cells: usize) -> String {
     text
 }
 
-/// Varies one character so each iteration is a real build.
+/// Varies one character per iteration for a real build.
 fn varying(base: &str) -> impl FnMut() -> String {
     let mut tick = 0usize;
     move || {
@@ -282,8 +282,8 @@ fn bench_compile(c: &mut Criterion) {
 
     group.finish();
 
-    // A notebook of 300 cells, which is the shape the editor sees in notebook
-    // mode. The per-cell chrome and extraction work sits on top of this.
+    // A notebook of 300 cells, the shape the editor sees in notebook mode.
+    // The per-cell chrome and extraction work sits on top of this.
     let mut group = c.benchmark_group("compile_notebook");
     group.sample_size(10);
 
@@ -399,8 +399,8 @@ fn bench_editor_renderers(c: &mut Criterion) {
             });
         });
 
-        // Warm cases repeat the same text, so both renderers can reuse their
-        // memoized layout and only rebuild the frame set.
+        // Warm cases repeat the same text. Both renderers reuse memoized
+        // layout and rebuild only the frame set.
         let _ = chunk_by_html_items_with_layout(
             &html_id,
             text,
@@ -526,8 +526,8 @@ fn bench_render_svg(c: &mut Criterion) {
     group.finish();
 
     // The math-heavy case shows the cost of building tooltips for a render
-    // that has no caret in any equation. `None` currently builds every
-    // equation overlay; a caret outside math has no use for any of them.
+    // with no caret in any equation. `None` builds every equation overlay.
+    // A caret outside math has no use for them.
     let mut math_state = state();
     let id = page(&mut math_state, "tooltips");
     let text = large_document(100);
@@ -605,9 +605,9 @@ fn bench_render_svg(c: &mut Criterion) {
 
     group.finish();
 
-    // A caret move recompiles with the same sources, so the memoized SVG
-    // frames come back from the cache. What this measures is the frame-set
-    // assembly around them: definition sharing, index reuse, and cloning.
+    // A caret move recompiles with the same sources. Memoized SVG frames come
+    // from cache. This measures frame-set assembly around them: definition
+    // sharing, index reuse, and cloning.
     let mut group = c.benchmark_group("render_svg_warm");
     group.sample_size(10);
 
@@ -737,8 +737,8 @@ fn bench_package(c: &mut Criterion) {
     group.finish();
 }
 
-/// The pure syntax passes. They run on the same text as the highlighter, so
-/// sharing one parse is the difference between one parse per keystroke and four.
+/// The pure syntax passes. They run on the same text as the highlighter.
+/// Sharing one parse avoids four parses per keystroke.
 fn bench_syntax(c: &mut Criterion) {
     let cases = [
         ("plain", PLAIN.to_string()),

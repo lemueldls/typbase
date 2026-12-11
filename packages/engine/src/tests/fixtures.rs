@@ -1,15 +1,15 @@
 //! Source fixtures for the engine suites, loaded from `fixtures/`.
 //!
-//! Fixtures are plain `.typ` files so they can be opened in the editor or the
-//! debug lab without copying strings out of Rust. The directory a fixture sits
-//! in is its contract:
+//! Fixtures are plain `.typ` files. Open them in the editor or debug lab
+//! without copying strings out of Rust. The directory a fixture sits in is its
+//! contract:
 //!
 //! - `clean/` must render with no diagnostics. The partition and tooltip
 //!   snapshots walk it.
 //! - `broken/` must render through recovery. An optional `.expect` sidecar
 //!   lists diagnostic substrings the fixture has to produce, one per line.
-//! - `adversarial/` only has to keep the source maps sound. It never renders,
-//!   so parser errors, odd line endings, and exotic Unicode are all fair game.
+//! - `adversarial/` only has to keep the source maps sound. It never renders.
+//!   Parser errors, odd line endings, and exotic Unicode are fair game.
 //!
 //! Keep sources small: snapshots of frame geometry grow fast, and a fixture
 //! that fits in one paragraph is enough to exercise a partition decision.

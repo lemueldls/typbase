@@ -1,10 +1,6 @@
-//! The shared SVG definitions.
+//! Shared SVG definitions.
 //!
-//! The SVG exporter writes a private `<defs>` into every frame, so a prose note
-//! serializes the same glyph outline once per block that uses the character.
-//! `share_frame_defs` moves them into one block the host places in the document,
-//! and the frames reference into it. These tests pin the properties that makes it
-//! safe, because the failure mode is a frame that silently draws no text.
+//! SVG exporter writes a private `<defs>` into every frame, so a prose note serializes same glyph outline once per block using the character. `share_frame_defs` moves them into one block host places in document, frames reference into it. Tests pin properties that make it safe. Failure mode is a frame that silently draws no text.
 
 use std::collections::HashSet;
 
@@ -15,8 +11,7 @@ use crate::{
     tests::harness,
 };
 
-/// Twelve distinct paragraphs, which is enough glyph variety to make the
-/// duplication measurable and small enough to stay quick.
+/// Twelve distinct paragraphs: enough glyph variety to make duplication measurable, small enough to stay quick.
 const PARAGRAPHS: usize = 12;
 
 fn prose(blocks: usize) -> String {
@@ -29,8 +24,7 @@ fn prose(blocks: usize) -> String {
     out
 }
 
-/// Renders `blocks` paragraphs and answers the shared definitions. A document
-/// with no text has none, so a `None` is a real signal.
+/// Renders `blocks` paragraphs and returns shared definitions. Document with no text has none, so `None` is a real signal.
 fn render(blocks: usize) -> SvgRender {
     let mut state = harness::state();
     let source = prose(blocks);
@@ -39,7 +33,7 @@ fn render(blocks: usize) -> SvgRender {
     harness::compile_svg(&mut state, &id, &source)
 }
 
-/// The ids a block of markup references through `href="#…"`.
+/// IDs a block of markup references through `href="#…"`.
 fn referenced(svg: &str) -> HashSet<&str> {
     let mut ids = HashSet::new();
     let mut rest = svg;
@@ -56,7 +50,7 @@ fn referenced(svg: &str) -> HashSet<&str> {
     ids
 }
 
-/// The ids a block of definitions declares.
+/// IDs a block of definitions declares.
 fn declared(defs: &str) -> HashSet<&str> {
     let mut ids = HashSet::new();
     let mut rest = defs;
@@ -73,9 +67,7 @@ fn declared(defs: &str) -> HashSet<&str> {
     ids
 }
 
-/// Every id a frame references has to be declared in the shared block. A frame
-/// pointing at a missing glyph draws nothing at all and reports no error, so
-/// this is the property the whole optimization rests on.
+/// Every id a frame references must be declared in shared block. A frame pointing at a missing glyph draws nothing and reports no error, so the whole optimization rests on this.
 #[test]
 fn every_referenced_glyph_is_declared() {
     if !harness::fonts_available() {
@@ -102,8 +94,7 @@ fn every_referenced_glyph_is_declared() {
     }
 }
 
-/// Frames do not carry their own definitions. The host places the shared block,
-/// which the renderer then assumes.
+/// Frames carry no definitions of their own. Host places shared block, which renderer then assumes.
 #[test]
 fn frames_carry_no_definitions_of_their_own() {
     if !harness::fonts_available() {
@@ -118,9 +109,7 @@ fn frames_carry_no_definitions_of_their_own() {
     }
 }
 
-/// A caller that already holds a frame's markup gets an empty `svg` back for
-/// it. Definitions still cover it, since they were collected before the reply
-/// was cleared.
+/// Caller that already has a frame's markup gets empty `svg` back for it. Definitions still cover it, since collected before reply cleared.
 #[test]
 fn known_frames_skip_their_markup_but_keep_definitions() {
     if !harness::fonts_available() {
@@ -188,9 +177,7 @@ fn known_frames_skip_their_markup_but_keep_definitions() {
     );
 }
 
-/// The tooltip frames are left alone on purpose: they render for whichever
-/// equation the caret is in, so their glyphs need not be in the frame set, and
-/// a frame set from an earlier compile would leave them blank.
+/// Tooltip frames left alone on purpose: render for whichever equation caret is in, so their glyphs need not be in frame set, and a frame set from earlier compile would leave them blank.
 #[test]
 fn tooltip_frames_keep_their_definitions() {
     if !harness::fonts_available() {
@@ -216,10 +203,7 @@ fn tooltip_frames_keep_their_definitions() {
     }
 }
 
-/// The exporter names a definition `hash128` of `(font, glyph, scale)`, so two
-/// frames agreeing on an id cannot disagree about what it is. That is what lets
-/// one block serve every document in the app rather than one per note, and it
-/// shows up here as the shared block having no repeated ids.
+/// Exporter names a definition `hash128` of `(font, glyph, scale)`, so two frames agreeing on an id cannot disagree about what it is. That lets one block serve every document in app rather than one per note, shows up here as shared block having no repeated ids.
 #[test]
 fn the_shared_block_declares_each_id_once() {
     if !harness::fonts_available() {
@@ -236,11 +220,7 @@ fn the_shared_block_declares_each_id_once() {
     );
 }
 
-/// What the change buys: the payload stops being dominated by duplicated
-/// outlines. The per-frame cost was about 12.5 KB of definitions for roughly
-/// 2.5 KB of content, so a 3000-block note cost 45 MB where the content was
-/// about 8 MB. The frames still grow with the text, so this is loose on purpose
-/// and fails only if the per-frame definitions come back.
+/// Payload stops being dominated by duplicated outlines. Per-frame cost was about 12.5 KB definitions for roughly 2.5 KB content, so a 3000-block note cost 45 MB where content was about 8 MB. Frames still grow with text, so loose on purpose and fails only if per-frame definitions come back.
 #[test]
 fn per_frame_cost_does_not_grow_with_the_document() {
     if !harness::fonts_available() {

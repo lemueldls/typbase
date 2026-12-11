@@ -1,10 +1,6 @@
-//! Typing is a sequence of prefixes. Every prefix of every fixture must sync
-//! without panicking and leave sound maps.
+//! Typing is a sequence of prefixes. Every prefix of every fixture must sync without panicking and leave sound maps.
 //!
-//! This is the engine-level twin of the debug lab's typing simulation. It
-//! would have caught the unclosed-fence panic: the parser folds the unfinished
-//! raw into one error leaf, and the synth builder wrapped the block before it
-//! a second time, producing an out-of-order map.
+//! Engine-level twin of the debug lab's typing simulation.
 
 use crate::{
     renderer::paged::PagedRender,
@@ -12,8 +8,7 @@ use crate::{
     tests::{fixtures, harness},
 };
 
-/// Fixtures the render-level prefix pass walks. Short enough to compile every
-/// stride without turning the suite into a benchmark.
+/// Fixtures the render-level prefix pass walks. Short enough to compile every stride without turning the suite into a benchmark.
 const RENDER_PREFIXES: &[&str] = &[
     "incomplete_block_comment",
     "incomplete_call",
@@ -51,8 +46,7 @@ fn check_ranges(render: &PagedRender, length: usize, name: &str, end: usize) {
     }
 }
 
-/// Syncing every prefix must keep all three maps sound. This runs without
-/// fonts, so it covers every fixture, clean and broken alike.
+/// Syncing every prefix must keep all three maps sound. Runs without fonts, covering every fixture, clean and broken.
 #[test]
 fn every_prefix_syncs_with_sound_maps() {
     for fixture in fixtures::clean()
@@ -92,8 +86,7 @@ fn every_prefix_syncs_with_sound_maps() {
     }
 }
 
-/// A sampled render-level pass: every prefix compiles to a document and its
-/// chunk ranges stay inside the prefix and in order.
+/// Sampled render-level pass: every prefix compiles to a document and its chunk ranges stay inside the prefix and in order.
 #[test]
 fn every_prefix_renders_without_panicking() {
     if !harness::fonts_available() {

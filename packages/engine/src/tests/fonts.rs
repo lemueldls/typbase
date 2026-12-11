@@ -1,6 +1,5 @@
-//! Fonts: the family a file declares, and the typographic features the
-//! generated prelude turns on. Both feed settings the app cannot derive on its
-//! own, so they are pinned here.
+//! Fonts: declared family and typographic features the generated prelude turns
+//! on. Both feed settings the app cannot derive, pinned here.
 
 use typst::text::{Coverage, FontBook, FontFlags, FontInfo, FontVariant};
 
@@ -23,7 +22,7 @@ fn reads_the_family_a_font_declares() {
         return;
     }
 
-    // The typographic family is what a font menu shows.
+    // Typographic family shown in font menu.
     assert_eq!(
         family_names(&bundled("code/IosevkaConcreteCode-Regular.ttf")),
         vec![String::from("Iosevka Concrete Code")]
@@ -102,7 +101,7 @@ fn style(ligatures: bool, kerning: bool) -> String {
 fn typography_reaches_the_generated_prelude() {
     assert!(style(true, true).contains("ligatures:true,kerning:true"));
     assert!(style(false, false).contains("ligatures:false,kerning:false"));
-    // The two are independent, so one can be off without the other.
+    // Independent: one can be off without the other.
     assert!(style(false, true).contains("ligatures:false,kerning:true"));
 }
 
