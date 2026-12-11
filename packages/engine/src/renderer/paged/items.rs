@@ -178,10 +178,11 @@ pub fn chunk_by_items_with_blocks(
                     let repaired_range = &block.range;
                     let raw_range = context.map_repaired_to_raw(repaired_range.start)
                         ..context.map_repaired_to_raw(repaired_range.end);
-                    let content_free = raw_source
-                        .text()
-                        .get(raw_range.clone())
-                        .is_some_and(|text| block_has_no_content(text, block.list_item));
+                    let content_free = block.structural
+                        || raw_source
+                            .text()
+                            .get(raw_range.clone())
+                            .is_some_and(|text| block_has_no_content(text, block.list_item));
 
                     let raw_lines = raw_source.lines();
                     // Fall back to the raw byte value when the boundary is
