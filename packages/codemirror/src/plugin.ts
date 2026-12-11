@@ -56,6 +56,13 @@ const addSpaceBeforeClosingBracket = EditorView.inputHandler.of((view, from, to,
 export const typstEditingExtensions: Extension = [
   addSpaceBeforeClosingBracket,
   indentService.of((ctx: IndentContext, pos: number): number => {
+    if (pos === 0) return 0;
+
+    const line = ctx.lineAt(pos);
+    if (line.from === pos && ctx.state.doc.lineAt(pos).from < pos && line.text.startsWith("#")) {
+      return 0;
+    }
+
     const last = Math.max(0, pos - 1);
     const prev = ctx.lineAt(last).text;
     if (prev.endsWith("$") && prev !== "$") return 0;

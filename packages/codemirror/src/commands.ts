@@ -87,8 +87,8 @@ export function toggleCode(view: EditorView) {
   );
 }
 
-export function insertFontFamily(n: EditorView, font: string) {
-  return (wrapOrInsert(n, `#text(font: "${font}")[`, "]", `#set text(font: "${font}")\n`), true);
+export function insertFontFamily(view: EditorView, font: string) {
+  return (wrapOrInsert(view, `#text(font: "${font}")[`, "]", `#set text(font: "${font}")\n`), true);
 }
 
 export function cycleHeading(view: EditorView) {
@@ -98,93 +98,107 @@ export function cycleHeading(view: EditorView) {
 
   return (
     view.dispatch(
-      state.changeByRange((r) => {
-        let o = r.from;
-        let c = r.to;
+      state.changeByRange((range) => {
+        let from = range.from;
+        let to = range.to;
 
-        const u = state.doc.lineAt(o),
-          d = u.from;
+        const startLine = state.doc.lineAt(from);
+        const lineStart = startLine.from;
 
-        if (r.empty) {
-          const f = state.doc.sliceString(u.from, o).match(/^\s*/);
-          if (f) o = u.from + f[0].length;
+        if (range.empty) {
+          const leading = state.doc.sliceString(startLine.from, from).match(/^\s*/);
+          if (leading) from = startLine.from + leading[0].length;
           else {
-            o = u.from;
-            c = u.to;
+            from = startLine.from;
+            to = startLine.to;
           }
         }
 
-        const m = state.sliceDoc(d, c).match(/^(\s*)(=+)/);
-        if (m) {
-          if (!r.empty) {
-            const g = state.doc.sliceString(u.from, o).match(/^\s*/);
-            if (g) o = u.from + g[0].length;
-            else o = u.from;
+        const match = state.sliceDoc(lineStart, to).match(/^(\s*)(=+)/);
+        if (match) {
+          if (!range.empty) {
+            const leading = state.doc.sliceString(startLine.from, from).match(/^\s*/);
+            if (leading) from = startLine.from + leading[0].length;
+            else from = startLine.from;
           }
 
-          const f = m[2]!.length;
+          const level = match[2]!.length;
 
-          return f < 6
+          return level < 6
             ? {
-                range: EditorSelection.range(r.from + 1, r.to + 1),
+                range: EditorSelection.range(range.from + 1, range.to + 1),
                 changes: [
                   {
-                    from: o + f,
+                    from: from + level,
                     insert: "=",
                   },
                 ],
               }
             : {
-                range: EditorSelection.range(r.from - f - 1, r.to - f - 1),
+                range: EditorSelection.range(range.from - level - 1, range.to - level - 1),
                 changes: [
                   {
-                    from: o,
-                    to: o + f + 1,
+                    from: from,
+                    to: from + level + 1,
                     insert: "",
                   },
                 ],
               };
         }
-        const f = state.doc.lineAt(o);
-        let g;
-        const v = f.from === 0 ? undefined : state.doc.lineAt(f.from - 1),
-          y = v === undefined || state.sliceDoc(v.from, v.to).trim().length === 0;
-        if (f.from === o || state.sliceDoc(f.from, o).trim().length === 0) g = y ? 0 : 1;
+
+        const line = state.doc.lineAt(from);
+        let blankLines: number;
+        const previousLine = line.from === 0 ? undefined : state.doc.lineAt(line.from - 1);
+        const previousBlank =
+          previousLine === undefined ||
+          state.sliceDoc(previousLine.from, previousLine.to).trim().length === 0;
+
+        if (line.from === from || state.sliceDoc(line.from, from).trim().length === 0)
+          blankLines = previousBlank ? 0 : 1;
         else {
-          g = 2;
-          if (!y) g++;
+          blankLines = 2;
+          if (!previousBlank) blankLines++;
         }
-        const E = f.text.match(/^\s*/)?.[0] ?? "",
-          N = state.sliceDoc(o, c).split("\n"),
-          _ = N.length > 1 && !N[0]!.startsWith("#[") && !N[N.length - 1]!.endsWith("]"),
-          T = (g > 0 ? "\n".repeat(g) + E : "") + "= ",
-          M = E + "  ";
-        let O = N.map((U, J) =>
-          J === 0
-            ? _
-              ? "#[\n" + E + "  " + U
-              : U
-            : U.trim() != "]" && !U.startsWith(M)
-              ? M + U
-              : U,
-        ).join("\n");
-        if (_) O += "\n" + E + "]";
 
-        let W = T + O;
-        const P = state.doc.length === c ? undefined : state.doc.lineAt(c + 1);
+        const indent = line.text.match(/^\s*/)?.[0] ?? "";
+        const lines = state.sliceDoc(from, to).split("\n");
+        const isBlock =
+          lines.length > 1 &&
+          !lines[0]!.startsWith("#[") &&
+          !lines[lines.length - 1]!.endsWith("]");
+        const prefix = (blankLines > 0 ? "\n".repeat(blankLines) + indent : "") + "= ";
+        const innerIndent = indent + "  ";
 
-        if (!P || P.from >= c)
-          if (P && state.sliceDoc(P.from, P.to).match(/^\s*$/) === null) W += "\n";
+        let body = lines
+          .map((lineText, index) =>
+            index === 0
+              ? isBlock
+                ? "#[\n" + indent + "  " + lineText
+                : lineText
+              : lineText.trim() != "]" && !lineText.startsWith(innerIndent)
+                ? innerIndent + lineText
+                : lineText,
+          )
+          .join("\n");
+        if (isBlock) body += "\n" + indent + "]";
+
+        let insert = prefix + body;
+        const nextLine = state.doc.length === to ? undefined : state.doc.lineAt(to + 1);
+
+        if (!nextLine || nextLine.from >= to) {
+          if (nextLine && state.sliceDoc(nextLine.from, nextLine.to).match(/^\s*$/) === null)
+            insert += "\n";
+        }
 
         return {
-          range: r.empty
-            ? EditorSelection.cursor(o + T.length + O.length)
-            : EditorSelection.range(o + T.length, o + T.length + O.length),
+          range: range.empty
+            ? EditorSelection.cursor(from + prefix.length + body.length)
+            : EditorSelection.range(from + prefix.length, from + prefix.length + body.length),
           changes: [
             {
-              from: o,
-              to: c,
-              insert: W,
+              from: from,
+              to: to,
+              insert: insert,
             },
           ],
         };
@@ -195,16 +209,16 @@ export function cycleHeading(view: EditorView) {
   );
 }
 
-export function insertAtCursor(n: EditorView, e: string) {
-  const r = n.state.selection.main.head;
-  n.dispatch({
-    selection: EditorSelection.cursor(r + e.length),
+export function insertAtCursor(view: EditorView, text: string) {
+  const pos = view.state.selection.main.head;
+  view.dispatch({
+    selection: EditorSelection.cursor(pos + text.length),
     changes: ChangeSet.of(
       {
-        from: r,
-        insert: e,
+        from: pos,
+        insert: text,
       },
-      n.state.doc.length,
+      view.state.doc.length,
     ),
   });
 }
@@ -212,14 +226,14 @@ export function insertAtCursor(n: EditorView, e: string) {
 export function wrapOrInsert(view: EditorView, prefix: string, suffix: string, insert: string) {
   if (view.state.facet(EditorState.readOnly)) return;
 
-  const c = view.state;
-  if (c.selection.main.empty) {
+  const state = view.state;
+  if (state.selection.main.empty) {
     view.dispatch(
-      c.changeByRange((u) => ({
-        range: EditorSelection.cursor(u.from + insert.length),
+      state.changeByRange((range) => ({
+        range: EditorSelection.cursor(range.from + insert.length),
         changes: [
           {
-            from: u.from,
+            from: range.from,
             insert: insert,
           },
         ],
@@ -228,9 +242,15 @@ export function wrapOrInsert(view: EditorView, prefix: string, suffix: string, i
   } else toggleAroundSelection(view, [prefix], [suffix]);
 }
 
-interface Replacement {
+export interface Replacement {
   regex: RegExp;
   replacement: string;
+}
+
+export interface MatchResult {
+  before: string;
+  after: string;
+  match: boolean;
 }
 
 export function toggleAroundSelection(
@@ -241,52 +261,49 @@ export function toggleAroundSelection(
 ) {
   if (view.state.facet(EditorState.readOnly)) return null;
 
-  const { state } = view,
-    { doc } = state;
+  const state = view.state;
+  const doc = state.doc;
   let matchIndex: number | null = null;
 
   return (
     view.dispatch(
       state.changeByRange((range) => {
-        let selRange = range;
+        let selectionRange = range;
         if (range.empty) {
-          const line = doc.lineAt(range.from),
-            wordMatches = line.text.matchAll(/[\p{L},.]+/gu);
+          const line = doc.lineAt(range.from);
+          const wordMatches = line.text.matchAll(/[\p{L},.]+/gu);
           // If cursor is within a word, select the whole word
           for (const match of wordMatches) {
-            const wordStart = line.from + (match.index ?? 0),
-              wordEnd = wordStart + match[0].length;
+            const wordStart = line.from + (match.index ?? 0);
+            const wordEnd = wordStart + match[0].length;
             if (wordStart <= range.from && range.from <= wordEnd)
-              selRange = EditorSelection.range(wordStart, wordEnd);
+              selectionRange = EditorSelection.range(wordStart, wordEnd);
           }
-        }
-
-        interface MatchResult {
-          before: string;
-          after: string;
-          match: boolean;
         }
 
         const matchResults: MatchResult[] = [];
         // Check each prefix-suffix pair
         for (let i = 0; i < prefixes.length; i++) {
-          const prefix = prefixes[i]!,
-            suffix = suffixes[i]!;
-          let isMatch,
-            beforeText = "",
-            afterText = "";
+          const prefix = prefixes[i]!;
+          const suffix = suffixes[i]!;
+          let isMatch: boolean;
+          let beforeText = "";
+          let afterText = "";
           const CONTEXT_SIZE = 50;
-          let beforeOffset = 0,
-            afterOffset = 0;
+          let beforeOffset = 0;
+          let afterOffset = 0;
 
           // Check prefix
           if (typeof prefix === "string") {
-            beforeText = state.sliceDoc(Math.max(selRange.from - prefix.length, 0), selRange.from);
+            beforeText = state.sliceDoc(
+              Math.max(selectionRange.from - prefix.length, 0),
+              selectionRange.from,
+            );
             isMatch = beforeText === prefix;
           } else {
             const beforeContext = state.sliceDoc(
-              Math.max(selRange.from - CONTEXT_SIZE, 0),
-              selRange.from,
+              Math.max(selectionRange.from - CONTEXT_SIZE, 0),
+              selectionRange.from,
             );
             const prefixMatch = beforeContext.match(prefix.regex);
             if (prefixMatch) {
@@ -294,20 +311,22 @@ export function toggleAroundSelection(
               beforeOffset =
                 beforeContext.length - (beforeText.length + beforeContext.indexOf(beforeText));
               isMatch = true;
-            } else isMatch = false;
+            } else {
+              isMatch = false;
+            }
           }
 
           // Check suffix
           if (typeof suffix === "string") {
             afterText = state.sliceDoc(
-              selRange.to,
-              Math.min(selRange.to + suffix.length, doc.length),
+              selectionRange.to,
+              Math.min(selectionRange.to + suffix.length, doc.length),
             );
             isMatch = isMatch && afterText === suffix;
           } else {
             const afterContext = state.sliceDoc(
-              selRange.to,
-              Math.min(selRange.to + CONTEXT_SIZE, doc.length),
+              selectionRange.to,
+              Math.min(selectionRange.to + CONTEXT_SIZE, doc.length),
             );
             const suffixMatch = afterContext.match(suffix.regex);
             if (suffixMatch) {
@@ -319,9 +338,9 @@ export function toggleAroundSelection(
 
           // Update selection range if needed for regex matches
           if (isMatch && (beforeOffset > 0 || afterOffset > 0)) {
-            selRange = EditorSelection.range(
-              selRange.from - beforeOffset,
-              selRange.to + afterOffset,
+            selectionRange = EditorSelection.range(
+              selectionRange.from - beforeOffset,
+              selectionRange.to + afterOffset,
             );
           }
 
@@ -345,29 +364,31 @@ export function toggleAroundSelection(
           if (match) {
             matchIndex = i;
             if (i + 1 < prefixes.length) {
-              const nextPrefix = prefixes[i + 1]!,
-                nextSuffix = suffixes[i + 1]!,
-                newPrefix = typeof nextPrefix === "string" ? nextPrefix : nextPrefix.replacement,
-                newSuffix = typeof nextSuffix === "string" ? nextSuffix : nextSuffix.replacement,
-                prefixOffset = newPrefix.length - before.length;
+              const nextPrefix = prefixes[i + 1]!;
+              const nextSuffix = suffixes[i + 1]!;
+              const newPrefix =
+                typeof nextPrefix === "string" ? nextPrefix : nextPrefix.replacement;
+              const newSuffix =
+                typeof nextSuffix === "string" ? nextSuffix : nextSuffix.replacement;
+              const prefixOffset = newPrefix.length - before.length;
 
               return {
                 range:
                   preferNextLevel && range.empty && i === 0
-                    ? EditorSelection.cursor(selRange.from + prefixOffset - 1)
+                    ? EditorSelection.cursor(selectionRange.from + prefixOffset - 1)
                     : EditorSelection.range(
-                        selRange.from + prefixOffset,
-                        selRange.to + prefixOffset,
+                        selectionRange.from + prefixOffset,
+                        selectionRange.to + prefixOffset,
                       ),
                 changes: [
                   {
-                    from: selRange.from - before.length,
-                    to: selRange.from,
+                    from: selectionRange.from - before.length,
+                    to: selectionRange.from,
                     insert: newPrefix,
                   },
                   {
-                    from: selRange.to,
-                    to: selRange.to + before.length,
+                    from: selectionRange.to,
+                    to: selectionRange.to + before.length,
                     insert: newSuffix,
                   },
                 ],
@@ -376,18 +397,18 @@ export function toggleAroundSelection(
             // Remove existing delimiters
             return {
               range: EditorSelection.range(
-                selRange.from - before.length,
-                selRange.to - before.length,
+                selectionRange.from - before.length,
+                selectionRange.to - before.length,
               ),
               changes: [
                 {
-                  from: selRange.from - before.length,
-                  to: selRange.from,
+                  from: selectionRange.from - before.length,
+                  to: selectionRange.from,
                   insert: "",
                 },
                 {
-                  from: selRange.to,
-                  to: selRange.to + after.length,
+                  from: selectionRange.to,
+                  to: selectionRange.to + after.length,
                   insert: "",
                 },
               ],
@@ -396,23 +417,23 @@ export function toggleAroundSelection(
         }
 
         // Apply first level of delimiters if no matches
-        const firstPrefix = prefixes[0]!,
-          firstSuffix = suffixes[0]!,
-          prefixText = typeof firstPrefix === "string" ? firstPrefix : firstPrefix.replacement,
-          suffixText = typeof firstSuffix === "string" ? firstSuffix : firstSuffix.replacement;
+        const firstPrefix = prefixes[0]!;
+        const firstSuffix = suffixes[0]!;
+        const prefixText = typeof firstPrefix === "string" ? firstPrefix : firstPrefix.replacement;
+        const suffixText = typeof firstSuffix === "string" ? firstSuffix : firstSuffix.replacement;
 
         return {
           range: EditorSelection.range(
-            selRange.from + prefixText.length,
-            selRange.to + prefixText.length,
+            selectionRange.from + prefixText.length,
+            selectionRange.to + prefixText.length,
           ),
           changes: [
             {
-              from: selRange.from,
+              from: selectionRange.from,
               insert: prefixText,
             },
             {
-              from: selRange.to,
+              from: selectionRange.to,
               insert: suffixText,
             },
           ],
@@ -426,14 +447,14 @@ export function toggleAroundSelection(
   );
 }
 
-export function toggleList(n: EditorView) {
-  toggleListLike(n, "- ");
+export function toggleList(view: EditorView) {
+  toggleListLike(view, "- ");
 
   return true;
 }
 
-export function toggleEnum(n: EditorView) {
-  toggleListLike(n, "+ ");
+export function toggleEnum(view: EditorView) {
+  toggleListLike(view, "+ ");
 
   return true;
 }
@@ -441,13 +462,13 @@ export function toggleEnum(n: EditorView) {
 export function toggleListLike(view: EditorView, prefix: string) {
   if (view.state.facet(EditorState.readOnly)) return;
 
-  const { doc } = view.state;
+  const doc = view.state.doc;
 
   view.dispatch(
     view.state.changeByRange((range) => {
       const changes: { from: number; to: number; insert: string }[] = [];
-      let fromOffset = 0,
-        toOffset = 0;
+      let fromOffset = 0;
+      let toOffset = 0;
 
       const calculateOffset = (pos: number, change: { from: number; to: number; insert: string }) =>
         change.from <= pos ? change.insert.length - (Math.min(change.to, pos) - change.from) : 0;
@@ -465,12 +486,12 @@ export function toggleListLike(view: EditorView, prefix: string) {
         return line.from + (indentMatch?.[0].length ?? 0);
       };
 
-      const startLine = doc.lineAt(range.from),
-        endLine = doc.lineAt(range.to),
-        listMarkers: [number, number][] = [];
+      const startLine = doc.lineAt(range.from);
+      const endLine = doc.lineAt(range.to);
+      const listMarkers: [number, number][] = [];
 
-      let currentLineNum = startLine.number,
-        hasListMarkers = false;
+      let currentLineNum = startLine.number;
+      let hasListMarkers = false;
 
       const lineIter = doc.iterLines(startLine.number, endLine.number + 1);
       while (lineIter.next() && !lineIter.done) {
@@ -515,17 +536,21 @@ export function toggleListLike(view: EditorView, prefix: string) {
 }
 
 export function cursorAddVertical(view: EditorView, offset: number) {
-  const { state } = view,
-    newCursors: SelectionRange[] = [];
+  const state = view.state;
+  const newCursors: SelectionRange[] = [];
 
   for (const range of state.selection.ranges) {
-    const currentLine = state.doc.lineAt(range.from),
-      currentColumn = countColumn(currentLine.text, state.tabSize, range.from - currentLine.from),
-      targetLineNum = currentLine.number + offset;
+    const currentLine = state.doc.lineAt(range.from);
+    const currentColumn = countColumn(
+      currentLine.text,
+      state.tabSize,
+      range.from - currentLine.from,
+    );
+    const targetLineNum = currentLine.number + offset;
 
     if (targetLineNum >= 1 && targetLineNum <= state.doc.lines) {
-      const targetLine = state.doc.line(currentLine.number + offset),
-        targetPos = targetLine.from + findColumn(targetLine.text, currentColumn, state.tabSize);
+      const targetLine = state.doc.line(currentLine.number + offset);
+      const targetPos = targetLine.from + findColumn(targetLine.text, currentColumn, state.tabSize);
       newCursors.push(EditorSelection.cursor(targetPos));
     }
   }
