@@ -37,6 +37,60 @@ describe("slugify", () => {
   });
 });
 
+describe("source recovery", () => {
+  it("uses the date as a recovered daily note title", async () => {
+    const { backend, store } = await storeWithMirror("recover-daily");
+    const date = "2026-10-01";
+    const path = `${workspaceRoot("recover-daily")}/daily/${date}.typ`;
+    await backend.write(path, new TextEncoder().encode("= #note.title\n"));
+
+    const result = await store.syncSources();
+    const recovered = store.getPage(result.created[0]!);
+
+    expect(recovered?.path).toBe(`daily/${date}.typ`);
+    expect(recovered?.title).not.toBe("#note.title");
+    expect(recovered?.title).toContain("2026");
+  });
+
+  it("reuses a daily note created while its source is being read", async () => {
+    const date = "2026-10-02";
+    const sourcePath = `${workspaceRoot("recover-race")}/daily/${date}.typ`;
+    let releaseRead!: () => void;
+    let readStarted!: () => void;
+    const started = new Promise<void>((resolve) => (readStarted = resolve));
+    const blocked = new Promise<void>((resolve) => (releaseRead = resolve));
+    let gateRead = false;
+    class GatedBackend extends MemoryBackend {
+      override async read(path: string): Promise<Uint8Array | null> {
+        if (gateRead && path === sourcePath) {
+          gateRead = false;
+          readStarted();
+          await blocked;
+        }
+
+        return super.read(path);
+      }
+    }
+
+    const backend = new GatedBackend();
+    const store = await WorkspaceStore.open(backend, "recover-race");
+    store.attachSourceSync(memorySourceSync());
+    await backend.write(sourcePath, new TextEncoder().encode("= #note.title\n"));
+    gateRead = true;
+
+    const syncing = store.syncSources();
+    await started;
+    const created = await store.createDailyNote(date);
+    releaseRead();
+    const result = await syncing;
+
+    expect(result.created).toEqual([]);
+    expect(store.listPages().filter((page) => page.path.startsWith(`daily/${date}`))).toEqual([
+      expect.objectContaining({ id: created.id, path: `daily/${date}.typ` }),
+    ]);
+  });
+});
+
 describe("renaming a page", () => {
   it("moves the file while the path is the one the title derived", async () => {
     const { backend, store } = await storeWithMirror("rename-move");

@@ -621,13 +621,26 @@ export class WorkspaceStore {
       const fileHash = hashText(text);
 
       if (!page) {
+        // A page may be created while the source read is in flight.
+        const currentPage = this.listPages().find((entry) => entry.path === virtualPath);
+        if (currentPage) {
+          hashes[virtualPath] = {
+            pageId: currentPage.id,
+            hash: fileHash,
+            size: file.size,
+            modifiedAt: file.modifiedAt,
+          };
+          continue;
+        }
+
         const fallback =
           virtualPath
             .split("/")
             .pop()
             ?.replace(/\.typ$/, "") ?? "Untitled";
+        const dailyDate = /^daily\/(\d{4}-\d{2}-\d{2})\.typ$/.exec(virtualPath)?.[1];
         const meta = await this.createPage({
-          title: firstHeading(text) ?? fallback,
+          title: dailyDate ? this.formatDate(dailyDate) : (firstHeading(text) ?? fallback),
           path: virtualPath,
           content: text,
         });
