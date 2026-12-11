@@ -21,7 +21,7 @@ use crate::{
     renderer::{
         html::{
             RenderHtmlResult,
-            items::{apply_frames, block_ranges, block_targets, unsupported_warning},
+            items::{apply_frames, block_ranges, block_targets, is_unsupported_warning},
         },
         recovery::{
             PROBE_BUDGET, blamed_raw_range, remove_errornous_block, remove_unmappable_block,
@@ -142,7 +142,7 @@ pub(crate) fn render_html_ctx_with_options(
                         .as_ref()
                         .into_iter()
                         .flatten()
-                        .filter(|warning| unsupported_warning(&warning.message))
+                        .filter(|warning| is_unsupported_warning(&warning.message))
                         .filter_map(|warning| {
                             map_raw_span(
                                 warning.span,

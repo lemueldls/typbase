@@ -249,7 +249,7 @@ pub fn chunk_by_html_items_ctx(
 
                 for warning in compiled_warnings
                     .iter()
-                    .filter(|warning| unsupported_warning(&warning.message))
+                    .filter(|warning| is_html_unsupported_warning(&warning.message))
                 {
                     match crate::bindings::map_raw_span(
                         warning.span,
@@ -482,7 +482,7 @@ pub fn chunk_by_html_items_ctx(
             if is_html_development_warning(&warning.message) {
                 continue;
             }
-            if unsupported_warning(&warning.message) && paged_fallback.is_none() {
+            if is_html_unsupported_warning(&warning.message) && paged_fallback.is_none() {
                 // Successfully framed items no longer produce these.
                 continue;
             }
@@ -1376,9 +1376,16 @@ pub(crate) fn apply_frames(ctx: &mut RenderContext<'_>, targets: &[Range<usize>]
     ctx.note.bump_source_revision();
 }
 
-pub(crate) fn unsupported_warning(message: &str) -> bool {
+pub(crate) fn is_unsupported_warning(message: &str) -> bool {
+    is_html_unsupported_warning(message) || is_mathml_unsupported_warning(message)
+}
+
+pub(crate) fn is_html_unsupported_warning(message: &str) -> bool {
     message.contains("was ignored during HTML export")
-        || message.contains("was ignored during MathML export")
+}
+
+pub(crate) fn is_mathml_unsupported_warning(message: &str) -> bool {
+    message.contains("was ignored during MathML export")
 }
 
 fn is_html_development_warning(message: &str) -> bool {
