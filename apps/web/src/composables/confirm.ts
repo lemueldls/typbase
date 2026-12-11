@@ -18,6 +18,7 @@ interface PendingConfirm extends ConfirmOptions {
 }
 
 const pending = shallowRef<PendingConfirm | null>(null);
+const displayed = shallowRef<ConfirmOptions | null>(null);
 
 const open = computed(() => pending.value !== null);
 
@@ -39,6 +40,7 @@ function settle(confirmed: boolean): void {
  */
 function confirm(options: ConfirmOptions): Promise<boolean> {
   if (pending.value) settle(false);
+  displayed.value = options;
 
   return new Promise((resolve) => {
     pending.value = { ...options, resolve };
@@ -46,5 +48,5 @@ function confirm(options: ConfirmOptions): Promise<boolean> {
 }
 
 export function useConfirm() {
-  return { pending, open, confirm, settle };
+  return { pending, displayed, open, confirm, settle };
 }

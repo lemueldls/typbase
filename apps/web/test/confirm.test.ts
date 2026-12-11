@@ -16,12 +16,14 @@ describe("useConfirm", () => {
   });
 
   it("resolves false when the dialog closes without confirming", async () => {
-    const { confirm, settle } = useConfirm();
+    const { confirm, displayed, open, settle } = useConfirm();
 
     const answer = confirm({ title: "Delete page?" });
     settle(false);
 
     await expect(answer).resolves.toBe(false);
+    expect(open.value).toBe(false);
+    expect(displayed.value).toMatchObject({ title: "Delete page?" });
   });
 
   it("cancels the previous request when another one opens", async () => {

@@ -1,15 +1,15 @@
 <script setup lang="ts">
-const { pending, open, settle } = useConfirm();
+const { displayed, open, settle } = useConfirm();
 </script>
 
 <template>
   <UiConfirmDialog
     :open="open"
-    :title="pending?.title ?? ''"
-    :description="pending?.description"
-    :confirm-label="pending?.confirmLabel"
-    :cancel-label="pending?.cancelLabel"
-    :danger="pending?.danger"
+    :title="displayed?.title ?? ''"
+    :description="displayed?.description"
+    :confirm-label="displayed?.confirmLabel"
+    :cancel-label="displayed?.cancelLabel"
+    :danger="displayed?.danger"
     @update:open="(value) => !value && settle(false)"
     @confirm="settle(true)"
   />
