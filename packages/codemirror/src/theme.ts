@@ -455,7 +455,7 @@ export const typstTheme = EditorView.theme({
   ".cm-diagnostic::before": {
     content: '""',
     position: "absolute",
-    top: "0.4em",
+    top: "0.5em",
     left: "0",
     width: "var(--typst-space-1-5)",
     height: "var(--typst-space-1-5)",
