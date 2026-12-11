@@ -11,6 +11,9 @@ Local changes:
 - Reads the visual base style from the first paragraph or text run. Body text
   then gets no wrapper span per run.
 - Backports the MathML matrix spacing selector fix from upstream db9b1de.
+- Keeps a lone HTML frame inline inside `box`, aligning its baseline from the
+  frame's descent and text size.
+- Applies Typst block-equation alignment to the exported MathML.
 - Keeps semantic HTML output unchanged for publishing, plugins, and chat.
 - Emits Typst lengths in CSS pixels at 1pt = 1px, the app's layout convention.
 

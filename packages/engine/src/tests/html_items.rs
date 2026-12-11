@@ -533,6 +533,89 @@ fn unknown_math_identifier_keeps_the_equation() {
 }
 
 #[test]
+fn unsupported_inline_math_uses_an_inline_frame() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = "+ é $overline(x)$ z\n";
+    let (result, _state) = render(text);
+
+    assert!(result.paged_fallback.is_none(), "{:#?}", result.diagnostics);
+    assert_eq!(result.frames.len(), 1, "{:#?}", result.frames);
+    assert_eq!(result.fallbacks.len(), 1, "{:#?}", result.fallbacks);
+
+    let equation = "$overline(x)$";
+    let equation_start = text.find(equation).unwrap();
+    let equation_range = text[..equation_start].encode_utf16().count()
+        ..text[..equation_start].encode_utf16().count() + equation.encode_utf16().count();
+    assert_eq!(result.fallbacks[0].range, equation_range);
+    assert!(
+        !result
+            .diagnostics
+            .iter()
+            .any(|diagnostic| { diagnostic.message.contains("ignored during MathML export") })
+    );
+
+    assert_eq!(result.frames[0].render.kind, HtmlItemKind::Html);
+    let html = &result.frames[0].render.html;
+    assert!(html.contains("<ol"), "{html}");
+    assert!(html.contains("é"), "{html}");
+    assert!(html.contains(">z</span>"), "{html}");
+    assert!(
+        html.contains("<svg"),
+        "unsupported math was not framed: {html}"
+    );
+    assert!(html.contains("vertical-align: -"), "{html}");
+
+    let tall_text = "plain $P(x) = 1 - P(overline(S))$ end";
+    let (tall_render, _state) = render(tall_text);
+    let tall_html = &tall_render.frames[0].render.html;
+    assert!(tall_html.contains("<svg"), "{tall_html}");
+    assert!(tall_html.contains("vertical-align: -"), "{tall_html}");
+}
+
+#[test]
+fn block_mathml_uses_equation_alignment() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    for (alignment, expected) in [("left", "start"), ("center", "center"), ("right", "end")] {
+        let text =
+            format!("#show math.equation.where(block: true): set align({alignment})\n\n$ x $\n");
+        let (render, _state) = render(&text);
+        let math = render
+            .frames
+            .iter()
+            .find(|frame| frame.render.html.contains("display=\"block\""))
+            .unwrap_or_else(|| panic!("{alignment}: block MathML missing: {:#?}", render.frames));
+
+        assert!(
+            math.render
+                .html
+                .contains(&format!("text-align: {expected}")),
+            "{alignment}: expected text-align {expected}: {}",
+            math.render.html,
+        );
+    }
+
+    let (render, _state) = render("$ x $\n");
+    let math = render
+        .frames
+        .iter()
+        .find(|frame| frame.render.html.contains("display=\"block\""))
+        .expect("default block MathML missing");
+    assert!(
+        math.render.html.contains("text-align: center"),
+        "default block equation should remain centered: {}",
+        math.render.html,
+    );
+}
+
+#[test]
 fn block_styled_emphasis_splits_into_two_items() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");

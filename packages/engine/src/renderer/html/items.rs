@@ -209,6 +209,7 @@ pub fn chunk_by_html_items_ctx(
     #[allow(unused_assignments)]
     let mut warnings = EcoVec::new();
     let mut framed: Vec<Range<usize>> = Vec::new();
+    let mut inline_framed: Vec<Range<usize>> = Vec::new();
     let mut fallback_reasons: Vec<HtmlFallback> = Vec::new();
     let mut paged_fallback = None;
     let mut probe_budget = PROBE_BUDGET;
@@ -222,8 +223,6 @@ pub fn chunk_by_html_items_ctx(
 
         match compiled.output {
             Ok(VisualHtmlDocument(document)) => {
-                let span_map = SpanMap::build(&document, ctx.note, ctx.world);
-
                 // Footnotes are moved to a document-end container whose spans
                 // point back into the referencing blocks. The paged renderer
                 // already places them correctly, so keep it for those pages.
@@ -233,6 +232,71 @@ pub fn chunk_by_html_items_ctx(
                 }
 
                 let block_ranges = block_ranges(&blocks, ctx.note, ctx.world);
+                let equations = equation_ranges_utf16(ctx);
+                let mut inline_targets = Vec::new();
+                let mut unmapped_mathml = false;
+
+                for warning in compiled_warnings
+                    .iter()
+                    .filter(|warning| is_mathml_unsupported_warning(&warning.message))
+                {
+                    let range = crate::bindings::map_raw_span(
+                        warning.span,
+                        false,
+                        &warning.trace,
+                        ctx.note,
+                        ctx.world,
+                        None,
+                    );
+
+                    match range.and_then(|range| {
+                        equations.iter().find(|equation| {
+                            equation[0] <= range.start
+                                && equation[1] >= range.end
+                                && block_ranges.iter().any(|block| {
+                                    !block.structural
+                                        && block.range.start <= equation[0]
+                                        && block.range.end >= equation[1]
+                                })
+                        })
+                    }) {
+                        Some(equation) => inline_targets.push(equation[0]..equation[1]),
+                        None => unmapped_mathml = true,
+                    }
+                }
+
+                inline_targets.sort_by_key(|range| range.start);
+                inline_targets.dedup();
+
+                let new_inline_targets = inline_targets
+                    .iter()
+                    .filter(|range| !inline_framed.iter().any(|seen| seen == *range))
+                    .cloned()
+                    .collect::<Vec<_>>();
+
+                if !new_inline_targets.is_empty() && frame_round < 6 {
+                    for range in &new_inline_targets {
+                        fallback_reasons.push(HtmlFallback {
+                            range: range.clone(),
+                            reason: String::from("MathML export ignored unsupported math"),
+                        });
+                    }
+
+                    apply_inline_frames(ctx, &new_inline_targets);
+                    inline_framed.extend(new_inline_targets);
+                    frame_round += 1;
+                    continue;
+                }
+
+                if unmapped_mathml || !inline_targets.is_empty() {
+                    paged_fallback = Some(String::from(
+                        "unsupported MathML content could not be framed inline",
+                    ));
+                    break None;
+                }
+
+                let span_map = SpanMap::build(&document, ctx.note, ctx.world);
+
                 let mut items = build_items(&document, &span_map, &framed, &block_ranges);
 
                 if let Some(raw_source) = ctx.note.raw_source(ctx.world) {
@@ -1362,6 +1426,43 @@ pub(crate) fn apply_frames(ctx: &mut RenderContext<'_>, targets: &[Range<usize>]
             start,
             format!("#html.frame[#block(width: {width}, above: 0pt, below: 0pt, inset: 0pt)["),
         ));
+    }
+
+    for (position, text) in edits {
+        if let Some(source) = ctx.note.render_source_mut(ctx.world) {
+            source.edit(position..position, &text);
+            ctx.note
+                .render_map
+                .insert(position, &text, SegmentKind::Wrapper);
+        }
+    }
+
+    ctx.note.bump_source_revision();
+}
+
+fn apply_inline_frames(ctx: &mut RenderContext<'_>, targets: &[Range<usize>]) {
+    let Some(raw_source) = ctx.note.raw_source(ctx.world) else {
+        return;
+    };
+    let lines = raw_source.lines();
+    let mut edits = Vec::<(usize, String)>::new();
+
+    for target in targets.iter().rev() {
+        let Some(start_byte) = lines.utf16_to_byte(target.start) else {
+            continue;
+        };
+        let Some(end_byte) = lines.utf16_to_byte(target.end) else {
+            continue;
+        };
+
+        let start = ctx.note.map_raw_to_render(start_byte, Side::After);
+        let end = ctx.note.map_raw_to_render(end_byte, Side::Before);
+        if start >= end {
+            continue;
+        }
+
+        edits.push((end, String::from("]]")));
+        edits.push((start, String::from("#box[#html.frame[")));
     }
 
     for (position, text) in edits {

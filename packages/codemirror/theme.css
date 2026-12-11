@@ -93,7 +93,7 @@
    container's text baseline, so a frame shorter than the line box is pushed
    down and overflows the bottom. The pinned size also keeps the render from
    scaling down while the pane is narrower than what it was compiled for. */
-.typst-render svg {
+.typst-render:not(.typst-html) svg {
   display: block;
   width: var(--render-w) !important;
   height: var(--render-h) !important;

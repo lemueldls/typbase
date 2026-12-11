@@ -784,6 +784,17 @@ fn make_inline_level(node: &mut HtmlNode) {
     } else {
         None
     };
+
+    if let HtmlNode::Frame(frame) = node {
+        let text_size = frame.text_size.to_pt();
+        if text_size > 0.0 {
+            let descent = frame.inner.descent().to_pt() / text_size;
+            frame
+                .css
+                .push("vertical-align", format!("-{descent}em").as_str());
+        }
+    }
+
     set_display(node, mode);
 }
 

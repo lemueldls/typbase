@@ -10,7 +10,7 @@ use typst_library::{
     },
     introspection::{Counter, DocumentIntrospection, Locator, QueryIntrospection},
     layout::{
-        BlockElem, HElem, OuterVAlignment, Sizing,
+        AlignElem, BlockElem, FixedAlignment, HElem, OuterVAlignment, Sizing,
         resolve::{Cell, CellGrid, Entry, Header},
     },
     math::{EquationElem, ir::resolve_equation},
@@ -904,6 +904,16 @@ const EQUATION_RULE: ShowFn<EquationElem> = |elem, engine, styles| {
     let block = elem.block.get(styles);
     let math = math_style(engine, elem.span(), styles);
     let body = convert_math_to_nodes(item, engine, styles, block)?;
+    let mut math = math;
+    if block && styles.has(AlignElem::alignment) {
+        let alignment = styles.resolve(AlignElem::alignment).x;
+        let value = match alignment {
+            FixedAlignment::Start => "start",
+            FixedAlignment::Center => "center",
+            FixedAlignment::End => "end",
+        };
+        math.push("text-align", value);
+    }
     let mut math_elem = HtmlElem::new(tag::mathml::math)
         .with_body(Some(Content::sequence(body)))
         .with_optional_attr(attr::mathml::display, block.then_some("block"));
