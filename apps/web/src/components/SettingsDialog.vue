@@ -1031,6 +1031,8 @@ async function renameWorkspace(event: Event) {
           <UiIconButton
             icon="close"
             variant="ghost"
+            control="small"
+            class="settings__search-clear"
             :size="16"
             :label="$t('settings.searchClear')"
             @click="clearSearch"
@@ -2071,6 +2073,11 @@ async function renameWorkspace(event: Event) {
 
 .settings__search .ui-text-field {
   max-width: 30rem;
+}
+
+.settings__search-clear {
+  border-radius: var(--radius-xs);
+  margin-right: calc(0.2rem - var(--space-3));
 }
 
 .settings__search-icon {
