@@ -1333,14 +1333,26 @@ pub(crate) fn apply_frames(ctx: &mut RenderContext<'_>, targets: &[Range<usize>]
         ctx.note.width.clone()
     };
 
+    let Some(raw_source) = ctx.note.raw_source(ctx.world) else {
+        return;
+    };
+    let lines = raw_source.lines();
+
     let mut edits = Vec::<(usize, String)>::new();
 
     for target in targets.iter().rev() {
+        let Some(start_byte) = lines.utf16_to_byte(target.start) else {
+            continue;
+        };
+        let Some(end_byte) = lines.utf16_to_byte(target.end) else {
+            continue;
+        };
+
         // Frame inside the synth's host wrappers. A frame around the
         // wrappers would put `html.elem` inside paged layout, where it has no
         // box. Recovery uses the opposite sides to include the wrappers.
-        let start = ctx.note.map_raw_to_render(target.start, Side::After);
-        let end = ctx.note.map_raw_to_render(target.end, Side::Before);
+        let start = ctx.note.map_raw_to_render(start_byte, Side::After);
+        let end = ctx.note.map_raw_to_render(end_byte, Side::Before);
         if start >= end {
             continue;
         }
