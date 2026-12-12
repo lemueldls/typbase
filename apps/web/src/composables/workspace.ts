@@ -189,6 +189,7 @@ function useWorkspaceState() {
 
   const workspaces = ref<WorkspaceInfo[]>([]);
   const activeWorkspaceId = ref<string | null>(null);
+  const sourceSyncBlocked = ref(false);
   /** Workspace id currently being opened, null when idle. Controls the switch UI. */
   const switching = ref<string | null>(null);
   /** Bumped whenever the active workspace changes. Key the shell on it. */
@@ -197,6 +198,7 @@ function useWorkspaceState() {
   const backendRef = shallowRef<StorageBackend>();
   let registry: WorkspaceRegistry | undefined;
   let openingSeq = 0;
+  let sourceSyncGeneration = 0;
   /** Invalidates an in-flight `ensure` when the chooser takes over. */
   let bootAttempt = 0;
   /** Disposer for the active workspace's source watcher, if the backend has one. */
@@ -551,6 +553,8 @@ function useWorkspaceState() {
 
   /** Nothing but the atproto/search/services belong to the old workspace. */
   function teardownActive({ flush = true }: { flush?: boolean } = {}): void {
+    sourceSyncGeneration++;
+    sourceSyncBlocked.value = false;
     unwatchSources?.();
     unwatchSources = undefined;
     atproto.value?.dispose();
@@ -650,18 +654,14 @@ function useWorkspaceState() {
       localState.value = local;
       store.attachSourceSync(local);
 
-      // atproto boots in the background, never gating the editor.
-      void bootAtproto(store, backendRef.value!, local, info);
-
-      // Mirror pages to their paths and pick up external edits.
-      void store
-        .syncSources()
-        .then((result) => {
-          if (result.created.length || result.imported.length || result.conflicts.length) {
-            console.info("[sources] synced", result);
-          }
-        })
-        .catch((reason) => console.warn("[sources] sync failed:", reason));
+      // Wait for the first remote page-tree pull before recovering source files.
+      const sourceSyncToken = ++sourceSyncGeneration;
+      sourceSyncBlocked.value = true;
+      void bootAtproto(store, backendRef.value!, local, info).finally(() => {
+        if (sourceSyncToken !== sourceSyncGeneration || activeWorkspaceId.value !== id) return;
+        sourceSyncBlocked.value = false;
+        void syncExternalChanges();
+      });
 
       // Native and picked-folder backends push changes as they land. The
       // focus/visibility sweep still covers engines without a watcher.
@@ -1026,6 +1026,8 @@ function useWorkspaceState() {
   // One debounced sync pass serves both the watcher (native, picked folder)
   // and the focus/visibility sweep that covers engines without one.
   const syncExternalChanges = useDebounceFn(() => {
+    if (sourceSyncBlocked.value) return;
+
     void workspace.value?.syncSources().catch((reason) => {
       console.warn("[sources] sync failed:", reason);
     });

@@ -1123,11 +1123,14 @@ export class WorkspaceStore {
 
     this.doc.getMap("pages").delete(id);
     this.doc.commit();
+    const remaining = meta ? this.listPages().find((page) => page.path === meta.path) : undefined;
 
-    // The home page id outlives its page otherwise, and the shell would open a
-    // page that is gone.
+    // Keep workspace and chat context on the surviving record.
     if (this.getSettings().homePageId === id) {
-      this.updateSettings({ homePageId: null });
+      this.updateSettings({ homePageId: remaining?.id ?? null });
+    }
+    for (const chat of this.listChats()) {
+      if (chat.pageId === id) this.updateChat(chat.id, { pageId: remaining?.id ?? null });
     }
 
     const pageDoc = this.pageDocs.get(id);
@@ -1139,10 +1142,14 @@ export class WorkspaceStore {
     await this.backend.delete(pagePath(this.workspaceId, id));
 
     if (meta) {
-      await this.backend.delete(this.sourcePathFor(meta.path)).catch(() => {
-        // A missing mirror is fine. The page is what matters.
-      });
-      if (this.sourceHashes) {
+      if (remaining) {
+        await this.exportPageSource(remaining.id);
+      } else {
+        await this.backend.delete(this.sourcePathFor(meta.path)).catch(() => {
+          // A missing mirror is fine. The page is what matters.
+        });
+      }
+      if (this.sourceHashes && !remaining) {
         delete this.sourceHashes[meta.path];
         await this.saveSourceHashes();
       }

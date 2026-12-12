@@ -90,6 +90,98 @@ const expandedWorkspaceId = ref<string>();
 const expandedPages = ref<PageMeta[]>([]);
 const pageSizes = ref(new Map<string, number>());
 const storeCache = new Map<string, WorkspaceStore>();
+const duplicateInspections = ref(
+  new Map<string, { identical: boolean; previews: Array<{ id: string; text: string }> }>(),
+);
+const duplicateInspecting = ref(new Set<string>());
+
+const duplicateGroups = computed(() => {
+  const byPath = new Map<string, PageMeta[]>();
+  for (const page of expandedPages.value) {
+    const group = byPath.get(page.path) ?? [];
+    group.push(page);
+    byPath.set(page.path, group);
+  }
+
+  return [...byPath]
+    .filter(([, pages]) => pages.length > 1)
+    .map(([path, pages]) => ({ path, pages }));
+});
+
+function duplicateKey(workspaceId: string, path: string): string {
+  return `${workspaceId}:${path}`;
+}
+
+async function workspaceStore(info: WorkspaceInfo): Promise<WorkspaceStore | undefined> {
+  if (!backend.value) return;
+  if (activeWorkspaceId.value === info.id && workspace.value) return workspace.value;
+
+  let store = storeCache.get(info.id);
+  if (!store) {
+    store = await WorkspaceStore.open(backend.value, info.id, {
+      readOnly: info.spaceRole === "viewer",
+      ...(info.space ? { syncId: info.space.skey } : {}),
+    });
+    storeCache.set(info.id, store);
+  }
+
+  return store;
+}
+
+async function inspectDuplicatePath(info: WorkspaceInfo, path: string): Promise<void> {
+  const key = duplicateKey(info.id, path);
+  if (duplicateInspections.value.has(key) || duplicateInspecting.value.has(key)) {
+    const next = new Map(duplicateInspections.value);
+    next.delete(key);
+    duplicateInspections.value = next;
+    return;
+  }
+
+  const inspecting = new Set(duplicateInspecting.value);
+  inspecting.add(key);
+  duplicateInspecting.value = inspecting;
+  try {
+    const store = await workspaceStore(info);
+    if (!store) return;
+    const pages = store.listPages().filter((page) => page.path === path);
+    const sources = await Promise.all(
+      pages.map(async (page) => ({ id: page.id, text: await store.loadPageText(page.id) })),
+    );
+    const next = new Map(duplicateInspections.value);
+    next.set(key, {
+      identical: sources.every((source) => source.text === sources[0]?.text),
+      previews: sources.map(({ id, text }) => ({ id, text: text.slice(0, 500) })),
+    });
+    duplicateInspections.value = next;
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    const next = new Set(duplicateInspecting.value);
+    next.delete(key);
+    duplicateInspecting.value = next;
+  }
+}
+
+async function copySiblingTitle(
+  info: WorkspaceInfo,
+  page: PageMeta,
+  sibling: PageMeta,
+): Promise<void> {
+  const store = await workspaceStore(info);
+  if (!store || info.spaceRole === "viewer") return;
+
+  try {
+    await store.updatePageTitle(page.id, sibling.title, { renameFile: false });
+    duplicateInspections.value = new Map(duplicateInspections.value);
+    await reloadWorkspacePages(info);
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  }
+}
+
+function siblingTitle(page: PageMeta, pages: PageMeta[]): PageMeta | undefined {
+  return pages.find((candidate) => candidate.id !== page.id && candidate.title !== "#note.title");
+}
 
 async function directorySize(path: string): Promise<number> {
   const active = backend.value;
@@ -127,14 +219,8 @@ async function loadWorkspacePages(info: WorkspaceInfo): Promise<void> {
 
   error.value = "";
   try {
-    let store = storeCache.get(info.id);
-    if (!store) {
-      store = await WorkspaceStore.open(active, info.id, {
-        readOnly: info.spaceRole === "viewer",
-        ...(info.space ? { syncId: info.space.skey } : {}),
-      });
-      storeCache.set(info.id, store);
-    }
+    const store = await workspaceStore(info);
+    if (!store) return;
     const pages = store.listPages();
     const sizes = new Map<string, number>();
     for (const page of pages) {
@@ -153,28 +239,22 @@ async function loadWorkspacePages(info: WorkspaceInfo): Promise<void> {
 }
 
 async function deletePageEntry(info: WorkspaceInfo, page: PageMeta): Promise<void> {
-  const active = backend.value;
-  if (!active) return;
+  const store = await workspaceStore(info);
+  if (!store) return;
+  const sharedPath = store
+    .listPages()
+    .some((entry) => entry.id !== page.id && entry.path === page.path);
   const remove = await confirm({
     title: t("explorer.deletePageTitle"),
-    description: t("explorer.deletePageConfirm", { title: page.title }),
+    description: sharedPath
+      ? t("explorer.deleteDuplicatePageConfirm", { title: page.title, path: page.path })
+      : t("explorer.deletePageConfirm", { title: page.title }),
   });
   if (!remove) return;
 
   error.value = "";
   try {
-    if (activeWorkspaceId.value === info.id && workspace.value) {
-      await workspace.value.deletePage(page.id);
-    } else {
-      const store =
-        storeCache.get(info.id) ??
-        (await WorkspaceStore.open(active, info.id, {
-          readOnly: info.spaceRole === "viewer",
-          ...(info.space ? { syncId: info.space.skey } : {}),
-        }));
-      storeCache.set(info.id, store);
-      await store.deletePage(page.id);
-    }
+    await store.deletePage(page.id);
     await reloadWorkspacePages(info);
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
@@ -185,6 +265,7 @@ async function deletePageEntry(info: WorkspaceInfo, page: PageMeta): Promise<voi
 async function reloadWorkspacePages(info: WorkspaceInfo): Promise<void> {
   expandedPages.value = [];
   pageSizes.value = new Map();
+  duplicateInspections.value = new Map();
   await loadWorkspacePages(info);
 }
 
@@ -398,6 +479,7 @@ watch(view, () => void refresh());
 watch(expandedWorkspaceId, (id) => {
   expandedPages.value = [];
   pageSizes.value = new Map();
+  duplicateInspections.value = new Map();
   const info = workspaces.value.find((entry) => entry.id === id);
   if (info) void loadWorkspacePages(info);
 });
@@ -525,10 +607,95 @@ onBeforeUnmount(() => {
             />
           </template>
 
+          <section v-if="duplicateGroups.length" class="explorer__duplicates" aria-live="polite">
+            <h3 class="explorer__duplicates-title">
+              {{ $t("explorer.duplicatePaths", { count: duplicateGroups.length }) }}
+            </h3>
+            <div v-for="group in duplicateGroups" :key="group.path" class="explorer__duplicate">
+              <div class="explorer__duplicate-heading">
+                <code class="explorer__page-path">{{ group.path }}</code>
+                <span class="explorer__page-meta">
+                  {{ $t("explorer.duplicateRecords", { count: group.pages.length }) }}
+                </span>
+                <UiButton
+                  size="small"
+                  variant="ghost"
+                  :disabled="duplicateInspecting.has(duplicateKey(info.id, group.path))"
+                  @click="inspectDuplicatePath(info, group.path)"
+                >
+                  {{
+                    duplicateInspecting.has(duplicateKey(info.id, group.path))
+                      ? $t("explorer.inspecting")
+                      : duplicateInspections.has(duplicateKey(info.id, group.path))
+                        ? $t("explorer.hideReview")
+                        : $t("explorer.review")
+                  }}
+                </UiButton>
+              </div>
+
+              <div
+                v-if="duplicateInspections.get(duplicateKey(info.id, group.path))"
+                class="explorer__duplicate-review"
+              >
+                <p class="explorer__duplicate-status">
+                  {{
+                    duplicateInspections.get(duplicateKey(info.id, group.path))?.identical
+                      ? $t("explorer.duplicateContentSame")
+                      : $t("explorer.duplicateContentDifferent")
+                  }}
+                </p>
+                <ul class="explorer__duplicate-records">
+                  <li v-for="page in group.pages" :key="page.id" class="explorer__duplicate-record">
+                    <div class="explorer__duplicate-record-heading">
+                      <strong>{{ page.title }}</strong>
+                      <code>{{ page.id }}</code>
+                      <UiButton
+                        v-if="page.title === '#note.title' && siblingTitle(page, group.pages)"
+                        size="small"
+                        variant="ghost"
+                        :disabled="info.spaceRole === 'viewer'"
+                        @click="copySiblingTitle(info, page, siblingTitle(page, group.pages)!)"
+                      >
+                        {{
+                          $t("explorer.useSiblingTitle", {
+                            title: siblingTitle(page, group.pages)?.title,
+                          })
+                        }}
+                      </UiButton>
+                    </div>
+                    <pre class="explorer__duplicate-preview">
+                      {{
+                        duplicateInspections
+                          .get(duplicateKey(info.id, group.path))
+                          ?.previews.find((entry) => entry.id === page.id)?.text
+                      }}
+                    </pre>
+                  </li>
+                </ul>
+                <p class="explorer__duplicate-hint">{{ $t("explorer.duplicateRepairHint") }}</p>
+              </div>
+            </div>
+          </section>
+
           <ul class="explorer__pages">
-            <li v-for="page in expandedPages" :key="page.id" class="explorer__page">
+            <li
+              v-for="page in expandedPages"
+              :key="page.id"
+              class="explorer__page"
+              :class="{
+                'explorer__page--duplicate': duplicateGroups.some(
+                  (group) => group.path === page.path,
+                ),
+              }"
+            >
               <span class="explorer__page-title">{{ page.title }}</span>
               <span class="explorer__page-path">{{ page.path }}</span>
+              <code
+                v-if="duplicateGroups.some((group) => group.path === page.path)"
+                class="explorer__page-id"
+              >
+                {{ page.id }}
+              </code>
               <span class="explorer__page-meta">
                 {{ formatBytes(pageSizes.get(page.id) ?? 0) }}
                 <template v-if="page.updatedAt"> · {{ formatTime(page.updatedAt) }}</template>
@@ -540,6 +707,7 @@ onBeforeUnmount(() => {
                 variant="ghost"
                 danger
                 class="button--tiny"
+                :disabled="info.spaceRole === 'viewer'"
                 @click="deletePageEntry(info, page)"
               />
             </li>
@@ -898,12 +1066,99 @@ onBeforeUnmount(() => {
   gap: var(--space-0-5);
 }
 
+.explorer__duplicates {
+  margin: var(--space-1) 0;
+  padding: var(--space-1-5) 0;
+  border-block: 1px solid var(--color-border);
+}
+
+.explorer__duplicates-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.explorer__duplicate + .explorer__duplicate {
+  margin-top: var(--space-1);
+}
+
+.explorer__duplicate-heading,
+.explorer__duplicate-record-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.explorer__duplicate-heading .explorer__page-path {
+  flex: 1 1 12rem;
+}
+
+.explorer__duplicate-review {
+  margin: var(--space-1) 0 var(--space-1) var(--space-2);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--color-border);
+}
+
+.explorer__duplicate-status,
+.explorer__duplicate-hint {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.explorer__duplicate-records {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.explorer__duplicate-record + .explorer__duplicate-record {
+  margin-top: var(--space-1);
+}
+
+.explorer__duplicate-record-heading code,
+.explorer__page-id {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.explorer__duplicate-preview {
+  max-height: 7rem;
+  overflow: auto;
+  margin: var(--space-0-5) 0;
+  padding: var(--space-1);
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.explorer__duplicate-hint {
+  margin-top: var(--space-1);
+}
+
 .explorer__page {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
   font-size: var(--text-sm);
+}
+
+.explorer__page--duplicate {
+  padding-inline-start: var(--space-1);
+  border-inline-start: 2px solid var(--color-warning);
+}
+
+.explorer__page-id {
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .explorer__page-title {

@@ -91,6 +91,40 @@ describe("source recovery", () => {
   });
 });
 
+describe("duplicate page paths", () => {
+  it("keeps the surviving source and retargets workspace references", async () => {
+    const backend = new MemoryBackend();
+    const first = await WorkspaceStore.open(backend, "duplicate-daily");
+    await first.flush();
+    const second = await WorkspaceStore.open(backend, "duplicate-daily");
+    second.attachSourceSync(memorySourceSync());
+
+    const date = "2026-10-03";
+    const firstPage = await first.createDailyNote(date);
+    const secondPage = await second.createDailyNote(date);
+    await first.updateSettings({ homePageId: secondPage.id });
+    const chat = await first.createChat({ pageId: secondPage.id });
+    await second.flush();
+    await first.importDocBytes(
+      first.workspaceId,
+      (await second.exportDocSnapshot(second.workspaceId)).bytes,
+    );
+
+    expect(first.listPages().filter((page) => page.path === firstPage.path)).toHaveLength(2);
+
+    await first.deletePage(secondPage.id);
+
+    expect(first.listPages().filter((page) => page.path === firstPage.path)).toEqual([
+      expect.objectContaining({ id: firstPage.id }),
+    ]);
+    expect(first.getSettings().homePageId).toBe(firstPage.id);
+    expect(first.getChat(chat.id)?.pageId).toBe(firstPage.id);
+    expect(await read(backend, `${workspaceRoot("duplicate-daily")}/${firstPage.path}`)).toBe(
+      await first.loadPageText(firstPage.id),
+    );
+  });
+});
+
 describe("renaming a page", () => {
   it("moves the file while the path is the one the title derived", async () => {
     const { backend, store } = await storeWithMirror("rename-move");
