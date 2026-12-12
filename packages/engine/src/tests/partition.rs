@@ -70,7 +70,7 @@ fn summarize(chunks: &[FrameItemsChunk]) -> Vec<ChunkSummary> {
 }
 
 /// An empty list item paints its marker, but the next list's marker belongs to that next item.
-/// The partitioner used to hand both markers to the empty item, leaving the bullet alone above its text.
+/// The partitioner hands both markers to the empty item, leaving the bullet alone above its text.
 #[test]
 fn empty_list_item_keeps_its_marker_separate() {
     if !harness::fonts_available() {
@@ -322,7 +322,8 @@ fn text_top_is_the_space_above_the_first_text_line() {
 }
 
 /// A block whose only error sits in a nested equation survives: the mark lands on the expression and the block keeps rendering.
-/// Recovery needs an equation range to scope the mark. Otherwise it deletes the block whole, and the list item, heading, or term item vanishes from the editor.#[test]
+/// Recovery needs an equation range to scope the mark. Otherwise it deletes the block whole, and the list item, heading, or term item vanishes from the editor.
+#[test]
 fn a_block_with_nested_math_error_keeps_its_chunk() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");
@@ -701,7 +702,8 @@ fn page_link_item_keeps_its_own_chunk() {
     }
 }
 
-/// The editor stacks chunk widgets by height and never reads page offsets. Compiled spacing between two items reaches the screen only when the upper item's chunk includes it. Otherwise list(spacing:) changes nothing visible.#[test]
+/// The editor stacks chunk widgets by height and never reads page offsets. Compiled spacing between two items reaches the screen only when the upper item's chunk includes it. Otherwise list(spacing:) changes nothing visible.
+#[test]
 fn list_items_own_the_compiled_gap() {
     use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
 

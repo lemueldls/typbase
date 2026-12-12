@@ -643,7 +643,7 @@ pub fn extract_cells_root(root: &typst_syntax::SyntaxNode, text: &str) -> Vec<Ce
 
     for child in linked.children() {
         // A heading has no attribute, so `None` here means "prose". Any
-        // `//%` comment is a boundary; its fields are optional metadata.
+        // `//%` comment is a boundary. Its fields are optional metadata.
         let attribute = match child.kind() {
             SyntaxKind::Heading => None,
             SyntaxKind::LineComment => {

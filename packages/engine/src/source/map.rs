@@ -577,9 +577,9 @@ impl SourceMap {
             }
             merge_index + 1
         } else if text.is_empty() {
-            // An empty replacement inserts nothing. Creating a zero-length
-            // generated segment here used to leave a marker that a later edit
-            // could shift inside a merged span, breaking the tiling.
+            // An empty replacement inserts nothing. A zero-length generated
+            // segment would leave a marker that a later edit shifts inside a
+            // merged span, breaking the tiling.
             index
         } else {
             rebuilt.insert(index, Segment::Generated {
@@ -1009,10 +1009,9 @@ mod tests {
 
     #[test]
     fn empty_replace_leaves_no_marker() {
-        // Regression: an empty replacement used to insert a zero-length
-        // generated segment. A following insert at the same offset then
-        // merged into the preceding span and shifted the marker inside it,
-        // breaking the tiling.
+        // An empty replacement must not leave a marker: a following insert at
+        // the same offset then merges into the preceding span and shifts the
+        // marker inside it, breaking the tiling.
         let mut map = SourceMap::identity(6);
         map.replace(2..4, "", SegmentKind::Unknown);
 

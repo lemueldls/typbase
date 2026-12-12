@@ -50,7 +50,7 @@ pub fn render_svgs_by_items_with_options(
     render_svgs_by_items_with_known(id, text, prelude, focus, include_tooltips, None, state)
 }
 
-/// [`render_svgs_by_items_with_options`] where the caller already holds some
+/// [`render_svgs_by_items_with_options`] where the caller already has some
 /// frames' SVG.
 ///
 /// Their `svg` comes back empty and the caller fills it from its cache.

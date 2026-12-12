@@ -1,6 +1,6 @@
 //! IDE consistency: autocomplete, hover, and jump read pristine synth even
-//! after error recovery. regression: recovery marked up shared synth file,
-//! breaking property access (`integral.triple`) and hover until next clean sync.
+//! after error recovery. Recovery must not mark up the shared synth file,
+//! or property access (`integral.triple`) and hover break until the next clean sync.
 
 use crate::{
     bindings::TypstJump,

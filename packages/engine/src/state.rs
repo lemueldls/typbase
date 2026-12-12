@@ -148,7 +148,7 @@ impl TypstState {
         self.revision += 1;
     }
 
-    /// Typographic features the generated prelude turns on or off. They live in
+    /// Typographic features the generated prelude turns on or off. They are in
     /// the space context rather than in an app-side prelude so the editor,
     /// previews, plugin surfaces, exports, and published pages all read the
     /// same values from one place.
@@ -301,7 +301,7 @@ impl TypstState {
     }
 
     /// Drops cached span offsets for every note. A file just replaced may be
-    /// imported by any of them, and its node numbers no longer mean the same
+    /// imported by any of them, and its node numbers mean different things
     /// thing.
     fn bump_source_revisions(&self) {
         for context in self.source_context_map.values() {

@@ -79,13 +79,13 @@ pub enum SynthLayout {
     Blocks,
     /// The source is copied as written, so Typst lays out paragraphs, headings,
     /// and lists with the spacing the source asks for. Document output uses
-    /// this; it matches what `typst compile` produces from the project source.
+    /// this. It matches what `typst compile` produces from the project source.
     Source,
 }
 
 impl SynthLayout {
     /// Layout for document output. `preserve_lines` keeps the editor's wrapped
-    /// blocks; without it the page compiles as ordinary Typst.
+    /// blocks. Without it the page compiles as ordinary Typst.
     #[must_use]
     pub const fn document(preserve_lines: bool) -> Self {
         if preserve_lines {
@@ -108,7 +108,7 @@ pub fn sync_source_state(
 }
 
 /// [`sync_source_state`] with an explicit block layout. Document output passes
-/// [`SynthLayout::Source`]; editor renders keep the wrapped blocks.
+/// [`SynthLayout::Source`]. Editor renders keep the wrapped blocks.
 #[typst_macros::time]
 pub fn sync_source_state_with_layout(
     id: &TypstFileId,

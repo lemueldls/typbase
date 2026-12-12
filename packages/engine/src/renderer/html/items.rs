@@ -6,7 +6,7 @@
 //! and groups it into flow items: paragraphs, headings, list items, term
 //! pairs, tables, figures, and display math.
 //!
-//! Each item carries the raw UTF-16 source range the editor replaces and a
+//! Each item has the raw UTF-16 source range the editor replaces and a
 //! table mapping text nodes inside the item back to source ranges. Items that
 //! HTML cannot represent safely are wrapped in `html.frame` at the pane width,
 //! which keeps paged layout without dropping content.
@@ -306,7 +306,7 @@ pub fn chunk_by_html_items_ctx(
                 }
 
                 // Warnings that say something was dropped can be fixed by
-                // framing the item that owns the dropped content. Compile
+                // framing the item that has the dropped content. Compile
                 // again with those ranges wrapped.
                 let mut warning_ranges = Vec::new();
                 let mut unmapped_unsupported = false;
@@ -547,7 +547,7 @@ pub fn chunk_by_html_items_ctx(
                 continue;
             }
             if is_html_unsupported_warning(&warning.message) && paged_fallback.is_none() {
-                // Successfully framed items no longer produce these.
+                // Successfully framed items do not produce these.
                 continue;
             }
 
@@ -589,7 +589,7 @@ struct Item<'a> {
     /// a list would reset numbering, so fallbacks use this range.
     wrapper_range: Option<Range<usize>>,
     /// First number for an ordered list item. Each item renders its own `<ol>`,
-    /// so the wrapper carries the ordinal.
+    /// so the wrapper has the ordinal.
     list_start: Option<usize>,
     /// True when the item came from the HTML target's host block wrapper.
     host: bool,
@@ -656,7 +656,7 @@ fn build_items<'a>(
                         let item_range = node_range(child, span_map);
 
                         // A loop can emit several list items from one source
-                        // item. Keep them together; splitting would hand later
+                        // item. Keep them together. Splitting would hand later
                         // generated items the source ranges of following
                         // blocks.
                         if !group.is_empty() && item_range != group_range {
@@ -810,7 +810,7 @@ fn build_items<'a>(
     // One source block can compile to several DOM siblings. `a $ sum $ b` is a
     // paragraph, a display equation, and another paragraph, all inside the
     // same source line. They share the same expanded range and have to render
-    // as one item; dropping the later siblings hides content.
+    // as one item. Dropping the later siblings hides content.
     let mut merged: Vec<Item<'a>> = Vec::with_capacity(items.len());
     for item in items {
         if let Some(last) = merged.last_mut()
@@ -1100,7 +1100,7 @@ fn html_node_visible(node: &HtmlNode) -> bool {
     }
 }
 
-/// The HTML target's per-block wrapper emitted by the synth. It carries the
+/// The HTML target's per-block wrapper emitted by the synth. It has the
 /// note source span that package-generated DOM cannot provide.
 fn is_host_block(element: &HtmlElement) -> bool {
     element.tag == tag::div
@@ -1374,7 +1374,7 @@ fn frame_targets(
         }) {
             // A construct that HTML dropped may not produce a DOM node at all,
             // so there is no item to attach it to. Frame the content block that
-            // owns the warning span instead.
+            // has the warning span instead.
             targets.ranges.push(block.range.clone());
             continue;
         }

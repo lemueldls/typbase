@@ -403,7 +403,7 @@ fn heading_weight_survives_the_host_reset() {
     }
 
     // without app heading show rule, Typst's own heading weight applies.
-    // host CSS resets h1-h6 to inherit, so the run carries the weight.
+    // host CSS resets h1-h6 to inherit, so the run has the weight.
     let mut state = harness::state();
     let id = harness::page(&mut state, "html_heading_weight");
     state.set_document_style(&id, false);

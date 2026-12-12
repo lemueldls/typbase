@@ -120,7 +120,7 @@ pub(crate) fn typbase_completions(
     let linked = LinkedNode::new(root);
     let leaf = linked.leaf_at(cursor, Side::Before)?;
 
-    // `typst_ide` already declines to complete in comments; this pass must too,
+    // `typst_ide` already declines to complete in comments. This pass must too,
     // because a comment leaf is trivia and the slot logic below would skip it.
     if matches!(
         leaf.kind(),

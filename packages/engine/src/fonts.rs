@@ -108,7 +108,7 @@ fn book_covers(book: &FontBook, c: char) -> bool {
     })
 }
 
-/// Pictographs live in several scripts, so the app groups them under one pack.
+/// Pictographs are in several scripts, so the app groups them under one pack.
 fn is_pictographic(c: char) -> bool {
     matches!(
         c as u32,

@@ -11,7 +11,7 @@
 //! produced by `sync_source_context`. It finds the block whose synth range
 //! overlaps the diagnostic span and overwrites it with whitespace.
 //!
-//! Crucially, the replacement is exactly the same byte length as the block it
+//! The replacement is exactly the same byte length as the block it
 //! replaces. The [`SourceMap`](crate::source::SourceMap) records the region as
 //! generated, so offsets do not move and later blocks stay mappable.
 //!

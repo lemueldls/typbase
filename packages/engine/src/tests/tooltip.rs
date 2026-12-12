@@ -100,7 +100,7 @@ fn equation_tooltips_are_exactly_the_equation() {
     }
 }
 
-/// One equation is one overlay. A nested introspectable element used to open a second bucket in tag stack, which split equation in two and left editor rendering whichever half it found first.
+/// One equation is one overlay. A nested introspectable element opens a second bucket in the tag stack, splitting the equation in two and leaving the editor to render whichever half it finds first.
 #[test]
 fn a_nested_introspectable_element_keeps_one_overlay() {
     if !harness::fonts_available() {

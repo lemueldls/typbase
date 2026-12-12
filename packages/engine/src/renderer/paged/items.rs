@@ -854,7 +854,7 @@ fn tooltip_chunk(
     })
 }
 
-/// True when a block holds no visible content: only whitespace, comments, or
+/// True when a block has no visible content: only whitespace, comments, or
 /// an empty list item's marker.
 fn block_has_no_content(text: &str, list_item: bool) -> bool {
     let text = if list_item {

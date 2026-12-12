@@ -37,7 +37,7 @@ impl TypstState {
     /// Renders the whole note to one HTML document, with recovery. Used by
     /// publish, export, and chat. The editor's inline frames use
     /// `compileHTML` instead. `preserve_lines` asks for the editor's wrapped
-    /// block layout; otherwise the source compiles as written.
+    /// block layout. Otherwise the source compiles as written.
     #[wasm_bindgen(js_name = renderHtml)]
     pub fn render_html(
         &mut self,
@@ -98,7 +98,7 @@ impl TypstState {
 
 /// Compiles the render source to an HTML document, blanking offending blocks
 /// until it compiles or the divergence cap is hit. HTML output leaves this
-/// off, so it keeps upstream behavior; publishing and exports turn it on.
+/// off, so it keeps upstream behavior. Publishing and exports turn it on.
 pub(crate) fn render_html_ctx(
     ctx: &mut RenderContext<'_>,
     blocks: &[SynthBlock],
@@ -136,7 +136,7 @@ pub(crate) fn render_html_ctx_with_options(
                 if frame_unsupported && frame_round < 6 {
                     // HTML export drops shapes, layouts, and other constructs
                     // it cannot represent. Frame the smallest source block that
-                    // owns each warning, then compile again. This keeps the
+                    // has each warning, then compile again. This keeps the
                     // exported artifact from silently losing content.
                     let warning_ranges = compiled_warnings
                         .as_ref()
