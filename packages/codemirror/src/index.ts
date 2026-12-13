@@ -1,3 +1,4 @@
+export * from "./caret";
 export * from "./plugin";
 export * from "./sanitize";
 export * from "./commands";

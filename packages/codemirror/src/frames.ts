@@ -8,6 +8,7 @@ import { LRUCache } from "lru-cache";
 
 import type { HtmlItemFrame, HtmlTextSegment, RenderedFrame } from "./types";
 
+import { caretGlideEffect } from "./caret";
 import { sanitizeTypstHtml } from "./sanitize";
 import { isHtmlFrame, isSvgFrame } from "./types";
 
@@ -515,6 +516,14 @@ export function attachFrameInteractions(
     }
   }
 
+  const moveCaret = (position: number) => {
+    view.focus();
+    view.dispatch({
+      selection: { anchor: position },
+      effects: caretGlideEffect.of(null),
+    });
+  };
+
   const handle = (event: MouseEvent) => {
     const target = event.target as Element | null;
     const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
@@ -565,8 +574,7 @@ export function attachFrameInteractions(
           frame.range.end;
       }
 
-      view.focus();
-      view.dispatch({ selection: { anchor: position } });
+      moveCaret(position);
       return;
     }
 
@@ -587,8 +595,7 @@ export function attachFrameInteractions(
     })();
     const position = jump ? jump.position : frame.range.end;
 
-    view.focus();
-    view.dispatch({ selection: { anchor: position } });
+    moveCaret(position);
   };
 
   container.addEventListener("click", handle);

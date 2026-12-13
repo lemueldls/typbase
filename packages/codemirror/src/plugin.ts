@@ -10,6 +10,7 @@ import type { NotebookOptions } from "./notebook";
 import type { TextRef } from "./types";
 import type { TypstRequestHandler } from "./types";
 
+import { caretGlide } from "./caret";
 import { typstSyntaxHighlighting } from "./highlight";
 import { typstHoverTooltip } from "./hover";
 import { typstKeymap } from "./keymap";
@@ -54,6 +55,7 @@ const addSpaceBeforeClosingBracket = EditorView.inputHandler.of((view, from, to,
 });
 
 export const typstEditingExtensions: Extension = [
+  caretGlide,
   addSpaceBeforeClosingBracket,
   indentService.of((ctx: IndentContext, pos: number): number => {
     if (pos === 0) return 0;

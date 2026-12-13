@@ -39,6 +39,7 @@ import { Vim, getCM, vim } from "@replit/codemirror-vim";
 import {
   type TextRef,
   autocomplete,
+  caretGlideEffect,
   typstEditingExtensions,
   typstHoverTooltip,
   typstKeymap,
@@ -873,7 +874,7 @@ function revealRange(from: number, to: number, focus = true) {
 
   editor.dispatch({
     selection: { anchor: from, head: to },
-    effects: EditorView.scrollIntoView(from, { y: "center" }),
+    effects: [caretGlideEffect.of(null), EditorView.scrollIntoView(from, { y: "center" })],
   });
   if (focus) editor.focus();
 }

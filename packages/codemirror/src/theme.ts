@@ -83,6 +83,10 @@ export const typstTheme = EditorView.theme({
     borderLeft: "1.5px solid var(--typst-color-accent)",
     marginLeft: "-0.75px",
   },
+  "&.cm-cursor-glide .cm-cursor-primary": {
+    transition:
+      "left 180ms cubic-bezier(0.22, 1, 0.36, 1), top 180ms cubic-bezier(0.22, 1, 0.36, 1)",
+  },
   ".cm-selectionLayer": {
     zIndex: "0",
   },
