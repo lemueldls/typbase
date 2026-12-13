@@ -49,8 +49,17 @@ export interface HtmlMathTooltip {
   kind: "mathml";
 }
 
+/** An SVG tooltip for an equation laid out through `html.frame`. */
+export interface HtmlSvgTooltip {
+  range: SourceRange;
+  render: SvgRangedFrame["render"];
+  kind: "svg";
+}
+
+export type HtmlTooltip = HtmlMathTooltip | HtmlSvgTooltip;
+
 export type RenderedFrame = SvgRangedFrame | HtmlItemFrame;
-export type RenderedTooltip = SvgRangedFrame | HtmlMathTooltip;
+export type RenderedTooltip = SvgRangedFrame | HtmlTooltip;
 
 export function isSvgFrame(frame: RenderedFrame): frame is SvgRangedFrame {
   return "svg" in frame.render;
@@ -61,5 +70,5 @@ export function isHtmlFrame(frame: RenderedFrame): frame is HtmlItemFrame {
 }
 
 export function isMathmlTooltip(tooltip: RenderedTooltip): tooltip is HtmlMathTooltip {
-  return "html" in tooltip;
+  return "kind" in tooltip && tooltip.kind === "mathml";
 }

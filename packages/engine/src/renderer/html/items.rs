@@ -17,15 +17,20 @@ use ecow::EcoVec;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use serde::{Deserialize, Serialize};
 use tsify::{Ts, Tsify};
-use typst::{compile, model::LateLinkResolver, syntax::Span};
-use typst_html::{HtmlDocument, HtmlElement, HtmlNode, VisualHtmlDocument, tag};
+use typst::{
+    compile,
+    layout::{Abs, Frame, FrameItem, Point, Rect, Size},
+    model::LateLinkResolver,
+    syntax::Span,
+};
+use typst_html::{HtmlDocument, HtmlElement, HtmlFrame, HtmlNode, VisualHtmlDocument, tag};
 use typst_svg::svg_in_html;
 use wasm_bindgen::prelude::*;
 
 use crate::{
     bindings::TypstDiagnostic,
     renderer::{
-        paged::svg::equation_ranges_utf16,
+        paged::svg::{SvgFrameRender, equation_ranges_utf16},
         recovery::{
             PROBE_BUDGET, blamed_raw_range, remove_errornous_block, remove_unmappable_block,
             split_unmappable, try_mark_errornous,
@@ -88,14 +93,21 @@ pub struct HtmlTextSegment {
 #[derive(Debug, Clone, Tsify, Serialize, Deserialize)]
 pub struct HtmlTooltip {
     pub range: Range<usize>,
-    pub html: String,
     pub kind: HtmlTooltipKind,
+    /// MathML markup for [`HtmlTooltipKind::Mathml`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub html: Option<String>,
+    /// SVG render for [`HtmlTooltipKind::Svg`], used when the equation was
+    /// laid out through `html.frame` and has no MathML.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub render: Option<SvgFrameRender>,
 }
 
-#[derive(Debug, Copy, Clone, Tsify, Serialize, Deserialize)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Tsify, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum HtmlTooltipKind {
     Mathml,
+    Svg,
 }
 
 /// One item the renderer had to fall back from HTML for.
@@ -1905,48 +1917,193 @@ fn math_tooltips(
     while let Some(node) = stack.pop() {
         match node {
             HtmlNode::Element(element) if element.tag == tag::mathml::math => {
-                if let Some(range) = node_range(node, span_map) {
-                    if let Some(index) = equations
-                        .iter()
-                        .position(|[start, end]| *start <= range.start && *end >= range.end)
-                    {
-                        if focused.is_some_and(|focused| focused != index) {
-                            continue;
-                        }
-                        if !seen.insert(index) {
-                            continue;
-                        }
+                let Some(index) = node_range(node, span_map)
+                    .as_ref()
+                    .and_then(|range| tooltip_equation(equations, range, focused, &mut seen))
+                else {
+                    continue;
+                };
 
-                        let mut encoder = Encoder {
-                            span_map,
-                            resolver,
-                            segments: Vec::new(),
-                            next_segment: 0,
-                            html: String::new(),
-                            code_offsets: FxHashMap::default(),
-                        };
-                        encoder.node(node, true, false, false);
+                let mut encoder = Encoder {
+                    span_map,
+                    resolver,
+                    segments: Vec::new(),
+                    next_segment: 0,
+                    html: String::new(),
+                    code_offsets: FxHashMap::default(),
+                };
+                encoder.node(node, true, false, false);
 
-                        if math_html_empty(&encoder.html) {
-                            continue;
-                        }
-
-                        tooltips.push(HtmlTooltip {
-                            range: equations[index][0]..equations[index][1],
-                            html: encoder.html,
-                            kind: HtmlTooltipKind::Mathml,
-                        });
-                    }
+                if math_html_empty(&encoder.html) {
+                    continue;
                 }
+
+                tooltips.push(HtmlTooltip {
+                    range: equations[index][0]..equations[index][1],
+                    kind: HtmlTooltipKind::Mathml,
+                    html: Some(encoder.html),
+                    render: None,
+                });
+            }
+            HtmlNode::Frame(frame) => {
+                let Some(index) = node_range(node, span_map)
+                    .as_ref()
+                    .and_then(|range| tooltip_equation(equations, range, focused, &mut seen))
+                else {
+                    continue;
+                };
+                let Some(render) = frame_tooltip(frame, &resolver) else {
+                    continue;
+                };
+
+                tooltips.push(HtmlTooltip {
+                    range: equations[index][0]..equations[index][1],
+                    kind: HtmlTooltipKind::Svg,
+                    html: None,
+                    render: Some(render),
+                });
             }
             HtmlNode::Element(element) => stack.extend(element.children.iter()),
-            HtmlNode::Tag(_) | HtmlNode::Text(..) | HtmlNode::Frame(_) => {}
+            HtmlNode::Tag(_) | HtmlNode::Text(..) => {}
         }
     }
 
     tooltips.sort_by_key(|tooltip| tooltip.range.start);
 
     tooltips
+}
+
+fn tooltip_equation(
+    equations: &[[usize; 2]],
+    range: &Range<usize>,
+    focused: Option<usize>,
+    seen: &mut FxHashSet<usize>,
+) -> Option<usize> {
+    let index = equations
+        .iter()
+        .position(|[start, end]| *start <= range.start && *end >= range.end)?;
+
+    if focused.is_some_and(|focused| focused != index) {
+        return None;
+    }
+
+    seen.insert(index).then_some(index)
+}
+
+/// Renders a framed equation as a tooltip SVG cropped to its painted bounds.
+fn frame_tooltip(
+    frame: &HtmlFrame,
+    resolver: &comemo::Tracked<LateLinkResolver>,
+) -> Option<SvgFrameRender> {
+    let bounds = frame_bounds(&frame.inner)?;
+    let width = bounds.max.x - bounds.min.x;
+    let height = bounds.max.y - bounds.min.y;
+    if !width.to_pt().is_finite()
+        || !height.to_pt().is_finite()
+        || width <= Abs::zero()
+        || height <= Abs::zero()
+    {
+        return None;
+    }
+
+    let mut tooltip = Frame::soft(Size::new(width, height));
+    let shift = Point::new(bounds.min.x, bounds.min.y);
+    for (point, item) in frame.inner.items() {
+        tooltip.push(*point - shift, item.clone());
+    }
+
+    let svg = svg_in_html(&tooltip, frame.text_size, false, None, "", &[], *resolver);
+    #[allow(clippy::cast_possible_truncation)]
+    let hash = FxBuildHasher.hash_one((&svg, width, height)) as u32;
+
+    Some(SvgFrameRender {
+        svg: svg.into(),
+        width: width.to_pt(),
+        height: height.to_pt(),
+        x_offset: 0.0,
+        y_offset: 0.0,
+        text_top: 0.0,
+        hash,
+    })
+}
+
+fn frame_bounds(frame: &Frame) -> Option<Rect> {
+    let mut bounds = None;
+    absorb_frame_bounds(frame, Point::zero(), &mut bounds);
+    bounds
+}
+
+fn absorb_frame_bounds(frame: &Frame, offset: Point, bounds: &mut Option<Rect>) {
+    for (point, item) in frame.items() {
+        let point = offset + *point;
+        match item {
+            FrameItem::Text(text) => {
+                let bbox = text.bbox();
+                absorb_bounds(
+                    bounds,
+                    Rect::new(
+                        Point::new(point.x + bbox.min.x, point.y + bbox.max.y),
+                        Point::new(point.x + bbox.max.x, point.y + bbox.min.y),
+                    ),
+                );
+            }
+            FrameItem::Shape(shape, _) => {
+                let bbox = shape.bbox(true);
+                absorb_bounds(
+                    bounds,
+                    Rect::new(
+                        Point::new(point.x + bbox.min.x, point.y + bbox.min.y),
+                        Point::new(point.x + bbox.max.x, point.y + bbox.max.y),
+                    ),
+                );
+            }
+            FrameItem::Image(_, axes, _) => {
+                absorb_bounds(bounds, Rect::new(point, point + Point::new(axes.x, axes.y)));
+            }
+            FrameItem::Group(group) => {
+                let mut child = None;
+                absorb_frame_bounds(&group.frame, Point::zero(), &mut child);
+                let Some(child) = child else {
+                    continue;
+                };
+
+                let transform = group.transform;
+                let corners = [
+                    child.min,
+                    Point::new(child.max.x, child.min.y),
+                    Point::new(child.min.x, child.max.y),
+                    child.max,
+                ]
+                .map(|corner| {
+                    Point::new(
+                        transform.sx.of(corner.x) + transform.kx.of(corner.y) + transform.tx,
+                        transform.ky.of(corner.x) + transform.sy.of(corner.y) + transform.ty,
+                    ) + point
+                });
+
+                let mut transformed = None;
+                for corner in corners {
+                    absorb_bounds(&mut transformed, Rect::new(corner, corner));
+                }
+                if let Some(transformed) = transformed {
+                    absorb_bounds(bounds, transformed);
+                }
+            }
+            FrameItem::Link(..) | FrameItem::Tag(..) => {}
+        }
+    }
+}
+
+fn absorb_bounds(bounds: &mut Option<Rect>, rect: Rect) {
+    *bounds = Some(match *bounds {
+        Some(current) => {
+            Rect::new(
+                Point::new(current.min.x.min(rect.min.x), current.min.y.min(rect.min.y)),
+                Point::new(current.max.x.max(rect.max.x), current.max.y.max(rect.max.y)),
+            )
+        }
+        None => rect,
+    });
 }
 
 #[wasm_bindgen]

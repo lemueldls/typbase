@@ -1,5 +1,5 @@
 use crate::{
-    renderer::html::items::{HtmlItemKind, chunk_by_html_items},
+    renderer::html::items::{HtmlItemKind, HtmlTooltipKind, chunk_by_html_items},
     tests::harness,
 };
 
@@ -97,7 +97,14 @@ fn renders_flow_items_with_source_segments() {
     // for the caret, not an SVG overlay.
     assert_eq!(render.tooltips.len(), 1);
     assert_eq!(render.tooltips[0].range, 83..92);
-    assert!(render.tooltips[0].html.contains("<math"));
+    assert!(
+        render.tooltips[0]
+            .html
+            .as_deref()
+            .is_some_and(|html| html.contains("<math")),
+        "{:#?}",
+        render.tooltips[0]
+    );
 }
 
 #[test]
@@ -574,6 +581,17 @@ fn unsupported_inline_math_uses_an_inline_frame() {
     let tall_html = &tall_render.frames[0].render.html;
     assert!(tall_html.contains("<svg"), "{tall_html}");
     assert!(tall_html.contains("vertical-align: -"), "{tall_html}");
+
+    let tooltip = tall_render
+        .tooltips
+        .iter()
+        .find(|tooltip| tooltip.kind == HtmlTooltipKind::Svg)
+        .expect("framed inline equation has no SVG tooltip");
+    let render = tooltip.render.as_ref().expect("SVG tooltip has no render");
+    assert!(render.svg.contains("<svg"), "{}", render.svg);
+    assert!(render.svg.contains("stroke"), "tooltip lost the overline");
+    assert!(render.width > 0.0 && render.height > 0.0);
+    assert!(render.width < 420.0, "inline tooltip is not cropped");
 }
 
 #[test]
@@ -611,6 +629,27 @@ fn block_math_svg_fallback_keeps_equation_alignment() {
             "{alignment}: block equation wrapped in a paragraph",
         );
 
+        let tooltip = render
+            .tooltips
+            .iter()
+            .find(|tooltip| tooltip.kind == HtmlTooltipKind::Svg)
+            .unwrap_or_else(|| panic!("{alignment}: framed equation has no SVG tooltip"));
+        assert_eq!(tooltip.range, frame.range, "{alignment}");
+        let tooltip_svg = tooltip
+            .render
+            .as_ref()
+            .unwrap_or_else(|| panic!("{alignment}: SVG tooltip has no render"));
+        assert!(tooltip_svg.svg.contains("<svg"), "{alignment}");
+        assert!(
+            tooltip_svg.svg.contains("stroke"),
+            "{alignment}: tooltip lost the overline",
+        );
+        assert!(
+            tooltip_svg.width > 0.0 && tooltip_svg.width < 100.0,
+            "{alignment}: tooltip is not cropped to the equation: {}",
+            tooltip_svg.width,
+        );
+
         offsets.push(svg_offset(&frame.render.html));
     }
 
@@ -631,6 +670,31 @@ fn svg_offset(html: &str) -> f64 {
         .and_then(|rest| rest.split_whitespace().next())
         .and_then(|x| x.parse().ok())
         .expect("SVG has no glyph transform")
+}
+
+#[test]
+fn framed_math_tooltip_follows_the_caret() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = "$ overline(x) $\n\n$ overline(y) $\n";
+    let equation = "$ overline(y) $";
+    let start = text.rfind(equation).unwrap();
+    let range = start..start + equation.len();
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "html_items_framed_tooltip");
+    state.insert_source(&id, text.to_string());
+
+    let render = chunk_by_html_items(&id, text, "", Some(start + 2), true, None, &mut state);
+    assert_eq!(render.tooltips.len(), 1, "{:#?}", render.tooltips);
+    assert_eq!(render.tooltips[0].range, range);
+    assert_eq!(render.tooltips[0].kind, HtmlTooltipKind::Svg);
+
+    let outside = chunk_by_html_items(&id, text, "", Some(16), true, None, &mut state);
+    assert!(outside.tooltips.is_empty(), "{:#?}", outside.tooltips);
 }
 
 #[test]

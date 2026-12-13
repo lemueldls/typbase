@@ -10,7 +10,7 @@ import { LRUCache } from "lru-cache";
 
 import type { ExternalLinkOpener } from "./frames";
 import type { NotebookCell, NotebookOptions } from "./notebook";
-import type { HtmlItemFrame, HtmlMathTooltip, RenderedFrame, RenderedTooltip } from "./types";
+import type { HtmlItemFrame, RenderedFrame, RenderedTooltip } from "./types";
 import type { TextRef, TypstRequestHandler } from "./types";
 
 import { mergeTypstDiagnostics, rememberDiagnostics } from "./diagnostics";
@@ -340,7 +340,7 @@ function decorate({
 
     type HtmlCompile = {
       frames: HtmlItemFrame[];
-      tooltips: HtmlMathTooltip[];
+      tooltips: RenderedTooltip[];
       styles: string | null;
       equation_ranges: [number, number][];
       diagnostics: TypstDiagnostic[];
