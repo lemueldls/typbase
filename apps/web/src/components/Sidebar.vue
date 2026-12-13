@@ -4,6 +4,7 @@ import type { MaterialSymbol } from "material-symbols";
 
 import { renamePagePathFor, type WorkspaceStore } from "@typbase/storage";
 
+import { dailyDate, recentDailyNotes } from "~/lib/dailyNav";
 import { todayISO } from "~/lib/format";
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
 
@@ -95,24 +96,21 @@ const todayPage = computed(() =>
   pages.value.find((page) => page.path === `daily/${todayISO()}.typ`),
 );
 
-/** Day notes except today's, newest first. The "Today" row covers today. */
+/** Recent day notes plus the open note when it is older than the window. */
 const recentDays = computed(() =>
-  pages.value
-    .filter(
-      (page) =>
-        page.path.startsWith("daily/") &&
-        page.path.slice("daily/".length, "daily/".length + 10) !== todayISO(),
-    )
-    .sort((a, b) => b.path.localeCompare(a.path))
-    .slice(0, 3),
+  recentDailyNotes(pages.value, todayISO(), 3, highlightedPageId.value),
 );
 
 function dayLabel(page: PageMeta): string {
-  const iso = page.path.slice("daily/".length, "daily/".length + 10);
+  const iso = dailyDate(page.path);
+  if (!iso) return page.title;
+
+  const sameYear = iso.slice(0, 4) === todayISO().slice(0, 4);
   return new Intl.DateTimeFormat(locale.value, {
     weekday: "long",
     month: "short",
     day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
     timeZone: "UTC",
   }).format(new Date(`${iso}T00:00:00Z`));
 }

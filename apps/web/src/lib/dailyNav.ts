@@ -16,6 +16,28 @@ export function dailyDate(path: string): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
 
+export function recentDailyNotes<T extends Pick<PageMeta, "id" | "path">>(
+  pages: ReadonlyArray<T>,
+  today: string,
+  limit: number,
+  activeId?: string | null,
+): T[] {
+  const days: T[] = [];
+  for (const page of pages) {
+    const date = dailyDate(page.path);
+    if (date && date !== today) days.push(page);
+  }
+  days.sort((a, b) => b.path.localeCompare(a.path));
+
+  const shown = days.slice(0, limit);
+  if (activeId && !shown.some((page) => page.id === activeId)) {
+    const active = days.find((page) => page.id === activeId);
+    if (active) shown.push(active);
+  }
+
+  return shown;
+}
+
 export function dailyNeighbors(
   pages: ReadonlyArray<Pick<PageMeta, "id" | "path">>,
   date: string,
