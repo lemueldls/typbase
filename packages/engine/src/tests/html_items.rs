@@ -577,6 +577,63 @@ fn unsupported_inline_math_uses_an_inline_frame() {
 }
 
 #[test]
+fn block_math_svg_fallback_keeps_equation_alignment() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut offsets = Vec::new();
+    for alignment in ["left", "center", "right"] {
+        let text = format!(
+            "#show math.equation.where(block: true): set align({alignment})\n\n$ overline(x) $\n"
+        );
+        let (render, _state) = render(&text);
+        assert!(
+            render.paged_fallback.is_none(),
+            "{alignment}: {:#?}",
+            render.paged_fallback
+        );
+
+        let frame = render
+            .frames
+            .iter()
+            .find(|frame| frame.render.html.contains("<svg"))
+            .unwrap_or_else(|| panic!("{alignment}: math SVG missing"));
+        assert_eq!(frame.render.kind, HtmlItemKind::Frame, "{alignment}");
+        assert!(
+            frame.render.html.contains("display: block"),
+            "{alignment}: block equation rendered inline: {}",
+            frame.render.html,
+        );
+        assert!(
+            !frame.render.html.contains("<p>"),
+            "{alignment}: block equation wrapped in a paragraph",
+        );
+
+        offsets.push(svg_offset(&frame.render.html));
+    }
+
+    assert!(offsets[0] < 1.0, "left alignment offset: {}", offsets[0]);
+    assert!(
+        offsets[0] < offsets[1],
+        "center should sit right of left: {offsets:?}"
+    );
+    assert!(
+        offsets[1] < offsets[2],
+        "right should sit right of center: {offsets:?}"
+    );
+}
+
+fn svg_offset(html: &str) -> f64 {
+    html.split("matrix(1 0 0 -1 ")
+        .nth(1)
+        .and_then(|rest| rest.split_whitespace().next())
+        .and_then(|x| x.parse().ok())
+        .expect("SVG has no glyph transform")
+}
+
+#[test]
 fn block_mathml_uses_equation_alignment() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");

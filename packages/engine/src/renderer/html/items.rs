@@ -234,6 +234,7 @@ pub fn chunk_by_html_items_ctx(
                 let block_ranges = block_ranges(&blocks, ctx.note, ctx.world);
                 let equations = equation_ranges_utf16(ctx);
                 let mut inline_targets = Vec::new();
+                let mut block_math_targets = Vec::new();
                 let mut unmapped_mathml = false;
 
                 for warning in compiled_warnings
@@ -260,37 +261,57 @@ pub fn chunk_by_html_items_ctx(
                                 })
                         })
                     }) {
-                        Some(equation) => inline_targets.push(equation[0]..equation[1]),
+                        Some(equation) => {
+                            let target = equation[0]..equation[1];
+                            if is_block_equation(ctx.note, ctx.world, &target) {
+                                block_math_targets.push(target);
+                            } else {
+                                inline_targets.push(target);
+                            }
+                        }
                         None => unmapped_mathml = true,
                     }
                 }
 
                 inline_targets.sort_by_key(|range| range.start);
                 inline_targets.dedup();
+                block_math_targets.sort_by_key(|range| range.start);
+                block_math_targets.dedup();
 
                 let new_inline_targets = inline_targets
                     .iter()
                     .filter(|range| !inline_framed.iter().any(|seen| seen == *range))
                     .cloned()
                     .collect::<Vec<_>>();
+                let new_block_targets = block_math_targets
+                    .iter()
+                    .filter(|range| !framed.iter().any(|seen| seen == *range))
+                    .cloned()
+                    .collect::<Vec<_>>();
 
-                if !new_inline_targets.is_empty() && frame_round < 6 {
-                    for range in &new_inline_targets {
+                if (!new_inline_targets.is_empty() || !new_block_targets.is_empty())
+                    && frame_round < 6
+                {
+                    for range in new_block_targets.iter().chain(&new_inline_targets) {
                         fallback_reasons.push(HtmlFallback {
                             range: range.clone(),
                             reason: String::from("MathML export ignored unsupported math"),
                         });
                     }
 
+                    // Block equations stay block-level so their alignment
+                    // survives the SVG fallback.
+                    apply_frames(ctx, &new_block_targets);
+                    framed.extend(new_block_targets);
                     apply_inline_frames(ctx, &new_inline_targets);
                     inline_framed.extend(new_inline_targets);
                     frame_round += 1;
                     continue;
                 }
 
-                if unmapped_mathml || !inline_targets.is_empty() {
+                if unmapped_mathml || !inline_targets.is_empty() || !block_math_targets.is_empty() {
                     paged_fallback = Some(String::from(
-                        "unsupported MathML content could not be framed inline",
+                        "unsupported MathML content could not be framed",
                     ));
                     break None;
                 }
@@ -1438,6 +1459,29 @@ pub(crate) fn apply_frames(ctx: &mut RenderContext<'_>, targets: &[Range<usize>]
     }
 
     ctx.note.bump_source_revision();
+}
+
+/// Typst makes a `$...$` equation block-level when whitespace follows the
+/// opening delimiter and precedes the closing one (`ast::Equation::block`).
+fn is_block_equation(context: &SourceContext, world: &TypstWorld, range: &Range<usize>) -> bool {
+    let Some(raw_source) = context.raw_source(world) else {
+        return false;
+    };
+    let lines = raw_source.lines();
+    let Some(start) = lines.utf16_to_byte(range.start) else {
+        return false;
+    };
+    let Some(end) = lines.utf16_to_byte(range.end) else {
+        return false;
+    };
+    let text = raw_source.text().as_bytes();
+
+    text.get(start) == Some(&b'$')
+        && text.get(start + 1).is_some_and(u8::is_ascii_whitespace)
+        && text
+            .get(end.saturating_sub(2))
+            .is_some_and(u8::is_ascii_whitespace)
+        && text.get(end.saturating_sub(1)) == Some(&b'$')
 }
 
 fn apply_inline_frames(ctx: &mut RenderContext<'_>, targets: &[Range<usize>]) {
