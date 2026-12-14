@@ -21,7 +21,7 @@ use crate::{
     },
     source::{
         FrameTextFrame, RenderTarget, SegmentKind, Side, SourceContext, SynthBlock, SynthResult,
-        delimiter_diagnostics, sync_source_context,
+        delimiter_diagnostics, normalize_source_styles, sync_source_context,
     },
     state::{RenderContext, TypstState},
     world::TypstWorld,
@@ -78,6 +78,22 @@ pub fn chunk_by_items_ctx(
         ctx.note,
         ctx.world,
     );
+
+    let baseline = ctx.theme.text_color();
+    let styles = {
+        let note = &*ctx.note;
+        let world = &*ctx.world;
+        note.raw_source(world).map_or_else(Vec::new, |raw_source| {
+            render
+                .chunks
+                .iter()
+                .flat_map(|chunk| {
+                    frame_text::source_styles(&chunk.items, raw_source, note, world, &baseline)
+                })
+                .collect()
+        })
+    };
+    render.source_styles = normalize_source_styles(styles);
 
     ctx.world.main_id = Some(ctx.note.synth_id);
 
@@ -497,15 +513,6 @@ pub fn chunk_by_items_with_blocks(
                         world,
                     );
 
-                    // The render source stays at the placeholder text. The
-                    // next sync rebuilds it from the raw source, so there is
-                    // nothing to restore here. The pristine synth was never
-                    // touched.
-                    //
-                    // The marked chunks have the red markers, so their overlays
-                    // come from the walk that produced them rather than from this
-                    // frame's own, which is empty: this iteration took the `Err`
-                    // arm and never walked a document.
                     let marked_chunks = marked_render.chunks;
                     let marked_overlays = marked_render.overlays;
                     let marked_text = marked_render.text;
@@ -525,6 +532,7 @@ pub fn chunk_by_items_with_blocks(
                         },
                         chunks: marked_chunks,
                         text: marked_text,
+                        source_styles: Vec::new(),
                         overlays: marked_overlays,
                         diagnostics,
                         document: stable_render.document,
@@ -594,6 +602,7 @@ pub fn chunk_by_items_with_blocks(
     PagedRender {
         chunks,
         text: text_frames,
+        source_styles: Vec::new(),
         tooltips,
         overlays,
         diagnostics,

@@ -25,7 +25,7 @@ use crate::bindings::RenderPdfResult;
 use crate::{
     bindings::{CheckResult, CompilePagedResult, TypstDiagnostic, TypstFileId},
     source::{
-        FrameText, FrameTextFrame, RenderTarget, SynthLayout, sync_source_state,
+        FrameText, FrameTextFrame, RenderTarget, SourceStyleSpan, SynthLayout, sync_source_state,
         sync_source_state_with_layout,
     },
     state::{RenderContext, TypstState},
@@ -38,6 +38,9 @@ pub struct PagedRender {
     pub chunks: Vec<FrameItemsChunk>,
     /// Searchable text and glyph boxes for each chunk, in chunk order.
     pub text: Vec<FrameTextFrame>,
+    /// Resolved text paint for source ranges that differ from the editor
+    /// baseline, in raw UTF-16 offsets.
+    pub source_styles: Vec<SourceStyleSpan>,
     /// Tooltips for the rendered content.
     pub tooltips: Vec<FrameItemsChunk>,
     /// The equation overlays this render walked, with the items that belong to each. The
@@ -153,6 +156,7 @@ impl TypstState {
             tooltips: result.tooltips,
             defs: result.defs,
             equation_ranges: result.equation_ranges,
+            source_styles: result.source_styles,
             diagnostics: result.diagnostics,
             requests: self.world.take_requests(),
         }

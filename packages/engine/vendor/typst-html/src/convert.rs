@@ -41,9 +41,9 @@ pub enum ConversionLevel<'a> {
 pub(crate) struct VisualBase {
     font: Vec<EcoString>,
     size: Length,
-    fill: Option<Color>,
-    weight: FontWeight,
-    style: FontStyle,
+    pub(crate) fill: Option<Color>,
+    pub(crate) weight: FontWeight,
+    pub(crate) style: FontStyle,
     tracking: Length,
     spacing: Rel<Length>,
 }

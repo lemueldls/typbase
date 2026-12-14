@@ -10,6 +10,7 @@ export * from "./keymap";
 export * from "./language";
 export * from "./lint";
 export * from "./notebook";
+export * from "./source-style";
 export * from "./static-highlight";
 export * from "./sync";
 export * from "./theme";

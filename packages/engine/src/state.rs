@@ -19,7 +19,7 @@ use typst::{
 };
 use typst_ide::Tooltip;
 use typst_syntax::{
-    LinkedNode, RootedPath, Side, Source, Tag, VirtualRoot,
+    LinkedNode, RootedPath, Side, Source, SyntaxKind, Tag, VirtualRoot,
     ast::{MathText, MathTextKind},
 };
 use wasm_bindgen::prelude::*;
@@ -64,6 +64,7 @@ pub struct TypstState {
 pub(crate) enum HighlightClass {
     Tag(Tag),
     MathVariable,
+    HeadingMarker,
 }
 
 impl HighlightClass {
@@ -71,6 +72,7 @@ impl HighlightClass {
         match self {
             Self::Tag(tag) => tag.css_class(),
             Self::MathVariable => "typ-math-var",
+            Self::HeadingMarker => "typ-heading-marker",
         }
     }
 }
@@ -79,6 +81,10 @@ impl HighlightClass {
 pub(crate) fn highlight_class(node: &LinkedNode) -> Option<HighlightClass> {
     if let Some(tag) = typst_syntax::highlight(node) {
         return Some(HighlightClass::Tag(tag));
+    }
+
+    if node.kind() == SyntaxKind::HeadingMarker {
+        return Some(HighlightClass::HeadingMarker);
     }
 
     let Some(text) = node.get().cast::<MathText>() else {
@@ -1140,9 +1146,10 @@ impl TypstState {
     /// revision counter.
     pub fn render_context(&mut self, id: &TypstFileId) -> Option<RenderContext<'_>> {
         let note = self.source_context_map.get_mut(id)?;
+        let theme = self.space_context_map.get(&note.space_id).unwrap().theme;
         let world = &mut self.world;
 
-        Some(RenderContext { world, note })
+        Some(RenderContext { world, note, theme })
     }
 }
 
@@ -1153,6 +1160,8 @@ pub struct RenderContext<'a> {
     pub world: &'a mut TypstWorld,
     /// The note being rendered: sources, maps, documents, page width.
     pub note: &'a mut SourceContext,
+    /// Space theme; its body text color is the editor's default source paint.
+    pub theme: crate::theme::ThemeColors,
 }
 
 /// Result of `TypstState::check_index`: a self-test of the source maps.

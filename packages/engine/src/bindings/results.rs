@@ -4,6 +4,7 @@ use tsify::Tsify;
 use crate::{
     bindings::TypstDiagnostic,
     renderer::{html::HTMLRangedFrame, paged::svg::SvgRangedFrame},
+    source::SourceStyleSpan,
     world::TypstRequest,
 };
 
@@ -20,6 +21,9 @@ pub struct CompilePagedResult {
     /// was rendered. The editor compares the cursor against these to know when
     /// it has entered math whose overlay the last render did not build.
     pub equation_ranges: Vec<[usize; 2]>,
+    /// Resolved text paint for source ranges that differ from the editor
+    /// baseline, in raw UTF-16 offsets.
+    pub source_styles: Vec<SourceStyleSpan>,
     pub diagnostics: Vec<TypstDiagnostic>,
     pub requests: Vec<TypstRequest>,
 }

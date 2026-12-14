@@ -462,46 +462,38 @@
   color: color-mix(in srgb, var(--typst-color-accent) 70%, var(--typst-color-text));
 }
 
-.typ-heading {
-  color: var(--typst-color-text);
-}
-
-/* Sizes match the engine's heading ratios, so a heading does not change size
-   when it switches between source and render. */
 .typ-heading-level-1 {
-  color: var(--typst-color-accent);
   font-size: 2em;
   font-weight: 400;
 }
 
 .typ-heading-level-2 {
-  color: var(--typst-color-violet);
   font-size: 1.75em;
   font-weight: 400;
 }
 
 .typ-heading-level-3 {
-  color: var(--typst-color-cyan);
   font-size: 1.5em;
   font-weight: 400;
 }
 
 .typ-heading-level-4 {
-  color: var(--typst-color-green);
   font-size: 1.375em;
   font-weight: 400;
 }
 
 .typ-heading-level-5 {
-  color: var(--typst-color-yellow);
   font-size: 1em;
   font-weight: 500;
 }
 
 .typ-heading-level-6 {
-  color: var(--typst-color-red);
   font-size: 0.875em;
   font-weight: 500;
+}
+
+.typ-heading-marker {
+  color: var(--typst-color-text-secondary);
 }
 
 .typ-marker {

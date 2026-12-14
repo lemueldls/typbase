@@ -160,6 +160,7 @@ function markupLineStart(line: string, emit: Emit): number {
   if (heading) {
     const level = Math.min(heading[1]!.length, 6);
     emit(indent, line.length, `typ-heading typ-heading-level-${level}`);
+    emit(indent, indent + heading[1]!.length, "typ-heading-marker");
 
     return line.length;
   }

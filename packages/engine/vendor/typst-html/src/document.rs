@@ -256,6 +256,13 @@ fn html_document_common(
         HtmlStyleMode::Semantic => None,
         HtmlStyleMode::Visual => Some(VisualBase::from_styles(base_styles)),
     };
+    let text_base = visual.as_ref().map(|base| {
+        crate::HtmlTextBase {
+            fill: base.fill.clone(),
+            weight: base.weight,
+            style: base.style,
+        }
+    });
 
     let nodes = crate::convert::convert_to_nodes(
         &mut engine,
@@ -312,7 +319,12 @@ fn html_document_common(
         );
     }
 
-    Ok(HtmlDocument::new(output, info))
+    let mut document = HtmlDocument::new(output, info);
+    if let Some(text_base) = text_base {
+        document.set_text_base(text_base);
+    }
+
+    Ok(document)
 }
 
 /// The introspectible output of HTML compilation.

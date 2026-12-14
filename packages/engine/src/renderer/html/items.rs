@@ -13,7 +13,7 @@
 
 use std::{hash::BuildHasher, ops::Range};
 
-use ecow::EcoVec;
+use ecow::{EcoString, EcoVec};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use serde::{Deserialize, Serialize};
 use tsify::{Ts, Tsify};
@@ -22,8 +22,12 @@ use typst::{
     layout::{Abs, Frame, FrameItem, Point, Rect, Size},
     model::LateLinkResolver,
     syntax::Span,
+    text::{FontStyle, FontWeight},
+    visualize::Color,
 };
-use typst_html::{HtmlDocument, HtmlElement, HtmlFrame, HtmlNode, VisualHtmlDocument, tag};
+use typst_html::{
+    HtmlDocument, HtmlElement, HtmlFrame, HtmlNode, HtmlTextBase, VisualHtmlDocument, tag,
+};
 use typst_svg::svg_in_html;
 use wasm_bindgen::prelude::*;
 
@@ -37,7 +41,8 @@ use crate::{
         },
     },
     source::{
-        RenderTarget, SegmentKind, Side, SourceContext, SynthBlock, SynthLayout, SynthResult,
+        DEFAULT_WEIGHT, RenderTarget, SegmentKind, Side, SourceContext, SourceStyleSpan,
+        SynthBlock, SynthLayout, SynthResult, normalize_source_styles,
         sync_source_context_with_layout_host_blocks,
     },
     state::{RenderContext, TypstState},
@@ -129,6 +134,9 @@ pub struct HtmlItemsRender {
     pub tooltips: Vec<HtmlTooltip>,
     /// Generated equation CSS from the document head, when the note has math.
     pub styles: Option<String>,
+    /// Resolved text paint for source ranges that differ from the editor
+    /// baseline, in raw UTF-16 offsets.
+    pub source_styles: Vec<SourceStyleSpan>,
     /// UTF-16 ranges of every equation.
     pub equation_ranges: Vec<[usize; 2]>,
     pub diagnostics: Vec<TypstDiagnostic>,
@@ -461,6 +469,13 @@ pub fn chunk_by_html_items_ctx(
                 }
 
                 let equation_ranges = equation_ranges_utf16(ctx);
+                let baseline = ctx.theme.text_color();
+                let base_text = document.text_base().cloned().unwrap_or(HtmlTextBase {
+                    fill: Some(baseline.clone()),
+                    weight: FontWeight::REGULAR,
+                    style: FontStyle::Normal,
+                });
+                let mut source_styles = Vec::new();
 
                 let frames = {
                     let resolver = LateLinkResolver::new(None, document.introspector().as_ref());
@@ -468,18 +483,21 @@ pub fn chunk_by_html_items_ctx(
                     let mut frames = Vec::with_capacity(items.len());
 
                     for item in items {
-                        if item.inline {
-                            continue;
-                        }
-
-                        let (html, segments) = encode_item(
+                        let (html, segments, item_styles) = encode_item(
                             &item.nodes,
                             item.wrapper,
                             item.list_start,
                             &span_map,
                             resolver,
                             item.kind,
+                            baseline.clone(),
+                            &base_text,
                         );
+                        source_styles.extend(item_styles);
+
+                        if item.inline {
+                            continue;
+                        }
 
                         let hash = FxBuildHasher.hash_one((&html, item.kind)) as u32;
                         let html = if known.is_some_and(|known| known.contains(&hash)) {
@@ -512,7 +530,13 @@ pub fn chunk_by_html_items_ctx(
                 let styles = equation_styles(&document);
                 ctx.note.html_document = Some(document);
 
-                break Some((frames, tooltips, styles, equation_ranges));
+                break Some((
+                    frames,
+                    tooltips,
+                    styles,
+                    equation_ranges,
+                    normalize_source_styles(source_styles),
+                ));
             }
             Err(source_diagnostics) => {
                 let (mapped, unmappable) =
@@ -586,11 +610,19 @@ pub fn chunk_by_html_items_ctx(
 
     ctx.world.main_id = Some(ctx.note.synth_id);
 
-    let (frames, tooltips, styles, equation_ranges) = match document {
-        Some((frames, tooltips, styles, equation_ranges)) => {
-            (frames, tooltips, styles, equation_ranges)
+    let (frames, tooltips, styles, equation_ranges, source_styles) = match document {
+        Some((frames, tooltips, styles, equation_ranges, source_styles)) => {
+            (frames, tooltips, styles, equation_ranges, source_styles)
         }
-        None => (Vec::new(), Vec::new(), None, equation_ranges_utf16(ctx)),
+        None => {
+            (
+                Vec::new(),
+                Vec::new(),
+                None,
+                equation_ranges_utf16(ctx),
+                Vec::new(),
+            )
+        }
     };
 
     {
@@ -640,6 +672,7 @@ pub fn chunk_by_html_items_ctx(
         frames,
         tooltips,
         styles,
+        source_styles,
         equation_ranges,
         diagnostics,
         requests: Vec::new(),
@@ -1625,6 +1658,88 @@ fn is_html_development_warning(message: &str) -> bool {
     message.contains("html export is under active development")
 }
 
+#[derive(Clone, PartialEq)]
+struct EncoderTextStyle {
+    color: EncoderColor,
+    weight: u16,
+    italic: bool,
+}
+
+#[derive(Clone, PartialEq)]
+enum EncoderColor {
+    /// Inherited from the visual exporter's body text base.
+    Base(Option<Color>),
+    /// A color set by an inline CSS declaration.
+    Css(EcoString),
+}
+
+fn encoder_element_style(style: &EncoderTextStyle, element: &HtmlElement) -> EncoderTextStyle {
+    let mut next = style.clone();
+    let tag = element.tag.resolve();
+    let tag = tag.as_str();
+
+    // Semantic emphasis tags carry their paint in the tag, not inline CSS.
+    if tag == "strong" || tag == "b" {
+        next.weight = next.weight.saturating_add(300).clamp(100, 900);
+    } else if tag == "em" || tag == "i" {
+        next.italic = !next.italic;
+    }
+
+    for (attr, value) in &element.attrs.0 {
+        if attr.resolve().as_str() == "style" {
+            apply_css_declarations(value, &mut next);
+        }
+    }
+
+    next
+}
+
+fn apply_css_declarations(css: &str, style: &mut EncoderTextStyle) {
+    for declaration in css.split(';') {
+        let Some((name, value)) = declaration.split_once(':') else {
+            continue;
+        };
+        let name = name.trim();
+        let value = value.trim();
+        if value.is_empty() {
+            continue;
+        }
+
+        if name.eq_ignore_ascii_case("color") {
+            if value.eq_ignore_ascii_case("inherit") || value.eq_ignore_ascii_case("currentcolor") {
+                continue;
+            }
+            style.color = EncoderColor::Css(value.into());
+        } else if name.eq_ignore_ascii_case("font-weight") {
+            if let Some(weight) = parse_font_weight(value) {
+                style.weight = weight;
+            }
+        } else if name.eq_ignore_ascii_case("font-style") {
+            let lower = value.to_ascii_lowercase();
+            if lower == "normal" {
+                style.italic = false;
+            } else if lower.starts_with("italic") || lower.starts_with("oblique") {
+                style.italic = true;
+            }
+        }
+    }
+}
+
+fn parse_font_weight(value: &str) -> Option<u16> {
+    if let Ok(weight) = value.parse::<f32>() {
+        return weight
+            .is_finite()
+            .then(|| weight.round().clamp(1.0, 1000.0) as u16);
+    }
+
+    match value.to_ascii_lowercase().as_str() {
+        "normal" => Some(400),
+        "bold" => Some(700),
+        _ => None,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn encode_item(
     nodes: &[&HtmlNode],
     wrapper: Option<&HtmlElement>,
@@ -1632,7 +1747,14 @@ fn encode_item(
     span_map: &SpanMap,
     resolver: comemo::Tracked<LateLinkResolver<'_>>,
     kind: HtmlItemKind,
-) -> (String, Vec<HtmlTextSegment>) {
+    baseline: Color,
+    base_text: &HtmlTextBase,
+) -> (String, Vec<HtmlTextSegment>, Vec<SourceStyleSpan>) {
+    let base_style = EncoderTextStyle {
+        color: EncoderColor::Base(base_text.fill.clone()),
+        weight: base_text.weight.to_number(),
+        italic: !matches!(base_text.style, FontStyle::Normal),
+    };
     let mut encoder = Encoder {
         span_map,
         resolver,
@@ -1640,31 +1762,34 @@ fn encode_item(
         next_segment: 0,
         html: String::new(),
         code_offsets: FxHashMap::default(),
+        styles: Vec::new(),
+        baseline,
     };
 
     let wrap = |encoder: &mut Encoder<'_>| {
         if let Some(wrapper) = wrapper {
+            let style = encoder_element_style(&base_style, wrapper);
             encoder.open_list(wrapper, list_start);
             for node in nodes {
-                encoder.node(node, false, false, false);
+                encoder.node(node, false, false, false, &style);
             }
             encoder.close_list(wrapper);
         } else if kind == HtmlItemKind::Html && nodes.len() > 1 {
             encoder.html.push_str("<div class=\"tb-html-item\">");
             for node in nodes {
-                encoder.node(node, false, false, false);
+                encoder.node(node, false, false, false, &base_style);
             }
             encoder.html.push_str("</div>");
         } else {
             for node in nodes {
-                encoder.node(node, false, false, false);
+                encoder.node(node, false, false, false, &base_style);
             }
         }
     };
 
     wrap(&mut encoder);
 
-    (encoder.html, encoder.segments)
+    (encoder.html, encoder.segments, encoder.styles)
 }
 
 struct Encoder<'a> {
@@ -1677,6 +1802,8 @@ struct Encoder<'a> {
     /// highlighting splits that block into many text nodes, all carrying the
     /// same span, so each node needs its own subrange.
     code_offsets: FxHashMap<usize, usize>,
+    styles: Vec<SourceStyleSpan>,
+    baseline: Color,
 }
 
 impl Encoder<'_> {
@@ -1714,7 +1841,40 @@ impl Encoder<'_> {
         self.html.push('>');
     }
 
-    fn push_text_segment(&mut self, text: &str, range: Range<usize>, exact: bool) {
+    fn push_style_span(&mut self, range: &Range<usize>, style: &EncoderTextStyle) {
+        if range.start >= range.end {
+            return;
+        }
+
+        let color = match &style.color {
+            EncoderColor::Css(css) => Some(css.to_string()),
+            EncoderColor::Base(Some(color)) if color != &self.baseline => {
+                Some(color.to_hex().to_string())
+            }
+            EncoderColor::Base(_) => None,
+        };
+        let weight = (style.weight != DEFAULT_WEIGHT).then_some(style.weight);
+        let italic = style.italic.then_some(true);
+        if color.is_none() && weight.is_none() && italic.is_none() {
+            return;
+        }
+
+        self.styles.push(SourceStyleSpan {
+            from: range.start,
+            to: range.end,
+            color,
+            weight,
+            italic,
+        });
+    }
+
+    fn push_text_segment(
+        &mut self,
+        text: &str,
+        range: Range<usize>,
+        exact: bool,
+        style: &EncoderTextStyle,
+    ) {
         let segment = self.next_segment;
         self.next_segment += 1;
         self.html.push_str("<span data-tb-seg=\"");
@@ -1728,14 +1888,15 @@ impl Encoder<'_> {
         self.html.push_str("\">");
         self.segments.push(HtmlTextSegment {
             segment,
-            range,
+            range: range.clone(),
             exact,
         });
+        self.push_style_span(&range, style);
         escape_text(&mut self.html, text);
         self.html.push_str("</span>");
     }
 
-    fn code_text(&mut self, text: &str, span: &Span) {
+    fn code_text(&mut self, text: &str, span: &Span, style: &EncoderTextStyle) {
         let Some(range) = self.span_map.ranges.get(span).cloned() else {
             escape_text(&mut self.html, text);
             return;
@@ -1752,10 +1913,17 @@ impl Encoder<'_> {
         }
 
         *consumed = (*consumed + length).min(range.len());
-        self.push_text_segment(text, start..start + take, take == length);
+        self.push_text_segment(text, start..start + take, take == length, style);
     }
 
-    fn node(&mut self, node: &HtmlNode, in_math: bool, in_svg: bool, in_code: bool) {
+    fn node(
+        &mut self,
+        node: &HtmlNode,
+        in_math: bool,
+        in_svg: bool,
+        in_code: bool,
+        style: &EncoderTextStyle,
+    ) {
         match node {
             HtmlNode::Tag(_) => {}
             HtmlNode::Text(text, span) => {
@@ -1765,7 +1933,7 @@ impl Encoder<'_> {
                 }
 
                 if in_code {
-                    self.code_text(text, span);
+                    self.code_text(text, span, style);
                     return;
                 }
 
@@ -1776,12 +1944,12 @@ impl Encoder<'_> {
 
                 if let Some(range) = self.span_map.ranges.get(span) {
                     let exact = text.encode_utf16().count() == range.end - range.start;
-                    self.push_text_segment(text, range.clone(), exact);
+                    self.push_text_segment(text, range.clone(), exact, style);
                 } else {
                     escape_text(&mut self.html, text);
                 }
             }
-            HtmlNode::Element(element) => self.element(element, in_math, in_svg, in_code),
+            HtmlNode::Element(element) => self.element(element, in_math, in_svg, in_code, style),
             HtmlNode::Frame(frame) => {
                 let css = frame.css.to_inline().to_string();
                 // WebKit clips a root SVG to its viewport even with overflow:
@@ -1802,19 +1970,27 @@ impl Encoder<'_> {
         }
     }
 
-    fn element(&mut self, element: &HtmlElement, in_math: bool, in_svg: bool, in_code: bool) {
+    fn element(
+        &mut self,
+        element: &HtmlElement,
+        in_math: bool,
+        in_svg: bool,
+        in_code: bool,
+        style: &EncoderTextStyle,
+    ) {
         let resolved = element.tag.resolve();
         let name = resolved.as_str();
         let math = in_math || name == "math";
         let svg = in_svg || name == "svg";
         let code = in_code || name == "code" || name == "pre";
         let math_glyph = has_class(element, "tb-math-g");
+        let style = encoder_element_style(style, element);
 
         self.html.push('<');
         self.html.push_str(name);
 
         if (math && !in_math) || math_glyph {
-            if let Some(range) = self.span_map.ranges.get(&element.span) {
+            if let Some(range) = self.span_map.ranges.get(&element.span).cloned() {
                 let segment = self.next_segment;
                 self.next_segment += 1;
                 self.segments.push(HtmlTextSegment {
@@ -1822,6 +1998,7 @@ impl Encoder<'_> {
                     range: range.clone(),
                     exact: false,
                 });
+                self.push_style_span(&range, &style);
                 self.html.push_str(" data-tb-seg=\"");
                 self.html.push_str(&segment.to_string());
                 self.html.push_str("\" data-tb-from=\"");
@@ -1829,7 +2006,7 @@ impl Encoder<'_> {
                 self.html.push_str("\" data-tb-to=\"");
                 self.html.push_str(&range.end.to_string());
                 self.html.push_str("\" data-tb-exact=\"false\"");
-                if self.span_map.is_marked(range) {
+                if self.span_map.is_marked(&range) {
                     self.html.push_str(" data-tb-error=\"true\"");
                 }
             }
@@ -1852,6 +2029,7 @@ impl Encoder<'_> {
                     range: range.clone(),
                     exact,
                 });
+                self.push_style_span(&range, &style);
                 self.html.push_str(" data-tb-seg=\"");
                 self.html.push_str(&segment.to_string());
                 self.html.push_str("\" data-tb-from=\"");
@@ -1900,7 +2078,7 @@ impl Encoder<'_> {
             }
         } else {
             for child in &element.children {
-                self.node(child, math, svg, code);
+                self.node(child, math, svg, code, &style);
             }
         }
 
@@ -2008,6 +2186,11 @@ fn math_tooltips(
                     continue;
                 };
 
+                let base_style = EncoderTextStyle {
+                    color: EncoderColor::Base(None),
+                    weight: DEFAULT_WEIGHT,
+                    italic: false,
+                };
                 let mut encoder = Encoder {
                     span_map,
                     resolver,
@@ -2015,8 +2198,10 @@ fn math_tooltips(
                     next_segment: 0,
                     html: String::new(),
                     code_offsets: FxHashMap::default(),
+                    styles: Vec::new(),
+                    baseline: Color::BLACK,
                 };
-                encoder.node(node, false, false, false);
+                encoder.node(node, false, false, false, &base_style);
 
                 if encoder.html.is_empty() || !math_html_has_ink(&encoder.html) {
                     continue;
@@ -2037,6 +2222,11 @@ fn math_tooltips(
                     continue;
                 };
 
+                let base_style = EncoderTextStyle {
+                    color: EncoderColor::Base(None),
+                    weight: DEFAULT_WEIGHT,
+                    italic: false,
+                };
                 let mut encoder = Encoder {
                     span_map,
                     resolver,
@@ -2044,8 +2234,10 @@ fn math_tooltips(
                     next_segment: 0,
                     html: String::new(),
                     code_offsets: FxHashMap::default(),
+                    styles: Vec::new(),
+                    baseline: Color::BLACK,
                 };
-                encoder.node(node, true, false, false);
+                encoder.node(node, true, false, false, &base_style);
 
                 if math_html_empty(&encoder.html) {
                     continue;

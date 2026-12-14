@@ -385,6 +385,13 @@ impl ThemeColors {
     }
 }
 
+impl ThemeColors {
+    /// Body text color set by the generated prelude.
+    pub(crate) fn text_color(&self) -> typst::visualize::Color {
+        typst::visualize::Color::from_u8(self.text.0, self.text.1, self.text.2, 255)
+    }
+}
+
 impl Rgb {
     /// `#rrggbb` for tmTheme files.
     fn hex(&self) -> String {

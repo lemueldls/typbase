@@ -28,6 +28,14 @@ fn tagged(classes: &[(String, &str)], text: &str) -> bool {
 }
 
 #[test]
+fn heading_markers_get_their_own_class() {
+    let found = classes("== Heading");
+
+    assert!(has(&found, "==", "typ-heading-marker"));
+    assert!(found.iter().any(|(_, class)| *class == "typ-heading"));
+}
+
+#[test]
 fn math_numbers_get_the_number_tag() {
     let found = classes("$x + 42$");
     assert!(has(&found, "42", "typ-num"));

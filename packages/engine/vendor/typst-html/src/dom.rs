@@ -11,7 +11,8 @@ use typst_library::{
     introspection::{Introspector, Location, Tag},
     layout::{Abs, Frame, Point},
     model::{Document, DocumentInfo},
-    text::TextElem,
+    text::{FontStyle, FontWeight, TextElem},
+    visualize::Color,
 };
 use typst_syntax::Span;
 use typst_utils::{PicoStr, ResolvedPicoStr};
@@ -28,6 +29,17 @@ pub struct HtmlDocument {
     output: HtmlOutput,
     info: DocumentInfo,
     introspector: Arc<HtmlIntrospector>,
+    /// Body text paint visual export used as its default when deciding which
+    /// runs need inline styles.
+    text_base: Option<HtmlTextBase>,
+}
+
+/// Resolved body text paint of a visual HTML document.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HtmlTextBase {
+    pub fill: Option<Color>,
+    pub weight: FontWeight,
+    pub style: FontStyle,
 }
 
 impl HtmlDocument {
@@ -40,7 +52,19 @@ impl HtmlDocument {
             output,
             info,
             introspector: Arc::new(introspector),
+            text_base: None,
         }
+    }
+
+    /// Body text paint used as the visual export base, when compiled in visual
+    /// mode.
+    pub fn text_base(&self) -> Option<&HtmlTextBase> {
+        self.text_base.as_ref()
+    }
+
+    /// Stores the body text paint used to fold default runs out of the markup.
+    pub fn set_text_base(&mut self, text_base: HtmlTextBase) {
+        self.text_base = Some(text_base);
     }
 
     /// The document's root HTML element.

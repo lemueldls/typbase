@@ -16,6 +16,7 @@ import { typstHoverTooltip } from "./hover";
 import { typstKeymap } from "./keymap";
 import { autocomplete, typstLanguageData } from "./language";
 import { notebookKeymap, notebookOptionsFacet } from "./notebook";
+import { sourceStyleField } from "./source-style";
 import { typstSourceSync } from "./sync";
 import { tooltipStateField, tooltipViewPlugin } from "./tooltip";
 import { typstStateField, typstViewPlugin, tooltipsStateField } from "./widgets";
@@ -139,6 +140,7 @@ export const typstPlugin = (
   const sourceSyncRenderer = options.renderer === "html" && !options.notebook ? "html" : "svg";
   const extensions: Extension[] = [
     typstStateField,
+    sourceStyleField,
     tooltipsStateField,
     typstViewPlugin(fileId, spaceId, path, text, prelude, locked, typstState, options),
     tooltipViewPlugin(),

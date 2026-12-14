@@ -1,7 +1,13 @@
 import type { Diagnostic } from "@codemirror/lint";
 import type { EditorState, Range } from "@codemirror/state";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
-import type { FileId, SvgRangedFrame, TypstDiagnostic, TypstState } from "@typbase/engine";
+import type {
+  FileId,
+  SourceStyleSpan,
+  SvgRangedFrame,
+  TypstDiagnostic,
+  TypstState,
+} from "@typbase/engine";
 
 import { forEachDiagnostic, setDiagnostics } from "@codemirror/lint";
 import { RangeSet, StateEffect, StateField } from "@codemirror/state";
@@ -29,6 +35,7 @@ import {
 } from "./frames";
 import { cellIndexAt, notebookRefreshEffect } from "./notebook";
 import { decorateNotebook, notebookRailMenuOpen } from "./notebook-widgets";
+import { buildSourceStyleDecorations, sourceStyleEffect } from "./source-style";
 
 /**
  * Compiled frames per cache key, where the key is `path:revision:appRevision`.
@@ -42,6 +49,7 @@ export const compileCache = new LRUCache<
     focus: number | null;
     /** Every equation in the note, not only the one the caret was in. */
     equationRanges: [number, number][];
+    sourceStyles: SourceStyleSpan[];
     diagnostics: TypstDiagnostic[];
     renderer: RendererKind;
   }
@@ -279,6 +287,7 @@ interface DecorateResult {
   decorations: DecorationSet;
   tooltips: RenderedTooltip[];
   equationRanges: [number, number][];
+  sourceStyles: SourceStyleSpan[];
   tooltipFocus: number | null;
   frames: RenderedFrame[];
   active: RenderedFrame[];
@@ -351,6 +360,7 @@ function decorate({
   let frames: RenderedFrame[];
   let tooltips: RenderedTooltip[];
   let equationRanges: [number, number][];
+  let sourceStyles: SourceStyleSpan[];
   let diagnostics: TypstDiagnostic[];
   let tooltipFocus: number | null;
   let usedRenderer: RendererKind = renderer;
@@ -370,6 +380,7 @@ function decorate({
       tooltips: RenderedTooltip[];
       styles: string | null;
       equation_ranges: [number, number][];
+      source_styles: SourceStyleSpan[];
       diagnostics: TypstDiagnostic[];
       requests: import("@typbase/engine").TypstRequest[];
       paged_fallback: string | null;
@@ -432,6 +443,7 @@ function decorate({
         decorations: Decoration.none,
         tooltips: [],
         equationRanges: [],
+        sourceStyles: [],
         tooltipFocus: null,
         frames: [],
         active: [],
@@ -465,16 +477,19 @@ function decorate({
       frames = paged.frames;
       tooltips = paged.tooltips;
       equationRanges = paged.equation_ranges;
+      sourceStyles = paged.source_styles;
     } else if (html) {
       hydrateHtmlFrames(html.frames);
       installTypstHtmlStyles(html.styles);
       frames = html.frames;
       tooltips = html.tooltips;
       equationRanges = html.equation_ranges;
+      sourceStyles = html.source_styles;
     } else {
       frames = [];
       tooltips = [];
       equationRanges = [];
+      sourceStyles = [];
     }
 
     diagnostics = compileDiagnostics;
@@ -484,12 +499,13 @@ function decorate({
       tooltips,
       focus,
       equationRanges,
+      sourceStyles,
       diagnostics,
       renderer: usedRenderer,
     });
   } else {
     const cached = compileCache.get(cacheKey)!;
-    ({ frames, tooltips, equationRanges, diagnostics, focus: tooltipFocus } = cached);
+    ({ frames, tooltips, equationRanges, sourceStyles, diagnostics, focus: tooltipFocus } = cached);
     usedRenderer = cached.renderer;
   }
 
@@ -512,6 +528,7 @@ function decorate({
         decorations: Decoration.none,
         tooltips: [],
         equationRanges: [],
+        sourceStyles: [],
         tooltipFocus: null,
         frames: [],
         active: [],
@@ -550,6 +567,7 @@ function decorate({
       ),
       tooltips,
       equationRanges,
+      sourceStyles,
       tooltipFocus,
       frames,
       // Notebook cells do their own source-height handling, so there is no
@@ -581,6 +599,7 @@ function decorate({
     decorations: built.decorations,
     tooltips,
     equationRanges,
+    sourceStyles,
     tooltipFocus,
     frames,
     active: built.active,
@@ -914,6 +933,9 @@ export const typstViewPlugin = (
             if (result) {
               const stateEffects = [
                 typstStateEffect.of({ decorations: result.decorations }),
+                sourceStyleEffect.of({
+                  decorations: buildSourceStyleDecorations(result.sourceStyles),
+                }),
                 tooltipsStateEffect.of({
                   tooltips: result.tooltips,
                   ranges: result.equationRanges,

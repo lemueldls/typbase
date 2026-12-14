@@ -98,6 +98,7 @@ pub fn render_svgs_by_items_ctx(
         diagnostics,
         document,
         text: frame_text,
+        source_styles,
     } = chunk_by_items_ctx(
         ctx,
         text,
@@ -211,6 +212,7 @@ pub fn render_svgs_by_items_ctx(
         tooltips,
         defs,
         equation_ranges,
+        source_styles,
         diagnostics,
     }
 }
@@ -222,7 +224,7 @@ pub fn render_svgs_by_items_ctx(
 /// ranges to notice that the cursor has moved into an equation whose overlay the
 /// last render skipped.
 pub(crate) fn equation_ranges_utf16(ctx: &RenderContext<'_>) -> Vec<[usize; 2]> {
-    let RenderContext { world, note } = ctx;
+    let RenderContext { world, note, .. } = ctx;
 
     let Some(raw_source) = note.raw_source(world) else {
         return Vec::new();
@@ -555,6 +557,9 @@ pub struct SvgRender {
     pub defs: Option<String>,
     /// UTF-16 ranges of every equation, rendered or not.
     pub equation_ranges: Vec<[usize; 2]>,
+    /// Resolved text paint for source ranges that differ from the editor
+    /// baseline, in raw UTF-16 offsets.
+    pub source_styles: Vec<crate::source::SourceStyleSpan>,
     /// Diagnostics and warnings produced during rendering.
     pub diagnostics: Vec<TypstDiagnostic>,
 }

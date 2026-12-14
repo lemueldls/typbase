@@ -33,6 +33,7 @@ mod plugins;
 mod prefix;
 mod prelude;
 mod recovery;
+mod source_styles;
 mod span_index;
 mod svgdefs;
 mod synth;
