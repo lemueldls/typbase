@@ -30,13 +30,13 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><math data-tb-seg=\"0\" data-tb-from=\"9\" data-tb-to=\"21\" data-tb-exact=\"false\" style=\"color: #293133; display: block math; font-family: &quot;concrete math&quot;; font-size: 18px; width: 100%\"><mtext data-tb-seg=\"1\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\">abc &gt; 3<span data-tb-seg=\"2\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\" style=\"white-space: pre-wrap\"> </span></mtext></math></div>",
+      "html": "<div class=\"tb-html-item\"><span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: block; width: 100%\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 67.878px\"><span data-tb-seg=\"0\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">a</span><span data-tb-seg=\"1\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 8.802px; top: -3.5999999999999988px\">b</span><span data-tb-seg=\"2\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 18.900000000000002px; top: -3.5999999999999988px\">c</span><span data-tb-seg=\"3\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 26.892px; top: -3.5999999999999988px\"> </span><span data-tb-seg=\"4\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 32.886px; top: -3.5999999999999988px\">&gt;</span><span data-tb-seg=\"5\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 46.89px; top: -3.5999999999999988px\"> </span><span data-tb-seg=\"6\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 52.884px; top: -3.5999999999999988px\">3</span><span data-tb-seg=\"7\" data-tb-from=\"11\" data-tb-to=\"20\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 61.884px; top: -3.5999999999999988px\"><span style=\"white-space: pre-wrap\"> </span></span></span></span></span></div>",
       "segments": [
         {
           "segment": 0,
           "range": [
-            9,
-            21
+            11,
+            20
           ],
           "exact": false
         },
@@ -50,6 +50,46 @@ expression: render_html_fixture(&fixture)
         },
         {
           "segment": 2,
+          "range": [
+            11,
+            20
+          ],
+          "exact": false
+        },
+        {
+          "segment": 3,
+          "range": [
+            11,
+            20
+          ],
+          "exact": false
+        },
+        {
+          "segment": 4,
+          "range": [
+            11,
+            20
+          ],
+          "exact": false
+        },
+        {
+          "segment": 5,
+          "range": [
+            11,
+            20
+          ],
+          "exact": false
+        },
+        {
+          "segment": 6,
+          "range": [
+            11,
+            20
+          ],
+          "exact": false
+        },
+        {
+          "segment": 7,
           "range": [
             11,
             20

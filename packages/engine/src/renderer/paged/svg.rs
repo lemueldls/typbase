@@ -1,4 +1,5 @@
 use std::{
+    cmp,
     collections::{HashSet, VecDeque},
     hash::BuildHasher,
     ops::Range,
@@ -149,6 +150,7 @@ pub fn render_svgs_by_items_ctx(
                     Abs::pt(chunk.text_top),
                     document_width,
                     link_resolver,
+                    true,
                 )
             })
             .collect();
@@ -173,6 +175,7 @@ pub fn render_svgs_by_items_ctx(
                     Abs::zero(),
                     width,
                     link_resolver,
+                    false,
                 )
             })
             .collect();
@@ -465,6 +468,7 @@ fn render_svg(
     text_top: Abs,
     document_width: Abs,
     link_resolver: Tracked<LateLinkResolver>,
+    pad_glyph: bool,
 ) -> RenderedFrame {
     let item_hash = FxBuildHasher.hash_one(&items);
     // The cache key includes geometry, not just item content: the same items at
@@ -478,11 +482,36 @@ fn render_svg(
         y_offset.to_pt().to_bits(),
         text_top.to_pt().to_bits(),
         document_width.to_pt().to_bits(),
+        pad_glyph,
     )) as u32;
+
+    // WebKit clips a root SVG to its viewport even with overflow: visible.
+    let bounds = items.iter().fold(None, |bounds, block| {
+        Some(match bounds {
+            Some((min, max)) => {
+                (
+                    cmp::min(min, block.bounds.min.y),
+                    cmp::max(max, block.bounds.max.y),
+                )
+            }
+            None => (block.bounds.min.y, block.bounds.max.y),
+        })
+    });
+    let (pad_top, pad_bottom) = if pad_glyph {
+        bounds.map_or((Abs::zero(), Abs::zero()), |(min, max)| {
+            (
+                (y_offset - min).max(Abs::zero()),
+                (max - y_offset - height).max(Abs::zero()),
+            )
+        })
+    } else {
+        (Abs::zero(), Abs::zero())
+    };
+    let height = height + pad_top + pad_bottom;
 
     let mut frame = Frame::soft(Size::new(document_width, height));
     frame.push_multiple(items.into_inner().into_iter().map(|block| {
-        let point = block.point - Point::new(Abs::zero(), y_offset);
+        let point = block.point - Point::new(Abs::zero(), y_offset - pad_top);
 
         (point, block.item)
     }));
@@ -494,8 +523,8 @@ fn render_svg(
     let width = width.to_pt();
     let height = height.to_pt();
     let x_offset = x_offset.to_pt();
-    let y_offset = y_offset.to_pt();
-    let text_top = text_top.to_pt();
+    let y_offset = (y_offset - pad_top).to_pt();
+    let text_top = (text_top + pad_top).to_pt();
 
     let render = SvgFrameRender {
         svg,

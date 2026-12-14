@@ -1017,6 +1017,20 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
   border-radius: 2px;
 }
 
+.paged-preview__mark--inline.tb-math-path,
+.paged-preview__mark--inline.tb-math-path.paged-preview__mark--active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.paged-preview__mark--inline.tb-math-path svg {
+  filter: drop-shadow(0 0 2px var(--color-accent));
+}
+
+.paged-preview__mark--inline.tb-math-path.paged-preview__mark--active svg {
+  filter: drop-shadow(0 0 3px var(--color-accent));
+}
+
 .paged-preview:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;

@@ -30,18 +30,10 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.25em; width: 100%\"><math data-tb-seg=\"0\" data-tb-from=\"9\" data-tb-to=\"20\" data-tb-exact=\"false\" display=\"block\" style=\"color: #293133; font-family: &quot;concrete math&quot;; font-size: 18px; text-align: center\"><mrow><mo>|</mo><msup><mi data-tb-seg=\"1\" data-tb-from=\"15\" data-tb-to=\"16\" data-tb-exact=\"false\">𝑥</mi><mrow></mrow></msup><mo>|</mo></mrow></math></div></div>",
+      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.35em; padding-top: 0.35em; width: 100%\"><div class=\"tb-math\" role=\"math\" style=\"display: block; height: 18px; margin-left: auto; margin-right: auto; width: 21.438000000000002px\"><div class=\"tb-math-html\"><span class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -4.5px\">|</span><span data-tb-seg=\"0\" data-tb-from=\"15\" data-tb-to=\"16\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 5.04px; top: -4.5px\">𝑥</span><span class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 16.398000000000003px; top: -4.5px\">|</span></div></div></div></div>",
       "segments": [
         {
           "segment": 0,
-          "range": [
-            9,
-            20
-          ],
-          "exact": false
-        },
-        {
-          "segment": 1,
           "range": [
             15,
             16

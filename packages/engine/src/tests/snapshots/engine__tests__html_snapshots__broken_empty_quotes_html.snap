@@ -30,18 +30,10 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><math data-tb-seg=\"0\" data-tb-from=\"9\" data-tb-to=\"16\" data-tb-exact=\"false\" style=\"color: #293133; display: block math; font-family: &quot;concrete math&quot;; font-size: 18px; width: 100%\"><mtable class=\"multiline-equation\"></mtable><mtext><span data-tb-seg=\"1\" data-tb-from=\"13\" data-tb-to=\"15\" data-tb-exact=\"false\" style=\"white-space: pre-wrap\"> </span></mtext></math></div>",
+      "html": "<div class=\"tb-html-item\"><span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: block; width: 100%\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 5.994000000000001px\"><span data-tb-seg=\"0\" data-tb-from=\"13\" data-tb-to=\"15\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\"><span style=\"white-space: pre-wrap\"> </span></span></span></span></span></div>",
       "segments": [
         {
           "segment": 0,
-          "range": [
-            9,
-            16
-          ],
-          "exact": false
-        },
-        {
-          "segment": 1,
           "range": [
             13,
             15

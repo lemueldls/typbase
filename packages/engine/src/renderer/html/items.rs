@@ -94,11 +94,12 @@ pub struct HtmlTextSegment {
 pub struct HtmlTooltip {
     pub range: Range<usize>,
     pub kind: HtmlTooltipKind,
-    /// MathML markup for [`HtmlTooltipKind::Mathml`].
+    /// `MathML` or positioned HTML for [`HtmlTooltipKind::Mathml`] and
+    /// [`HtmlTooltipKind::Html`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub html: Option<String>,
     /// SVG render for [`HtmlTooltipKind::Svg`], used when the equation was
-    /// laid out through `html.frame` and has no MathML.
+    /// laid out through `html.frame` and has no `MathML`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub render: Option<SvgFrameRender>,
 }
@@ -106,7 +107,11 @@ pub struct HtmlTooltip {
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Tsify, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum HtmlTooltipKind {
+    /// `MathML` markup from a semantic HTML document.
     Mathml,
+    /// Positioned HTML math from the editor renderer.
+    Html,
+    /// Paged SVG from the `html.frame` renderer.
     Svg,
 }
 
@@ -252,6 +257,7 @@ pub fn chunk_by_html_items_ctx(
 
                 let block_ranges = block_ranges(&blocks, ctx.note, ctx.world);
                 let equations = equation_ranges_utf16(ctx);
+                let positioned = positioned_math_ranges(&document, ctx.note, ctx.world);
                 let mut inline_targets = Vec::new();
                 let mut block_math_targets = Vec::new();
                 let mut unmapped_mathml = false;
@@ -282,6 +288,12 @@ pub fn chunk_by_html_items_ctx(
                     }) {
                         Some(equation) => {
                             let target = equation[0]..equation[1];
+                            if positioned
+                                .iter()
+                                .any(|range| range.start <= target.start && range.end >= target.end)
+                            {
+                                continue;
+                            }
                             if is_block_equation(ctx.note, ctx.world, &target) {
                                 block_math_targets.push(target);
                             } else {
@@ -582,12 +594,37 @@ pub fn chunk_by_html_items_ctx(
     };
 
     {
+        let positioned = ctx
+            .note
+            .html_document
+            .as_ref()
+            .map(|document| positioned_math_ranges(document, ctx.note, ctx.world))
+            .unwrap_or_default();
+
         for warning in warnings {
             if is_html_development_warning(&warning.message) {
                 continue;
             }
             if is_html_unsupported_warning(&warning.message) && paged_fallback.is_none() {
                 // Successfully framed items do not produce these.
+                continue;
+            }
+            if is_mathml_unsupported_warning(&warning.message)
+                && crate::bindings::map_raw_span(
+                    warning.span,
+                    false,
+                    &warning.trace,
+                    ctx.note,
+                    ctx.world,
+                    None,
+                )
+                .is_some_and(|range| {
+                    positioned
+                        .iter()
+                        .any(|math| math.start <= range.start && math.end >= range.end)
+                })
+            {
+                // Positioned HTML paints what MathML drops.
                 continue;
             }
 
@@ -1480,6 +1517,38 @@ pub(crate) fn apply_frames(ctx: &mut RenderContext<'_>, targets: &[Range<usize>]
     ctx.note.bump_source_revision();
 }
 
+/// Raw UTF-16 ranges of equations that the positioned renderer painted.
+fn positioned_math_ranges(
+    document: &HtmlDocument,
+    context: &SourceContext,
+    world: &TypstWorld,
+) -> Vec<Range<usize>> {
+    let Some(raw_source) = context.raw_source(world) else {
+        return Vec::new();
+    };
+    let lines = raw_source.lines();
+    let mut ranges = Vec::new();
+    let mut stack = vec![document.root_node()];
+    while let Some(node) = stack.pop() {
+        let HtmlNode::Element(element) = node else {
+            continue;
+        };
+        if has_class(element, "tb-math")
+            && element.span.id() == Some(context.render_id)
+            && let Some(range) = context.span_range(world, element.span)
+        {
+            let start = context.map_render_to_raw(range.start);
+            let end = context.map_render_to_raw(range.end);
+            if let (Some(start), Some(end)) = (lines.byte_to_utf16(start), lines.byte_to_utf16(end))
+            {
+                ranges.push(start..end);
+            }
+        }
+        stack.extend(element.children.iter());
+    }
+    ranges
+}
+
 /// Typst makes a `$...$` equation block-level when whitespace follows the
 /// opening delimiter and precedes the closing one (`ast::Equation::block`).
 fn is_block_equation(context: &SourceContext, world: &TypstWorld, range: &Range<usize>) -> bool {
@@ -1715,13 +1784,17 @@ impl Encoder<'_> {
             HtmlNode::Element(element) => self.element(element, in_math, in_svg, in_code),
             HtmlNode::Frame(frame) => {
                 let css = frame.css.to_inline().to_string();
+                // WebKit clips a root SVG to its viewport even with overflow:
+                // visible. Pad the viewport so ink outside the frame layout box
+                // still paints.
+                let (inner, anchors) = pad_frame_to_ink(&frame.inner, &frame.anchors);
                 let svg = svg_in_html(
-                    &frame.inner,
+                    &inner,
                     frame.text_size,
                     false,
                     frame.id.as_deref(),
                     &css,
-                    &frame.anchors,
+                    &anchors,
                     self.resolver,
                 );
                 self.html.push_str(&svg);
@@ -1735,11 +1808,12 @@ impl Encoder<'_> {
         let math = in_math || name == "math";
         let svg = in_svg || name == "svg";
         let code = in_code || name == "code" || name == "pre";
+        let math_glyph = has_class(element, "tb-math-g");
 
         self.html.push('<');
         self.html.push_str(name);
 
-        if math && !in_math {
+        if (math && !in_math) || math_glyph {
             if let Some(range) = self.span_map.ranges.get(&element.span) {
                 let segment = self.next_segment;
                 self.next_segment += 1;
@@ -1755,6 +1829,9 @@ impl Encoder<'_> {
                 self.html.push_str("\" data-tb-to=\"");
                 self.html.push_str(&range.end.to_string());
                 self.html.push_str("\" data-tb-exact=\"false\"");
+                if self.span_map.is_marked(range) {
+                    self.html.push_str(" data-tb-error=\"true\"");
+                }
             }
         } else if in_math {
             // MathML tokens carry their own source span. A token like `alpha`
@@ -1923,6 +2000,35 @@ fn math_tooltips(
     let mut stack = vec![document.root_node()];
     while let Some(node) = stack.pop() {
         match node {
+            HtmlNode::Element(element) if is_math_html(element) => {
+                let Some(index) = node_range(node, span_map)
+                    .as_ref()
+                    .and_then(|range| tooltip_equation(equations, range, focused, &mut seen))
+                else {
+                    continue;
+                };
+
+                let mut encoder = Encoder {
+                    span_map,
+                    resolver,
+                    segments: Vec::new(),
+                    next_segment: 0,
+                    html: String::new(),
+                    code_offsets: FxHashMap::default(),
+                };
+                encoder.node(node, false, false, false);
+
+                if encoder.html.is_empty() || !math_html_has_ink(&encoder.html) {
+                    continue;
+                }
+
+                tooltips.push(HtmlTooltip {
+                    range: equations[index][0]..equations[index][1],
+                    kind: HtmlTooltipKind::Html,
+                    html: Some(encoder.html),
+                    render: None,
+                });
+            }
             HtmlNode::Element(element) if element.tag == tag::mathml::math => {
                 let Some(index) = node_range(node, span_map)
                     .as_ref()
@@ -1978,6 +2084,23 @@ fn math_tooltips(
     tooltips.sort_by_key(|tooltip| tooltip.range.start);
 
     tooltips
+}
+
+/// Whether an element carries a class.
+fn has_class(element: &HtmlElement, class: &str) -> bool {
+    element.attrs.0.iter().any(|(attr, value)| {
+        attr.resolve().as_str() == "class" && value.split_whitespace().any(|part| part == class)
+    })
+}
+
+/// Whether this element is the positioned HTML math wrapper.
+fn is_math_html(element: &HtmlElement) -> bool {
+    has_class(element, "tb-math")
+}
+
+/// Whether positioned math markup contains a glyph or rule to paint.
+fn math_html_has_ink(html: &str) -> bool {
+    html.contains("tb-math-g") || html.contains("tb-math-rule")
 }
 
 fn tooltip_equation(
@@ -2099,6 +2222,49 @@ fn absorb_frame_bounds(frame: &Frame, offset: Point, bounds: &mut Option<Rect>) 
             FrameItem::Link(..) | FrameItem::Tag(..) => {}
         }
     }
+}
+
+/// Expand a frame so ink outside its layout box stays inside the SVG viewport.
+fn pad_frame_to_ink(
+    frame: &Frame,
+    anchors: &[(Point, ecow::EcoString)],
+) -> (Frame, Vec<(Point, ecow::EcoString)>) {
+    let Some(bounds) = frame_bounds(frame) else {
+        return (frame.clone(), anchors.to_vec());
+    };
+
+    let pad_left = (-bounds.min.x).max(Abs::zero());
+    let pad_top = (-bounds.min.y).max(Abs::zero());
+    let pad_right = (bounds.max.x - frame.width()).max(Abs::zero());
+    let pad_bottom = (bounds.max.y - frame.height()).max(Abs::zero());
+    if pad_left == Abs::zero()
+        && pad_top == Abs::zero()
+        && pad_right == Abs::zero()
+        && pad_bottom == Abs::zero()
+    {
+        return (frame.clone(), anchors.to_vec());
+    }
+
+    let mut padded = Frame::soft(Size::new(
+        frame.width() + pad_left + pad_right,
+        frame.height() + pad_top + pad_bottom,
+    ));
+    padded.push_multiple(frame.items().map(|(point, item)| {
+        (
+            Point::new(point.x + pad_left, point.y + pad_top),
+            item.clone(),
+        )
+    }));
+    let anchors = anchors
+        .iter()
+        .map(|(point, id)| {
+            (
+                Point::new(point.x + pad_left, point.y + pad_top),
+                id.clone(),
+            )
+        })
+        .collect();
+    (padded, anchors)
 }
 
 fn absorb_bounds(bounds: &mut Option<Rect>, rect: Rect) {

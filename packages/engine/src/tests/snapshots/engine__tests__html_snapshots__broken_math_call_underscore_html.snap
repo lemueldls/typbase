@@ -11,7 +11,7 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div style=\"width: 100%\"><span data-tb-seg=\"0\" data-tb-from=\"0\" data-tb-to=\"41\" data-tb-exact=\"true\">A bare underscore as a math call argument</span><span data-tb-seg=\"1\" data-tb-from=\"41\" data-tb-to=\"42\" data-tb-exact=\"true\">:</span> <math data-tb-seg=\"2\" data-tb-from=\"43\" data-tb-to=\"49\" data-tb-exact=\"false\" style=\"color: #293133; font-family: &quot;concrete math&quot;; font-size: 18px\"><mi data-tb-seg=\"3\" data-tb-from=\"44\" data-tb-to=\"45\" data-tb-exact=\"false\">𝑆</mi><mrow><mo data-tb-seg=\"4\" data-tb-from=\"45\" data-tb-to=\"46\" data-tb-exact=\"true\">(</mo><mtext data-tb-seg=\"5\" data-tb-from=\"46\" data-tb-to=\"47\" data-tb-exact=\"true\" data-tb-error=\"true\">?</mtext><mo data-tb-seg=\"6\" data-tb-from=\"47\" data-tb-to=\"48\" data-tb-exact=\"true\">)</mo></mrow></math> <span data-tb-seg=\"7\" data-tb-from=\"50\" data-tb-to=\"73\" data-tb-exact=\"true\">and the line continues.</span></div>",
+      "html": "<div style=\"width: 100%\"><span data-tb-seg=\"0\" data-tb-from=\"0\" data-tb-to=\"41\" data-tb-exact=\"true\">A bare underscore as a math call argument</span><span data-tb-seg=\"1\" data-tb-from=\"41\" data-tb-to=\"42\" data-tb-exact=\"true\">:</span> <span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: inline\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 34.199999999999996px\"><span data-tb-seg=\"2\" data-tb-from=\"44\" data-tb-to=\"45\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">𝑆</span><span data-tb-seg=\"3\" data-tb-from=\"45\" data-tb-to=\"46\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 11.700000000000001px; top: -3.5999999999999988px\">(</span><span data-tb-seg=\"4\" data-tb-from=\"46\" data-tb-to=\"47\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 18.702px; top: -3.5999999999999988px\">?</span><span data-tb-seg=\"5\" data-tb-from=\"47\" data-tb-to=\"48\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 27.197999999999997px; top: -3.5999999999999988px\">)</span></span></span></span> <span data-tb-seg=\"6\" data-tb-from=\"50\" data-tb-to=\"73\" data-tb-exact=\"true\">and the line continues.</span></div>",
       "segments": [
         {
           "segment": 0,
@@ -32,45 +32,37 @@ expression: render_html_fixture(&fixture)
         {
           "segment": 2,
           "range": [
-            43,
-            49
-          ],
-          "exact": false
-        },
-        {
-          "segment": 3,
-          "range": [
             44,
             45
           ],
           "exact": false
         },
         {
-          "segment": 4,
+          "segment": 3,
           "range": [
             45,
             46
           ],
-          "exact": true
+          "exact": false
         },
         {
-          "segment": 5,
+          "segment": 4,
           "range": [
             46,
             47
           ],
-          "exact": true
+          "exact": false
         },
         {
-          "segment": 6,
+          "segment": 5,
           "range": [
             47,
             48
           ],
-          "exact": true
+          "exact": false
         },
         {
-          "segment": 7,
+          "segment": 6,
           "range": [
             50,
             73

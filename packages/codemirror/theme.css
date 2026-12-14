@@ -177,26 +177,7 @@
   min-height: var(--render-h, 0);
 }
 
-.typst-html
-  :where(
-    p,
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6,
-    ul,
-    ol,
-    dl,
-    dt,
-    dd,
-    pre,
-    blockquote,
-    figure,
-    table,
-    math[display="block"]
-  ) {
+.typst-html :where(p, h1, h2, h3, h4, h5, h6, ul, ol, dl, dt, dd, pre, blockquote, figure, table) {
   margin-block: 0;
 }
 
@@ -282,8 +263,78 @@
   color: var(--typst-color-accent);
 }
 
-.typst-html :where(math) {
-  font-family: var(--typst-font-math, var(--typst-font-text));
+.typst-html .tb-math {
+  position: relative;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  text-rendering: geometricPrecision;
+}
+
+.typst-html .tb-math-html {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  line-height: 0;
+}
+
+.typst-html .tb-math-inline {
+  display: inline;
+}
+
+.typst-html .tb-math-inline > .tb-math-html {
+  position: static;
+  display: inline;
+}
+
+.typst-html .tb-math-piece {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.typst-html .tb-math-space {
+  display: inline-block;
+}
+
+.typst-html .tb-math-g {
+  position: absolute;
+  line-height: 0;
+  white-space: pre;
+}
+
+.typst-html .tb-math-path {
+  overflow: visible;
+}
+
+.typst-html .tb-math-rule {
+  position: absolute;
+}
+
+.typst-html .tb-math-group {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+.typst-html span.tb-math-g:not(.tb-math-path)::before {
+  content: "";
+  display: inline-block;
+  height: 1em;
+}
+
+.typst-html span.tb-math-path.typst-html-find-mark,
+.typst-html span.tb-math-path.typst-html-find-mark--active {
+  background-color: transparent;
+}
+
+.typst-html span.tb-math-path.typst-html-find-mark svg {
+  filter: drop-shadow(0 0 2px var(--typst-color-accent));
+}
+
+.typst-html span.tb-math-path.typst-html-find-mark--active svg {
+  filter: drop-shadow(0 0 3px var(--typst-color-accent));
 }
 
 .typst-html :where(img, svg) {
@@ -352,7 +403,7 @@
   position: relative;
 }
 
-.typst-popup-render svg {
+.typst-popup-render svg:not(.tb-math-g) {
   width: 100% !important;
   height: 100% !important;
 }

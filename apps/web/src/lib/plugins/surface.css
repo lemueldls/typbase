@@ -674,3 +674,61 @@ a {
   color: var(--color-info);
   border-color: color-mix(in srgb, var(--color-info) 40%, var(--color-border));
 }
+
+.tb-math {
+  position: relative;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  text-rendering: geometricPrecision;
+}
+
+.tb-math-html {
+  position: absolute;
+  inset: 0;
+  display: block;
+  line-height: 0;
+}
+
+.tb-math-inline {
+  display: inline;
+}
+
+.tb-math-inline > .tb-math-html {
+  position: static;
+  display: inline;
+}
+
+.tb-math-piece {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.tb-math-space {
+  display: inline-block;
+}
+
+.tb-math-g {
+  position: absolute;
+  line-height: 0;
+  white-space: pre;
+}
+
+.tb-math-path {
+  overflow: visible;
+}
+
+.tb-math-rule {
+  position: absolute;
+}
+
+.tb-math-group {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+.tb-math-g:not(.tb-math-path)::before {
+  content: "";
+  display: inline-block;
+  height: 1em;
+}

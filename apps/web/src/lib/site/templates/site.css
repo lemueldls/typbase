@@ -131,10 +131,6 @@ th {
   background: var(--site-surface);
 }
 
-math {
-  font-family: var(--site-math-font);
-}
-
 .site-skip {
   position: absolute;
   left: -999px;

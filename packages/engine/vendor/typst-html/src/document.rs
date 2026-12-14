@@ -15,7 +15,7 @@ use typst_syntax::Span;
 use typst_utils::{LazyHash, Protected};
 
 use crate::{
-    HtmlDocument, HtmlElement, HtmlNode, attr,
+    HtmlDocument, HtmlElement, HtmlNode, VisualMathElem, attr,
     convert::{ConversionLevel, VisualBase, Whitespace},
     css,
     mathml::EQUATION_CSS_STYLES,
@@ -220,7 +220,8 @@ fn html_document_common(
 
     // Mark the external styles as "outside" so that they are valid at the
     // document level.
-    let styles = styles.to_map().outside();
+    let mut styles = styles.to_map().outside();
+    styles.set(VisualMathElem::enabled, true);
     let styles = StyleChain::new(&styles);
     let arenas = Arenas::default();
 
@@ -299,12 +300,14 @@ fn html_document_common(
         // TODO: this becomes an error when html fragments are supported
         let head = head.expect("head to be present in document output");
 
+        let css: ecow::EcoString = if styles.get(VisualMathElem::enabled) {
+            crate::mathhtml::MATH_CSS.into()
+        } else {
+            EQUATION_CSS_STYLES.clone()
+        };
         head.children.push(
             HtmlElement::new(tag::style)
-                .with_children(eco_vec![HtmlNode::Text(
-                    EQUATION_CSS_STYLES.clone(),
-                    Span::detached(),
-                )])
+                .with_children(eco_vec![HtmlNode::Text(css, Span::detached())])
                 .into(),
         );
     }

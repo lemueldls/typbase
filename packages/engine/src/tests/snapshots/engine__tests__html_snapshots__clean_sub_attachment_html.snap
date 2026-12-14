@@ -30,18 +30,10 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.25em; width: 100%\"><math data-tb-seg=\"0\" data-tb-from=\"9\" data-tb-to=\"19\" data-tb-exact=\"false\" display=\"block\" style=\"color: #293133; font-family: &quot;concrete math&quot;; font-size: 18px; text-align: center\"><msub><mrow><mi data-tb-seg=\"1\" data-tb-from=\"11\" data-tb-to=\"12\" data-tb-exact=\"false\">𝑓</mi><mrow><mo data-tb-seg=\"2\" data-tb-from=\"12\" data-tb-to=\"13\" data-tb-exact=\"true\">(</mo><mi data-tb-seg=\"3\" data-tb-from=\"13\" data-tb-to=\"14\" data-tb-exact=\"false\">𝑥</mi><mo data-tb-seg=\"4\" data-tb-from=\"14\" data-tb-to=\"15\" data-tb-exact=\"true\">)</mo></mrow></mrow><mn data-tb-seg=\"5\" data-tb-from=\"16\" data-tb-to=\"17\" data-tb-exact=\"true\">1</mn></msub></math></div></div>",
+      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.35em; padding-top: 0.35em; width: 100%\"><div class=\"tb-math\" role=\"math\" style=\"display: block; height: 18.900000000000002px; margin-left: auto; margin-right: auto; width: 41.808600000000006px\"><div class=\"tb-math-html\"><span data-tb-seg=\"0\" data-tb-from=\"11\" data-tb-to=\"12\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -4.5px\">𝑓</span><span data-tb-seg=\"1\" data-tb-from=\"12\" data-tb-to=\"13\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 9.756000000000002px; top: -4.5px\">(</span><span data-tb-seg=\"2\" data-tb-from=\"13\" data-tb-to=\"14\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 16.758px; top: -4.5px\">𝑥</span><span data-tb-seg=\"3\" data-tb-from=\"14\" data-tb-to=\"15\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 27.216px; top: -4.5px\">)</span><span data-tb-seg=\"4\" data-tb-from=\"16\" data-tb-to=\"17\" data-tb-exact=\"false\" class=\"tb-math-g tb-math-path\" style=\"color: #293133; height: 8.416799999999999px; left: 35.427600000000005px; top: 10.483200000000002px; width: 4.4856px\"><svg viewBox=\"0 0 356 668\" style=\"display: block; height: 100%; overflow: visible; width: 100%\"><path d=\"M 96 532 C 150 533 192 544 233 563 L 233 72 L 101 72 L 101 0 L 452 0 L 452 72 L 325 72 L 325 631 C 325 648 325 668 292 668 C 254 668 240 605 96 604 Z \" transform=\"translate(-96 668) scale(1 -1)\" fill=\"currentColor\"></path></svg></span></div></div></div></div>",
       "segments": [
         {
           "segment": 0,
-          "range": [
-            9,
-            19
-          ],
-          "exact": false
-        },
-        {
-          "segment": 1,
           "range": [
             11,
             12
@@ -49,15 +41,15 @@ expression: render_html_fixture(&fixture)
           "exact": false
         },
         {
-          "segment": 2,
+          "segment": 1,
           "range": [
             12,
             13
           ],
-          "exact": true
+          "exact": false
         },
         {
-          "segment": 3,
+          "segment": 2,
           "range": [
             13,
             14
@@ -65,20 +57,20 @@ expression: render_html_fixture(&fixture)
           "exact": false
         },
         {
-          "segment": 4,
+          "segment": 3,
           "range": [
             14,
             15
           ],
-          "exact": true
+          "exact": false
         },
         {
-          "segment": 5,
+          "segment": 4,
           "range": [
             16,
             17
           ],
-          "exact": true
+          "exact": false
         }
       ]
     },

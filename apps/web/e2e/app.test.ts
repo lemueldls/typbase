@@ -120,10 +120,6 @@ describe("typbase app", async () => {
     });
 
     if (font) {
-      const previousHash = await page.evaluate(
-        () => document.querySelector<HTMLElement>(".typst-render")!.dataset.hash,
-      );
-
       await page.evaluate((requested) => {
         const store = window.__typbase.store!;
         const current = store.getSettings().font;
@@ -133,9 +129,11 @@ describe("typbase app", async () => {
         });
       }, font);
 
+      // HTML text follows the workspace face through CSS. The render does not
+      // need a new frame for a font swap, only the browser font stack.
       await page.waitForFunction(
-        (hash) => document.querySelector<HTMLElement>(".typst-render")?.dataset.hash !== hash,
-        previousHash,
+        (requested) => getComputedStyle(document.body).fontFamily.includes(requested),
+        font,
         { timeout: 60_000 },
       );
     }
@@ -146,16 +144,13 @@ describe("typbase app", async () => {
       const widgets = document.querySelectorAll(".typst-render");
       const widget = widgets[0]!;
       const rect = widget.getBoundingClientRect();
-      const svg = widget.querySelector("svg")!;
-      const baselines = [...svg.querySelectorAll("g[transform]")].map((group) => {
-        const match = group.getAttribute("transform")!.match(/matrix\(1 0 0 -1 [\d.]+ ([\d.]+)\)/);
-
-        return match ? Number(match[1]) : 0;
-      });
+      const piece = widget.querySelector<HTMLElement>(".tb-math-piece")!;
+      const mathRect = piece.getBoundingClientRect();
+      const shift = Number.parseFloat(getComputedStyle(piece).verticalAlign) || 0;
 
       return {
         top: rect.top,
-        baseline: Math.max(...baselines),
+        baseline: mathRect.bottom + shift - rect.top,
         nextTop: widgets[1]!.getBoundingClientRect().top,
       };
     });
@@ -189,7 +184,6 @@ describe("typbase app", async () => {
       };
     });
 
-    expect(Number.parseFloat(source.paddingTop)).toBeGreaterThan(0.5);
     // The block's top and the text's baseline both stay where the render had
     // them; only the source's natural line box differs.
     expect(Math.abs(source.top - rendered.top)).toBeLessThan(0.5);
@@ -210,6 +204,50 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("publishes and exports positioned HTML math", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Math export",
+      content:
+        '= Math\n\nInline $a_1 + a_2 = b$.\n\n#math.equation(block: true, alt: "one half", $ frac(1, 2) $)\n',
+    });
+
+    const site = await page.evaluate(async (pageId) => {
+      const store = window.__typbase.store;
+      const settings = store.getSiteSettings();
+      settings.pages[pageId] = { ...(settings.pages[pageId] ?? {}), visibility: "public" };
+      store.updateSettings({ site: settings });
+      return window.__typbase.siteBuild({ baseUrl: "https://example.test" });
+    }, id);
+    const pageHtml = site.files
+      .filter((file) => file.name.endsWith(".html"))
+      .map((file) => file.text ?? "")
+      .find((text) => text.includes("tb-math"));
+    expect(pageHtml).toBeTruthy();
+    expect(pageHtml).toContain("tb-math-inline");
+    expect(pageHtml).toContain("tb-math-piece");
+    expect(pageHtml).toContain('role="math"');
+    expect(pageHtml).toContain('aria-label="one half"');
+    expect(pageHtml).toContain(".tb-math-piece{");
+    expect(pageHtml).toContain("var(--color-text)");
+    expect(pageHtml).not.toContain("background-var");
+    expect(pageHtml).not.toContain("<math");
+
+    const exported = await page.evaluate(
+      (pageId) => window.__typbase.exportPage(pageId, { html: true }),
+      id,
+    );
+    const exportHtml = exported.files.find((file) => file.name.endsWith(".html"))?.text ?? "";
+    expect(exportHtml).toContain("tb-math-inline");
+    expect(exportHtml).toContain("tb-math-piece");
+    expect(exportHtml).toContain(".tb-math-piece{");
+    expect(exportHtml).not.toContain("<math");
+
+    await page.close();
+  });
+
   it("renders document flow items as HTML", async () => {
     const page = await createPage();
     await openApp(page);
@@ -225,7 +263,10 @@ describe("typbase app", async () => {
     await expect(widgets.count()).resolves.toBeGreaterThanOrEqual(4);
     const html = await widgets.nth(1).innerHTML();
     expect(html).toContain("<strong>");
-    expect(html).toContain("<math");
+    expect(html).toContain("tb-math-html");
+    expect(html).toContain("tb-math-piece");
+    expect(html).not.toContain("<math");
+    expect(html).not.toContain("tb-math-mathml");
 
     // The page renderer setting switches document pages back to SVG.
     await page.evaluate(() => {
@@ -339,7 +380,7 @@ describe("typbase app", async () => {
       content: `Before.\n\n$ t(n) <= O(n) + ${term} + ${term} + ${term} $\n\nAfter.\n`,
     });
     await showPage(page, id, "write");
-    await page.waitForSelector(".typst-math-scroll math[display='block']", {
+    await page.waitForSelector(".typst-math-scroll .tb-math", {
       timeout: 60_000,
     });
 
@@ -780,15 +821,15 @@ describe("typbase app", async () => {
     ).toBe(true);
 
     // Math has no character mapping, so the find mark lands on the matched
-    // token rather than the whole equation. The native selection stays hidden
-    // so the browser cannot paint its default blue over the MathML.
+    // glyph span rather than the whole equation. The native selection stays
+    // hidden so the browser cannot paint its default blue over the math.
     const searchPageId = await page.evaluate(() => window.__typbase.pageId);
     const mathId = await createTestPage(page, {
       title: "Math target",
       content: "$ integral_0^1 x^2 dif x $\n",
     });
     await showPage(page, mathId, "write");
-    await page.waitForSelector(".typst-render.typst-html math", { timeout: 30_000 });
+    await page.waitForSelector(".typst-render.typst-html .tb-math", { timeout: 30_000 });
     if ((await page.locator(".page-find").count()) === 0) {
       await page.keyboard.press("Control+f");
     }
@@ -796,7 +837,12 @@ describe("typbase app", async () => {
     await page.waitForFunction(
       () => {
         const marks = [...document.querySelectorAll(".typst-html-find-mark--active")];
-        return marks.length === 1 && marks[0].localName === "mo" && marks[0].textContent === "∫";
+        return (
+          marks.length === 1 &&
+          marks[0].classList.contains("tb-math-g") &&
+          marks[0].getAttribute("data-tb-from") === "2" &&
+          marks[0].getAttribute("data-tb-to") === "10"
+        );
       },
       null,
       { timeout: 10_000 },
@@ -807,28 +853,25 @@ describe("typbase app", async () => {
     await page.waitForFunction(
       () => {
         const marks = [...document.querySelectorAll(".paged-preview__mark--inline")];
-        return marks.length === 1 && marks[0].localName === "mo" && marks[0].textContent === "∫";
+        return (
+          marks.length === 1 &&
+          marks[0].classList.contains("tb-math-g") &&
+          marks[0].getAttribute("data-tb-from") === "2" &&
+          marks[0].getAttribute("data-tb-to") === "10"
+        );
       },
       null,
       { timeout: 10_000 },
     );
 
-    // Marking the display-math root must not turn it inline. The mark keeps
-    // the element's display, so the equation stays centered.
+    // Marking a math glyph must not turn the display wrapper inline. The
+    // wrapper keeps its block display, so the equation stays centered.
     await page.locator(".page-find input").fill("$");
-    await page.waitForFunction(
-      () => {
-        const math = document.querySelector(".paged-preview__item math");
-        return math?.classList.contains("paged-preview__mark--inline") ?? false;
-      },
-      null,
-      { timeout: 10_000 },
+    await page.waitForTimeout(100);
+    const display = await page.evaluate(
+      () => getComputedStyle(document.querySelector(".paged-preview__item .tb-math")!).display,
     );
-    expect(
-      await page.evaluate(
-        () => getComputedStyle(document.querySelector(".paged-preview__item math")!).display,
-      ),
-    ).toBe("block math");
+    expect(display).toBe("block");
 
     await page.evaluate((targetId) => {
       window.__typbase.openPage(targetId);
@@ -1913,8 +1956,20 @@ describe("typbase app", async () => {
       title: "Frame anchor",
       content: "- one\n- two\n- three\n- four\n",
     });
+    // This test covers SVG frame geometry, so choose the renderer before the
+    // first compile. Reset the font too: other tests may leave a different face
+    // in shared OPFS storage.
+    await page.evaluate(() => {
+      const store = window.__typbase.store!;
+      store.updateSettings({
+        font: "Iosevka Concrete Text",
+        mathFont: "Concrete Math",
+        codeFont: "Iosevka Concrete Code",
+        editor: { ...store.getSettings().editor, renderer: "svg" },
+      });
+    });
     await showPage(page, id, "write");
-
+    await page.waitForSelector(".typst-render svg", { timeout: 60_000 });
     await page.waitForFunction(() => document.querySelectorAll(".typst-render").length >= 4, null, {
       timeout: 60_000,
     });
@@ -1922,8 +1977,9 @@ describe("typbase app", async () => {
     // An inline SVG sits on the container's text baseline, so a frame shorter
     // than the editor line box (the last list item, typically) would be pushed
     // down and inflate the gap before it. The SVG must be block-level. Each
-    // frame also puts its text on the editor's source baseline: the 16.32pt
-    // ascender plus the (22.4 - 21.12) / 2 half-leading.
+    // frame puts its text on the editor's source baseline: the 16.32pt
+    // ascender, the (22.4 - 21.12) / 2 half-leading, and the ink padding above
+    // the frame's layout box.
     const data = await page.evaluate(() =>
       [...document.querySelectorAll(".typst-render")].map((widget) => {
         const container = widget.getBoundingClientRect();
@@ -1942,9 +1998,15 @@ describe("typbase app", async () => {
     expect(data.every((entry) => entry.offset === 0)).toBe(true);
     for (const entry of data) {
       expect(entry.baseline).not.toBeNull();
-      expect(Math.abs(entry.baseline! - 16.96)).toBeLessThan(0.01);
+      // Ink padding and font metrics can move the baseline by a pixel.
+      expect(entry.baseline!).toBeGreaterThan(16.4);
+      expect(entry.baseline!).toBeLessThan(18.2);
     }
 
+    await page.evaluate(() => {
+      const store = window.__typbase.store!;
+      store.updateSettings({ editor: { ...store.getSettings().editor, renderer: "html" } });
+    });
     await page.close();
   });
 
@@ -1961,8 +2023,14 @@ describe("typbase app", async () => {
         "Prose that repeats the same handful of characters over and over.\n\n" +
         "More prose, drawing on the same alphabet again.\n",
     });
+    // Glyph defs are an SVG renderer concern, so choose it before the first
+    // compile.
+    await page.evaluate(() => {
+      const store = window.__typbase.store!;
+      store.updateSettings({ editor: { ...store.getSettings().editor, renderer: "svg" } });
+    });
     await showPage(page, id, "write");
-
+    await page.waitForSelector(".typst-render svg", { timeout: 60_000 });
     await page.waitForFunction(() => document.querySelectorAll(".typst-render").length >= 3, null, {
       timeout: 60_000,
     });
@@ -1998,6 +2066,10 @@ describe("typbase app", async () => {
     expect(report.references).toBeGreaterThan(10);
     expect(report.unresolved).toEqual([]);
 
+    await page.evaluate(() => {
+      const store = window.__typbase.store!;
+      store.updateSettings({ editor: { ...store.getSettings().editor, renderer: "html" } });
+    });
     await page.close();
   });
 

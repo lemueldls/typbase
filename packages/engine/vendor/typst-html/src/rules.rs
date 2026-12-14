@@ -6,11 +6,12 @@ use ecow::{EcoVec, eco_format};
 use typst_library::{
     diag::{At, warning},
     foundations::{
-        Content, Context, NativeElement, NativeRuleMap, Selector, ShowFn, Smart, StyleChain, Target,
+        Content, Context, NativeElement, NativeRuleMap, Packed, Selector, ShowFn, Smart,
+        StyleChain, Target,
     },
     introspection::{Counter, DocumentIntrospection, Locator, QueryIntrospection},
     layout::{
-        AlignElem, BlockElem, FixedAlignment, HElem, OuterVAlignment, Sizing,
+        AlignElem, BlockElem, BoxElem, FixedAlignment, HElem, OuterVAlignment, Sizing,
         resolve::{Cell, CellGrid, Entry, Header},
     },
     math::{EquationElem, ir::resolve_equation},
@@ -892,6 +893,26 @@ const IMAGE_RULE: ShowFn<ImageElem> = |elem, engine, styles| {
 };
 
 const EQUATION_RULE: ShowFn<EquationElem> = |elem, engine, styles| {
+    let block = elem.block.get(styles);
+
+    if styles.get(crate::VisualMathElem::enabled) {
+        let alt = elem.alt.get_cloned(styles);
+        let alt = alt.as_deref();
+        let html = if block {
+            let frame = crate::mathhtml::layout_math(elem, engine, styles)?;
+            let align = Some(match styles.resolve(AlignElem::alignment).x {
+                FixedAlignment::Start => "left",
+                FixedAlignment::Center => "center",
+                FixedAlignment::End => "right",
+            });
+            crate::mathhtml::math_html_block(&frame, align, alt, elem.span())
+        } else {
+            let items = crate::mathhtml::layout_inline(elem, engine, styles)?;
+            crate::mathhtml::math_html_inline(&items, alt, elem.span())
+        };
+        return Ok(html.unwrap_or_else(|| math_frame(elem, block, elem.span())));
+    }
+
     let arenas = Arenas::default();
     let item = resolve_equation(
         elem,
@@ -900,10 +921,8 @@ const EQUATION_RULE: ShowFn<EquationElem> = |elem, engine, styles| {
         &arenas,
         styles,
     )?;
-
-    let block = elem.block.get(styles);
-    let math = math_style(engine, elem.span(), styles);
     let body = convert_math_to_nodes(item, engine, styles, block)?;
+    let math = math_style(engine, elem.span(), styles);
     let mut math = math;
     if block && styles.has(AlignElem::alignment) {
         let alignment = styles.resolve(AlignElem::alignment).x;
@@ -942,6 +961,32 @@ const EQUATION_RULE: ShowFn<EquationElem> = |elem, engine, styles| {
         math
     })
 };
+
+/// Equations that cannot be encoded as positioned HTML fall back to a paged
+/// SVG frame instead of MathML.
+fn math_frame(elem: &Packed<EquationElem>, block: bool, span: Span) -> Content {
+    let frame = FrameElem::new(elem.clone().pack()).pack().spanned(span);
+    if block {
+        let scroll = HtmlElem::new(tag::div)
+            .with_attr(attr::class, "typst-math-scroll")
+            .with_css(
+                css::Properties::new()
+                    .with("max-width", "100%")
+                    .with("overflow-x", "auto")
+                    .with("overflow-y", "hidden")
+                    .with("padding-top", "0.35em")
+                    .with("padding-bottom", "0.35em")
+                    .with("overscroll-behavior-x", "contain")
+                    .with("contain", "inline-size"),
+            )
+            .with_body(Some(frame))
+            .pack()
+            .spanned(span);
+        BlockElem::packed(scroll)
+    } else {
+        BoxElem::new().with_body(Some(frame)).pack().spanned(span)
+    }
+}
 
 fn math_style(
     engine: &mut typst_library::engine::Engine,

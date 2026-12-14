@@ -11,18 +11,26 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><math data-tb-seg=\"0\" data-tb-from=\"0\" data-tb-to=\"6\" data-tb-exact=\"false\" style=\"color: #293133; display: block math; font-family: &quot;concrete math&quot;; font-size: 18px; width: 100%\"><mtext data-tb-seg=\"1\" data-tb-from=\"2\" data-tb-to=\"6\" data-tb-exact=\"false\">abc</mtext></math></div>",
+      "html": "<div class=\"tb-html-item\"><span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: block; width: 100%\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 26.892px\"><span data-tb-seg=\"0\" data-tb-from=\"2\" data-tb-to=\"6\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">a</span><span data-tb-seg=\"1\" data-tb-from=\"2\" data-tb-to=\"6\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 8.802px; top: -3.5999999999999988px\">b</span><span data-tb-seg=\"2\" data-tb-from=\"2\" data-tb-to=\"6\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 18.900000000000002px; top: -3.5999999999999988px\">c</span></span></span></span></div>",
       "segments": [
         {
           "segment": 0,
           "range": [
-            0,
+            2,
             6
           ],
           "exact": false
         },
         {
           "segment": 1,
+          "range": [
+            2,
+            6
+          ],
+          "exact": false
+        },
+        {
+          "segment": 2,
           "range": [
             2,
             6

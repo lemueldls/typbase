@@ -11,17 +11,8 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><math data-tb-seg=\"0\" data-tb-from=\"0\" data-tb-to=\"1\" data-tb-exact=\"false\" style=\"color: #293133; display: block math; font-family: &quot;concrete math&quot;; font-size: 18px; width: 100%\"></math></div>",
-      "segments": [
-        {
-          "segment": 0,
-          "range": [
-            0,
-            1
-          ],
-          "exact": false
-        }
-      ]
+      "html": "<div class=\"tb-html-item\"><span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: block; width: 100%\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -0px; width: 0px\"></span></span></span></div>",
+      "segments": []
     }
   ],
   "fallbacks": [],

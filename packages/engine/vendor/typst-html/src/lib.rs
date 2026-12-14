@@ -13,6 +13,7 @@ mod encode;
 mod fragment;
 mod introspect;
 mod link;
+mod mathhtml;
 mod mathml;
 mod rules;
 mod typed;
@@ -36,6 +37,21 @@ pub use self::{
     link::create_link_anchors,
     rules::{html_mathml_body, html_span_filled, register},
 };
+
+/// Internal switch for positioned HTML math.
+#[elem]
+pub(crate) struct VisualMathElem {
+    #[default(false)]
+    pub(crate) enabled: bool,
+}
+
+/// Raw text emitted by the positioned math renderer. Bypasses the visual text
+/// wrapper because the glyph span already carries the font and color.
+#[elem]
+pub(crate) struct MathTextElem {
+    #[required]
+    pub text: EcoString,
+}
 
 /// Creates the module with all HTML definitions.
 pub fn module() -> Module {

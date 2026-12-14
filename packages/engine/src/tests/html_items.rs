@@ -89,19 +89,21 @@ fn renders_flow_items_with_source_segments() {
             .html
             .contains("<ul class=\"tb-html-list\"><li>")
     );
-    assert!(render.frames[5].render.html.contains("<math"));
+    assert!(render.frames[5].render.html.contains("tb-math-html"));
+    assert!(!render.frames[5].render.html.contains("<math"));
     assert!(render.frames[6].render.html.contains("color: #0074d9"));
     assert!(render.frames[0].render.segments.len() >= 3);
 
-    // display equation covers its own source and produces a MathML tooltip
-    // for the caret, not an SVG overlay.
+    // display equation covers its own source and produces a positioned HTML
+    // tooltip for the caret, not an SVG overlay.
     assert_eq!(render.tooltips.len(), 1);
     assert_eq!(render.tooltips[0].range, 83..92);
+    assert_eq!(render.tooltips[0].kind, HtmlTooltipKind::Html);
     assert!(
         render.tooltips[0]
             .html
             .as_deref()
-            .is_some_and(|html| html.contains("<math")),
+            .is_some_and(|html| html.contains("tb-math") && !html.contains("<math")),
         "{:#?}",
         render.tooltips[0]
     );
@@ -370,7 +372,8 @@ fn display_siblings_of_one_source_line_form_one_item() {
     let frame = &render.frames[0];
     assert_eq!(frame.range, 0..11);
     assert!(frame.render.html.contains(">a</span>"));
-    assert!(frame.render.html.contains("<math"));
+    assert!(frame.render.html.contains("tb-math"));
+    assert!(!frame.render.html.contains("<math"));
     assert!(frame.render.html.contains(">b</span>"));
 }
 
@@ -520,10 +523,10 @@ fn unknown_math_identifier_keeps_the_equation() {
     let math = render
         .frames
         .iter()
-        .find(|frame| frame.render.html.contains("<math"))
+        .find(|frame| frame.render.html.contains("tb-math"))
         .expect("math block was removed");
 
-    assert!(math.render.html.contains("<mtext"), "{}", math.render.html);
+    assert!(!math.render.html.contains("<math"), "{}", math.render.html);
     assert!(
         math.render.html.contains("data-tb-error"),
         "{}",
@@ -540,7 +543,7 @@ fn unknown_math_identifier_keeps_the_equation() {
 }
 
 #[test]
-fn unsupported_inline_math_uses_an_inline_frame() {
+fn styled_inline_math_stays_inline_html() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");
         return;
@@ -551,125 +554,32 @@ fn unsupported_inline_math_uses_an_inline_frame() {
 
     assert!(result.paged_fallback.is_none(), "{:#?}", result.diagnostics);
     assert_eq!(result.frames.len(), 1, "{:#?}", result.frames);
-    assert_eq!(result.fallbacks.len(), 1, "{:#?}", result.fallbacks);
-
-    let equation = "$overline(x)$";
-    let equation_start = text.find(equation).unwrap();
-    let equation_range = text[..equation_start].encode_utf16().count()
-        ..text[..equation_start].encode_utf16().count() + equation.encode_utf16().count();
-    assert_eq!(result.fallbacks[0].range, equation_range);
-    assert!(
-        !result
-            .diagnostics
-            .iter()
-            .any(|diagnostic| { diagnostic.message.contains("ignored during MathML export") })
-    );
-
+    assert!(result.fallbacks.is_empty(), "{:#?}", result.fallbacks);
     assert_eq!(result.frames[0].render.kind, HtmlItemKind::Html);
+
     let html = &result.frames[0].render.html;
     assert!(html.contains("<ol"), "{html}");
     assert!(html.contains("é"), "{html}");
     assert!(html.contains(">z</span>"), "{html}");
-    assert!(
-        html.contains("<svg"),
-        "unsupported math was not framed: {html}"
-    );
+    assert!(html.contains("tb-math-html"), "{html}");
+    assert!(!html.contains("<svg"), "styled math was framed: {html}");
     assert!(html.contains("vertical-align: -"), "{html}");
 
     let tall_text = "plain $P(x) = 1 - P(overline(S))$ end";
     let (tall_render, _state) = render(tall_text);
     let tall_html = &tall_render.frames[0].render.html;
-    assert!(tall_html.contains("<svg"), "{tall_html}");
+    assert!(tall_html.contains("tb-math-html"), "{tall_html}");
+    assert!(tall_html.contains("tb-math-rule"), "{tall_html}");
     assert!(tall_html.contains("vertical-align: -"), "{tall_html}");
 
     let tooltip = tall_render
         .tooltips
         .iter()
-        .find(|tooltip| tooltip.kind == HtmlTooltipKind::Svg)
-        .expect("framed inline equation has no SVG tooltip");
-    let render = tooltip.render.as_ref().expect("SVG tooltip has no render");
-    assert!(render.svg.contains("<svg"), "{}", render.svg);
-    assert!(render.svg.contains("stroke"), "tooltip lost the overline");
-    assert!(render.width > 0.0 && render.height > 0.0);
-    assert!(render.width < 420.0, "inline tooltip is not cropped");
-}
-
-#[test]
-fn block_math_svg_fallback_keeps_equation_alignment() {
-    if !harness::fonts_available() {
-        eprintln!("skipping: bundled fonts missing");
-        return;
-    }
-
-    let mut offsets = Vec::new();
-    for alignment in ["left", "center", "right"] {
-        let text = format!(
-            "#show math.equation.where(block: true): set align({alignment})\n\n$ overline(x) $\n"
-        );
-        let (render, _state) = render(&text);
-        assert!(
-            render.paged_fallback.is_none(),
-            "{alignment}: {:#?}",
-            render.paged_fallback
-        );
-
-        let frame = render
-            .frames
-            .iter()
-            .find(|frame| frame.render.html.contains("<svg"))
-            .unwrap_or_else(|| panic!("{alignment}: math SVG missing"));
-        assert_eq!(frame.render.kind, HtmlItemKind::Frame, "{alignment}");
-        assert!(
-            frame.render.html.contains("display: block"),
-            "{alignment}: block equation rendered inline: {}",
-            frame.render.html,
-        );
-        assert!(
-            !frame.render.html.contains("<p>"),
-            "{alignment}: block equation wrapped in a paragraph",
-        );
-
-        let tooltip = render
-            .tooltips
-            .iter()
-            .find(|tooltip| tooltip.kind == HtmlTooltipKind::Svg)
-            .unwrap_or_else(|| panic!("{alignment}: framed equation has no SVG tooltip"));
-        assert_eq!(tooltip.range, frame.range, "{alignment}");
-        let tooltip_svg = tooltip
-            .render
-            .as_ref()
-            .unwrap_or_else(|| panic!("{alignment}: SVG tooltip has no render"));
-        assert!(tooltip_svg.svg.contains("<svg"), "{alignment}");
-        assert!(
-            tooltip_svg.svg.contains("stroke"),
-            "{alignment}: tooltip lost the overline",
-        );
-        assert!(
-            tooltip_svg.width > 0.0 && tooltip_svg.width < 100.0,
-            "{alignment}: tooltip is not cropped to the equation: {}",
-            tooltip_svg.width,
-        );
-
-        offsets.push(svg_offset(&frame.render.html));
-    }
-
-    assert!(offsets[0] < 1.0, "left alignment offset: {}", offsets[0]);
-    assert!(
-        offsets[0] < offsets[1],
-        "center should sit right of left: {offsets:?}"
-    );
-    assert!(
-        offsets[1] < offsets[2],
-        "right should sit right of center: {offsets:?}"
-    );
-}
-
-fn svg_offset(html: &str) -> f64 {
-    html.split("matrix(1 0 0 -1 ")
-        .nth(1)
-        .and_then(|rest| rest.split_whitespace().next())
-        .and_then(|x| x.parse().ok())
-        .expect("SVG has no glyph transform")
+        .find(|tooltip| tooltip.kind == HtmlTooltipKind::Html)
+        .expect("inline equation has no HTML tooltip");
+    let tooltip_html = tooltip.html.as_ref().expect("HTML tooltip has no markup");
+    assert!(tooltip_html.contains("tb-math"), "{tooltip_html}");
+    assert!(tooltip_html.contains("tb-math-rule"), "{tooltip_html}");
 }
 
 #[test]
@@ -691,46 +601,50 @@ fn framed_math_tooltip_follows_the_caret() {
     let render = chunk_by_html_items(&id, text, "", Some(start + 2), true, None, &mut state);
     assert_eq!(render.tooltips.len(), 1, "{:#?}", render.tooltips);
     assert_eq!(render.tooltips[0].range, range);
-    assert_eq!(render.tooltips[0].kind, HtmlTooltipKind::Svg);
+    assert_eq!(render.tooltips[0].kind, HtmlTooltipKind::Html);
 
     let outside = chunk_by_html_items(&id, text, "", Some(16), true, None, &mut state);
     assert!(outside.tooltips.is_empty(), "{:#?}", outside.tooltips);
 }
 
 #[test]
-fn block_mathml_uses_equation_alignment() {
+fn block_math_uses_equation_alignment() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");
         return;
     }
 
-    for (alignment, expected) in [("left", "start"), ("center", "center"), ("right", "end")] {
-        let text =
-            format!("#show math.equation.where(block: true): set align({alignment})\n\n$ x $\n");
+    for (alignment, expected) in [
+        ("left", "margin-right: auto"),
+        ("center", "margin-left: auto"),
+        ("right", "margin-left: auto"),
+    ] {
+        let text = format!(
+            "#show math.equation.where(block: true): set align({alignment})\n\n$ overline(x) $\n"
+        );
         let (render, _state) = render(&text);
         let math = render
             .frames
             .iter()
-            .find(|frame| frame.render.html.contains("display=\"block\""))
-            .unwrap_or_else(|| panic!("{alignment}: block MathML missing: {:#?}", render.frames));
+            .find(|frame| frame.render.html.contains("class=\"tb-math\""))
+            .unwrap_or_else(|| panic!("{alignment}: block math missing: {:#?}", render.frames));
 
         assert!(
-            math.render
-                .html
-                .contains(&format!("text-align: {expected}")),
-            "{alignment}: expected text-align {expected}: {}",
+            math.render.html.contains(expected),
+            "{alignment}: expected {expected}: {}",
             math.render.html,
         );
     }
 
-    let (render, _state) = render("$ x $\n");
+    let (render, _state) = render("$ overline(x) $\n");
     let math = render
         .frames
         .iter()
-        .find(|frame| frame.render.html.contains("display=\"block\""))
-        .expect("default block MathML missing");
+        .find(|frame| frame.render.html.contains("class=\"tb-math\""))
+        .expect("default block math missing");
     assert!(
-        math.render.html.contains("text-align: center"),
+        math.render.html.contains("margin-left: auto")
+            && math.render.html.contains("margin-right: auto"),
         "default block equation should remain centered: {}",
         math.render.html,
     );
@@ -773,7 +687,7 @@ fn html_sync_primes_the_html_synth_cache() {
         render
             .frames
             .iter()
-            .any(|frame| frame.render.html.contains("<svg"))
+            .any(|frame| frame.render.html.contains("tb-math-html"))
     );
 }
 
@@ -822,7 +736,7 @@ fn host_block_keeps_fallback_frames() {
         render.frames[0]
             .render
             .html
-            .contains("viewBox=\"0 0 420 10\""),
+            .contains("viewBox=\"0 0 420.5 11\""),
         "{}",
         render.frames[0].render.html
     );
@@ -838,19 +752,13 @@ fn structural_definition_stays_outside_fallback() {
         return;
     }
 
-    let text = r#"#let smash(body, side: center) = math.display(
-  box(width: 0pt, align(
-    side.inv(),
-    box(width: float.inf * 1pt, $ script(body) $))
-  )
-)
-#let marker(x) = [CUSTOM]
+    let text = r#"#let marker(x) = [CUSTOM]
 
-$ integral_smash(a+b)^smash(x+y) $
+$ #curve(stroke: 1pt + red, curve.move((0pt, 0pt)), curve.line((10pt, 10pt))) $
 
 $ marker(x) $
 "#;
-    let first = text.find("$ integral_smash(a+b)").expect("first equation");
+    let first = text.find("$ #curve").expect("first equation");
     let second = text.find("$ marker(x)").expect("second equation");
     let (render, _state) = render(text);
 
@@ -862,7 +770,12 @@ $ marker(x) $
         .find(|frame| frame.range.start <= first && frame.range.end > first)
         .expect("first equation frame");
     assert_eq!(first_frame.range.start, first, "{:#?}", render.frames);
-    assert_eq!(first_frame.render.kind, HtmlItemKind::Frame);
+    assert!(
+        first_frame.render.html.contains("<svg"),
+        "{}",
+        first_frame.render.html
+    );
+    assert!(!first_frame.render.html.contains("<math"));
 
     let second_frame = render
         .frames
@@ -871,15 +784,17 @@ $ marker(x) $
         .expect("second equation frame");
     assert_eq!(second_frame.render.kind, HtmlItemKind::Html);
     assert!(
-        second_frame.render.html.contains("CUSTOM"),
+        second_frame.render.html.contains(">C</span>")
+            && second_frame.render.html.contains(">M</span>"),
         "the later equation did not see the definition:\n{}",
         second_frame.render.html
     );
     assert!(
-        second_frame.render.html.contains("<math"),
+        second_frame.render.html.contains("tb-math"),
         "{}",
         second_frame.render.html
     );
+    assert!(!second_frame.render.html.contains("<math"));
 }
 
 /// document HTML attributes a warning in a definition to the next content
@@ -955,4 +870,257 @@ fn block_targets_never_frame_structural_blocks() {
     let targets = crate::renderer::html::items::block_targets(&[2..5], &blocks[..1], &[]);
     assert!(targets.ranges.is_empty());
     assert!(targets.unframeable);
+}
+
+#[test]
+fn editor_math_uses_positioned_html() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = "Before $x^2 + y_1$ after.\n\n$ frac(1, 2) $\n";
+    let (render, _state) = render(text);
+
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<String>();
+
+    assert!(html.contains("class=\"tb-math\""), "{html}");
+    assert!(html.contains("tb-math-html"), "{html}");
+    assert!(!html.contains("<math"), "editor emitted MathML: {html}");
+    assert!(!html.contains("tb-math-mathml"), "{html}");
+    assert!(html.contains("tb-math-inline"), "{html}");
+    assert!(html.contains("tb-math-piece"), "{html}");
+    assert!(html.contains("tb-math-g"), "{html}");
+    assert!(html.contains("tb-math-path"), "{html}");
+    assert!(html.contains("data-tb-seg"), "{html}");
+    assert!(html.contains("data-tb-from"), "{html}");
+    assert!(html.contains("tb-math-rule"), "{html}");
+    assert!(
+        render
+            .tooltips
+            .iter()
+            .any(|tooltip| tooltip.kind == HtmlTooltipKind::Html),
+        "positioned math did not produce an HTML tooltip: {:#?}",
+        render.tooltips,
+    );
+}
+
+#[test]
+fn math_delimiter_assemblies_stack_vertically() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let (render, _state) = render("$ vec(1, 2, 3) $\n");
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<String>();
+
+    assert!(html.contains("tb-math-path"), "{html}");
+
+    // The tall parentheses are glyph assemblies. Their pieces share the
+    // equation span but must land at different heights.
+    let mut tops = Vec::new();
+    for chunk in html.split("<span ").skip(1) {
+        if !chunk.contains("tb-math-path") || !chunk.contains("data-tb-from=\"2\"") {
+            continue;
+        }
+        let Some(style) = chunk
+            .split("style=\"")
+            .nth(1)
+            .and_then(|s| s.split('"').next())
+        else {
+            continue;
+        };
+        if let Some(top) = style
+            .split("top: ")
+            .nth(1)
+            .and_then(|s| s.split("px").next())
+            .and_then(|s| s.parse::<f64>().ok())
+        {
+            tops.push(top);
+        }
+    }
+    tops.sort_by(f64::total_cmp);
+    tops.dedup_by(|a, b| (*a - *b).abs() < 0.01);
+    assert!(
+        tops.len() >= 3,
+        "delimiter pieces share one baseline: {tops:?}"
+    );
+}
+
+#[test]
+fn styled_math_stays_positioned_html() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    for source in [
+        "$ underline(x) $\n",
+        "$ overline(y) $\n",
+        "$ cancel(x) $\n",
+        "$ (a/b)/(c/d) $\n",
+    ] {
+        let (render, _state) = render(source);
+        let html = render
+            .frames
+            .iter()
+            .map(|frame| frame.render.html.as_str())
+            .collect::<String>();
+        assert!(
+            html.contains("tb-math-html"),
+            "{source:?} fell back to a frame: {html}"
+        );
+    }
+
+    let (render, _state) = render("$ cancel(x) $\n");
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<String>();
+    assert!(html.contains("tb-math-group"), "{html}");
+}
+
+#[test]
+fn inline_math_splits_at_typst_break_points() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let (render, _state) = render("Before $a_1 + a_2 = b_1 + b_2$ after.\n");
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<String>();
+
+    assert!(html.contains("tb-math-inline"), "{html}");
+    assert!(!html.contains("tb-math-mathml"), "{html}");
+    assert!(!html.contains("<math"), "{html}");
+    assert!(html.matches("tb-math-piece").count() > 1, "{html}");
+    assert!(html.contains("<wbr>"), "{html}");
+    assert!(render.fallbacks.is_empty(), "{:#?}", render.fallbacks);
+}
+
+#[test]
+fn editor_math_uses_alt_for_accessibility() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let (render, _state) =
+        render("#math.equation(block: true, alt: \"one half\", $ frac(1, 2) $)\n");
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<String>();
+
+    assert!(html.contains("role=\"math\""), "{html}");
+    assert!(html.contains("aria-label=\"one half\""), "{html}");
+    assert!(html.contains("aria-hidden=\"true\""), "{html}");
+    assert!(!html.contains("<math"), "{html}");
+}
+
+#[test]
+fn semantic_document_uses_positioned_html_math_and_css() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "semantic_positioned_math");
+    let text = "Before $a + b = c$ after.\n\n$ frac(1, 2) $\n";
+    let result = crate::source::sync_source_state_with_layout(
+        &id,
+        text,
+        "",
+        crate::source::RenderTarget::Html,
+        crate::source::SynthLayout::Source,
+        &mut state,
+    );
+    let mut ctx = state.render_context(&id).unwrap();
+    let (document, diagnostics) = crate::renderer::html::document::render_html_ctx_with_options(
+        &mut ctx,
+        &result.blocks,
+        true,
+    );
+    let html = document.expect("math document did not produce HTML");
+
+    assert!(html.contains("tb-math-inline"), "{html}");
+    assert!(html.contains("tb-math-piece"), "{html}");
+    assert!(html.contains("role=\"math\""), "{html}");
+    assert!(html.contains(".tb-math-piece{"), "{html}");
+    assert!(!html.contains("<math"), "{html}");
+    assert!(
+        !diagnostics.iter().any(|diagnostic| {
+            diagnostic.message.contains("MathML") || diagnostic.message.contains("ignored")
+        }),
+        "{diagnostics:#?}"
+    );
+}
+
+#[test]
+fn numbered_block_math_lays_out_at_600px() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "block_math_width");
+    let _ = state.resize(&id, Some(320.0), None);
+    let text = "#set math.equation(numbering: \"(1)\")\n\n$ x = 1 \\\n  y = 2 $\n";
+    state.insert_source(&id, text.to_string());
+    let render = chunk_by_html_items(&id, text, "", None, false, None, &mut state);
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<String>();
+
+    assert!(
+        html.contains("width: 600px"),
+        "numbered block equation did not use the 600px layout width: {html}"
+    );
+}
+
+#[test]
+fn unencodable_inline_math_uses_svg_frame_without_mathml() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let (render, _state) = render("Before $#text(stroke: 1pt + red)[x]$ after.\n");
+    assert!(render.paged_fallback.is_none(), "{:#?}", render.diagnostics);
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<String>();
+
+    assert!(html.contains("<svg"), "{html}");
+    assert!(html.contains("Before") && html.contains("after"), "{html}");
+    assert!(!html.contains("<math"), "{html}");
+    assert!(
+        !render
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.message.contains("ignored")),
+        "{:#?}",
+        render.diagnostics
+    );
 }

@@ -7,7 +7,7 @@ import { showTooltip } from "@codemirror/view";
 
 import { tooltipInteractionActive } from "./frames";
 import { sanitizeTypstHtml } from "./sanitize";
-import { isMathmlTooltip } from "./types";
+import { isPositionedMathTooltip, isMathmlTooltip } from "./types";
 import {
   replacedFrameAt,
   tooltipsStateEffect,
@@ -91,7 +91,7 @@ export const tooltipViewPlugin = () =>
           const { start, end } = range;
           if (pos < start || pos > end) continue;
 
-          if (isMathmlTooltip(item)) {
+          if (isMathmlTooltip(item) || isPositionedMathTooltip(item)) {
             const container = document.createElement("div");
             container.classList.add("typst-popup-render", "typst-html");
             container.innerHTML = sanitizeTypstHtml(item.html);

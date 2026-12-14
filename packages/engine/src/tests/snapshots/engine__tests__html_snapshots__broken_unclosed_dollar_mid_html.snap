@@ -11,7 +11,7 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div style=\"width: 100%\"><span data-tb-seg=\"0\" data-tb-from=\"0\" data-tb-to=\"6\" data-tb-exact=\"true\">Before</span> <math data-tb-seg=\"1\" data-tb-from=\"7\" data-tb-to=\"14\" data-tb-exact=\"false\" style=\"color: #293133; font-family: &quot;concrete math&quot;; font-size: 18px\"><mi data-tb-seg=\"2\" data-tb-from=\"9\" data-tb-to=\"10\" data-tb-exact=\"false\">𝑥</mi><mo data-tb-seg=\"3\" data-tb-from=\"11\" data-tb-to=\"12\" data-tb-exact=\"true\">+</mo><mi data-tb-seg=\"4\" data-tb-from=\"13\" data-tb-to=\"14\" data-tb-exact=\"false\">𝑦</mi></math></div>",
+      "html": "<div style=\"width: 100%\"><span data-tb-seg=\"0\" data-tb-from=\"0\" data-tb-to=\"6\" data-tb-exact=\"true\">Before</span> <span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: inline\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 28.462px\"><span data-tb-seg=\"1\" data-tb-from=\"9\" data-tb-to=\"10\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">𝑥</span><span data-tb-seg=\"2\" data-tb-from=\"11\" data-tb-to=\"12\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 14.458000000000002px; top: -3.5999999999999988px\">+</span></span><span class=\"tb-math-space\" style=\"display: inline-block; width: 4px\"></span><wbr><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 10.278px\"><span data-tb-seg=\"3\" data-tb-from=\"13\" data-tb-to=\"14\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">𝑦</span></span></span></span></div>",
       "segments": [
         {
           "segment": 0,
@@ -24,29 +24,21 @@ expression: render_html_fixture(&fixture)
         {
           "segment": 1,
           "range": [
-            7,
-            14
-          ],
-          "exact": false
-        },
-        {
-          "segment": 2,
-          "range": [
             9,
             10
           ],
           "exact": false
         },
         {
-          "segment": 3,
+          "segment": 2,
           "range": [
             11,
             12
           ],
-          "exact": true
+          "exact": false
         },
         {
-          "segment": 4,
+          "segment": 3,
           "range": [
             13,
             14

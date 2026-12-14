@@ -30,18 +30,10 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><math data-tb-seg=\"0\" data-tb-from=\"11\" data-tb-to=\"18\" data-tb-exact=\"false\" style=\"color: #293133; display: block math; font-family: &quot;concrete math&quot;; font-size: 18px; width: 100%\"><mi data-tb-seg=\"1\" data-tb-from=\"13\" data-tb-to=\"14\" data-tb-exact=\"false\">𝑥</mi><mo data-tb-seg=\"2\" data-tb-from=\"15\" data-tb-to=\"16\" data-tb-exact=\"true\">+</mo><mi data-tb-seg=\"3\" data-tb-from=\"17\" data-tb-to=\"18\" data-tb-exact=\"false\">𝑦</mi></math></div>",
+      "html": "<div class=\"tb-html-item\"><span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: block; width: 100%\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 28.462px\"><span data-tb-seg=\"0\" data-tb-from=\"13\" data-tb-to=\"14\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">𝑥</span><span data-tb-seg=\"1\" data-tb-from=\"15\" data-tb-to=\"16\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 14.458000000000002px; top: -3.5999999999999988px\">+</span></span><span class=\"tb-math-space\" style=\"display: inline-block; width: 4px\"></span><wbr><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 10.278px\"><span data-tb-seg=\"2\" data-tb-from=\"17\" data-tb-to=\"18\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">𝑦</span></span></span></span></div>",
       "segments": [
         {
           "segment": 0,
-          "range": [
-            11,
-            18
-          ],
-          "exact": false
-        },
-        {
-          "segment": 1,
           "range": [
             13,
             14
@@ -49,15 +41,15 @@ expression: render_html_fixture(&fixture)
           "exact": false
         },
         {
-          "segment": 2,
+          "segment": 1,
           "range": [
             15,
             16
           ],
-          "exact": true
+          "exact": false
         },
         {
-          "segment": 3,
+          "segment": 2,
           "range": [
             17,
             18

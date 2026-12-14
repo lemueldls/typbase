@@ -30,26 +30,18 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.25em; width: 100%\"><math data-tb-seg=\"0\" data-tb-from=\"9\" data-tb-to=\"22\" data-tb-exact=\"false\" display=\"block\" style=\"color: #293133; font-family: &quot;concrete math&quot;; font-size: 18px; text-align: center\"><mrow><mo>|</mo><mrow><mo data-tb-seg=\"1\" data-tb-from=\"15\" data-tb-to=\"16\" data-tb-exact=\"true\">(</mo><msub><mi data-tb-seg=\"2\" data-tb-from=\"16\" data-tb-to=\"17\" data-tb-exact=\"false\">𝑥</mi><mrow></mrow></msub><mo data-tb-seg=\"3\" data-tb-from=\"18\" data-tb-to=\"19\" data-tb-exact=\"true\">)</mo></mrow><mo>|</mo></mrow></math></div></div>",
+      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.35em; padding-top: 0.35em; width: 100%\"><div class=\"tb-math\" role=\"math\" style=\"display: block; height: 18px; margin-left: auto; margin-right: auto; width: 34.578px\"><div class=\"tb-math-html\"><span class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -4.5px\">|</span><span data-tb-seg=\"0\" data-tb-from=\"15\" data-tb-to=\"16\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 5.04px; top: -4.5px\">(</span><span data-tb-seg=\"1\" data-tb-from=\"16\" data-tb-to=\"17\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 12.042px; top: -4.5px\">𝑥</span><span data-tb-seg=\"2\" data-tb-from=\"18\" data-tb-to=\"19\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 22.536px; top: -4.5px\">)</span><span class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 29.538px; top: -4.5px\">|</span></div></div></div></div>",
       "segments": [
         {
           "segment": 0,
           "range": [
-            9,
-            22
+            15,
+            16
           ],
           "exact": false
         },
         {
           "segment": 1,
-          "range": [
-            15,
-            16
-          ],
-          "exact": true
-        },
-        {
-          "segment": 2,
           "range": [
             16,
             17
@@ -57,12 +49,12 @@ expression: render_html_fixture(&fixture)
           "exact": false
         },
         {
-          "segment": 3,
+          "segment": 2,
           "range": [
             18,
             19
           ],
-          "exact": true
+          "exact": false
         }
       ]
     },

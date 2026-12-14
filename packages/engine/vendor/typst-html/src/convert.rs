@@ -19,7 +19,7 @@ use typst_syntax::Span;
 use typst_utils::{Numeric, SliceExt};
 
 use crate::{
-    FrameElem, HtmlElem, HtmlElement, HtmlFrame, HtmlNode, attr, css,
+    FrameElem, HtmlElem, HtmlElement, HtmlFrame, HtmlNode, MathTextElem, attr, css,
     fragment::{html_block_fragment, html_inline_fragment, html_math_fragment},
     property, tag,
 };
@@ -280,6 +280,8 @@ fn handle(converter: &mut Converter, child: &Content, styles: StyleChain) -> Sou
         handle_html_elem(converter, elem, styles)?;
     } else if child.is::<SpaceElem>() {
         converter.push(HtmlNode::text(' ', child.span()));
+    } else if let Some(elem) = child.to_packed::<MathTextElem>() {
+        converter.push(HtmlNode::Text(elem.text.clone(), child.span()));
     } else if let Some(elem) = child.to_packed::<TextElem>() {
         let text = if let Some(case) = styles.get(TextElem::case) {
             case.apply(&elem.text).into()

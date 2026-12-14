@@ -14,7 +14,14 @@ Local changes:
 - Keeps a lone HTML frame inline inside `box`, aligning its baseline from the
   frame's descent and text size.
 - Applies Typst block-equation alignment to the exported MathML.
-- Keeps semantic HTML output unchanged for publishing, plugins, and chat.
+- Emits positioned HTML math from Typst's layout for visual and semantic
+  documents. Glyphs use raw text nodes and shared CSS classes; large delimiter
+  assemblies keep their vertical advances. Block equations use a fixed 600px
+  layout width for multiline rows and equation numbers. Inline equations become
+  breakable clips at Typst's permitted math break points, with the equation CSS
+  emitted in the document head.
+- Equations carry `role="math"` and use `alt` as `aria-label`; no hidden MathML
+  copy is emitted. Unencodable equations fall back to a paged SVG frame.
 - Emits Typst lengths in CSS pixels at 1pt = 1px, the app's layout convention.
 
 The crate is patched through the workspace `[patch.crates-io]` entry. Its

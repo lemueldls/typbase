@@ -60,7 +60,13 @@ version = "2.1"
 version = "0.3.20"
 features = ["formatting", "macros", "parsing"]
 
+[dependencies.ttf-parser]
+version = "0.25.1"
+
 [dependencies.typst-assets]
+version = "0.15.1"
+
+[dependencies.typst-layout]
 version = "0.15.1"
 
 [dependencies.typst-library]

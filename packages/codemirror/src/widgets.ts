@@ -649,7 +649,7 @@ export const typstStateField = StateField.define({
 });
 
 export interface TypstViewPluginOptions {
-  /** Which renderer to use. HTML uses flow items and MathML. */
+  /** Which renderer to use. HTML uses flow items and positioned math. */
   renderer?: RendererKind;
   /** Keep one rendered block per source line instead of folding paragraphs. */
   splitLines?: boolean;

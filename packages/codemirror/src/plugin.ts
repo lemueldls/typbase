@@ -82,7 +82,7 @@ export interface TypstPluginOptions {
    * editor recompiles.
    */
   onRequests?: TypstRequestHandler;
-  /** Which renderer to use. HTML uses flow items and MathML. */
+  /** Which renderer to use. HTML uses flow items and positioned math. */
   renderer?: "svg" | "html";
   /** Keep one rendered block per source line instead of folding paragraphs. */
   splitLines?: boolean;

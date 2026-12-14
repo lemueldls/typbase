@@ -73,7 +73,7 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div style=\"width: 100%\"><span data-tb-seg=\"0\" data-tb-from=\"122\" data-tb-to=\"133\" data-tb-exact=\"true\">A link with</span> <strong><span data-tb-seg=\"1\" data-tb-from=\"135\" data-tb-to=\"139\" data-tb-exact=\"true\">bold</span></strong> <span style=\"text-decoration: underline\"><a href=\"https://example.com\"><span style=\"color: #1f6f6b\"><span data-tb-seg=\"2\" data-tb-from=\"170\" data-tb-to=\"180\" data-tb-exact=\"true\">label with</span></span> <math data-tb-seg=\"3\" data-tb-from=\"181\" data-tb-to=\"184\" data-tb-exact=\"false\" style=\"color: #1f6f6b; font-family: &quot;concrete math&quot;; font-size: 18px\"><mi data-tb-seg=\"4\" data-tb-from=\"182\" data-tb-to=\"183\" data-tb-exact=\"false\">𝑥</mi></math> <span style=\"color: #1f6f6b\"><span data-tb-seg=\"5\" data-tb-from=\"185\" data-tb-to=\"189\" data-tb-exact=\"true\">math</span></span></a></span><span data-tb-seg=\"6\" data-tb-from=\"190\" data-tb-to=\"191\" data-tb-exact=\"true\">.</span></div>",
+      "html": "<div style=\"width: 100%\"><span data-tb-seg=\"0\" data-tb-from=\"122\" data-tb-to=\"133\" data-tb-exact=\"true\">A link with</span> <strong><span data-tb-seg=\"1\" data-tb-from=\"135\" data-tb-to=\"139\" data-tb-exact=\"true\">bold</span></strong> <span style=\"text-decoration: underline\"><a href=\"https://example.com\"><span style=\"color: #1f6f6b\"><span data-tb-seg=\"2\" data-tb-from=\"170\" data-tb-to=\"180\" data-tb-exact=\"true\">label with</span></span> <span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: inline\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 10.458000000000002px\"><span data-tb-seg=\"3\" data-tb-from=\"182\" data-tb-to=\"183\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #1f6f6b; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">𝑥</span></span></span></span> <span style=\"color: #1f6f6b\"><span data-tb-seg=\"4\" data-tb-from=\"185\" data-tb-to=\"189\" data-tb-exact=\"true\">math</span></span></a></span><span data-tb-seg=\"5\" data-tb-from=\"190\" data-tb-to=\"191\" data-tb-exact=\"true\">.</span></div>",
       "segments": [
         {
           "segment": 0,
@@ -102,21 +102,13 @@ expression: render_html_fixture(&fixture)
         {
           "segment": 3,
           "range": [
-            181,
-            184
-          ],
-          "exact": false
-        },
-        {
-          "segment": 4,
-          "range": [
             182,
             183
           ],
           "exact": false
         },
         {
-          "segment": 5,
+          "segment": 4,
           "range": [
             185,
             189
@@ -124,7 +116,7 @@ expression: render_html_fixture(&fixture)
           "exact": true
         },
         {
-          "segment": 6,
+          "segment": 5,
           "range": [
             190,
             191

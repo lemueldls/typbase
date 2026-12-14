@@ -107,6 +107,7 @@ const ALLOWED_TAGS = new Set([
   "ul",
   "use",
   "var",
+  "wbr",
 ]);
 
 /** Attributes safe to keep on any element. */

@@ -11,18 +11,10 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><math data-tb-seg=\"0\" data-tb-from=\"0\" data-tb-to=\"7\" data-tb-exact=\"false\" style=\"color: #293133; display: block math; font-family: &quot;concrete math&quot;; font-size: 18px; width: 100%\"><mi data-tb-seg=\"1\" data-tb-from=\"2\" data-tb-to=\"3\" data-tb-exact=\"false\">𝑓</mi><mrow><mo data-tb-seg=\"2\" data-tb-from=\"3\" data-tb-to=\"4\" data-tb-exact=\"true\">(</mo><msub><mi data-tb-seg=\"3\" data-tb-from=\"4\" data-tb-to=\"5\" data-tb-exact=\"false\">𝑥</mi><mrow></mrow></msub><mo data-tb-seg=\"4\" data-tb-from=\"6\" data-tb-to=\"7\" data-tb-exact=\"true\">)</mo></mrow></math></div>",
+      "html": "<div class=\"tb-html-item\"><span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: block; width: 100%\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 34.254000000000005px\"><span data-tb-seg=\"0\" data-tb-from=\"2\" data-tb-to=\"3\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">𝑓</span><span data-tb-seg=\"1\" data-tb-from=\"3\" data-tb-to=\"4\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 9.756000000000002px; top: -3.5999999999999988px\">(</span><span data-tb-seg=\"2\" data-tb-from=\"4\" data-tb-to=\"5\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 16.758px; top: -3.5999999999999988px\">𝑥</span><span data-tb-seg=\"3\" data-tb-from=\"6\" data-tb-to=\"7\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 27.252000000000002px; top: -3.5999999999999988px\">)</span></span></span></span></div>",
       "segments": [
         {
           "segment": 0,
-          "range": [
-            0,
-            7
-          ],
-          "exact": false
-        },
-        {
-          "segment": 1,
           "range": [
             2,
             3
@@ -30,15 +22,15 @@ expression: render_html_fixture(&fixture)
           "exact": false
         },
         {
-          "segment": 2,
+          "segment": 1,
           "range": [
             3,
             4
           ],
-          "exact": true
+          "exact": false
         },
         {
-          "segment": 3,
+          "segment": 2,
           "range": [
             4,
             5
@@ -46,12 +38,12 @@ expression: render_html_fixture(&fixture)
           "exact": false
         },
         {
-          "segment": 4,
+          "segment": 3,
           "range": [
             6,
             7
           ],
-          "exact": true
+          "exact": false
         }
       ]
     }

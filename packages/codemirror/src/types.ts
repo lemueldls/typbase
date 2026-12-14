@@ -1,8 +1,7 @@
 import type { SvgRangedFrame } from "@typbase/engine";
 
 /**
- * A minimal readable text handle. Vue refs (`Ref<string>`) satisfy this shape
- * structurally, so both mnemo and Typbase can pass their refs unchanged.
+ * A minimal readable text handle.
  */
 export interface TextRef {
   value: string;
@@ -52,6 +51,13 @@ export interface HtmlMathTooltip {
   kind: "mathml";
 }
 
+/** Positioned HTML math extracted from the editor renderer. */
+export interface HtmlPositionedTooltip {
+  range: SourceRange;
+  html: string;
+  kind: "html";
+}
+
 /** An SVG tooltip for an equation laid out through `html.frame`. */
 export interface HtmlSvgTooltip {
   range: SourceRange;
@@ -59,7 +65,7 @@ export interface HtmlSvgTooltip {
   kind: "svg";
 }
 
-export type HtmlTooltip = HtmlMathTooltip | HtmlSvgTooltip;
+export type HtmlTooltip = HtmlMathTooltip | HtmlPositionedTooltip | HtmlSvgTooltip;
 
 export type RenderedFrame = SvgRangedFrame | HtmlItemFrame;
 export type RenderedTooltip = SvgRangedFrame | HtmlTooltip;
@@ -74,4 +80,10 @@ export function isHtmlFrame(frame: RenderedFrame): frame is HtmlItemFrame {
 
 export function isMathmlTooltip(tooltip: RenderedTooltip): tooltip is HtmlMathTooltip {
   return "kind" in tooltip && tooltip.kind === "mathml";
+}
+
+export function isPositionedMathTooltip(
+  tooltip: RenderedTooltip,
+): tooltip is HtmlPositionedTooltip {
+  return "kind" in tooltip && tooltip.kind === "html";
 }

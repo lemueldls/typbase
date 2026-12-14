@@ -11,18 +11,82 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><math data-tb-seg=\"0\" data-tb-from=\"0\" data-tb-to=\"12\" data-tb-exact=\"false\" style=\"color: #293133; display: block math; font-family: &quot;concrete math&quot;; font-size: 18px; width: 100%\"><mtext data-tb-seg=\"1\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\">𝑛𝑜𝑡𝑑𝑒𝑓𝑖𝑛𝑒𝑑</mtext></math></div>",
+      "html": "<div class=\"tb-html-item\"><span class=\"tb-math tb-math-inline\" role=\"math\" style=\"display: block; width: 100%\"><span class=\"tb-math-html\"><span class=\"tb-math-piece\" style=\"display: inline-block; height: 18px; position: relative; vertical-align: -3.5999999999999988px; width: 88.20000000000002px\"><span data-tb-seg=\"0\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -3.5999999999999988px\">𝑛</span><span data-tb-seg=\"1\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 11.142px; top: -3.5999999999999988px\">𝑜</span><span data-tb-seg=\"2\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 19.817999999999998px; top: -3.5999999999999988px\">𝑡</span><span data-tb-seg=\"3\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 26.315999999999995px; top: -3.5999999999999988px\">𝑑</span><span data-tb-seg=\"4\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 35.622px; top: -3.5999999999999988px\">𝑒</span><span data-tb-seg=\"5\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 43.92px; top: -3.5999999999999988px\">𝑓</span><span data-tb-seg=\"6\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 52.956px; top: -3.5999999999999988px\">𝑖</span><span data-tb-seg=\"7\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 59.454px; top: -3.5999999999999988px\">𝑛</span><span data-tb-seg=\"8\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 70.596px; top: -3.5999999999999988px\">𝑒</span><span data-tb-seg=\"9\" data-tb-from=\"2\" data-tb-to=\"12\" data-tb-exact=\"false\" data-tb-error=\"true\" class=\"tb-math-g\" style=\"color: #b3443e; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 78.894px; top: -3.5999999999999988px\">𝑑</span></span></span></span></div>",
       "segments": [
         {
           "segment": 0,
           "range": [
-            0,
+            2,
             12
           ],
           "exact": false
         },
         {
           "segment": 1,
+          "range": [
+            2,
+            12
+          ],
+          "exact": false
+        },
+        {
+          "segment": 2,
+          "range": [
+            2,
+            12
+          ],
+          "exact": false
+        },
+        {
+          "segment": 3,
+          "range": [
+            2,
+            12
+          ],
+          "exact": false
+        },
+        {
+          "segment": 4,
+          "range": [
+            2,
+            12
+          ],
+          "exact": false
+        },
+        {
+          "segment": 5,
+          "range": [
+            2,
+            12
+          ],
+          "exact": false
+        },
+        {
+          "segment": 6,
+          "range": [
+            2,
+            12
+          ],
+          "exact": false
+        },
+        {
+          "segment": 7,
+          "range": [
+            2,
+            12
+          ],
+          "exact": false
+        },
+        {
+          "segment": 8,
+          "range": [
+            2,
+            12
+          ],
+          "exact": false
+        },
+        {
+          "segment": 9,
           "range": [
             2,
             12

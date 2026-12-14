@@ -346,7 +346,7 @@ export async function buildSite(
 
     const url = pageUrls.get(page.id)!;
     const root = rootPrefix(url);
-    const body = themeInlineColors(stripMathFontFamily(extractBody(rendered.html)), palette);
+    const body = themeInlineColors(extractBody(rendered.html), palette);
     const headCss = extractStyles(rendered.html);
     const text = htmlToText(body);
     const pageLinks = pageLinkTargets(body, allowedIds);
@@ -761,31 +761,10 @@ function themeInlineColors(html: string, palette: ThemePaletteTokens): string {
   }
 
   return html.replace(
-    /(color\s*:\s*)(#[0-9a-f]{6})/gi,
-    (match, property: string, color: string) => {
-      const variable = variables.get(color.toLowerCase());
-
-      return variable ? `${property}${variable}` : match;
-    },
+    /(\sstyle=")([^"]*)(")/gi,
+    (_match, open: string, style: string, close: string) =>
+      `${open}${style.replace(/#[0-9a-f]{6}/gi, (color) => variables.get(color.toLowerCase()) ?? color)}${close}`,
   );
-}
-
-/** Math root styles carry Typst's lowercased family; the site CSS owns it. */
-function stripMathFontFamily(html: string): string {
-  return html.replace(/<math\b([^>]*)>/gi, (match, attrs: string) => {
-    const style = /\sstyle="([^"]*)"/i.exec(attrs);
-    if (!style) return match;
-
-    const decoded = style[1]!.replace(/&quot;|&#34;/gi, '"');
-    const cleaned = decoded
-      .split(";")
-      .filter((declaration) => !/^\s*font-family\s*:/i.test(declaration))
-      .join(";")
-      .trim();
-    const encoded = cleaned.replace(/"/g, "&quot;");
-
-    return cleaned ? match.replace(style[0], ` style="${encoded}"`) : match.replace(style[0], "");
-  });
 }
 
 function extractBody(html: string): string {

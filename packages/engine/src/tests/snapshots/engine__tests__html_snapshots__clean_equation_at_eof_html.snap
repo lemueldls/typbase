@@ -30,18 +30,10 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.25em; width: 100%\"><math data-tb-seg=\"0\" data-tb-from=\"42\" data-tb-to=\"49\" data-tb-exact=\"false\" display=\"block\" style=\"color: #293133; font-family: &quot;concrete math&quot;; font-size: 18px; text-align: center\"><msup><mi data-tb-seg=\"1\" data-tb-from=\"44\" data-tb-to=\"45\" data-tb-exact=\"false\">𝑧</mi><mn data-tb-seg=\"2\" data-tb-from=\"46\" data-tb-to=\"47\" data-tb-exact=\"true\">2</mn></msup></math></div></div>",
+      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.35em; padding-top: 0.35em; width: 100%\"><div class=\"tb-math\" role=\"math\" style=\"display: block; height: 15.724799999999998px; margin-left: auto; margin-right: auto; width: 17.067600000000002px\"><div class=\"tb-math-html\"><span data-tb-seg=\"0\" data-tb-from=\"44\" data-tb-to=\"45\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 0px; top: -2.3832000000000004px\">𝑧</span><span data-tb-seg=\"1\" data-tb-from=\"46\" data-tb-to=\"47\" data-tb-exact=\"false\" class=\"tb-math-g tb-math-path\" style=\"color: #293133; height: 8.416799999999999px; left: 10.170000000000002px; top: 0px; width: 5.392799999999999px\"><svg viewBox=\"0 0 428 668\" style=\"display: block; height: 100%; overflow: visible; width: 100%\"><path d=\"M 50 0 L 447 0 L 478 183 L 405 183 L 387 87 L 159 85 L 313 218 C 401 295 476 359 476 462 C 476 582 379 668 249 668 C 114 668 50 560 50 486 C 50 438 85 430 99 430 C 126 430 148 452 148 478 C 148 492 142 506 127 518 C 138 551 165 597 224 597 C 302 597 384 556 384 460 C 384 355 264 262 166 174 C 64 85 50 67 50 44 Z \" transform=\"translate(-50 668) scale(1 -1)\" fill=\"currentColor\"></path></svg></span></div></div></div></div>",
       "segments": [
         {
           "segment": 0,
-          "range": [
-            42,
-            49
-          ],
-          "exact": false
-        },
-        {
-          "segment": 1,
           "range": [
             44,
             45
@@ -49,12 +41,12 @@ expression: render_html_fixture(&fixture)
           "exact": false
         },
         {
-          "segment": 2,
+          "segment": 1,
           "range": [
             46,
             47
           ],
-          "exact": true
+          "exact": false
         }
       ]
     }

@@ -30,18 +30,10 @@ expression: render_html_fixture(&fixture)
       ],
       "kind": "html",
       "inline": false,
-      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.25em; width: 100%\"><math data-tb-seg=\"0\" data-tb-from=\"22\" data-tb-to=\"47\" data-tb-exact=\"false\" display=\"block\" style=\"color: #293133; font-family: &quot;concrete math&quot;; font-size: 18px; text-align: center\"><mo data-tb-seg=\"1\" data-tb-from=\"24\" data-tb-to=\"39\" data-tb-exact=\"false\" lspace=\"0em\" rspace=\"0em\">∭</mo><mspace width=\"0.1667em\"/><mo form=\"prefix\" lspace=\"0em\" rspace=\"0em\">d</mo><mi data-tb-seg=\"2\" data-tb-from=\"44\" data-tb-to=\"45\" data-tb-exact=\"false\">𝑥</mi></math></div></div>",
+      "html": "<div class=\"tb-html-item\"><div class=\"typst-math-scroll\" style=\"contain: inline-size; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 0.35em; padding-top: 0.35em; width: 100%\"><div class=\"tb-math\" role=\"math\" style=\"display: block; height: 39.996px; margin-left: auto; margin-right: auto; width: 53.687999999999995px\"><div class=\"tb-math-html\"><span data-tb-seg=\"0\" data-tb-from=\"24\" data-tb-to=\"39\" data-tb-exact=\"false\" class=\"tb-math-g tb-math-path\" style=\"color: #293133; height: 39.995999999999995px; left: 0.5399999999999999px; top: 0.000000000000003580687802255623px; width: 28.619999999999997px\"><svg viewBox=\"0 0 1590 2222\" style=\"display: block; height: 100%; overflow: visible; width: 100%\"><path d=\"M 30 -750 C 30 -811 70 -861 134 -861 C 280 -861 351 -611 496 134 C 641 877 714 1301 810 1301 C 827 1301 845 1297 854 1284 C 841 1272 837 1264 837 1248 C 837 1228 855 1209 876 1209 C 898 1209 920 1228 920 1250 C 920 1311 880 1361 816 1361 C 666 1361 600 1097 431 244 C 291 -465 237 -801 140 -801 C 123 -801 105 -797 96 -784 C 109 -772 113 -764 113 -748 C 113 -728 95 -709 74 -709 C 52 -709 30 -728 30 -750 Z M 380 -750 C 380 -811 420 -861 484 -861 C 630 -861 701 -611 846 134 C 991 877 1064 1301 1160 1301 C 1177 1301 1195 1297 1204 1284 C 1191 1272 1187 1264 1187 1248 C 1187 1228 1205 1209 1226 1209 C 1248 1209 1270 1228 1270 1250 C 1270 1311 1230 1361 1166 1361 C 1016 1361 950 1097 781 244 C 641 -465 587 -801 490 -801 C 473 -801 455 -797 446 -784 C 459 -772 463 -764 463 -748 C 463 -728 445 -709 424 -709 C 402 -709 380 -728 380 -750 Z M 730 -750 C 730 -811 770 -861 834 -861 C 980 -861 1051 -611 1196 134 C 1341 877 1414 1301 1510 1301 C 1527 1301 1545 1297 1554 1284 C 1541 1272 1537 1264 1537 1248 C 1537 1228 1555 1209 1576 1209 C 1598 1209 1620 1228 1620 1250 C 1620 1311 1580 1361 1516 1361 C 1366 1361 1300 1097 1131 244 C 991 -465 937 -801 840 -801 C 823 -801 805 -797 796 -784 C 809 -772 813 -764 813 -748 C 813 -728 795 -709 774 -709 C 752 -709 730 -728 730 -750 Z \" transform=\"translate(-30 1361) scale(1 -1)\" fill=\"currentColor\"></path></svg></span><span class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 33.13199999999999px; top: 6.498000000000001px\">d</span><span data-tb-seg=\"1\" data-tb-from=\"44\" data-tb-to=\"45\" data-tb-exact=\"false\" class=\"tb-math-g\" style=\"color: #293133; font-family: &quot;Concrete Math&quot;; font-size: 18px; font-weight: 500; left: 43.22999999999999px; top: 6.498000000000001px\">𝑥</span></div></div></div></div>",
       "segments": [
         {
           "segment": 0,
-          "range": [
-            22,
-            47
-          ],
-          "exact": false
-        },
-        {
-          "segment": 1,
           "range": [
             24,
             39
@@ -49,7 +41,7 @@ expression: render_html_fixture(&fixture)
           "exact": false
         },
         {
-          "segment": 2,
+          "segment": 1,
           "range": [
             44,
             45

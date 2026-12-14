@@ -87,28 +87,6 @@ function mountSite() {
   }
   applyTheme(currentTheme(), false);
 
-  function wrapWideMath(): void {
-    const page = document.querySelector<HTMLElement>(".site-page");
-    if (!page) return;
-    for (const math of page.querySelectorAll<HTMLElement>('math:not([display="block"])')) {
-      if (math.parentElement?.classList.contains("site-math-inline")) continue;
-      const width = math.getBoundingClientRect().width;
-      const available = math.parentElement?.clientWidth ?? page.clientWidth;
-      if (width <= available + 1) continue;
-      const wrapper = document.createElement("span");
-      wrapper.className = "site-math-inline";
-      math.before(wrapper);
-      wrapper.appendChild(math);
-    }
-  }
-
-  wrapWideMath();
-  if (document.fonts) {
-    void document.fonts.ready.then(wrapWideMath).catch(() => undefined);
-  }
-  window.addEventListener("load", wrapWideMath);
-  window.addEventListener("resize", wrapWideMath);
-
   const search = document.getElementById("site-search");
   const results = document.querySelector<HTMLElement>(".site-search__results");
   const searchUrl = body.dataset.search;
