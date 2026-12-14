@@ -225,6 +225,10 @@ pub struct SourceContext {
     /// cached build can restore them only while nothing has rewritten them
     /// since.
     synced_revision: Cell<u64>,
+
+    /// Full synth rebuild count. Test-only, so cache primings can be asserted.
+    #[cfg(test)]
+    pub(crate) sync_builds: Cell<u32>,
 }
 
 /// Every span in a source, resolved in one pass.
@@ -295,6 +299,8 @@ impl SourceContext {
             span_index: RefCell::new(SpanIndex::default()),
             source_revision: Cell::new(0),
             synced_revision: Cell::new(0),
+            #[cfg(test)]
+            sync_builds: Cell::new(0),
         }
     }
 

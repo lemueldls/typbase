@@ -133,6 +133,13 @@ pub struct HtmlItemsRender {
     pub paged_fallback: Option<String>,
 }
 
+/// The sync key for the HTML render source. The editor's source sync must
+/// compose the same string to reuse the synth build from the transaction.
+#[must_use]
+pub(crate) fn html_sync_prelude(prelude: &str, width: &str) -> String {
+    format!("{prelude}\n// typbase-html-width: {width}\n")
+}
+
 /// Render one note as flow items.
 #[typst_macros::time]
 pub fn chunk_by_html_items(
@@ -201,7 +208,7 @@ pub fn chunk_by_html_items_ctx(
     // Framed items embed the pane width in their generated wrapper. Including
     // the width in the sync key rebuilds the render source when the pane
     // resizes instead of reusing frames laid out for the old width.
-    let sync_prelude = format!("{prelude}\n// typbase-html-width: {}\n", ctx.note.width);
+    let sync_prelude = html_sync_prelude(&prelude, &ctx.note.width);
 
     let SynthResult {
         mut blocks,

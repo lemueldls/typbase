@@ -29,7 +29,8 @@ use crate::{
     flatten::{CellSpan, CodeSpan, EquationSpan, FlattenedBlock, HeadingSpan, SectionSpan},
     links::LinkSpan,
     source::{
-        RenderTarget, Side as MapSide, SourceContext, SpaceContext, SynthResult, sync_source_state,
+        RenderTarget, Side as MapSide, SourceContext, SpaceContext, SynthLayout, SynthResult,
+        sync_source_context_with_layout_host_blocks, sync_source_state,
     },
     theme::ThemeColors,
     world::TypstWorld,
@@ -851,13 +852,40 @@ impl TypstState {
 
     /// Brings the engine's sources and maps up to date with `text` without
     /// rendering anything.
+    ///
+    /// `html` and `splitLines` must match the renderer that will compile next.
+    /// The transaction extender runs before that compile, so priming the same
+    /// sync key avoids rebuilding the synth twice for one keystroke.
     #[wasm_bindgen(js_name = "syncSource")]
-    pub fn sync_source(&mut self, id: &TypstFileId, text: &str, prelude: &str) -> bool {
+    pub fn sync_source(
+        &mut self,
+        id: &TypstFileId,
+        text: &str,
+        prelude: &str,
+        html: Option<bool>,
+        split_lines: Option<bool>,
+    ) -> bool {
         if !self.source_context_map.contains_key(id) {
             return false;
         }
 
-        let SynthResult { .. } = sync_source_state(id, text, prelude, RenderTarget::Svg, self);
+        if html.unwrap_or(false) {
+            let prelude = self.prelude(id, RenderTarget::Html) + prelude + "\n";
+            let width = self.get_source_context(id).width.clone();
+            let prelude = crate::renderer::html::items::html_sync_prelude(&prelude, &width);
+            let layout = SynthLayout::document(split_lines.unwrap_or(false));
+            let context = self.source_context_map.get_mut(id).unwrap();
+
+            let SynthResult { .. } = sync_source_context_with_layout_host_blocks(
+                text,
+                prelude,
+                context,
+                &mut self.world,
+                layout,
+            );
+        } else {
+            let SynthResult { .. } = sync_source_state(id, text, prelude, RenderTarget::Svg, self);
+        }
 
         true
     }

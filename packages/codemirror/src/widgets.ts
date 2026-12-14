@@ -4,13 +4,13 @@ import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import type { FileId, SvgRangedFrame, TypstDiagnostic, TypstState } from "@typbase/engine";
 
 import { forEachDiagnostic, setDiagnostics } from "@codemirror/lint";
-import { StateEffect, StateField } from "@codemirror/state";
+import { RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin } from "@codemirror/view";
 import { LRUCache } from "lru-cache";
 
 import type { ExternalLinkOpener } from "./frames";
 import type { NotebookCell, NotebookOptions } from "./notebook";
-import type { HtmlItemFrame, RenderedFrame, RenderedTooltip } from "./types";
+import type { HtmlItemFrame, RenderedFrame, RendererKind, RenderedTooltip } from "./types";
 import type { TextRef, TypstRequestHandler } from "./types";
 
 import { mergeTypstDiagnostics, rememberDiagnostics } from "./diagnostics";
@@ -33,8 +33,6 @@ import { decorateNotebook, notebookRailMenuOpen } from "./notebook-widgets";
 /**
  * Compiled frames per cache key, where the key is `path:revision:appRevision`.
  */
-export type RendererKind = "svg" | "html";
-
 export const compileCache = new LRUCache<
   string,
   {
@@ -77,6 +75,19 @@ function diagnosticSignature(state: EditorState): string {
   });
 
   return signature;
+}
+
+function sameLints(left: readonly Diagnostic[], right: readonly Diagnostic[]): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (lint, index) =>
+        lint.from === right[index]?.from &&
+        lint.to === right[index]?.to &&
+        lint.severity === right[index]?.severity &&
+        lint.message === right[index]?.message,
+    )
+  );
 }
 
 function editorRenderWidth(scrollDOM: HTMLElement, contentDOM: HTMLElement): number {
@@ -170,8 +181,13 @@ function buildDecorations({
 }: BuildDecorationsArgs): {
   decorations: DecorationSet;
   active: RenderedFrame[];
+  /** Inactive frame decorations, reused by the remeasure pass. */
+  stable: Range<Decoration>[];
+  lints: readonly Diagnostic[];
+  contentWidth: number;
 } {
   const decorations: Range<Decoration>[] = [];
+  const stable: Range<Decoration>[] = [];
   const active: RenderedFrame[] = [];
   const tooltipActive = tooltipInteractionActive();
 
@@ -208,11 +224,12 @@ function buildDecorations({
         lints,
         path,
       );
-      decorations.push(
-        block
-          ? Decoration.replace({ widget, typstFrame: true, block: true }).range(from, to)
-          : Decoration.replace({ widget, typstFrame: true }).range(start, end),
-      );
+      const decoration = block
+        ? Decoration.replace({ widget, typstFrame: true, block: true }).range(from, to)
+        : Decoration.replace({ widget, typstFrame: true }).range(start, end);
+
+      decorations.push(decoration);
+      stable.push(decoration);
       lastEnd = block ? to : end;
 
       continue;
@@ -220,11 +237,17 @@ function buildDecorations({
 
     active.push(frame);
     decorations.push(
-      ...frameActiveDecorations(view, state, frame, lineHeights, contentWidth, path),
+      ...frameActiveDecorations(view, state, frame, lineHeights ?? null, contentWidth, path),
     );
   }
 
-  return { decorations: Decoration.set(decorations, true), active };
+  return {
+    decorations: Decoration.set(decorations, true),
+    active,
+    stable,
+    lints,
+    contentWidth,
+  };
 }
 
 /**
@@ -259,6 +282,10 @@ interface DecorateResult {
   tooltipFocus: number | null;
   frames: RenderedFrame[];
   active: RenderedFrame[];
+  /** Inactive frame decorations, reused by the remeasure pass. */
+  stable: Range<Decoration>[];
+  lints: readonly Diagnostic[];
+  contentWidth: number;
 }
 
 interface DecorateArgs {
@@ -408,6 +435,9 @@ function decorate({
         tooltipFocus: null,
         frames: [],
         active: [],
+        stable: [],
+        lints,
+        contentWidth,
       };
     }
 
@@ -485,6 +515,9 @@ function decorate({
         tooltipFocus: null,
         frames: [],
         active: [],
+        stable: [],
+        lints,
+        contentWidth,
       };
     }
 
@@ -522,6 +555,9 @@ function decorate({
       // Notebook cells do their own source-height handling, so there is no
       // around-the-widget remeasure to schedule.
       active: [],
+      stable: [],
+      lints,
+      contentWidth,
     };
   }
 
@@ -548,6 +584,9 @@ function decorate({
     tooltipFocus,
     frames,
     active: built.active,
+    stable: built.stable,
+    lints,
+    contentWidth,
   };
 }
 
@@ -710,9 +749,10 @@ export const typstViewPlugin = (
      * A pass that shows a block's source runs while the block's widget is still
      * mounted, so the view reports the widget's height for those lines and the
      * min-height that should keep the render's height comes out as zero. Once
-     * the source lines are in the DOM and measured, rebuild the active
-     * decorations with the real text heights. The measure pass runs before
-     * paint, so the rebuild is not visible.
+     * the source lines are in the DOM and measured, replace only the active
+     * line decorations with the measured heights. Inactive widgets are reused
+     * from the first pass. The measure pass runs before paint, so the rebuild
+     * is not visible.
      */
     const remeasureActive = (update: ViewUpdate, result: DecorateResult) => {
       if (result.active.length === 0) return;
@@ -735,31 +775,46 @@ export const typstViewPlugin = (
             // remeasure.
             if (stale()) return;
 
-            const rebuilt = buildDecorations({
-              state: view.state,
-              view,
-              frames: result.frames,
-              locked,
-              fileId,
-              path,
-              typstState,
-              contentWidth: editorRenderWidth(view.scrollDOM, view.contentDOM),
-              documentStyle: options.documentStyle ?? true,
-              lints: (() => {
-                const list: Diagnostic[] = [];
-                forEachDiagnostic(view.state, (diagnostic) => list.push(diagnostic));
-                return list;
-              })(),
-              openExternal: options.onExternalLink,
-              onNavigate: options.onNavigate,
-              onNavigatePlugin: options.onNavigatePlugin,
-              lineHeights: heights,
-            });
+            const current = view.state.field(typstStateField, false);
+            if (!current || !RangeSet.eq([current], [result.decorations])) return;
+
+            const contentWidth = editorRenderWidth(view.scrollDOM, view.contentDOM);
+            const lints: Diagnostic[] = [];
+            forEachDiagnostic(view.state, (diagnostic) => lints.push(diagnostic));
+
+            let decorations: DecorationSet;
+
+            if (contentWidth !== result.contentWidth || !sameLints(result.lints, lints)) {
+              decorations = buildDecorations({
+                state: view.state,
+                view,
+                frames: result.frames,
+                locked,
+                fileId,
+                path,
+                typstState,
+                contentWidth,
+                documentStyle: options.documentStyle ?? true,
+                lints,
+                openExternal: options.onExternalLink,
+                onNavigate: options.onNavigate,
+                onNavigatePlugin: options.onNavigatePlugin,
+                lineHeights: heights,
+              }).decorations;
+            } else {
+              // Inactive widgets and their line blocks are unchanged. Only the
+              // active frames gain measured line heights.
+              const active = result.active.flatMap((frame) =>
+                frameActiveDecorations(view, view.state, frame, heights, contentWidth, path),
+              );
+              decorations = Decoration.set([...result.stable, ...active], true);
+            }
+
+            const latest = view.state.field(typstStateField, false);
+            if (latest && RangeSet.eq([latest], [decorations])) return;
 
             view.dispatch({
-              effects: typstStateEffect.of({
-                decorations: rebuilt.decorations,
-              }),
+              effects: typstStateEffect.of({ decorations }),
             });
           });
         },

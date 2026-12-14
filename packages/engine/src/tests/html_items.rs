@@ -737,6 +737,47 @@ fn block_mathml_uses_equation_alignment() {
 }
 
 #[test]
+fn html_sync_primes_the_html_synth_cache() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = "Hello.\n\n$ overline(x) $\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "html_sync_prime");
+    state.insert_source(&id, text.to_string());
+
+    assert!(state.sync_source(&id, text, "", Some(true), Some(false)));
+
+    let synced = state
+        .get_source_context(&id)
+        .last_sync
+        .as_ref()
+        .expect("html sync did not populate the cache");
+    assert!(synced.host_blocks, "html sync must include host wrappers");
+    assert!(
+        synced.prelude.contains("// typbase-html-width:"),
+        "html sync must include the pane width"
+    );
+
+    let builds = state.get_source_context(&id).sync_builds.get();
+    let render = chunk_by_html_items(&id, text, "", None, true, None, &mut state);
+    assert_eq!(
+        state.get_source_context(&id).sync_builds.get(),
+        builds,
+        "the html render rebuilt the synth the transaction primed"
+    );
+    assert!(render.paged_fallback.is_none(), "{:#?}", render.diagnostics);
+    assert!(
+        render
+            .frames
+            .iter()
+            .any(|frame| frame.render.html.contains("<svg"))
+    );
+}
+
+#[test]
 fn block_styled_emphasis_splits_into_two_items() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");

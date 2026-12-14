@@ -135,6 +135,8 @@ export const typstPlugin = (
   typstState: TypstState,
   options: TypstPluginOptions = {},
 ): Extension => {
+  // Notebooks always use the paged renderer, whatever the editor default is.
+  const sourceSyncRenderer = options.renderer === "html" && !options.notebook ? "html" : "svg";
   const extensions: Extension[] = [
     typstStateField,
     tooltipsStateField,
@@ -148,7 +150,13 @@ export const typstPlugin = (
 
     typstKeymap,
     typstLanguageData,
-    typstSourceSync(fileId, prelude, typstState),
+    typstSourceSync(
+      fileId,
+      prelude,
+      typstState,
+      sourceSyncRenderer,
+      sourceSyncRenderer === "html" ? (options.splitLines ?? false) : false,
+    ),
     typstSyntaxHighlighting(fileId, typstState),
     typstHoverTooltip(fileId, typstState),
 

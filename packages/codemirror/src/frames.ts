@@ -12,7 +12,19 @@ import { caretGlideEffect } from "./caret";
 import { sanitizeTypstHtml } from "./sanitize";
 import { isHtmlFrame, isSvgFrame } from "./types";
 
-const containerCache = new LRUCache<number, HTMLElement>({ max: 128 });
+/** SVG frame containers, per editor view. A view owns its widgets and clicks. */
+const viewContainerCaches = new WeakMap<EditorView, LRUCache<string, HTMLElement>>();
+
+function containerCacheFor(view: EditorView): LRUCache<string, HTMLElement> {
+  let cache = viewContainerCaches.get(view);
+
+  if (!cache) {
+    cache = new LRUCache({ max: 128 });
+    viewContainerCaches.set(view, cache);
+  }
+
+  return cache;
+}
 
 /**
  * Frame markup by content hash. A compile sends these hashes to the engine, so
@@ -735,14 +747,15 @@ export function frameIsInactive(
  * the source stays visible with the frame's height reserved, so the pane does
  * not jump between render and source. Matches the inline WYSIWYG behavior.
  *
- * `lineHeights` has measured source heights from the remeasure pass. When
- * it is absent the view still reports the widget's height for those lines.
+ * `lineHeights` has measured source heights from the remeasure pass. `null`
+ * means the caller is the first pass and no source line is mounted yet, so
+ * don't read layout boxes that still describe the widget.
  */
 export function frameActiveDecorations(
   view: EditorView,
   state: EditorState,
   frame: RenderedFrame,
-  lineHeights?: Map<number, number>,
+  lineHeights?: Map<number, number> | null,
   contentWidth = 0,
   path = "",
 ): Range<Decoration>[] {
@@ -770,7 +783,10 @@ export function frameActiveDecorations(
     if (currentLine == endLine) {
       style += `border-bottom-left-radius:0.25rem;border-bottom-right-radius:0.25rem;min-height:${Math.max(0, height - lineHeight)}px`;
     } else {
-      lineHeight += lineHeights?.get(line.from) ?? view.lineBlockAt(line.from).height;
+      lineHeight +=
+        lineHeights === null
+          ? 0
+          : (lineHeights?.get(line.from) ?? view.lineBlockAt(line.from).height);
     }
 
     decorations.push(
@@ -790,7 +806,7 @@ function frameHeightOf(frame: RenderedFrame, width: number, path = ""): number {
 }
 
 export class TypstWidget extends WidgetType {
-  private container: HTMLElement;
+  private container?: HTMLElement;
   private readonly size: { width: number; height: number };
 
   public constructor(
@@ -809,68 +825,9 @@ export class TypstWidget extends WidgetType {
   ) {
     super();
 
-    if (isHtmlFrame(frame)) {
-      this.size = { width: 0, height: frameHeight(frame, contentWidth, path) };
-      const container = document.createElement("div");
-      container.dataset.hash = frame.render.hash.toString();
-      container.classList.add("typst-render", "typst-html");
-      container.classList.toggle("typst-html--decorated", this.documentStyle);
-      container.dataset.frameKind = frame.render.kind;
-      if (this.path) container.dataset.typstPath = this.path;
-
-      syncHtmlContainer(container, frame);
-      paintHtmlLints(container, frame, this.lints);
-
-      if (!locked) {
-        attachFrameInteractions(
-          container,
-          view,
-          frame,
-          fileId,
-          typstState,
-          this.openExternal,
-          this.onNavigate,
-          this.onNavigatePlugin,
-        );
-      }
-
-      observeHtmlContainer(container, view);
-      this.container = container;
-
-      return;
-    }
-
-    this.size = frameSize(frame);
-
-    const cached = containerCache.get(frame.render.hash);
-
-    // The content hash does not include pane width, so a reused container may
-    // contain a frame laid out for a wider pane. Refresh its markup when the
-    // geometry differs, so resizing the editor reflows the inline preview.
-    if (cached?.isConnected) {
-      this.container = cached;
-      syncFrameContainer(cached, frame);
-    } else {
-      const container = document.createElement("div");
-
-      container.dataset.hash = frame.render.hash.toString();
-      container.classList.add("typst-render");
-      if (!locked)
-        attachFrameInteractions(
-          container,
-          view,
-          frame,
-          fileId,
-          typstState,
-          this.openExternal,
-          this.onNavigate,
-          this.onNavigatePlugin,
-        );
-
-      containerCache.set(frame.render.hash, container);
-      this.container = container;
-      syncFrameContainer(container, frame);
-    }
+    this.size = isHtmlFrame(frame)
+      ? { width: 0, height: frameHeight(frame, contentWidth, path) }
+      : frameSize(frame);
   }
 
   public override eq(other: TypstWidget) {
@@ -879,6 +836,7 @@ export class TypstWidget extends WidgetType {
       other.frame.range.start === this.frame.range.start &&
       other.frame.range.end === this.frame.range.end &&
       other.documentStyle === this.documentStyle &&
+      other.locked === this.locked &&
       (isHtmlFrame(this.frame)
         ? this.lints.length === other.lints.length &&
           this.lints.every(
@@ -893,6 +851,7 @@ export class TypstWidget extends WidgetType {
   }
 
   public toDOM() {
+    this.container ??= this.buildContainer();
     return this.container;
   }
 
@@ -900,12 +859,78 @@ export class TypstWidget extends WidgetType {
     if (isHtmlFrame(this.frame)) {
       return frameHeight(this.frame, this.contentWidth, this.path) || 0;
     }
+
     return this.frame.render.height;
   }
 
   public override destroy(dom: HTMLElement) {
-    if (this.container.dataset.htmlHash !== undefined) {
+    if (dom.dataset.htmlHash !== undefined) {
       unobserveHtmlContainer(dom);
     }
+  }
+
+  private buildContainer(): HTMLElement {
+    const { frame, view, path, locked } = this;
+
+    if (isHtmlFrame(frame)) {
+      const container = document.createElement("div");
+      container.dataset.hash = frame.render.hash.toString();
+      container.classList.add("typst-render", "typst-html");
+      container.classList.toggle("typst-html--decorated", this.documentStyle);
+      container.dataset.frameKind = frame.render.kind;
+      if (path) container.dataset.typstPath = path;
+
+      syncHtmlContainer(container, frame);
+      paintHtmlLints(container, frame, this.lints);
+
+      if (!locked) {
+        attachFrameInteractions(
+          container,
+          view,
+          frame,
+          this.fileId,
+          this.typstState,
+          this.openExternal,
+          this.onNavigate,
+          this.onNavigatePlugin,
+        );
+      }
+
+      observeHtmlContainer(container, view);
+
+      return container;
+    }
+
+    const cache = containerCacheFor(view);
+    const key = `${path}:${frame.render.hash}:${frame.range.start}:${frame.range.end}:${locked ? 1 : 0}`;
+    const cached = cache.get(key);
+
+    // A connected node belongs to another mounted widget. Reusing it would move
+    // the DOM and keep the other frame's click handlers.
+    if (cached && !cached.isConnected) {
+      syncFrameContainer(cached, frame);
+      return cached;
+    }
+
+    const container = document.createElement("div");
+    container.dataset.hash = frame.render.hash.toString();
+    container.classList.add("typst-render");
+    if (!locked) {
+      attachFrameInteractions(
+        container,
+        view,
+        frame,
+        this.fileId,
+        this.typstState,
+        this.openExternal,
+        this.onNavigate,
+        this.onNavigatePlugin,
+      );
+    }
+
+    cache.set(key, container);
+    syncFrameContainer(container, frame);
+
+    return container;
   }
 }

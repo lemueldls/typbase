@@ -188,10 +188,7 @@ fn sync_source_context_with_layout_inner(
     // the pristine sources and map that recovery may have rewritten, then
     // hand back the cached structure. The prelude includes the pane width,
     // theme, fonts, and text size, so every setting change is a miss.
-    //
-    // The check reads the cached input text, not the world's raw source: the
-    // editor's syntax-highlight field rewrites that source on every keystroke,
-    // before the compile microtask runs, so it always looks unchanged.
+
     if let Some(last) = &context.last_sync
         && last.raw == text
         && last.prelude == prelude
@@ -217,11 +214,9 @@ fn sync_source_context_with_layout_inner(
         };
     }
 
-    // The repair pass parses the raw text, so both synths below can read that
-    // tree: the pristine one because it is the raw text, the render one because
-    // `repaired` equals the raw text whenever nothing needed closing. Only a
-    // note that actually needed a repair parses a second time, for the text the
-    // repair produced.
+    #[cfg(test)]
+    context.sync_builds.set(context.sync_builds.get() + 1);
+
     let fixups = RawFixups::new(
         delimiters::find_fixes_in(&context.parse_cached(text), text),
         text.len(),

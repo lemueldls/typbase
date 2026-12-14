@@ -782,7 +782,7 @@ function createStateConfig(): EditorStateConfig {
       }),
       typstSyntaxHighlighting(fileId, typstState),
       typstHoverTooltip(fileId, typstState),
-      typstSourceSync(fileId, props.prelude, typstState),
+      typstSourceSync(fileId, props.prelude, typstState, "svg", false),
       typstKeymap,
       typstLanguageData,
       typstEditingExtensions,

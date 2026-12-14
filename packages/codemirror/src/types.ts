@@ -19,6 +19,9 @@ export interface SourceRange {
   end: number;
 }
 
+/** How the editor renders frames. */
+export type RendererKind = "svg" | "html";
+
 /** One text or math node inside an HTML item. */
 export interface HtmlTextSegment {
   segment: number;
