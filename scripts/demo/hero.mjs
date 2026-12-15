@@ -221,21 +221,6 @@ async function main() {
     // Math tooltip on the display equation, then click the heading to open it
     // for the inline math added next.
     await showMathTooltip(page, 4);
-    await clickRenderedBlock(page, 0);
-    await pause(page, 500);
-
-    // Inline math at the end of the heading, so the rule just typed styles it.
-    await page.evaluate(() => {
-      const api = window.__typbase;
-      const doc = api.view.state.doc.toString();
-      const heading = "= Fibonacci sequence";
-
-      api.view.dispatch({ selection: { anchor: doc.indexOf(heading) + heading.length } });
-      api.view.focus();
-    });
-    await pause(page, 250);
-    await page.keyboard.type(" $F_n$", { delay: 90 });
-    await pause(page, 800);
 
     // An inline show rule restyles the document as it is typed.
     const numbering = page
@@ -255,6 +240,22 @@ async function main() {
     await pause(page, 500);
     await page.keyboard.type("yellow)", { delay: 140 });
     // await page.keyboard.press("Enter");
+    await pause(page, 800);
+
+    await clickRenderedBlock(page, 0);
+    await pause(page, 500);
+
+    // Inline math at the end of the heading, so the rule just typed styles it.
+    await page.evaluate(() => {
+      const api = window.__typbase;
+      const doc = api.view.state.doc.toString();
+      const heading = "= Fibonacci sequence";
+
+      api.view.dispatch({ selection: { anchor: doc.indexOf(heading) + heading.length } });
+      api.view.focus();
+    });
+    await pause(page, 250);
+    await page.keyboard.type(" $F_n$", { delay: 90 });
     await pause(page, 800);
 
     // Broken math while typing: the document keeps rendering, then heals.
