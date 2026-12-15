@@ -270,17 +270,22 @@ impl TypstState {
             }
         };
 
-        let style = style_prelude(
-            &space_ctx.theme,
-            space_ctx.text_size,
-            &space_ctx.font,
-            space_ctx.math_font.as_ref().unwrap_or(&space_ctx.font),
-            space_ctx.code_font.as_ref().unwrap_or(&space_ctx.font),
-            &space_ctx.locale,
-            space_ctx.ligatures,
-            space_ctx.kerning,
-            space_ctx.document_style,
-        );
+        let cached = { space_ctx.style_cache.borrow().clone() };
+        let style = cached.unwrap_or_else(|| {
+            let style = style_prelude(
+                &space_ctx.theme,
+                space_ctx.text_size,
+                &space_ctx.font,
+                space_ctx.math_font.as_ref().unwrap_or(&space_ctx.font),
+                space_ctx.code_font.as_ref().unwrap_or(&space_ctx.font),
+                &space_ctx.locale,
+                space_ctx.ligatures,
+                space_ctx.kerning,
+                space_ctx.document_style,
+            );
+            *space_ctx.style_cache.borrow_mut() = Some(style.clone());
+            style
+        });
 
         formatdoc!(
             r#"

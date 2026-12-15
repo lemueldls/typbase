@@ -32,7 +32,7 @@ use typst_svg::svg_in_html;
 use wasm_bindgen::prelude::*;
 
 use crate::{
-    bindings::TypstDiagnostic,
+    bindings::{HtmlTooltipLookup, TypstDiagnostic},
     renderer::{
         paged::svg::{SvgFrameRender, equation_ranges_utf16},
         recovery::{
@@ -528,7 +528,13 @@ pub fn chunk_by_html_items_ctx(
                 };
 
                 let styles = equation_styles(&document);
+                let cache = HtmlTooltipCache {
+                    span_map,
+                    equation_ranges: equation_ranges.clone(),
+                    revision: ctx.note.source_revision(),
+                };
                 ctx.note.html_document = Some(document);
+                ctx.note.html_tooltip_cache = Some(cache);
 
                 break Some((
                     frames,
@@ -1252,8 +1258,18 @@ fn is_block_tag(tag: typst_html::HtmlTag) -> bool {
     )
 }
 
+/// Cached HTML tooltip inputs for the last item render. A caret move reuses
+/// the compiled document and span map instead of recompiling the note.
+#[derive(Debug)]
+pub(crate) struct HtmlTooltipCache {
+    span_map: SpanMap,
+    equation_ranges: Vec<[usize; 2]>,
+    revision: u64,
+}
+
 /// Raw UTF-16 ranges for every span in the DOM.
-struct SpanMap {
+#[derive(Debug)]
+pub(crate) struct SpanMap {
     ranges: FxHashMap<Span, Range<usize>>,
     /// Raw UTF-16 ranges recovery marked as bad math. MathML token elements
     /// in these ranges get `data-tb-error` so the host can color the token.
@@ -2271,6 +2287,10 @@ fn math_tooltips(
             HtmlNode::Element(element) => stack.extend(element.children.iter()),
             HtmlNode::Tag(_) | HtmlNode::Text(..) => {}
         }
+
+        if focused.is_some_and(|index| seen.contains(&index)) {
+            break;
+        }
     }
 
     tooltips.sort_by_key(|tooltip| tooltip.range.start);
@@ -2293,6 +2313,26 @@ fn is_math_html(element: &HtmlElement) -> bool {
 /// Whether positioned math markup contains a glyph or rule to paint.
 fn math_html_has_ink(html: &str) -> bool {
     html.contains("tb-math-g") || html.contains("tb-math-rule")
+}
+
+/// Extracts the tooltip for the equation under `caret` from the last compiled
+/// HTML document. `None` means the cache is stale and the caller must compile.
+pub(crate) fn html_tooltip_at_ctx(
+    ctx: &RenderContext<'_>,
+    caret: usize,
+) -> Option<Vec<HtmlTooltip>> {
+    let cache = ctx.note.html_tooltip_cache.as_ref()?;
+    if cache.revision != ctx.note.source_revision() {
+        return None;
+    }
+
+    let document = ctx.note.html_document.as_ref()?;
+    Some(math_tooltips(
+        document,
+        &cache.span_map,
+        &cache.equation_ranges,
+        Some(caret),
+    ))
 }
 
 fn tooltip_equation(
@@ -2498,5 +2538,25 @@ impl TypstState {
         result.requests = self.world.take_requests();
 
         Ok(result.into_ts()?)
+    }
+
+    /// Tooltip for the equation under `caret` from the last HTML item render,
+    /// without recompiling the note.
+    #[wasm_bindgen(js_name = "htmlTooltipAt")]
+    pub fn html_tooltip_at(
+        &mut self,
+        id: &crate::bindings::TypstFileId,
+        caret: usize,
+    ) -> Result<Ts<HtmlTooltipLookup>, JsError> {
+        let tooltips = self
+            .render_context(id)
+            .and_then(|ctx| html_tooltip_at_ctx(&ctx, caret));
+        let available = tooltips.is_some();
+
+        Ok(HtmlTooltipLookup {
+            available,
+            tooltips: tooltips.unwrap_or_default(),
+        }
+        .into_ts()?)
     }
 }

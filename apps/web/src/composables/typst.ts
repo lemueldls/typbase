@@ -1,7 +1,7 @@
 import type { FileId, ThemeColors } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 
-import { TYPST_EDITOR_LINE_HEIGHT } from "@typbase/codemirror";
+import { clearFrameCaches, TYPST_EDITOR_LINE_HEIGHT } from "@typbase/codemirror";
 import init, { TypstState } from "@typbase/engine";
 import { isTauri } from "@typbase/storage";
 
@@ -101,6 +101,7 @@ export function replaceTypstState(state: TypstState): void {
  * Workspace switches call this because the next compiles are cold anyway.
  */
 export function evictTypstCaches(): void {
+  clearFrameCaches();
   void statePromise?.then((state) => state.evictCaches()).catch(() => undefined);
 }
 

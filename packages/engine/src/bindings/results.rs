@@ -3,7 +3,10 @@ use tsify::Tsify;
 
 use crate::{
     bindings::TypstDiagnostic,
-    renderer::{html::HTMLRangedFrame, paged::svg::SvgRangedFrame},
+    renderer::{
+        html::{HTMLRangedFrame, items::HtmlTooltip},
+        paged::svg::SvgRangedFrame,
+    },
     source::SourceStyleSpan,
     world::TypstRequest,
 };
@@ -33,6 +36,23 @@ pub struct CompileHTMLResult {
     pub frames: Vec<HTMLRangedFrame>,
     pub diagnostics: Vec<TypstDiagnostic>,
     pub requests: Vec<TypstRequest>,
+}
+
+/// Tooltip lookup from the last HTML item render. `available` is false when
+/// the cache no longer matches the current sources and the caller must
+/// recompile.
+#[derive(Tsify, Serialize, Deserialize)]
+pub struct HtmlTooltipLookup {
+    pub available: bool,
+    pub tooltips: Vec<HtmlTooltip>,
+}
+
+/// Tooltip lookup from the last paged render. `available` is false when the
+/// cache no longer matches the current sources and the caller must recompile.
+#[derive(Tsify, Serialize, Deserialize)]
+pub struct PagedTooltipLookup {
+    pub available: bool,
+    pub tooltips: Vec<SvgRangedFrame>,
 }
 
 #[derive(Tsify, Serialize, Deserialize)]

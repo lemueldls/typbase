@@ -1,4 +1,4 @@
-import type { SvgRangedFrame } from "@typbase/engine";
+import type { SvgRangedFrame, TypstRequest } from "@typbase/engine";
 
 /**
  * A minimal readable text handle.
@@ -9,7 +9,7 @@ export interface TextRef {
 
 /** Resolves the files a compile asked for (query JSON, embedded pages). */
 export type TypstRequestHandler = (
-  requests: import("@typbase/engine").TypstRequest[],
+  requests: TypstRequest[],
   spaceId: string,
 ) => Promise<boolean> | boolean;
 

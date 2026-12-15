@@ -87,6 +87,11 @@ export function searchQueryMode(status: SearchStatus | null): SearchQueryMode {
   return status.model === "ready" ? "hybrid" : "loading";
 }
 
+interface FusedSearchHit extends SearchHit {
+  combined: number;
+  snippet: SnippetSegment[];
+}
+
 export class SearchManager {
   private worker: Worker | undefined;
   private embedWorker: Worker | undefined;
@@ -407,7 +412,7 @@ export class SearchManager {
   private async indexWorkspaceMeta(typstState: TypstState): Promise<void> {
     // No full-text content in the workspace doc. Page upserts keep the
     // pages table current.
-    void typstState;
+    typstState;
     this.emit();
   }
 
@@ -610,13 +615,8 @@ export class SearchManager {
     });
   }
 
-  private fuse(
-    fts: SearchHit[],
-    semantic: SearchHit[],
-    limit: number,
-  ): Array<SearchHit & { combined: number; snippet: SnippetSegment[] }> {
-    type Fused = SearchHit & { combined: number; snippet: SnippetSegment[] };
-    const map = new Map<string, Fused>();
+  private fuse(fts: SearchHit[], semantic: SearchHit[], limit: number): Array<FusedSearchHit> {
+    const map = new Map<string, FusedSearchHit>();
 
     const add = (hit: SearchHit, rank: number, kind: "fts" | "sem") => {
       const key = `${hit.docId}:${hit.blockIndex}`;

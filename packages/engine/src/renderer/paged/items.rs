@@ -635,7 +635,7 @@ pub fn chunk_by_items_with_blocks(
 /// A `focus` caret keeps only the equation that contains it. Every equation's overlay
 /// is a rendered SVG, and an editor shows at most one, so building all of them
 /// spends the whole note's math budget on keystrokes that display none of it.
-fn equation_tooltips(
+pub(crate) fn equation_tooltips(
     chunks: &[FrameItemsChunk],
     overlays: &[EquationOverlay],
     eq_ranges: &[Range<usize>],

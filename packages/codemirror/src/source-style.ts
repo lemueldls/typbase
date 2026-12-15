@@ -22,6 +22,23 @@ export const sourceStyleField = StateField.define<DecorationSet>({
   },
 });
 
+export function sameSourceStyles(
+  left: readonly SourceStyleSpan[],
+  right: readonly SourceStyleSpan[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (span, index) =>
+        span.from === right[index]?.from &&
+        span.to === right[index]?.to &&
+        span.color === right[index]?.color &&
+        span.weight === right[index]?.weight &&
+        span.italic === right[index]?.italic,
+    )
+  );
+}
+
 /**
  * Paint for source ranges whose compiled Typst style differs from the defaults.
  */

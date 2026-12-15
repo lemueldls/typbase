@@ -8,12 +8,7 @@ import { showTooltip } from "@codemirror/view";
 import { tooltipInteractionActive } from "./frames";
 import { sanitizeTypstHtml } from "./sanitize";
 import { isPositionedMathTooltip, isMathmlTooltip } from "./types";
-import {
-  replacedFrameAt,
-  tooltipsStateEffect,
-  tooltipsStateField,
-  typstRecompileEffect,
-} from "./widgets";
+import { replacedFrameAt, tooltipsStateEffect, tooltipsStateField } from "./widgets";
 
 const tooltipStateEffect = StateEffect.define<Tooltip | null>();
 
@@ -31,156 +26,166 @@ export const tooltipStateField = StateField.define<Tooltip | null>({
 });
 
 export const tooltipViewPlugin = () =>
-  ViewPlugin.define((view) => ({
-    update(update: ViewUpdate) {
-      const tooltipsChanged = update.transactions.some((transaction) =>
-        transaction.effects.some((effect) => effect.is(tooltipsStateEffect)),
-      );
-      if (!update.selectionSet && !update.docChanged && !update.focusChanged && !tooltipsChanged) {
-        return;
-      }
+  ViewPlugin.define((view) => {
+    let scheduled = false;
 
-      queueMicrotask(() => {
-        if (!view.hasFocus) {
-          if (tooltipInteractionActive()) return;
-
-          if (view.state.field(tooltipStateField)) {
-            view.dispatch({ effects: tooltipStateEffect.of(null) });
-          }
-
+    return {
+      update(update: ViewUpdate) {
+        const tooltipsChanged = update.transactions.some((transaction) =>
+          transaction.effects.some((effect) => effect.is(tooltipsStateEffect)),
+        );
+        if (
+          !update.selectionSet &&
+          !update.docChanged &&
+          !update.focusChanged &&
+          !tooltipsChanged
+        ) {
           return;
         }
 
-        const state = view.state;
-        const pos = state.selection.main.from;
+        if (scheduled) return;
+        scheduled = true;
+        queueMicrotask(() => {
+          scheduled = false;
+          if (!view.hasFocus) {
+            if (tooltipInteractionActive()) return;
 
-        // A replaced frame has no source text to anchor to. The equation is
-        // not visible, so a popup would only land at the frame's right edge.
-        if (replacedFrameAt(state, pos)) {
-          if (state.field(tooltipStateField)) {
-            view.dispatch({ effects: tooltipStateEffect.of(null) });
+            if (view.state.field(tooltipStateField)) {
+              view.dispatch({ effects: tooltipStateEffect.of(null) });
+            }
+
+            return;
           }
 
-          return;
-        }
+          const state = view.state;
+          const pos = state.selection.main.from;
 
-        const overlays = state.field(tooltipsStateField);
-        const { tooltips, ranges, focus } = overlays;
+          // A replaced frame has no source text to anchor to. The equation is
+          // not visible, so a popup would only land at the frame's right edge.
+          if (replacedFrameAt(state, pos)) {
+            if (state.field(tooltipStateField)) {
+              view.dispatch({ effects: tooltipStateEffect.of(null) });
+            }
 
-        if (!tooltips.some(({ range }) => pos >= range.start && pos <= range.end)) {
-          const effects = [];
-
-          if (state.field(tooltipStateField)) effects.push(tooltipStateEffect.of(null));
-
-          const inMath = ranges.some(([start, end]) => pos >= start && pos <= end);
-
-          if (inMath && focus !== pos) {
-            effects.push(typstRecompileEffect.of(null));
+            return;
           }
 
-          if (effects.length) view.dispatch({ effects });
+          const overlays = state.field(tooltipsStateField);
+          const { tooltips } = overlays;
 
-          return;
-        }
+          if (!tooltips.some(({ range }) => pos >= range.start && pos <= range.end)) {
+            if (state.field(tooltipStateField)) {
+              view.dispatch({ effects: tooltipStateEffect.of(null) });
+            }
 
-        let tooltip: Tooltip | null = null;
-
-        // Find which frame contains the cursor
-        for (const item of tooltips) {
-          const { range } = item;
-          const { start, end } = range;
-          if (pos < start || pos > end) continue;
-
-          if (isMathmlTooltip(item) || isPositionedMathTooltip(item)) {
-            const container = document.createElement("div");
-            container.classList.add("typst-popup-render", "typst-html");
-            container.innerHTML = sanitizeTypstHtml(item.html);
-
-            tooltip = {
-              pos: Math.min(start, state.doc.length),
-              end: Math.min(end, state.doc.length),
-              create(tooltipView) {
-                return {
-                  dom: container,
-                  offset: { x: 0, y: 4 },
-                  getCoords(_pos) {
-                    const docLength = tooltipView.state.doc.length;
-                    const content = tooltipView.contentDOM.getBoundingClientRect();
-                    const startCoords = tooltipView.coordsAtPos(Math.min(start, docLength));
-                    const endCoords = tooltipView.coordsAtPos(Math.min(end, docLength));
-                    const top = Math.max(
-                      content.top,
-                      Math.min(content.bottom, startCoords?.top ?? content.top),
-                    );
-                    const bottom = Math.max(
-                      top,
-                      Math.min(content.bottom, endCoords?.bottom ?? startCoords?.bottom ?? top),
-                    );
-                    const left = Math.max(
-                      content.left,
-                      Math.min(content.right, startCoords?.left ?? content.left),
-                    );
-                    const right = Math.max(left, Math.min(content.right, endCoords?.right ?? left));
-
-                    return { left, right, top, bottom };
-                  },
-                };
-              },
-            };
-
-            break;
+            return;
           }
 
-          const { render } = item;
-          if (render) {
-            const container = document.createElement("div");
-            container.classList.add("typst-popup-render");
+          let tooltip: Tooltip | null = null;
 
-            const svg = document.createElement("div");
-            svg.style.width = render.width + "px";
-            svg.style.height = render.height + "px";
-            svg.style.transform = `translateX(-${render.xOffset}px)`;
-            svg.setHTMLUnsafe(render.svg);
+          // Find which frame contains the cursor
+          for (const item of tooltips) {
+            const { range } = item;
+            const { start, end } = range;
+            if (pos < start || pos > end) continue;
 
-            container.append(svg);
+            if (isMathmlTooltip(item) || isPositionedMathTooltip(item)) {
+              const container = document.createElement("div");
+              container.classList.add("typst-popup-render", "typst-html");
+              container.innerHTML = sanitizeTypstHtml(item.html);
 
-            tooltip = {
-              pos: Math.min(start, state.doc.length),
-              end: Math.min(end, state.doc.length),
-              create(tooltipView) {
-                return {
-                  dom: container,
-                  offset: { x: 0, y: 4 },
-                  getCoords(_pos) {
-                    const docLength = tooltipView.state.doc.length;
-                    const content = tooltipView.contentDOM.getBoundingClientRect();
-                    const startCoords = tooltipView.coordsAtPos(Math.min(start, docLength));
-                    const endCoords = tooltipView.coordsAtPos(Math.min(end, docLength));
-                    const top = Math.max(
-                      content.top,
-                      Math.min(content.bottom, startCoords?.top ?? content.top),
-                    );
-                    const bottom = Math.max(
-                      top,
-                      Math.min(content.bottom, endCoords?.bottom ?? startCoords?.bottom ?? top),
-                    );
-                    const left = Math.max(
-                      content.left,
-                      Math.min(content.right, startCoords?.left ?? content.left),
-                    );
-                    const right = Math.max(left, Math.min(content.right, endCoords?.right ?? left));
+              tooltip = {
+                pos: Math.min(start, state.doc.length),
+                end: Math.min(end, state.doc.length),
+                create(tooltipView) {
+                  return {
+                    dom: container,
+                    offset: { x: 0, y: 4 },
+                    getCoords(_pos) {
+                      const docLength = tooltipView.state.doc.length;
+                      const content = tooltipView.contentDOM.getBoundingClientRect();
+                      const startCoords = tooltipView.coordsAtPos(Math.min(start, docLength));
+                      const endCoords = tooltipView.coordsAtPos(Math.min(end, docLength));
+                      const top = Math.max(
+                        content.top,
+                        Math.min(content.bottom, startCoords?.top ?? content.top),
+                      );
+                      const bottom = Math.max(
+                        top,
+                        Math.min(content.bottom, endCoords?.bottom ?? startCoords?.bottom ?? top),
+                      );
+                      const left = Math.max(
+                        content.left,
+                        Math.min(content.right, startCoords?.left ?? content.left),
+                      );
+                      const right = Math.max(
+                        left,
+                        Math.min(content.right, endCoords?.right ?? left),
+                      );
 
-                    return { left, right, top, bottom };
-                  },
-                };
-              },
-            };
+                      return { left, right, top, bottom };
+                    },
+                  };
+                },
+              };
 
-            break;
+              break;
+            }
+
+            const { render } = item;
+            if (render) {
+              const container = document.createElement("div");
+              container.classList.add("typst-popup-render");
+
+              const svg = document.createElement("div");
+              svg.style.width = render.width + "px";
+              svg.style.height = render.height + "px";
+              svg.style.transform = `translateX(-${render.xOffset}px)`;
+              svg.setHTMLUnsafe(render.svg);
+
+              container.append(svg);
+
+              tooltip = {
+                pos: Math.min(start, state.doc.length),
+                end: Math.min(end, state.doc.length),
+                create(tooltipView) {
+                  return {
+                    dom: container,
+                    offset: { x: 0, y: 4 },
+                    getCoords(_pos) {
+                      const docLength = tooltipView.state.doc.length;
+                      const content = tooltipView.contentDOM.getBoundingClientRect();
+                      const startCoords = tooltipView.coordsAtPos(Math.min(start, docLength));
+                      const endCoords = tooltipView.coordsAtPos(Math.min(end, docLength));
+                      const top = Math.max(
+                        content.top,
+                        Math.min(content.bottom, startCoords?.top ?? content.top),
+                      );
+                      const bottom = Math.max(
+                        top,
+                        Math.min(content.bottom, endCoords?.bottom ?? startCoords?.bottom ?? top),
+                      );
+                      const left = Math.max(
+                        content.left,
+                        Math.min(content.right, startCoords?.left ?? content.left),
+                      );
+                      const right = Math.max(
+                        left,
+                        Math.min(content.right, endCoords?.right ?? left),
+                      );
+
+                      return { left, right, top, bottom };
+                    },
+                  };
+                },
+              };
+
+              break;
+            }
           }
-        }
 
-        view.dispatch({ effects: tooltipStateEffect.of(tooltip) });
-      });
-    },
-  }));
+          view.dispatch({ effects: tooltipStateEffect.of(tooltip) });
+        });
+      },
+    };
+  });

@@ -124,34 +124,65 @@ impl TypstState {
 
     #[wasm_bindgen(js_name = "setTheme")]
     pub fn set_theme(&mut self, id: &TypstFileId, theme: ThemeColors) {
+        let changed = self.get_space_context(id).theme.hash() != theme.hash();
+        if !changed {
+            return;
+        }
+
         // The code-block theme travels with the palette: a per-theme virtual
         // file means switching themes can never serve the previous colors.
         self.insert_syntax_theme(&theme);
-        self.get_space_context_mut(id).theme = theme;
+        let context = self.get_space_context_mut(id);
+        context.theme = theme;
+        context.invalidate_style();
         self.revision += 1;
     }
 
     #[wasm_bindgen(js_name = "setFont")]
     pub fn set_font(&mut self, id: &TypstFileId, font: String) {
-        self.get_space_context_mut(id).font = font;
+        let context = self.get_space_context_mut(id);
+        if context.font == font {
+            return;
+        }
+
+        context.font = font;
+        context.invalidate_style();
         self.revision += 1;
     }
 
     #[wasm_bindgen(js_name = "setMathFont")]
     pub fn set_math_font(&mut self, id: &TypstFileId, math_font: Option<String>) {
-        self.get_space_context_mut(id).math_font = math_font;
+        let context = self.get_space_context_mut(id);
+        if context.math_font == math_font {
+            return;
+        }
+
+        context.math_font = math_font;
+        context.invalidate_style();
         self.revision += 1;
     }
 
     #[wasm_bindgen(js_name = "setCodeFont")]
     pub fn set_code_font(&mut self, id: &TypstFileId, code_font: Option<String>) {
-        self.get_space_context_mut(id).code_font = code_font;
+        let context = self.get_space_context_mut(id);
+        if context.code_font == code_font {
+            return;
+        }
+
+        context.code_font = code_font;
+        context.invalidate_style();
         self.revision += 1;
     }
 
     #[wasm_bindgen(js_name = "setTextSize")]
     pub fn set_text_size(&mut self, id: &TypstFileId, text_size: f64) {
-        self.get_space_context_mut(id).text_size = text_size;
+        let context = self.get_space_context_mut(id);
+        if context.text_size == text_size {
+            return;
+        }
+
+        context.text_size = text_size;
+        context.invalidate_style();
         self.revision += 1;
     }
 
@@ -162,8 +193,13 @@ impl TypstState {
     #[wasm_bindgen(js_name = "setTypography")]
     pub fn set_typography(&mut self, id: &TypstFileId, ligatures: bool, kerning: bool) {
         let context = self.get_space_context_mut(id);
+        if context.ligatures == ligatures && context.kerning == kerning {
+            return;
+        }
+
         context.ligatures = ligatures;
         context.kerning = kerning;
+        context.invalidate_style();
         self.revision += 1;
     }
 
@@ -175,6 +211,7 @@ impl TypstState {
         let context = self.get_space_context_mut(id);
         if context.document_style != styled {
             context.document_style = styled;
+            context.invalidate_style();
             self.revision += 1;
         }
     }
@@ -191,8 +228,9 @@ impl TypstState {
         reason: String,
         target: String,
     ) {
-        self.world.set_inputs(page, workspace, reason, target);
-        self.revision += 1;
+        if self.world.set_inputs(page, workspace, reason, target) {
+            self.revision += 1;
+        }
     }
 
     /// Replaces the workspace values autocomplete uses: page ids and titles,
@@ -218,7 +256,13 @@ impl TypstState {
 
     #[wasm_bindgen(js_name = "setLocale")]
     pub fn set_locale(&mut self, id: &TypstFileId, locale: String) {
-        self.get_space_context_mut(id).locale = locale;
+        let context = self.get_space_context_mut(id);
+        if context.locale == locale {
+            return;
+        }
+
+        context.locale = locale;
+        context.invalidate_style();
         self.revision += 1;
     }
 
@@ -297,7 +341,11 @@ impl TypstState {
 
     #[wasm_bindgen(js_name = "insertSource")]
     pub fn insert_source(&mut self, id: &TypstFileId, text: String) {
-        self.world.insert_source(id.inner(), text);
+        let file_id = id.inner();
+        self.world.insert_source(file_id, text);
+        for context in self.source_context_map.values() {
+            context.mark_source_dirty(file_id);
+        }
         self.bump_source_revisions();
     }
 
@@ -399,6 +447,10 @@ impl TypstState {
     #[wasm_bindgen(js_name = "evictCaches")]
     pub fn evict_caches(&mut self) {
         comemo::evict(0);
+        for context in self.source_context_map.values_mut() {
+            context.html_tooltip_cache = None;
+            context.paged_tooltip_cache = None;
+        }
     }
 
     /// Evicts entries unused across two eviction rounds. The heap watchdog

@@ -16,7 +16,7 @@ use typst::{
 };
 use typst_svg::svg_in_html;
 
-use super::BoundFrameItem;
+use super::{BoundFrameItem, FrameItemsChunk, PagedTooltipCache};
 use crate::{
     bindings::{TypstDiagnostic, TypstFileId},
     renderer::paged::{
@@ -94,7 +94,7 @@ pub fn render_svgs_by_items_ctx(
     let PagedRender {
         chunks,
         tooltips,
-        overlays: _,
+        overlays,
         diagnostics,
         document,
         text: frame_text,
@@ -131,6 +131,47 @@ pub fn render_svgs_by_items_ctx(
             .max()
             .unwrap_or_default();
 
+        let mut tooltips = Some(tooltips);
+        let focused_tooltips: Vec<SvgRangedFrame> = if include_tooltips && focus.is_some() {
+            tooltips
+                .as_ref()
+                .unwrap()
+                .iter()
+                .map(|chunk| render_tooltip_svg(chunk, &link_resolver))
+                .collect()
+        } else {
+            Vec::new()
+        };
+
+        let cache_all = include_tooltips && (focus.is_none() || !focused_tooltips.is_empty());
+
+        if cache_all {
+            let (prelude_hash, layout, eq_ranges) = ctx.note.last_sync.as_ref().map_or(
+                (0, crate::source::SynthLayout::Blocks, Vec::new()),
+                |last| {
+                    (
+                        source_hash(&last.prelude),
+                        last.layout,
+                        last.equation_ranges.clone(),
+                    )
+                },
+            );
+            let chunks = if focus.is_none() {
+                tooltips.take().unwrap_or_default()
+            } else {
+                crate::renderer::paged::items::equation_tooltips(
+                    &chunks, &overlays, &eq_ranges, None, ctx.note, ctx.world,
+                )
+            };
+            ctx.note.paged_tooltip_cache = Some(PagedTooltipCache {
+                source_revision: ctx.note.source_revision(),
+                width: ctx.note.width.clone(),
+                prelude_hash,
+                layout,
+                chunks,
+            });
+        }
+
         let frames = chunks
             .into_iter()
             .map(|chunk| {
@@ -156,30 +197,21 @@ pub fn render_svgs_by_items_ctx(
             })
             .collect();
 
-        let tooltips = tooltips
-            .into_iter()
-            .map(|chunk| {
-                let items = Prehashed::new(chunk.items);
-
-                let width = Abs::pt(chunk.width);
-                let height = Abs::pt(chunk.height);
-                let x_offset = Abs::pt(chunk.x_offset);
-                let y_offset = Abs::pt(chunk.y_offset);
-
-                render_svg(
-                    items,
-                    chunk.range,
-                    width,
-                    height,
-                    x_offset,
-                    y_offset,
-                    Abs::zero(),
-                    width,
-                    link_resolver,
-                    false,
-                )
-            })
-            .collect();
+        let tooltips = if include_tooltips && focus.is_none() {
+            ctx.note
+                .paged_tooltip_cache
+                .as_ref()
+                .map(|cache| {
+                    cache
+                        .chunks
+                        .iter()
+                        .map(|chunk| render_tooltip_svg(chunk, &link_resolver))
+                        .collect()
+                })
+                .unwrap_or_default()
+        } else {
+            focused_tooltips
+        };
 
         (frames, tooltips)
     } else {
@@ -205,7 +237,7 @@ pub fn render_svgs_by_items_ctx(
 
     // Tooltips keep their own definitions, and no tooltip path asks for their
     // metadata, so the scan that `render_svg` did for them is dropped here.
-    let tooltips: Vec<SvgRangedFrame> = tooltips.into_iter().map(|frame| frame.frame).collect();
+    let tooltips: Vec<SvgRangedFrame> = tooltips;
 
     SvgRender {
         frames,
@@ -448,12 +480,78 @@ fn share_frame_defs(frames: &mut [RenderedFrame]) -> Option<String> {
         // references, which is what makes a wrong split a lost saving instead of
         // missing glyphs.
         if frame.defs.refs.iter().all(|id| keys.contains(id)) {
-            let stripped = strip_defs(&frame.frame.render.svg, &frame.defs.blocks);
-            frame.frame.render.svg = stripped.into();
+            let stripped = frame.stripped_svg.clone();
+            frame.frame.render.svg = stripped;
         }
     }
 
     Some(defs)
+}
+
+/// Renders one tooltip chunk to an SVG frame. Tooltips keep their own
+/// definitions because they render independently of the page frames.
+fn render_tooltip_svg(
+    chunk: &FrameItemsChunk,
+    link_resolver: &Tracked<LateLinkResolver>,
+) -> SvgRangedFrame {
+    let width = Abs::pt(chunk.width);
+    let height = Abs::pt(chunk.height);
+    let x_offset = Abs::pt(chunk.x_offset);
+    let y_offset = Abs::pt(chunk.y_offset);
+
+    render_svg(
+        Prehashed::new(chunk.items.clone()),
+        chunk.range.clone(),
+        width,
+        height,
+        x_offset,
+        y_offset,
+        Abs::zero(),
+        width,
+        *link_resolver,
+        false,
+    )
+    .frame
+}
+
+/// Renders the tooltip chunk under `caret` from the last paged render.
+/// `None` means the cache is stale and the caller must recompile.
+pub(crate) fn paged_tooltip_at_ctx(
+    ctx: &RenderContext<'_>,
+    caret: usize,
+) -> Option<Vec<SvgRangedFrame>> {
+    let cache = ctx.note.paged_tooltip_cache.as_ref()?;
+    let Some(last) = ctx.note.last_sync.as_ref() else {
+        return None;
+    };
+    if cache.source_revision != ctx.note.source_revision()
+        || cache.width != ctx.note.width
+        || cache.prelude_hash != source_hash(&last.prelude)
+        || cache.layout != last.layout
+    {
+        return None;
+    }
+
+    let document = ctx.note.paged_document.as_ref()?;
+    let link_resolver = LateLinkResolver::new(None, document.introspector().as_ref());
+    let link_resolver = link_resolver.track();
+
+    let tooltips = tooltip_chunk_at(&cache.chunks, caret)
+        .into_iter()
+        .map(|chunk| render_tooltip_svg(chunk, &link_resolver))
+        .collect();
+
+    Some(tooltips)
+}
+
+/// The equation tooltip under `caret`. Ranges are disjoint; on a boundary
+/// between two equations this matches the old `equation_of` search and picks
+/// the later one.
+fn tooltip_chunk_at(chunks: &[FrameItemsChunk], caret: usize) -> Option<&FrameItemsChunk> {
+    chunks
+        .iter()
+        .rev()
+        .find(|chunk| caret >= chunk.range.start && caret <= chunk.range.end)
 }
 
 /// Renders a single SVG frame from a set of frame items and metadata.
@@ -521,6 +619,11 @@ fn render_svg(
     let svg: EcoString =
         svg_in_html(&frame, Abs::pt(1.0), false, None, "", &[], link_resolver).into();
     let defs = frame_defs(&svg);
+    let stripped_svg = if pad_glyph {
+        strip_defs(&svg, &defs.blocks).into()
+    } else {
+        EcoString::new()
+    };
 
     let width = width.to_pt();
     let height = height.to_pt();
@@ -541,6 +644,7 @@ fn render_svg(
     RenderedFrame {
         frame: SvgRangedFrame { range, render },
         defs,
+        stripped_svg,
     }
 }
 
@@ -600,6 +704,9 @@ struct FrameDefs {
 struct RenderedFrame {
     frame: SvgRangedFrame,
     defs: FrameDefs,
+    /// The frame SVG with its own `<defs>` removed, cached so warm compiles
+    /// do not re-strip every frame.
+    stripped_svg: EcoString,
 }
 
 /// Rendered SVG data for a frame, including metadata.

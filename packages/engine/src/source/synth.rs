@@ -195,14 +195,23 @@ fn sync_source_context_with_layout_inner(
         && last.layout == layout
         && last.host_blocks == host_blocks
     {
-        if context.restore_sources_changed() {
+        let (synth_dirty, render_dirty, ide_dirty) = context.take_dirty_sources();
+        if synth_dirty || render_dirty || ide_dirty {
             context.bump_source_revision();
         }
 
-        world.insert_source_object(context.synth_id, last.synth_source.clone());
-        world.insert_source_object(context.ide_id, last.synth_source.clone());
-        world.insert_source_object(context.render_id, last.render_source.clone());
-        context.render_map = last.render_map.clone();
+        if synth_dirty {
+            world.insert_source_object(context.synth_id, last.synth_source.clone());
+            world.insert_source_object(context.ide_id, last.synth_source.clone());
+        } else if ide_dirty {
+            world.insert_source_object(context.ide_id, last.synth_source.clone());
+        }
+
+        if render_dirty {
+            world.insert_source_object(context.render_id, last.render_source.clone());
+            context.render_map = last.render_map.clone();
+        }
+
         context.marked_raw_ranges.clear();
         context.mark_synced();
         world.main_id = Some(context.synth_id);

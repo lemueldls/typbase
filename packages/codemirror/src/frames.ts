@@ -258,6 +258,14 @@ export function pruneFrameHeights(path: string, starts: readonly number[]): void
 
 const rangeHeightCache = new LRUCache<string, Map<number, number>>({ max: 16 });
 
+/** Drops module-level rendered markup caches when the workspace changes. */
+export function clearFrameCaches(): void {
+  frameSvgCache.clear();
+  frameHtmlCache.clear();
+  frameHeightCache.clear();
+  rangeHeightCache.clear();
+}
+
 /**
  * Pins a container's SVG to the compiled frame size (via CSS variables). The
  * container keeps max-width: 100% so it never exceeds the line. An explicit

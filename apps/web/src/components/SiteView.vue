@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { WorkspaceStore } from "@typbase/storage";
 import type { PageMeta, SitePageSettings, SiteSettings, SiteVisibility } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
 
@@ -21,7 +22,7 @@ import {
 import { createZip } from "~/lib/zip";
 
 const props = defineProps<{
-  store: import("@typbase/storage").WorkspaceStore;
+  store: WorkspaceStore;
 }>();
 
 const emit = defineEmits<{

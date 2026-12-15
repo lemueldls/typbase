@@ -80,13 +80,15 @@ impl TypstWorld {
     /// the compile reason (`editor`, `resolve`, `render`, `chat`), and the
     /// output target (`html` or `paged`). Rebuilding the library drops memoized
     /// compiles, so callers set this when the values actually change.
+    ///
+    /// Returns whether the inputs changed and the library was rebuilt.
     pub fn set_inputs(
         &mut self,
         page: Option<String>,
         workspace: Option<String>,
         reason: String,
         target: String,
-    ) {
+    ) -> bool {
         let mut inputs = Dict::new();
         if let Some(page) = page {
             inputs.insert("page".into(), Value::Str(page.into()));
@@ -97,8 +99,14 @@ impl TypstWorld {
         inputs.insert("reason".into(), Value::Str(reason.into()));
         inputs.insert("target".into(), Value::Str(target.into()));
 
+        if inputs == self.inputs {
+            return false;
+        }
+
         self.inputs = inputs;
         self.library = build_library(self.features.clone(), &self.inputs);
+
+        true
     }
 
     pub fn insert_source(&mut self, id: FileId, text: String) {

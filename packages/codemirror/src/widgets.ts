@@ -6,10 +6,11 @@ import type {
   SourceStyleSpan,
   SvgRangedFrame,
   TypstDiagnostic,
+  TypstRequest,
   TypstState,
 } from "@typbase/engine";
 
-import { forEachDiagnostic, setDiagnostics } from "@codemirror/lint";
+import { forEachDiagnostic, setDiagnostics, setDiagnosticsEffect } from "@codemirror/lint";
 import { RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin } from "@codemirror/view";
 
@@ -34,7 +35,7 @@ import {
 } from "./frames";
 import { cellIndexAt, notebookRefreshEffect } from "./notebook";
 import { decorateNotebook, notebookRailMenuOpen } from "./notebook-widgets";
-import { buildSourceStyleDecorations, sourceStyleEffect } from "./source-style";
+import { buildSourceStyleDecorations, sameSourceStyles, sourceStyleEffect } from "./source-style";
 import { syncedSourceText } from "./sync";
 
 interface CompiledDocument {
@@ -73,26 +74,53 @@ function compileCacheKey(
 
 const SCROLLBAR_ALLOWANCE = 12;
 
-function diagnosticSignature(state: EditorState): string {
-  let signature = "";
-  forEachDiagnostic(state, (diagnostic) => {
-    signature += `${diagnostic.from}:${diagnostic.to}:${diagnostic.severity}:${diagnostic.message};`;
-  });
+function hasLintEffect(update: ViewUpdate): boolean {
+  return update.transactions.some((transaction) =>
+    transaction.effects.some((effect) => effect.is(setDiagnosticsEffect)),
+  );
+}
 
-  return signature;
+function collectLints(state: EditorState): readonly Diagnostic[] {
+  const lints: Diagnostic[] = [];
+  forEachDiagnostic(state, (diagnostic) => lints.push(diagnostic));
+  return lints;
+}
+
+interface TooltipLookup {
+  available: boolean;
+  tooltips: RenderedTooltip[];
+}
+
+function lookupEquationTooltip(
+  typstState: TypstState,
+  fileId: FileId,
+  renderer: RendererKind,
+  caret: number,
+): TooltipLookup {
+  const state = typstState as unknown as {
+    htmlTooltipAt?: (id: FileId, caret: number) => TooltipLookup;
+    pagedTooltipAt?: (id: FileId, caret: number) => TooltipLookup;
+  };
+  const result =
+    renderer === "html"
+      ? state.htmlTooltipAt?.(fileId, caret)
+      : state.pagedTooltipAt?.(fileId, caret);
+
+  return result ?? { available: false, tooltips: [] };
 }
 
 function sameLints(left: readonly Diagnostic[], right: readonly Diagnostic[]): boolean {
   return (
-    left.length === right.length &&
-    left.every(
-      (lint, index) =>
-        lint.from === right[index]?.from &&
-        lint.to === right[index]?.to &&
-        lint.severity === right[index]?.severity &&
-        lint.message === right[index]?.message &&
-        lint.markClass === right[index]?.markClass,
-    )
+    left === right ||
+    (left.length === right.length &&
+      left.every(
+        (lint, index) =>
+          lint.from === right[index]?.from &&
+          lint.to === right[index]?.to &&
+          lint.severity === right[index]?.severity &&
+          lint.message === right[index]?.message &&
+          lint.markClass === right[index]?.markClass,
+      ))
   );
 }
 
@@ -367,6 +395,22 @@ interface DecorateArgs {
   renderFrames?: boolean;
   cache: DecorationCache;
   docText?: string;
+  docChanged?: boolean;
+  focusChanged?: boolean;
+  lintChanged?: boolean;
+  geometryChanged?: boolean;
+  measuredWidth?: number;
+}
+
+interface HtmlCompile {
+  frames: HtmlItemFrame[];
+  tooltips: RenderedTooltip[];
+  styles: string | null;
+  equation_ranges: [number, number][];
+  source_styles: SourceStyleSpan[];
+  diagnostics: TypstDiagnostic[];
+  requests: TypstRequest[];
+  paged_fallback: string | null;
 }
 
 function decorate({
@@ -394,11 +438,21 @@ function decorate({
   renderFrames = true,
   cache,
   docText,
+  docChanged = update.docChanged,
+  focusChanged = update.focusChanged,
+  lintChanged = hasLintEffect(update),
+  geometryChanged = update.geometryChanged,
+  measuredWidth,
 }: DecorateArgs): DecorateResult {
   const cacheKey = compileCacheKey(path, typstState, renderer, splitLines, revision);
-  const contentWidth = editorRenderWidth(update.view.scrollDOM, update.view.contentDOM);
-  const lints: Diagnostic[] = [];
-  forEachDiagnostic(update.state, (diagnostic) => lints.push(diagnostic));
+  const contentWidth =
+    measuredWidth !== undefined
+      ? measuredWidth
+      : widthChanged || !cache.result || geometryChanged
+        ? editorRenderWidth(update.view.scrollDOM, update.view.contentDOM)
+        : cache.result.contentWidth;
+  const lints =
+    !docChanged && !lintChanged && cache.result ? cache.result.lints : collectLints(update.state);
 
   let frames: RenderedFrame[];
   let tooltips: RenderedTooltip[];
@@ -408,25 +462,38 @@ function decorate({
   let tooltipFocus: number | null;
   let usedRenderer: RendererKind = renderer;
 
-  if (update.docChanged) shiftFrameHeights(path, update.changes);
-
   const cachedCompile = cache.compile?.key === cacheKey ? cache.compile.value : undefined;
-  const mustCompile = forced || update.docChanged || widthChanged || !cachedCompile;
+  const caret = update.state.selection.main.from;
+  let lookedUpTooltips: RenderedTooltip[] | undefined;
+  let compileForTooltip = false;
+
+  if (!forced && !docChanged && !widthChanged && cachedCompile) {
+    const tooltipCoversCaret = cachedCompile.tooltips.some(
+      ({ range }) => caret >= range.start && caret <= range.end,
+    );
+    const inEquation = cachedCompile.equationRanges.some(
+      ([start, end]) => caret >= start && caret <= end,
+    );
+
+    if (!tooltipCoversCaret && inEquation) {
+      const lookup = lookupEquationTooltip(typstState, fileId, cachedCompile.renderer, caret);
+      if (lookup.available) {
+        if (lookup.tooltips.length > 0 || cachedCompile.tooltips.length > 0) {
+          cachedCompile.tooltips = lookup.tooltips;
+          cachedCompile.focus = caret;
+          lookedUpTooltips = lookup.tooltips;
+        }
+      } else {
+        compileForTooltip = true;
+      }
+    }
+  }
+
+  const mustCompile = forced || docChanged || widthChanged || !cachedCompile || compileForTooltip;
   const text = docText ?? (mustCompile || notebook ? update.state.doc.toString() : "");
 
   if (mustCompile) {
     const focus = update.state.selection.main.from;
-
-    type HtmlCompile = {
-      frames: HtmlItemFrame[];
-      tooltips: RenderedTooltip[];
-      styles: string | null;
-      equation_ranges: [number, number][];
-      source_styles: SourceStyleSpan[];
-      diagnostics: TypstDiagnostic[];
-      requests: import("@typbase/engine").TypstRequest[];
-      paged_fallback: string | null;
-    };
 
     let paged: ReturnType<TypstState["compilePaged"]> | null = null;
     let html: HtmlCompile | null = null;
@@ -652,7 +719,17 @@ function decorate({
       }
     }
 
-    if (sameActiveFrames(cache.result.active, active)) return cache.result;
+    if (sameActiveFrames(cache.result.active, active)) {
+      if (lookedUpTooltips === undefined) return cache.result;
+
+      const updated: DecorateResult = {
+        ...cache.result,
+        tooltips,
+        tooltipFocus,
+      };
+      cache.result = updated;
+      return updated;
+    }
   }
 
   const built = buildDecorations({
@@ -670,7 +747,7 @@ function decorate({
     onNavigate,
     onNavigatePlugin,
     previousState: update.startState,
-    focusChanged: update.focusChanged,
+    focusChanged,
     reuseInactive: sameContext ? cache.result?.inactive : undefined,
   });
 
@@ -807,12 +884,46 @@ export const typstViewPlugin = (
     let pointerDown = false;
     const renderFrames = options.renderFrames ?? true;
     const cache: DecorationCache = {};
+    let lastContentWidth: number | undefined;
     let lastDispatched: DecorateResult | undefined;
     let lastSourceStyles: readonly SourceStyleSpan[] | undefined;
     let sourceStyleDecorations: DecorationSet = Decoration.none;
     let lastTooltips: RenderedTooltip[] | undefined;
     let lastEquationRanges: [number, number][] | undefined;
     let lastTooltipFocus: number | null | undefined;
+
+    let pendingUpdate: ViewUpdate | undefined;
+    let pendingDocText: string | undefined;
+    let pendingScheduled = false;
+    let pendingWidthChanged = false;
+    let pendingForced = false;
+    let pendingDocChanged = false;
+    let pendingFocusChanged = false;
+    let pendingLintChanged = false;
+    let pendingGeometryChanged = false;
+
+    const takePending = () => {
+      const pending = {
+        update: pendingUpdate,
+        docText: pendingDocText,
+        widthChanged: pendingWidthChanged,
+        forced: pendingForced,
+        docChanged: pendingDocChanged,
+        focusChanged: pendingFocusChanged,
+        lintChanged: pendingLintChanged,
+        geometryChanged: pendingGeometryChanged,
+      };
+      pendingUpdate = undefined;
+      pendingDocText = undefined;
+      pendingWidthChanged = false;
+      pendingForced = false;
+      pendingDocChanged = false;
+      pendingFocusChanged = false;
+      pendingLintChanged = false;
+      pendingGeometryChanged = false;
+
+      return pending;
+    };
 
     /**
      * Reflows once the pane width has settled. A drag keeps the compiled frame
@@ -827,11 +938,9 @@ export const typstViewPlugin = (
       // The last pointer move can land before the resize observer reports the
       // settled width, so measure once more before the compile.
       try {
-        typstState.resize(
-          fileId,
-          editorRenderWidth(_view.scrollDOM, _view.contentDOM),
-          locked ? _view.scrollDOM.clientHeight : undefined,
-        );
+        const width = editorRenderWidth(_view.scrollDOM, _view.contentDOM);
+        lastContentWidth = width;
+        typstState.resize(fileId, width, locked ? _view.scrollDOM.clientHeight : undefined);
       } catch (error) {
         console.error("[typst] resize panicked:", error);
         options.onPanic?.(fileId);
@@ -895,6 +1004,7 @@ export const typstViewPlugin = (
             if (!current || !RangeSet.eq([current], [result.decorations])) return;
 
             const contentWidth = editorRenderWidth(view.scrollDOM, view.contentDOM);
+            lastContentWidth = contentWidth;
             const lints: Diagnostic[] = [];
             forEachDiagnostic(view.state, (diagnostic) => lints.push(diagnostic));
 
@@ -959,14 +1069,17 @@ export const typstViewPlugin = (
             transaction.effects.some((effect) => effect.is(typstRecompileEffect)),
           );
         firstUpdate = false;
+        if (update.docChanged) shiftFrameHeights(path, update.changes);
 
         if (update.geometryChanged) {
           const { scrollDOM, contentDOM } = update.view;
+          const width = editorRenderWidth(scrollDOM, contentDOM);
+          lastContentWidth = width;
 
           try {
             widthChanged = typstState.resize(
               fileId,
-              editorRenderWidth(scrollDOM, contentDOM),
+              width,
               locked ? scrollDOM.clientHeight : undefined,
             );
           } catch (error) {
@@ -994,8 +1107,7 @@ export const typstViewPlugin = (
         }
 
         const focusChanged = update.focusChanged && !(options.notebook && notebookRailMenuOpen());
-        const lintChanged =
-          diagnosticSignature(update.startState) !== diagnosticSignature(update.state);
+        const lintChanged = hasLintEffect(update);
         let docText: string | undefined;
         if (update.docChanged) {
           for (let index = update.transactions.length - 1; index >= 0; index--) {
@@ -1009,83 +1121,113 @@ export const typstViewPlugin = (
         }
 
         if (
-          update.docChanged ||
-          update.selectionSet ||
-          focusChanged ||
-          lintChanged ||
-          forced ||
-          refresh
+          !(
+            update.docChanged ||
+            update.selectionSet ||
+            focusChanged ||
+            lintChanged ||
+            forced ||
+            refresh
+          )
         ) {
-          queueMicrotask(() => {
-            let result: DecorateResult;
-            try {
-              result = decorate({
-                fileId,
-                spaceId,
-                path,
-                prelude: prelude.value,
-                locked,
-                update,
-                updateInWidget: false,
-                widthChanged,
-                forced,
-                typstState,
-                renderer: options.renderer,
-                splitLines: options.splitLines,
-                revision: options.revision,
-                onRequests: options.onRequests,
-                onPanic: options.onPanic,
-                onCompile: options.onCompile,
-                onExternalLink: options.onExternalLink,
-                onNavigate: options.onNavigate,
-                onNavigatePlugin: options.onNavigatePlugin,
-                documentStyle: options.documentStyle,
-                notebook: options.notebook,
-                renderFrames,
-                cache,
-                docText,
-              });
-            } catch (error) {
-              console.error("[typst] decorate panicked:", error);
-              options.onPanic?.(fileId);
+          return;
+        }
 
-              return;
-            }
+        pendingUpdate = update;
+        if (docText !== undefined) pendingDocText = docText;
+        pendingWidthChanged ||= widthChanged;
+        pendingForced ||= forced;
+        pendingDocChanged ||= update.docChanged;
+        pendingFocusChanged ||= focusChanged;
+        pendingLintChanged ||= lintChanged;
+        pendingGeometryChanged ||= update.geometryChanged;
 
-            if (!result) return;
+        if (pendingScheduled) return;
+        pendingScheduled = true;
 
-            if (result !== lastDispatched) {
-              const stateEffects: StateEffect<unknown>[] = [
-                typstStateEffect.of({ decorations: result.decorations }),
-              ];
-              if (result.sourceStyles !== lastSourceStyles) {
+        queueMicrotask(() => {
+          pendingScheduled = false;
+          const pending = takePending();
+          const latest = pending.update;
+          if (!latest) return;
+
+          let result: DecorateResult;
+          try {
+            result = decorate({
+              fileId,
+              spaceId,
+              path,
+              prelude: prelude.value,
+              locked,
+              update: latest,
+              updateInWidget: false,
+              widthChanged: pending.widthChanged,
+              forced: pending.forced,
+              docChanged: pending.docChanged,
+              focusChanged: pending.focusChanged,
+              lintChanged: pending.lintChanged,
+              geometryChanged: pending.geometryChanged,
+              measuredWidth: lastContentWidth,
+              typstState,
+              renderer: options.renderer,
+              splitLines: options.splitLines,
+              revision: options.revision,
+              onRequests: options.onRequests,
+              onPanic: options.onPanic,
+              onCompile: options.onCompile,
+              onExternalLink: options.onExternalLink,
+              onNavigate: options.onNavigate,
+              onNavigatePlugin: options.onNavigatePlugin,
+              documentStyle: options.documentStyle,
+              notebook: options.notebook,
+              renderFrames,
+              cache,
+              docText: pending.docText,
+            });
+          } catch (error) {
+            console.error("[typst] decorate panicked:", error);
+            options.onPanic?.(fileId);
+
+            return;
+          }
+
+          if (!result) return;
+
+          if (result !== lastDispatched) {
+            const stateEffects: StateEffect<unknown>[] = [
+              typstStateEffect.of({ decorations: result.decorations }),
+            ];
+            if (!lastSourceStyles || !sameSourceStyles(result.sourceStyles, lastSourceStyles)) {
+              const hadStyles = lastSourceStyles !== undefined;
+              const hasStyles = result.sourceStyles.length > 0;
+              lastSourceStyles = result.sourceStyles;
+              if (hadStyles || hasStyles) {
                 sourceStyleDecorations = buildSourceStyleDecorations(result.sourceStyles);
-                lastSourceStyles = result.sourceStyles;
                 stateEffects.push(sourceStyleEffect.of({ decorations: sourceStyleDecorations }));
               }
-              if (
-                result.tooltips !== lastTooltips ||
-                result.equationRanges !== lastEquationRanges ||
-                result.tooltipFocus !== lastTooltipFocus
-              ) {
-                stateEffects.push(
-                  tooltipsStateEffect.of({
-                    tooltips: result.tooltips,
-                    ranges: result.equationRanges,
-                    focus: result.tooltipFocus,
-                  }),
-                );
-                lastTooltips = result.tooltips;
-                lastEquationRanges = result.equationRanges;
-                lastTooltipFocus = result.tooltipFocus;
-              }
-              update.view.dispatch({ effects: stateEffects });
-              lastDispatched = result;
             }
+            if (
+              result.tooltips !== lastTooltips ||
+              result.equationRanges !== lastEquationRanges ||
+              result.tooltipFocus !== lastTooltipFocus
+            ) {
+              stateEffects.push(
+                tooltipsStateEffect.of({
+                  tooltips: result.tooltips,
+                  ranges: result.equationRanges,
+                  focus: result.tooltipFocus,
+                }),
+              );
+              lastTooltips = result.tooltips;
+              lastEquationRanges = result.equationRanges;
+              lastTooltipFocus = result.tooltipFocus;
+            }
+            latest.view.dispatch({ effects: stateEffects });
+            lastDispatched = result;
+          }
 
-            if (!result.measured) remeasureActive(update, result);
-          });
-        }
+          if (!result.measured) remeasureActive(latest, result);
+        });
       },
       destroy() {
         clearTimeout(resizeTimer);

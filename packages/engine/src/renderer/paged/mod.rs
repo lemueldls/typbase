@@ -23,7 +23,7 @@ use wasm_bindgen::prelude::*;
 #[cfg(feature = "pdf")]
 use crate::bindings::RenderPdfResult;
 use crate::{
-    bindings::{CheckResult, CompilePagedResult, TypstDiagnostic, TypstFileId},
+    bindings::{CheckResult, CompilePagedResult, PagedTooltipLookup, TypstDiagnostic, TypstFileId},
     source::{
         FrameText, FrameTextFrame, RenderTarget, SourceStyleSpan, SynthLayout, sync_source_state,
         sync_source_state_with_layout,
@@ -88,6 +88,17 @@ pub struct FrameItemsChunk {
     /// points. Nonzero when something taller than text (inline math, an image,
     /// a box) sets the top of the crop.
     pub text_top: f64,
+}
+
+/// Tooltip chunks from a paged render that included tooltips. The editor asks
+/// for the chunk under the caret without recompiling the note.
+#[derive(Debug)]
+pub(crate) struct PagedTooltipCache {
+    pub(crate) source_revision: u64,
+    pub(crate) width: String,
+    pub(crate) prelude_hash: u32,
+    pub(crate) layout: crate::source::SynthLayout,
+    pub(crate) chunks: Vec<FrameItemsChunk>,
 }
 
 /// A single frame item with bounds and range.
@@ -159,6 +170,26 @@ impl TypstState {
             source_styles: result.source_styles,
             diagnostics: result.diagnostics,
             requests: self.world.take_requests(),
+        }
+        .into_ts()?)
+    }
+
+    /// Tooltip for the equation under `caret` from the last paged render,
+    /// without recompiling the note.
+    #[wasm_bindgen(js_name = "pagedTooltipAt")]
+    pub fn paged_tooltip_at(
+        &mut self,
+        id: &TypstFileId,
+        caret: usize,
+    ) -> Result<Ts<PagedTooltipLookup>, JsError> {
+        let tooltips = self
+            .render_context(id)
+            .and_then(|ctx| svg::paged_tooltip_at_ctx(&ctx, caret));
+        let available = tooltips.is_some();
+
+        Ok(PagedTooltipLookup {
+            available,
+            tooltips: tooltips.unwrap_or_default(),
         }
         .into_ts()?)
     }

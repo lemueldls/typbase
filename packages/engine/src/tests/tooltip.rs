@@ -3,7 +3,13 @@
 use serde::Serialize;
 
 use crate::{
-    renderer::paged::{FrameItemsChunk, svg::render_svgs_by_items_with_options},
+    renderer::{
+        html::items::{HtmlTooltipKind, chunk_by_html_items, html_tooltip_at_ctx},
+        paged::{
+            FrameItemsChunk,
+            svg::{paged_tooltip_at_ctx, render_svgs_by_items, render_svgs_by_items_with_options},
+        },
+    },
     source::{RenderTarget, sync_source_state},
     tests::{fixtures, harness},
 };
@@ -411,4 +417,86 @@ fn a_caret_inside_a_bound_use_gets_the_use_popup() {
         .collect();
 
     assert_eq!(drawn, ["$ sum_(k=0)^n xn $"], "no popup for the use");
+}
+
+#[test]
+fn html_tooltip_lookup_reuses_last_compile() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = "Before $ overline(x) $ after\n\n$ overline(y) $\n";
+    let equation = "$ overline(y) $";
+    let start = text.rfind(equation).unwrap();
+    let range = start..start + equation.len();
+    let caret = start + 2;
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "html_tooltip_lookup");
+    let _render = chunk_by_html_items(&id, text, "", None, false, None, &mut state);
+
+    let tooltips = {
+        let ctx = state.render_context(&id).unwrap();
+        html_tooltip_at_ctx(&ctx, caret).expect("HTML tooltip cache was not populated")
+    };
+    assert_eq!(tooltips.len(), 1, "{tooltips:#?}");
+    assert_eq!(tooltips[0].range, range);
+    assert_eq!(tooltips[0].kind, HtmlTooltipKind::Html);
+
+    let _ = sync_source_state(&id, "changed", "", RenderTarget::Html, &mut state);
+    let after_change = {
+        let ctx = state.render_context(&id).unwrap();
+        html_tooltip_at_ctx(&ctx, caret)
+    };
+    assert!(
+        after_change.is_none(),
+        "changed sources must invalidate the cache"
+    );
+}
+
+#[test]
+fn paged_tooltip_lookup_reuses_last_compile() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = "$ a $\n\n$ b $\n";
+    let equation = "$ b $";
+    let start = text.rfind(equation).unwrap();
+    let range = start..start + equation.len();
+    let caret = start + 2;
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "paged_tooltip_lookup");
+    let _ = render_svgs_by_items(&id, text, "", Some(0), &mut state);
+
+    let tooltips = {
+        let ctx = state.render_context(&id).unwrap();
+        paged_tooltip_at_ctx(&ctx, caret).expect("paged tooltip cache was not populated")
+    };
+    assert_eq!(tooltips.len(), 1, "{tooltips:#?}");
+    assert_eq!(tooltips[0].range, range);
+
+    let outside = {
+        let ctx = state.render_context(&id).unwrap();
+        paged_tooltip_at_ctx(&ctx, text.find("\n\n").unwrap() + 1)
+    };
+    assert_eq!(outside.map(|tips| tips.len()), Some(0));
+
+    let rendered = render_svgs_by_items(&id, text, "", Some(caret), &mut state);
+    assert_eq!(rendered.tooltips.len(), 1);
+    assert_eq!(rendered.tooltips[0].range, range);
+    assert_eq!(rendered.tooltips[0].render.svg, tooltips[0].render.svg);
+
+    let _ = sync_source_state(&id, "changed", "", RenderTarget::Svg, &mut state);
+    let after_change = {
+        let ctx = state.render_context(&id).unwrap();
+        paged_tooltip_at_ctx(&ctx, caret)
+    };
+    assert!(
+        after_change.is_none(),
+        "changed sources must invalidate the cache"
+    );
 }

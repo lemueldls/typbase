@@ -10,6 +10,7 @@ use typst_layout::PagedDocument;
 use typst_syntax::{FileId, LinkedNode, RootedPath, Source, Span};
 
 use crate::{
+    renderer::{html::items::HtmlTooltipCache, paged::PagedTooltipCache},
     source::{FrameText, RawFixups, Side, SourceMap, SynthBlock, SynthLayout},
     theme::ThemeColors,
     world::TypstWorld,
@@ -49,9 +50,16 @@ pub struct SpaceContext {
     /// rules. Off keeps the theme, fonts, and syntax theme, and leaves the
     /// rest to the page prelude.
     pub document_style: bool,
+    /// Generated style block for the current settings, invalidated by the
+    /// setters whenever any field above that it reads changes.
+    pub(crate) style_cache: RefCell<Option<String>>,
 }
 
 impl SpaceContext {
+    pub(crate) fn invalidate_style(&self) {
+        self.style_cache.replace(None);
+    }
+
     #[must_use]
     pub fn new() -> Self {
         Self {
@@ -65,6 +73,7 @@ impl SpaceContext {
             kerning: true,
             line_height_ratio: DEFAULT_LINE_HEIGHT_RATIO,
             document_style: true,
+            style_cache: RefCell::new(None),
         }
     }
 }
@@ -189,6 +198,14 @@ pub struct SourceContext {
     /// The most recently compiled HTML document for this note, if any.
     pub html_document: Option<HtmlDocument>,
 
+    /// Span index and equation ranges for tooltips from the last HTML item
+    /// render, so caret moves reuse the compiled document.
+    pub(crate) html_tooltip_cache: Option<HtmlTooltipCache>,
+
+    /// Tooltip chunks from the last paged render that included tooltips, so
+    /// caret moves render one SVG without recompiling the note.
+    pub(crate) paged_tooltip_cache: Option<PagedTooltipCache>,
+
     /// Rendered page width, as a Typst dimension string (e.g. `"420pt"`
     /// or `"auto"`). Updated by [`TypstState::resize`].
     pub width: String,
@@ -221,10 +238,11 @@ pub struct SourceContext {
     /// compares it before answering a lookup.
     source_revision: Cell<u64>,
 
-    /// The revision the last sync left the sources at. A sync that reuses its
-    /// cached build can restore them only while nothing has rewritten them
-    /// since.
-    synced_revision: Cell<u64>,
+    /// Which compile sources recovery or passes rewrote since the last sync.
+    /// A cached sync only restores the ones that actually changed.
+    synth_dirty: Cell<bool>,
+    render_dirty: Cell<bool>,
+    ide_dirty: Cell<bool>,
 
     /// Full synth rebuild count. Test-only, so cache primings can be asserted.
     #[cfg(test)]
@@ -292,13 +310,17 @@ impl SourceContext {
             frame_text: FrameText::default(),
             find_text: false,
             html_document: None,
+            html_tooltip_cache: None,
+            paged_tooltip_cache: None,
             width: String::from("auto"),
             height: None,
             last_sync: None,
             parsed: None,
             span_index: RefCell::new(SpanIndex::default()),
             source_revision: Cell::new(0),
-            synced_revision: Cell::new(0),
+            synth_dirty: Cell::new(false),
+            render_dirty: Cell::new(false),
+            ide_dirty: Cell::new(false),
             #[cfg(test)]
             sync_builds: Cell::new(0),
         }
@@ -315,15 +337,38 @@ impl SourceContext {
             .set(self.source_revision.get().wrapping_add(1));
     }
 
-    /// Records that the current source state is what the last sync produced.
+    /// Records that the current source state is pristine after a sync.
     pub(crate) fn mark_synced(&self) {
-        self.synced_revision.set(self.source_revision.get());
+        self.synth_dirty.set(false);
+        self.render_dirty.set(false);
+        self.ide_dirty.set(false);
     }
 
-    /// A cached sync rebuild restores the sources it saved. That is only the
-    /// same state the span index saw if no pass rewrote them since.
-    pub(crate) fn restore_sources_changed(&self) -> bool {
-        self.source_revision.get() != self.synced_revision.get()
+    /// Takes the dirty flags for the synth, render, and IDE sources.
+    pub(crate) fn take_dirty_sources(&self) -> (bool, bool, bool) {
+        (
+            self.synth_dirty.replace(false),
+            self.render_dirty.replace(false),
+            self.ide_dirty.replace(false),
+        )
+    }
+
+    #[must_use]
+    pub(crate) fn source_revision(&self) -> u64 {
+        self.source_revision.get()
+    }
+
+    /// Marks the compile source replaced by a direct file insert.
+    pub(crate) fn mark_source_dirty(&self, id: FileId) {
+        if id == self.synth_id {
+            self.synth_dirty.set(true);
+        }
+        if id == self.render_id {
+            self.render_dirty.set(true);
+        }
+        if id == self.ide_id {
+            self.ide_dirty.set(true);
+        }
     }
 
     /// Drops the span index if it was built against other compile sources.
@@ -340,6 +385,7 @@ impl SourceContext {
 
     pub fn synth_source_mut<'a>(&self, world: &'a mut TypstWorld) -> Option<&'a mut Source> {
         self.bump_source_revision();
+        self.synth_dirty.set(true);
         world.files.get_mut(&self.synth_id)?.source_mut()
     }
 
@@ -358,6 +404,7 @@ impl SourceContext {
 
     pub fn render_source_mut<'a>(&self, world: &'a mut TypstWorld) -> Option<&'a mut Source> {
         self.bump_source_revision();
+        self.render_dirty.set(true);
         world.files.get_mut(&self.render_id)?.source_mut()
     }
 
@@ -384,6 +431,7 @@ impl SourceContext {
 
         let patched = self.patch_marked_ranges(&pristine);
 
+        self.ide_dirty.set(true);
         world.insert_source(self.ide_id, patched);
     }
 
