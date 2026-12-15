@@ -4,8 +4,6 @@ function toDate(value: string | number | Date): Date {
   if (typeof value === "number") return new Date(value);
 
   if (typeof value === "string") {
-    // ISO date-only strings are UTC days, so keep the calendar stable across
-    // timezones (daily notes are UTC-keyed).
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(`${value}T00:00:00Z`);
     return new Date(value);
   }
@@ -73,10 +71,11 @@ export function formatDayLabel(iso: string, locale?: string): string {
 
 /**
  * Today's date as the string daily notes are keyed by.
- *
- * UTC, to match `toDate`: a daily note is one file for the calendar day
- * everywhere it is opened, not the reader's evening.
  */
 export function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  return `${now.getFullYear()}-${month}-${day}`;
 }

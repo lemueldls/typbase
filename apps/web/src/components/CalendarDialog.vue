@@ -20,8 +20,7 @@ const { confirm } = useConfirm();
 const open = defineModel<boolean>("open", { default: false });
 
 /**
- * Daily notes are keyed by UTC date everywhere else in the app (`todayISO`),
- * so the calendar's quick actions and today marker use the same date.
+ * Daily notes are keyed by local calendar date.
  */
 const todayDate = parseDate(todayISO());
 const yesterdayDate = todayDate.subtract({ days: 1 });
