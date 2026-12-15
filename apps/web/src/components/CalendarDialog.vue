@@ -5,6 +5,7 @@ import { parseDate, type DateValue } from "@internationalized/date";
 
 import { dailyDate } from "~/lib/dailyNav";
 import { formatDate, formatDayLabel, todayISO } from "~/lib/format";
+import { fuzzySearch } from "~/lib/fuzzy";
 
 const props = defineProps<{
   store: WorkspaceStore;
@@ -78,17 +79,15 @@ const dailyNotes = useWorkspaceValue(
 
 const dailyDates = computed(() => new Set(dailyNotes.value.map((note) => note.iso)));
 
-/** Full note list filter. Typing a year or a month keeps the list manageable. */
+/** Fuzzy date filter. Typing a year, month, or weekday narrows the list. */
 const noteQuery = ref("");
 const filteredNotes = computed(() => {
   if (dailyNotes.value.length <= 6) return dailyNotes.value;
 
-  const needle = noteQuery.value.trim().toLowerCase();
-  if (!needle) return dailyNotes.value;
-
-  return dailyNotes.value.filter(
-    (note) => note.iso.includes(needle) || noteLabel(note.iso).toLowerCase().includes(needle),
-  );
+  return fuzzySearch(dailyNotes.value, noteQuery.value, (note) => [
+    { text: note.iso, weight: 2 },
+    { text: noteLabel(note.iso), weight: 4 },
+  ]);
 });
 
 function hasNote(day: DateValue): boolean {

@@ -28,6 +28,7 @@ import {
 import type { ComboboxOption } from "~/components/ui/Combobox.vue";
 import type { SelectOption } from "~/components/ui/Select.vue";
 import type { SettingsTab } from "~/composables/settingsDialog";
+import type { FuzzyField } from "~/lib/fuzzy";
 import type { FontFilter } from "~/lib/webFonts";
 
 import { BUNDLED_FONTS } from "~/composables/typst";
@@ -39,6 +40,7 @@ import {
   removeCustomFont,
 } from "~/lib/customFonts";
 import { installedFontPacks } from "~/lib/fontPacks";
+import { fuzzySearch } from "~/lib/fuzzy";
 import { openExternal } from "~/lib/openExternal";
 import { PROJECT_URL } from "~/lib/projectLinks";
 import { normalizeDictionaryWords } from "~/lib/spellcheckSettings";
@@ -375,58 +377,64 @@ function tabIcon(id: SettingsTab): MaterialSymbol {
 }
 
 const searchHits = computed<SearchHit[]>(() => {
-  const needle = searchQuery.value.trim().toLocaleLowerCase();
-  if (!needle) return [];
+  const query = searchQuery.value.trim();
+  if (!query) return [];
 
-  const tabHits: SearchHit[] = tabs
-    .filter((tab) => `${t(tab.label)} ${tab.keywords ?? ""}`.toLocaleLowerCase().includes(needle))
-    .map((tab) => ({ kind: "tab", id: "", tab: tab.id, label: t(tab.label), hint: "" }));
+  const candidates: Array<{ hit: SearchHit; fields: FuzzyField[] }> = [];
 
-  const sectionHits: SearchHit[] = [
-    ...(settingsRoot.value?.querySelectorAll<HTMLElement>("[data-settings-section-id]") ?? []),
-  ]
-    .map((element) => {
-      const label = element.dataset.settingsSectionLabel ?? "";
-      const hint = element.dataset.settingsSectionHint ?? "";
-      const panel = element.closest<HTMLElement>("[data-settings-tab]");
+  for (const tab of tabs) {
+    const label = t(tab.label);
+    candidates.push({
+      hit: { kind: "tab", id: "", tab: tab.id, label, hint: "" },
+      fields: [
+        { text: label, weight: 3 },
+        { text: tab.keywords ?? "", weight: 1 },
+      ],
+    });
+  }
 
-      return {
-        kind: "section" as const,
-        id: element.dataset.settingsSectionId ?? "",
-        tab: (panel?.dataset.settingsTab ?? "general") as SettingsTab,
-        label,
-        hint,
-        haystack: `${label} ${hint}`.toLocaleLowerCase(),
-      };
-    })
-    .filter((hit) => hit.id && hit.label && hit.haystack.includes(needle));
+  for (const element of settingsRoot.value?.querySelectorAll<HTMLElement>(
+    "[data-settings-section-id]",
+  ) ?? []) {
+    const id = element.dataset.settingsSectionId ?? "";
+    const label = element.dataset.settingsSectionLabel ?? "";
+    if (!id || !label) continue;
 
-  const rowHits: SearchHit[] = [
-    ...(settingsRoot.value?.querySelectorAll<HTMLElement>("[data-settings-id]") ?? []),
-  ]
-    .map((element) => {
-      const label = element.dataset.settingsLabel ?? "";
-      const hint = element.dataset.settingsHint ?? "";
-      const keywords = element.dataset.settingsKeywords ?? "";
-      const panel = element.closest<HTMLElement>("[data-settings-tab]");
+    const hint = element.dataset.settingsSectionHint ?? "";
+    const panel = element.closest<HTMLElement>("[data-settings-tab]");
+    const tab = (panel?.dataset.settingsTab ?? "general") as SettingsTab;
+    candidates.push({
+      hit: { kind: "section", id, tab, label, hint },
+      fields: [
+        { text: label, weight: 3 },
+        { text: hint, weight: 1 },
+      ],
+    });
+  }
 
-      return {
-        kind: "row" as const,
-        id: element.dataset.settingsId ?? "",
-        tab: (panel?.dataset.settingsTab ?? "general") as SettingsTab,
-        label,
-        hint,
-        haystack: `${label} ${hint} ${keywords}`.toLocaleLowerCase(),
-      };
-    })
-    .filter((hit) => hit.id && hit.haystack.includes(needle))
-    .sort(
-      (a, b) =>
-        Number(b.label.toLocaleLowerCase().includes(needle)) -
-        Number(a.label.toLocaleLowerCase().includes(needle)),
-    );
+  for (const element of settingsRoot.value?.querySelectorAll<HTMLElement>("[data-settings-id]") ??
+    []) {
+    const id = element.dataset.settingsId ?? "";
+    if (!id) continue;
 
-  return [...tabHits, ...sectionHits, ...rowHits];
+    const label = element.dataset.settingsLabel ?? "";
+    const hint = element.dataset.settingsHint ?? "";
+    const keywords = element.dataset.settingsKeywords ?? "";
+    const panel = element.closest<HTMLElement>("[data-settings-tab]");
+    const tab = (panel?.dataset.settingsTab ?? "general") as SettingsTab;
+    candidates.push({
+      hit: { kind: "row", id, tab, label, hint },
+      fields: [
+        { text: label, weight: 3 },
+        { text: hint, weight: 1 },
+        { text: keywords, weight: 1 },
+      ],
+    });
+  }
+
+  return fuzzySearch(candidates, query, (candidate) => candidate.fields).map(
+    (candidate) => candidate.hit,
+  );
 });
 
 async function openSearchHit(hit: SearchHit): Promise<void> {
