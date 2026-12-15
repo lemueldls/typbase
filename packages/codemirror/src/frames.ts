@@ -19,21 +19,33 @@ function containerCacheFor(view: EditorView): LRUCache<string, HTMLElement> {
   let cache = viewContainerCaches.get(view);
 
   if (!cache) {
-    cache = new LRUCache({ max: 128 });
+    cache = new LRUCache({ max: 32 });
     viewContainerCaches.set(view, cache);
   }
 
   return cache;
 }
 
+const FRAME_MARKUP_MAX_BYTES = 16 * 1024 * 1024;
+const FRAME_MARKUP_MAX_ENTRIES = 2048;
+const markupBytes = (markup: string) => Math.max(1, markup.length * 2);
+
 /**
  * Frame markup by content hash. A compile sends these hashes to the engine, so
  * frames that did not change come back empty instead of repeating their SVG.
  */
-const frameSvgCache = new LRUCache<number, string>({ max: 512 });
+const frameSvgCache = new LRUCache<number, string>({
+  max: FRAME_MARKUP_MAX_ENTRIES,
+  maxSize: FRAME_MARKUP_MAX_BYTES,
+  sizeCalculation: markupBytes,
+});
 
 /** Sanitized HTML by item hash. */
-const frameHtmlCache = new LRUCache<number, string>({ max: 512 });
+const frameHtmlCache = new LRUCache<number, string>({
+  max: FRAME_MARKUP_MAX_ENTRIES,
+  maxSize: FRAME_MARKUP_MAX_BYTES,
+  sizeCalculation: markupBytes,
+});
 
 /**
  * Measured HTML item heights by `hash:width`. HTML reflows with the pane, so
@@ -244,7 +256,7 @@ export function pruneFrameHeights(path: string, starts: readonly number[]): void
   if (!ranges.size) rangeHeightCache.delete(path);
 }
 
-const rangeHeightCache = new Map<string, Map<number, number>>();
+const rangeHeightCache = new LRUCache<string, Map<number, number>>({ max: 16 });
 
 /**
  * Pins a container's SVG to the compiled frame size (via CSS variables). The
@@ -504,6 +516,26 @@ function htmlBackgroundPosition(
     : best.segment.range.end;
 }
 
+export interface FrameInteractionState {
+  frame: RenderedFrame;
+  fileId: FileId;
+  typstState: TypstState;
+  openExternal?: ExternalLinkOpener;
+  onNavigate?: (pageId: string) => void;
+  onNavigatePlugin?: (instanceId: string) => void;
+}
+
+const containerInteractions = new WeakMap<HTMLElement, FrameInteractionState>();
+
+function htmlSegments(frame: HtmlItemFrame): Map<number, HtmlTextSegment> {
+  const segments = new Map<number, HtmlTextSegment>();
+  for (const segment of frame.render.segments) {
+    segments.set(segment.segment, segment);
+  }
+
+  return segments;
+}
+
 /**
  * Click handling shared by inline widgets and notebook outputs: typbase://
  * links are left for the host's anchor router, external links go through
@@ -514,20 +546,8 @@ function htmlBackgroundPosition(
 export function attachFrameInteractions(
   container: HTMLElement,
   view: EditorView,
-  frame: RenderedFrame,
-  fileId: FileId,
-  typstState: TypstState,
-  openExternal: ExternalLinkOpener = openInNewTab,
-  onNavigate?: (pageId: string) => void,
-  onNavigatePlugin?: (instanceId: string) => void,
+  state: FrameInteractionState,
 ): void {
-  const segments = new Map<number, HtmlTextSegment>();
-  if (isHtmlFrame(frame)) {
-    for (const segment of frame.render.segments) {
-      segments.set(segment.segment, segment);
-    }
-  }
-
   const moveCaret = (position: number) => {
     view.focus();
     view.dispatch({
@@ -539,6 +559,7 @@ export function attachFrameInteractions(
   const handle = (event: MouseEvent) => {
     const target = event.target as Element | null;
     const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+    const openExternal = state.openExternal ?? openInNewTab;
 
     if (anchor && !event.altKey) {
       if (event.type !== "click") return;
@@ -547,12 +568,12 @@ export function attachFrameInteractions(
       const href = anchor.getAttribute("href") ?? "";
       if (href.startsWith("typbase://page/")) {
         const pageId = href.slice("typbase://page/".length);
-        if (pageId) onNavigate?.(pageId);
+        if (pageId) state.onNavigate?.(pageId);
         return;
       }
       if (href.startsWith("typbase://plugin/")) {
         const instanceId = href.slice("typbase://plugin/".length);
-        if (instanceId) onNavigatePlugin?.(instanceId);
+        if (instanceId) state.onNavigatePlugin?.(instanceId);
         return;
       }
       if (href.startsWith("typbase://")) return;
@@ -562,9 +583,11 @@ export function attachFrameInteractions(
     }
 
     event.preventDefault();
+    const { frame } = state;
 
     if (isHtmlFrame(frame)) {
       let position = frame.range.end;
+      const segments = htmlSegments(frame);
 
       const segmentEl = target?.closest?.("[data-tb-seg]") as HTMLElement | null;
       const segment = segmentEl
@@ -598,7 +621,7 @@ export function attachFrameInteractions(
 
     const jump = (() => {
       try {
-        return typstState.jumpPaged(fileId, x, y);
+        return state.typstState.jumpPaged(state.fileId, x, y);
       } catch (error) {
         console.error("[typst] jump panicked:", error);
 
@@ -805,8 +828,58 @@ function frameHeightOf(frame: RenderedFrame, width: number, path = ""): number {
   return frameHeight(frame, width, path);
 }
 
+function sameLintList(left: readonly Diagnostic[], right: readonly Diagnostic[]): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (lint, index) =>
+        lint.from === right[index]?.from &&
+        lint.to === right[index]?.to &&
+        lint.severity === right[index]?.severity &&
+        lint.message === right[index]?.message,
+    )
+  );
+}
+
+function sameRelativeLints(
+  left: readonly Diagnostic[],
+  leftStart: number,
+  right: readonly Diagnostic[],
+  rightStart: number,
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((lint, index) => {
+      const other = right[index];
+      return (
+        other !== undefined &&
+        lint.from - leftStart === other.from - rightStart &&
+        lint.to - leftStart === other.to - rightStart &&
+        lint.severity === other.severity &&
+        lint.message === other.message
+      );
+    })
+  );
+}
+
+function normalizeFrameLints(
+  frame: RenderedFrame,
+  lints: readonly Diagnostic[],
+): readonly Diagnostic[] {
+  if (!lints.length) return [];
+  const { start, end } = frame.range;
+
+  return lints.filter((lint) => lint.to > start && lint.from < end);
+}
+
+function svgContainerKey(path: string, frame: RenderedFrame, locked: boolean): string {
+  return `${path}:${frame.render.hash}:${frame.range.start}:${frame.range.end}:${locked ? 1 : 0}`;
+}
+
 export class TypstWidget extends WidgetType {
   private container?: HTMLElement;
+  private interaction?: FrameInteractionState;
+  private readonly lints: readonly Diagnostic[];
   private readonly size: { width: number; height: number };
 
   public constructor(
@@ -820,11 +893,12 @@ export class TypstWidget extends WidgetType {
     private readonly onNavigate?: (pageId: string) => void,
     private readonly onNavigatePlugin?: (instanceId: string) => void,
     private readonly documentStyle = true,
-    private readonly lints: readonly Diagnostic[] = [],
+    lints: readonly Diagnostic[] = [],
     private readonly path = "",
   ) {
     super();
 
+    this.lints = normalizeFrameLints(frame, lints);
     this.size = isHtmlFrame(frame)
       ? { width: 0, height: frameHeight(frame, contentWidth, path) }
       : frameSize(frame);
@@ -833,21 +907,63 @@ export class TypstWidget extends WidgetType {
   public override eq(other: TypstWidget) {
     return (
       other.frame.render.hash === this.frame.render.hash &&
+      isHtmlFrame(other.frame) === isHtmlFrame(this.frame) &&
       other.frame.range.start === this.frame.range.start &&
       other.frame.range.end === this.frame.range.end &&
       other.documentStyle === this.documentStyle &&
       other.locked === this.locked &&
+      other.path === this.path &&
+      other.contentWidth === this.contentWidth &&
       (isHtmlFrame(this.frame)
-        ? this.lints.length === other.lints.length &&
-          this.lints.every(
-            (lint, index) =>
-              lint.from === other.lints[index]?.from &&
-              lint.to === other.lints[index]?.to &&
-              lint.severity === other.lints[index]?.severity &&
-              lint.message === other.lints[index]?.message,
-          )
+        ? sameLintList(this.lints, other.lints)
         : other.size.width === this.size.width && other.size.height === this.size.height)
     );
+  }
+
+  public override updateDOM(dom: HTMLElement, view: EditorView, from: TypstWidget): boolean {
+    if (
+      !(from instanceof TypstWidget) ||
+      from.frame.render.hash !== this.frame.render.hash ||
+      isHtmlFrame(from.frame) !== isHtmlFrame(this.frame) ||
+      from.documentStyle !== this.documentStyle ||
+      from.locked !== this.locked ||
+      from.path !== this.path
+    ) {
+      return false;
+    }
+
+    this.container = dom;
+    this.interaction = from.interaction ?? containerInteractions.get(dom);
+    if (this.interaction) {
+      this.interaction.frame = this.frame;
+      this.interaction.fileId = this.fileId;
+      this.interaction.typstState = this.typstState;
+      this.interaction.openExternal = this.openExternal;
+      this.interaction.onNavigate = this.onNavigate;
+      this.interaction.onNavigatePlugin = this.onNavigatePlugin;
+      containerInteractions.set(dom, this.interaction);
+    }
+
+    if (isHtmlFrame(this.frame)) {
+      syncHtmlContainer(dom, this.frame);
+      if (
+        !sameRelativeLints(from.lints, from.frame.range.start, this.lints, this.frame.range.start)
+      ) {
+        dom.innerHTML = htmlForFrame(this.frame);
+        paintHtmlLints(dom, this.frame, this.lints);
+        syncHtmlFrameSize(dom, this.frame);
+      }
+
+      return true;
+    }
+
+    const cache = containerCacheFor(view);
+    const oldKey = svgContainerKey(from.path, from.frame, from.locked);
+    if (cache.peek(oldKey) === dom) cache.delete(oldKey);
+    cache.set(svgContainerKey(this.path, this.frame, this.locked), dom);
+    syncFrameContainer(dom, this.frame);
+
+    return true;
   }
 
   public toDOM() {
@@ -884,16 +1000,16 @@ export class TypstWidget extends WidgetType {
       paintHtmlLints(container, frame, this.lints);
 
       if (!locked) {
-        attachFrameInteractions(
-          container,
-          view,
+        this.interaction = {
           frame,
-          this.fileId,
-          this.typstState,
-          this.openExternal,
-          this.onNavigate,
-          this.onNavigatePlugin,
-        );
+          fileId: this.fileId,
+          typstState: this.typstState,
+          openExternal: this.openExternal,
+          onNavigate: this.onNavigate,
+          onNavigatePlugin: this.onNavigatePlugin,
+        };
+        containerInteractions.set(container, this.interaction);
+        attachFrameInteractions(container, view, this.interaction);
       }
 
       observeHtmlContainer(container, view);
@@ -902,13 +1018,25 @@ export class TypstWidget extends WidgetType {
     }
 
     const cache = containerCacheFor(view);
-    const key = `${path}:${frame.render.hash}:${frame.range.start}:${frame.range.end}:${locked ? 1 : 0}`;
+    const key = svgContainerKey(path, frame, locked);
     const cached = cache.get(key);
 
     // A connected node belongs to another mounted widget. Reusing it would move
     // the DOM and keep the other frame's click handlers.
     if (cached && !cached.isConnected) {
       syncFrameContainer(cached, frame);
+      if (!locked) {
+        const state = containerInteractions.get(cached);
+        if (state) {
+          state.frame = frame;
+          state.fileId = this.fileId;
+          state.typstState = this.typstState;
+          state.openExternal = this.openExternal;
+          state.onNavigate = this.onNavigate;
+          state.onNavigatePlugin = this.onNavigatePlugin;
+          this.interaction = state;
+        }
+      }
       return cached;
     }
 
@@ -916,16 +1044,16 @@ export class TypstWidget extends WidgetType {
     container.dataset.hash = frame.render.hash.toString();
     container.classList.add("typst-render");
     if (!locked) {
-      attachFrameInteractions(
-        container,
-        view,
+      this.interaction = {
         frame,
-        this.fileId,
-        this.typstState,
-        this.openExternal,
-        this.onNavigate,
-        this.onNavigatePlugin,
-      );
+        fileId: this.fileId,
+        typstState: this.typstState,
+        openExternal: this.openExternal,
+        onNavigate: this.onNavigate,
+        onNavigatePlugin: this.onNavigatePlugin,
+      };
+      containerInteractions.set(container, this.interaction);
+      attachFrameInteractions(container, view, this.interaction);
     }
 
     cache.set(key, container);

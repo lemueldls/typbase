@@ -503,14 +503,12 @@ class NotebookOutputWidget extends WidgetType {
       const holder = document.createElement("div");
       holder.className = "tb-cell-frame";
       const container = createFrameContainer(frame);
-      attachFrameInteractions(
-        container,
-        this.view,
+      attachFrameInteractions(container, this.view, {
         frame,
-        this.fileId,
-        this.typstState,
-        this.openExternal,
-      );
+        fileId: this.fileId,
+        typstState: this.typstState,
+        openExternal: this.openExternal,
+      });
       holder.append(container);
       body.append(holder);
     }

@@ -174,6 +174,7 @@ const vimMode = ref<string | null>(null);
 const vimKeys = ref("");
 const cursorLine = ref(1);
 const cursorColumn = ref(1);
+let mirroredText: string | undefined;
 
 interface VimFacade {
   state: { vim?: { mode?: string; status?: string } };
@@ -434,15 +435,12 @@ watch(
 );
 
 // Full-text catch-up for a writer that replaces the whole document, or for a
-// delta that could not be applied. Remote edits arrive as deltas and are
-// applied by `applyTextDelta`; this only runs when the buffer still differs.
-// The replacement stays out of the undo history so local undo never reverts a
-// peer's edit.
+// delta that could not be applied.
 watch(
   () => props.text.value,
   (value) => {
     const editor = view.value;
-    if (!editor || editor.state.doc.toString() === value) return;
+    if (!editor || value === mirroredText || editor.state.doc.toString() === value) return;
 
     const anchor = Math.min(editor.state.selection.main.anchor, value.length);
     const head = Math.min(editor.state.selection.main.head, value.length);
@@ -806,7 +804,9 @@ function createStateConfig(): EditorStateConfig {
     // replace. Remote transactions are skipped: their delta already came from
     // the doc, and writing it back would duplicate it.
     EditorView.updateListener.of((update) => {
-      if (!update.docChanged || !props.onTextChange) return;
+      if (!update.docChanged) return;
+      mirroredText = props.text.value;
+      if (!props.onTextChange) return;
 
       for (const transaction of update.transactions) {
         if (transaction.annotation(remoteTextChange)) continue;

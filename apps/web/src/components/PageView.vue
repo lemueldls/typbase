@@ -1117,16 +1117,26 @@ const pendingPageReveal = ref<{ from: number; to: number } | null>(null);
 const pendingFindMark = shallowRef<{ frameIndex: number; rects: FindRect[] } | null>(null);
 let findRenderPending = false;
 
-const currentFindHash = computed(() => sourceHash(sharedState.value.text.value));
-const preparedSource = computed(() => prepareSourceText(sharedState.value.text.value));
+const emptyPreparedPage = prepareFrameText(null);
+const emptyPreparedSource = prepareSourceText("");
 
-const preparedFind = computed<PreparedPage>(() =>
-  findFrames.value?.source_hash === currentFindHash.value
-    ? prepareFrameText(findFrames.value)
-    : prepareFrameText(null),
+const currentFindHash = computed(() =>
+  findOpen.value ? sourceHash(sharedState.value.text.value) : 0,
+);
+const preparedSource = computed(() =>
+  findOpen.value ? prepareSourceText(sharedState.value.text.value) : emptyPreparedSource,
 );
 
+const preparedFind = computed<PreparedPage>(() => {
+  if (!findOpen.value) return emptyPreparedPage;
+
+  return findFrames.value?.source_hash === currentFindHash.value
+    ? prepareFrameText(findFrames.value)
+    : emptyPreparedPage;
+});
+
 const findMatches = computed<FindHit[]>(() => {
+  if (!findOpen.value) return [];
   const value = findQuery.value.trim();
   if (!value) return [];
 

@@ -1,37 +1,46 @@
 import type { Diagnostic } from "@codemirror/lint";
 import type { EditorState } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 import type { FileId, TypstDiagnostic, TypstState } from "@typbase/engine";
 
 import { forEachDiagnostic, linter } from "@codemirror/lint";
-import { LRUCache } from "lru-cache";
 
 import type { TextRef, TypstRequestHandler } from "./types";
 
 import { parseBackticks } from "./highlight";
 
+interface CachedDiagnostics {
+  path: string;
+  text: string;
+  diagnostics: TypstDiagnostic[];
+}
+
 /**
- * Latest Typst diagnostics per page path. The WYSIWYG plugin caches the
+ * Latest Typst diagnostics per editor view. The WYSIWYG plugin caches the
  * diagnostics of every compile here, so the linter source can reuse them
  * instead of compiling the same text a second time.
  */
-const diagnosticsCache = new LRUCache<string, { text: string; diagnostics: TypstDiagnostic[] }>({
-  max: 2,
-});
+const diagnosticsCache = new WeakMap<EditorView, CachedDiagnostics>();
 
 export const TYPST_LINT_MARK = "cm-typst-lint";
 
 export function rememberDiagnostics(
+  view: EditorView,
   path: string,
   text: string,
   diagnostics: TypstDiagnostic[],
 ): void {
-  diagnosticsCache.set(path, { text, diagnostics });
+  diagnosticsCache.set(view, { path, text, diagnostics });
 }
 
-function cachedDiagnostics(path: string, text: string): TypstDiagnostic[] | undefined {
-  const entry = diagnosticsCache.get(path);
+function cachedDiagnostics(
+  view: EditorView,
+  path: string,
+  text: string,
+): TypstDiagnostic[] | undefined {
+  const entry = diagnosticsCache.get(view);
 
-  return entry && entry.text === text ? entry.diagnostics : undefined;
+  return entry && entry.path === path && entry.text === text ? entry.diagnostics : undefined;
 }
 
 /** Converts engine diagnostics into CodeMirror lint diagnostics. */
@@ -99,7 +108,7 @@ export const typstLinter = (
   linter(
     async (view) => {
       const text = view.state.doc.toString();
-      const cached = cachedDiagnostics(path, text);
+      const cached = cachedDiagnostics(view, path, text);
       if (cached) return toLintDiagnostics(cached);
 
       let result: ReturnType<TypstState["diagnosePaged"]>;
@@ -117,7 +126,7 @@ export const typstLinter = (
         if (updated) result = typstState.diagnosePaged(fileId, text, prelude.value);
       }
 
-      rememberDiagnostics(path, text, result.diagnostics);
+      rememberDiagnostics(view, path, text, result.diagnostics);
       options.onCompile?.();
 
       return toLintDiagnostics(result.diagnostics);

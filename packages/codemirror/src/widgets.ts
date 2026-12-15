@@ -12,7 +12,6 @@ import type {
 import { forEachDiagnostic, setDiagnostics } from "@codemirror/lint";
 import { RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin } from "@codemirror/view";
-import { LRUCache } from "lru-cache";
 
 import type { ExternalLinkOpener } from "./frames";
 import type { NotebookCell, NotebookOptions } from "./notebook";
@@ -36,26 +35,24 @@ import {
 import { cellIndexAt, notebookRefreshEffect } from "./notebook";
 import { decorateNotebook, notebookRailMenuOpen } from "./notebook-widgets";
 import { buildSourceStyleDecorations, sourceStyleEffect } from "./source-style";
+import { syncedSourceText } from "./sync";
 
-/**
- * Compiled frames per cache key, where the key is `path:revision:appRevision`.
- */
-export const compileCache = new LRUCache<
-  string,
-  {
-    frames: RenderedFrame[];
-    tooltips: RenderedTooltip[];
-    /** Caret the tooltips were compiled for, so a cache hit cannot hide a moved caret. */
-    focus: number | null;
-    /** Every equation in the note, not only the one the caret was in. */
-    equationRanges: [number, number][];
-    sourceStyles: SourceStyleSpan[];
-    diagnostics: TypstDiagnostic[];
-    renderer: RendererKind;
-  }
->({ max: 2 });
+interface CompiledDocument {
+  frames: RenderedFrame[];
+  tooltips: RenderedTooltip[];
+  /** Caret the tooltips were compiled for, so a cache hit cannot hide a moved caret. */
+  focus: number | null;
+  /** Every equation in the note, not only the one the caret was in. */
+  equationRanges: [number, number][];
+  sourceStyles: SourceStyleSpan[];
+  diagnostics: TypstDiagnostic[];
+  renderer: RendererKind;
+}
 
-const updateFlagStore = new Set<string>();
+type CompileCacheEntry = {
+  key: string;
+  value: CompiledDocument;
+};
 
 /**
  * Dispatch this to recompile even when the document did not change. Used when
@@ -93,9 +90,17 @@ function sameLints(left: readonly Diagnostic[], right: readonly Diagnostic[]): b
         lint.from === right[index]?.from &&
         lint.to === right[index]?.to &&
         lint.severity === right[index]?.severity &&
-        lint.message === right[index]?.message,
+        lint.message === right[index]?.message &&
+        lint.markClass === right[index]?.markClass,
     )
   );
+}
+
+function sameActiveFrames(
+  left: readonly RenderedFrame[],
+  right: readonly RenderedFrame[],
+): boolean {
+  return left.length === right.length && left.every((frame, index) => frame === right[index]);
 }
 
 function editorRenderWidth(scrollDOM: HTMLElement, contentDOM: HTMLElement): number {
@@ -156,13 +161,13 @@ interface BuildDecorationsArgs {
   openExternal?: ExternalLinkOpener;
   onNavigate?: (pageId: string) => void;
   onNavigatePlugin?: (instanceId: string) => void;
-  /**
-   * Measured source heights for the active blocks, keyed by line start. The
-   * first pass runs while the blocks' widgets are still mounted, so the view
-   * reports the render height for those lines. The remeasure pass fills this
-   * from the source lines once they exist.
-   */
+  /** Measured source heights for all active frames, keyed by line start. */
   lineHeights?: Map<number, number>;
+  /** State before this update, to tell active frames that were already source. */
+  previousState?: EditorState;
+  focusChanged?: boolean;
+  /** Widgets unchanged since the last build, keyed by frame identity. */
+  reuseInactive?: ReadonlyMap<RenderedFrame, Range<Decoration>>;
 }
 
 /**
@@ -186,16 +191,21 @@ function buildDecorations({
   onNavigate,
   onNavigatePlugin,
   lineHeights,
+  previousState,
+  focusChanged = false,
+  reuseInactive,
 }: BuildDecorationsArgs): {
   decorations: DecorationSet;
   active: RenderedFrame[];
   /** Inactive frame decorations, reused by the remeasure pass. */
   stable: Range<Decoration>[];
+  inactive: Map<RenderedFrame, Range<Decoration>>;
   lints: readonly Diagnostic[];
   contentWidth: number;
 } {
   const decorations: Range<Decoration>[] = [];
   const stable: Range<Decoration>[] = [];
+  const inactive = new Map<RenderedFrame, Range<Decoration>>();
   const active: RenderedFrame[] = [];
   const tooltipActive = tooltipInteractionActive();
 
@@ -218,41 +228,57 @@ function buildDecorations({
 
       if (from < lastEnd) continue;
 
-      const widget = new TypstWidget(
-        view,
-        frame,
-        locked,
-        fileId,
-        typstState,
-        openExternal,
-        contentWidth,
-        onNavigate,
-        onNavigatePlugin,
-        documentStyle,
-        lints,
-        path,
-      );
-      const decoration = block
-        ? Decoration.replace({ widget, typstFrame: true, block: true }).range(from, to)
-        : Decoration.replace({ widget, typstFrame: true }).range(start, end);
+      const reused = reuseInactive?.get(frame);
+      const decoration =
+        reused ??
+        (() => {
+          const widget = new TypstWidget(
+            view,
+            frame,
+            locked,
+            fileId,
+            typstState,
+            openExternal,
+            contentWidth,
+            onNavigate,
+            onNavigatePlugin,
+            documentStyle,
+            lints,
+            path,
+          );
+
+          return block
+            ? Decoration.replace({ widget, typstFrame: true, block: true }).range(from, to)
+            : Decoration.replace({ widget, typstFrame: true }).range(start, end);
+        })();
 
       decorations.push(decoration);
       stable.push(decoration);
+      inactive.set(frame, decoration);
       lastEnd = block ? to : end;
 
       continue;
     }
 
     active.push(frame);
-    decorations.push(
-      ...frameActiveDecorations(view, state, frame, lineHeights ?? null, contentWidth, path),
-    );
+
+    const heights =
+      lineHeights !== undefined
+        ? lineHeights
+        : previousState &&
+            !focusChanged &&
+            !frameIsInactive(view, previousState, start, end, tooltipActive)
+          ? undefined
+          : null;
+
+    decorations.push(...frameActiveDecorations(view, state, frame, heights, contentWidth, path));
   }
 
   return {
     decorations: Decoration.set(decorations, true),
     active,
     stable,
+    inactive,
     lints,
     contentWidth,
   };
@@ -293,8 +319,23 @@ interface DecorateResult {
   active: RenderedFrame[];
   /** Inactive frame decorations, reused by the remeasure pass. */
   stable: Range<Decoration>[];
+  /** Inactive widget decorations by frame, reused on active-frame switches. */
+  inactive?: ReadonlyMap<RenderedFrame, Range<Decoration>>;
+  /** True once the active frames have their measured source heights. */
+  measured?: boolean;
   lints: readonly Diagnostic[];
   contentWidth: number;
+}
+
+interface DecorationCache {
+  compile?: CompileCacheEntry;
+  result?: DecorateResult;
+  doc?: EditorState["doc"];
+  locked?: boolean;
+  path?: string;
+  fileId?: FileId;
+  typstState?: TypstState;
+  documentStyle?: boolean;
 }
 
 interface DecorateArgs {
@@ -324,6 +365,8 @@ interface DecorateArgs {
   documentStyle?: boolean;
   notebook?: NotebookOptions;
   renderFrames?: boolean;
+  cache: DecorationCache;
+  docText?: string;
 }
 
 function decorate({
@@ -349,9 +392,9 @@ function decorate({
   documentStyle = true,
   notebook,
   renderFrames = true,
+  cache,
+  docText,
 }: DecorateArgs): DecorateResult {
-  const text = update.state.doc.toString();
-  const isFlaggedForUpdate = updateFlagStore.has(path);
   const cacheKey = compileCacheKey(path, typstState, renderer, splitLines, revision);
   const contentWidth = editorRenderWidth(update.view.scrollDOM, update.view.contentDOM);
   const lints: Diagnostic[] = [];
@@ -367,12 +410,11 @@ function decorate({
 
   if (update.docChanged) shiftFrameHeights(path, update.changes);
 
-  const mustCompile = forced || update.docChanged || widthChanged || !compileCache.has(cacheKey);
+  const cachedCompile = cache.compile?.key === cacheKey ? cache.compile.value : undefined;
+  const mustCompile = forced || update.docChanged || widthChanged || !cachedCompile;
+  const text = docText ?? (mustCompile || notebook ? update.state.doc.toString() : "");
 
   if (mustCompile) {
-    if (isFlaggedForUpdate) updateFlagStore.delete(path);
-    else updateFlagStore.add(path);
-
     const focus = update.state.selection.main.from;
 
     type HtmlCompile = {
@@ -438,6 +480,8 @@ function decorate({
       // letting the trap break CodeMirror's update loop.
       console.error("[typst] compile panicked:", error);
       onPanic?.(fileId);
+      cache.compile = undefined;
+      cache.result = undefined;
 
       return {
         decorations: Decoration.none,
@@ -455,7 +499,7 @@ function decorate({
 
     const compileDiagnostics = paged?.diagnostics ?? html?.diagnostics ?? [];
     dispatchDiagnostics(compileDiagnostics, update.state, update.view);
-    rememberDiagnostics(path, text, compileDiagnostics);
+    rememberDiagnostics(update.view, path, text, compileDiagnostics);
     onCompile?.();
 
     const requests = paged?.requests ?? html?.requests ?? [];
@@ -494,25 +538,30 @@ function decorate({
 
     diagnostics = compileDiagnostics;
     tooltipFocus = focus;
-    compileCache.set(cacheKey, {
-      frames,
-      tooltips,
-      focus,
-      equationRanges,
-      sourceStyles,
-      diagnostics,
-      renderer: usedRenderer,
-    });
+    cache.compile = {
+      key: cacheKey,
+      value: {
+        frames,
+        tooltips,
+        focus,
+        equationRanges,
+        sourceStyles,
+        diagnostics,
+        renderer: usedRenderer,
+      },
+    };
   } else {
-    const cached = compileCache.get(cacheKey)!;
+    const cached = cachedCompile!;
     ({ frames, tooltips, equationRanges, sourceStyles, diagnostics, focus: tooltipFocus } = cached);
     usedRenderer = cached.renderer;
   }
 
-  pruneFrameHeights(
-    path,
-    frames.map((frame) => frame.range.start),
-  );
+  if (mustCompile) {
+    pruneFrameHeights(
+      path,
+      frames.map((frame) => frame.range.start),
+    );
+  }
 
   const { view, state } = update;
 
@@ -579,6 +628,33 @@ function decorate({
     };
   }
 
+  const sameContext =
+    cache.result !== undefined &&
+    cache.result.frames === frames &&
+    cache.doc === state.doc &&
+    sameLints(cache.result.lints, lints) &&
+    cache.result.contentWidth === contentWidth &&
+    cache.locked === locked &&
+    cache.path === path &&
+    cache.fileId === fileId &&
+    cache.typstState === typstState &&
+    cache.documentStyle === documentStyle;
+
+  if (sameContext && cache.result) {
+    const tooltipActive = tooltipInteractionActive();
+    const active: RenderedFrame[] = [];
+    for (const frame of frames) {
+      if (
+        frame.render &&
+        !frameIsInactive(view, state, frame.range.start, frame.range.end, tooltipActive)
+      ) {
+        active.push(frame);
+      }
+    }
+
+    if (sameActiveFrames(cache.result.active, active)) return cache.result;
+  }
+
   const built = buildDecorations({
     state,
     view,
@@ -593,9 +669,12 @@ function decorate({
     openExternal: onExternalLink,
     onNavigate,
     onNavigatePlugin,
+    previousState: update.startState,
+    focusChanged: update.focusChanged,
+    reuseInactive: sameContext ? cache.result?.inactive : undefined,
   });
 
-  return {
+  const result: DecorateResult = {
     decorations: built.decorations,
     tooltips,
     equationRanges,
@@ -604,9 +683,20 @@ function decorate({
     frames,
     active: built.active,
     stable: built.stable,
+    inactive: built.inactive,
+    measured: built.active.length === 0,
     lints,
     contentWidth,
   };
+  cache.result = result;
+  cache.doc = state.doc;
+  cache.locked = locked;
+  cache.path = path;
+  cache.fileId = fileId;
+  cache.typstState = typstState;
+  cache.documentStyle = documentStyle;
+
+  return result;
 }
 
 /** A block whose source is replaced by a rendered frame. */
@@ -716,6 +806,13 @@ export const typstViewPlugin = (
     let resizePending = false;
     let pointerDown = false;
     const renderFrames = options.renderFrames ?? true;
+    const cache: DecorationCache = {};
+    let lastDispatched: DecorateResult | undefined;
+    let lastSourceStyles: readonly SourceStyleSpan[] | undefined;
+    let sourceStyleDecorations: DecorationSet = Decoration.none;
+    let lastTooltips: RenderedTooltip[] | undefined;
+    let lastEquationRanges: [number, number][] | undefined;
+    let lastTooltipFocus: number | null | undefined;
 
     /**
      * Reflows once the pane width has settled. A drag keeps the compiled frame
@@ -804,7 +901,7 @@ export const typstViewPlugin = (
             let decorations: DecorationSet;
 
             if (contentWidth !== result.contentWidth || !sameLints(result.lints, lints)) {
-              decorations = buildDecorations({
+              const built = buildDecorations({
                 state: view.state,
                 view,
                 frames: result.frames,
@@ -819,7 +916,12 @@ export const typstViewPlugin = (
                 onNavigate: options.onNavigate,
                 onNavigatePlugin: options.onNavigatePlugin,
                 lineHeights: heights,
-              }).decorations;
+              });
+              decorations = built.decorations;
+              result.stable = built.stable;
+              result.inactive = built.inactive;
+              result.lints = lints;
+              result.contentWidth = contentWidth;
             } else {
               // Inactive widgets and their line blocks are unchanged. Only the
               // active frames gain measured line heights.
@@ -830,8 +932,14 @@ export const typstViewPlugin = (
             }
 
             const latest = view.state.field(typstStateField, false);
-            if (latest && RangeSet.eq([latest], [decorations])) return;
+            if (latest && RangeSet.eq([latest], [decorations])) {
+              result.measured = true;
 
+              return;
+            }
+
+            result.decorations = decorations;
+            result.measured = true;
             view.dispatch({
               effects: typstStateEffect.of({ decorations }),
             });
@@ -888,6 +996,18 @@ export const typstViewPlugin = (
         const focusChanged = update.focusChanged && !(options.notebook && notebookRailMenuOpen());
         const lintChanged =
           diagnosticSignature(update.startState) !== diagnosticSignature(update.state);
+        let docText: string | undefined;
+        if (update.docChanged) {
+          for (let index = update.transactions.length - 1; index >= 0; index--) {
+            const transaction = update.transactions[index]!;
+            if (!transaction.docChanged) continue;
+            docText = transaction.annotation(syncedSourceText) ?? undefined;
+            break;
+          }
+          if (docText === undefined) docText = update.state.doc.toString();
+          text.value = docText;
+        }
+
         if (
           update.docChanged ||
           update.selectionSet ||
@@ -922,6 +1042,8 @@ export const typstViewPlugin = (
                 documentStyle: options.documentStyle,
                 notebook: options.notebook,
                 renderFrames,
+                cache,
+                docText,
               });
             } catch (error) {
               console.error("[typst] decorate panicked:", error);
@@ -930,25 +1052,39 @@ export const typstViewPlugin = (
               return;
             }
 
-            if (result) {
-              const stateEffects = [
+            if (!result) return;
+
+            if (result !== lastDispatched) {
+              const stateEffects: StateEffect<unknown>[] = [
                 typstStateEffect.of({ decorations: result.decorations }),
-                sourceStyleEffect.of({
-                  decorations: buildSourceStyleDecorations(result.sourceStyles),
-                }),
-                tooltipsStateEffect.of({
-                  tooltips: result.tooltips,
-                  ranges: result.equationRanges,
-                  focus: result.tooltipFocus,
-                }),
               ];
+              if (result.sourceStyles !== lastSourceStyles) {
+                sourceStyleDecorations = buildSourceStyleDecorations(result.sourceStyles);
+                lastSourceStyles = result.sourceStyles;
+                stateEffects.push(sourceStyleEffect.of({ decorations: sourceStyleDecorations }));
+              }
+              if (
+                result.tooltips !== lastTooltips ||
+                result.equationRanges !== lastEquationRanges ||
+                result.tooltipFocus !== lastTooltipFocus
+              ) {
+                stateEffects.push(
+                  tooltipsStateEffect.of({
+                    tooltips: result.tooltips,
+                    ranges: result.equationRanges,
+                    focus: result.tooltipFocus,
+                  }),
+                );
+                lastTooltips = result.tooltips;
+                lastEquationRanges = result.equationRanges;
+                lastTooltipFocus = result.tooltipFocus;
+              }
               update.view.dispatch({ effects: stateEffects });
-
-              remeasureActive(update, result);
+              lastDispatched = result;
             }
-          });
 
-          if (update.docChanged) text.value = update.state.doc.toString();
+            if (!result.measured) remeasureActive(update, result);
+          });
         }
       },
       destroy() {
@@ -983,5 +1119,11 @@ function dispatchDiagnostics(
   state: EditorState,
   view: EditorView,
 ) {
-  view.dispatch(setDiagnostics(state, mergeTypstDiagnostics(state, typstDiagnostics)));
+  const next = mergeTypstDiagnostics(state, typstDiagnostics);
+  const current: Diagnostic[] = [];
+  forEachDiagnostic(state, (diagnostic, from, to) => current.push({ ...diagnostic, from, to }));
+
+  if (sameLints(current, next)) return;
+
+  view.dispatch(setDiagnostics(state, next));
 }

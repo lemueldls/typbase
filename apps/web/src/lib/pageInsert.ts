@@ -10,15 +10,21 @@ type InsertHandler = (pageId: string, text: string) => boolean;
 
 let handler: InsertHandler | undefined;
 
-/** Last caret offset per page, in UTF-16 units. */
+/** Last caret offset per page, in UTF-16 units. Recent pages stay bounded. */
 const carets = new Map<string, number>();
+const MAX_REMEMBERED_CARETS = 256;
 
 export function setPageInsertHandler(next: InsertHandler | undefined): void {
   handler = next;
 }
 
 export function rememberPageCaret(pageId: string, position: number): void {
+  carets.delete(pageId);
   carets.set(pageId, position);
+  if (carets.size > MAX_REMEMBERED_CARETS) {
+    const oldest = carets.keys().next().value;
+    if (oldest !== undefined) carets.delete(oldest);
+  }
 }
 
 export function pageCaret(pageId: string): number | undefined {
