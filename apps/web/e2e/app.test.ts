@@ -3945,27 +3945,47 @@ describe("typbase app", async () => {
     // await page.waitForSelector(".account-label", { timeout: 30_000 });
     // await page.getByText("Not collected").waitFor({ state: "visible", timeout: 30_000 });
 
-    // await page.locator(".account-dialog").getByRole("button", { name: "Back" }).click();
+    expect(await page.locator(".account-dialog__provider").count()).toBe(3);
+
     await page.locator(".account-dialog input").fill("alice.test");
-    await page.locator(".account-dialog").getByRole("button", { name: "Continue" }).click();
+    await page
+      .locator(".account-dialog")
+      .getByRole("button", { name: "Log in", exact: true })
+      .click();
     await page
       .locator(".account-dialog__scope-title", { hasText: "Sync your notes" })
       .waitFor({ state: "visible", timeout: 30_000 });
-    const pagesScope = page.locator(".account-dialog__scope", { hasText: "Publish pages" });
-    await pagesScope.getByText("Exact permissions").click();
+
+    const identity = page.getByRole("checkbox", { name: "Sign you in" });
+    const sync = page.getByRole("checkbox", { name: "Sync your notes" });
+    const pages = page.getByRole("checkbox", { name: "Publish pages" });
+    expect(await identity.isDisabled()).toBe(true);
+    expect(await sync.isChecked()).toBe(true);
+    expect(await pages.isChecked()).toBe(false);
+    await pages.click();
+    expect(await pages.isChecked()).toBe(true);
+    await sync.click();
+    expect(await sync.isChecked()).toBe(false);
+    expect(await pages.isDisabled()).toBe(true);
+    expect(await pages.isChecked()).toBe(false);
+    await sync.click();
+    expect(await pages.isDisabled()).toBe(false);
+
+    const pagesScope = page.locator(".account-dialog__scope-item", { hasText: "Publish pages" });
+    await pagesScope.locator(".account-dialog__scope-toggle").click();
     await pagesScope
       .locator("code", { hasText: "repo:at.typbase.post" })
       .waitFor({ state: "visible", timeout: 30_000 });
 
     await page.locator(".account-dialog").getByRole("button", { name: "Back" }).click();
-    await page.locator(".account-dialog").getByRole("button", { name: "Create account" }).click();
     await page
-      .getByText("Create account with Bluesky")
-      .waitFor({ state: "visible", timeout: 30_000 });
-    await page.locator(".account-dialog").getByText("Choose another provider").click();
+      .locator(".account-dialog")
+      .getByRole("button", { name: "Create an account", exact: true })
+      .click();
     await page
-      .locator(".account-dialog__host-name", { hasText: "Tangled" })
+      .locator(".account-dialog__signup-name", { hasText: "Bluesky" })
       .waitFor({ state: "visible", timeout: 30_000 });
+    expect(await page.locator(".account-dialog__signup").count()).toBe(3);
 
     await page.close();
   });

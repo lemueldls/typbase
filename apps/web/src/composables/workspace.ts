@@ -152,6 +152,7 @@ function useWorkspaceState() {
     members: [],
     relayConnected: false,
     error: null,
+    scopes: [],
     accounts: [],
   });
   const atprotoReady = ref(false);
@@ -575,6 +576,7 @@ function useWorkspaceState() {
       members: [],
       relayConnected: false,
       error: null,
+      scopes: [],
       accounts: [],
     };
     if (flush) {

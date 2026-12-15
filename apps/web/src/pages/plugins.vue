@@ -6,6 +6,7 @@ import type { PluginError } from "~/composables/plugins";
 
 import PluginCodeEditor from "~/components/studio/PluginCodeEditor.vue";
 import { pushToast } from "~/composables/toasts";
+import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
 import { LOCAL_ID_PREFIX, parseManifest, pluginSlug } from "~/lib/plugins/manifest";
 
 // The studio is a client tool: it needs storage and the catalog, and SSR only
@@ -19,7 +20,8 @@ definePageMeta({ ssr: false });
  * storage backend. Bundled plugins are read-only until forked.
  */
 const plugins = usePlugins();
-const { backend, workspace, ensure, dataRevision } = useWorkspace();
+const { backend, workspace, ensure, dataRevision, atproto, atprotoStatus } = useWorkspace();
+const accountDialog = useAccountDialog();
 const { confirm } = useConfirm();
 const route = useRoute();
 const router = useRouter();
@@ -76,6 +78,12 @@ const stateJson = ref("{}");
 const viewJson = ref("{}");
 const dataError = ref("");
 const publishing = ref(false);
+const grantingPublish = ref(false);
+const canPublishExtensions = computed(
+  () =>
+    atprotoStatus.value.signedIn &&
+    grantedScopeGroups(atprotoStatus.value.scopes).includes("extensions"),
+);
 
 onMounted(() => void ensure());
 
@@ -429,7 +437,7 @@ async function installPlugin(): Promise<void> {
 }
 
 async function publishSelected(): Promise<void> {
-  if (!selected.value || publishing.value) return;
+  if (!selected.value || publishing.value || !canPublishExtensions.value) return;
   publishing.value = true;
   try {
     await plugins.publish(selected.value.manifest.id);
@@ -441,6 +449,22 @@ async function publishSelected(): Promise<void> {
     });
   } finally {
     publishing.value = false;
+  }
+}
+
+async function grantPublishAccess(): Promise<void> {
+  if (!atproto.value || grantingPublish.value) return;
+  grantingPublish.value = true;
+  try {
+    await atproto.value.ensureScopes(scopesForGroups(["extensions"]));
+  } catch (error) {
+    pushToast({
+      title: error instanceof Error ? error.message : String(error),
+      variant: "danger",
+      duration: 7000,
+    });
+  } finally {
+    grantingPublish.value = false;
   }
 }
 
@@ -595,10 +619,30 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
             <p class="studio__muted">
               Publish this plugin and its release record to your signed-in account.
             </p>
+            <p v-if="atprotoStatus.signedIn && !canPublishExtensions" class="studio__muted">
+              Publishing plugins needs account permission.
+            </p>
+            <p v-else-if="!atprotoStatus.signedIn" class="studio__muted">
+              Sign in to publish this plugin.
+            </p>
+            <div v-if="!canPublishExtensions" class="studio__publish-actions">
+              <UiButton
+                v-if="atprotoStatus.signedIn"
+                variant="plain"
+                icon="link"
+                :disabled="grantingPublish || publishing"
+                @click="grantPublishAccess"
+              >
+                {{ grantingPublish ? "Waiting for your provider…" : "Grant publishing access" }}
+              </UiButton>
+              <UiButton v-else variant="plain" icon="login" @click="accountDialog.show('signin')">
+                Sign in
+              </UiButton>
+            </div>
             <UiButton
               variant="primary"
               icon="cloud_upload"
-              :disabled="publishing"
+              :disabled="publishing || !canPublishExtensions"
               @click="publishSelected"
             >
               {{ publishing ? "Publishing…" : "Publish to Atmosphere" }}

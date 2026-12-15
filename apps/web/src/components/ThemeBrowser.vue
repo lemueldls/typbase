@@ -19,6 +19,7 @@ import {
   type RegistryTheme,
   type ThemePublishInput,
 } from "~/composables/themeBrowser";
+import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
 
 const props = defineProps<{ store: WorkspaceStore }>();
 const emit = defineEmits<{ (e: "applied"): void }>();
@@ -71,6 +72,9 @@ const filteredRegistryThemes = computed(() => {
   );
 });
 const signedIn = computed(() => atprotoStatus.value.signedIn);
+const canPublishExtensions = computed(
+  () => signedIn.value && grantedScopeGroups(atprotoStatus.value.scopes).includes("extensions"),
+);
 
 const forkSource = computed(() => {
   if (provenance.value.forkedFrom) return provenance.value.forkedFrom;
@@ -271,7 +275,7 @@ async function unpublish(): Promise<void> {
 async function reconnect(): Promise<void> {
   resetMessages();
   try {
-    await atproto.value?.reauthorize();
+    await atproto.value?.ensureScopes(scopesForGroups(["extensions"]));
   } catch (cause) {
     error.value = message(cause);
   }
@@ -500,9 +504,16 @@ async function reconnect(): Promise<void> {
           />
         </div>
 
+        <div v-if="signedIn && !canPublishExtensions" class="theme-browser__scope">
+          <span>{{ $t("themes.scopeMissing") }}</span>
+          <UiButton variant="plain" icon="link" :disabled="busy" @click="reconnect">
+            {{ $t("themes.reconnect") }}
+          </UiButton>
+        </div>
+
         <UiButton
           variant="primary"
-          :disabled="!signedIn || busy || !publish.name.trim()"
+          :disabled="!signedIn || !canPublishExtensions || busy || !publish.name.trim()"
           @click="publishTheme"
         >
           {{ busy ? $t("themes.publishing") : $t("themes.publishButton") }}
@@ -542,6 +553,15 @@ async function reconnect(): Promise<void> {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
+}
+
+.theme-browser__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .theme-browser__section-head h3 {

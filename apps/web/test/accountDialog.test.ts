@@ -2,7 +2,7 @@ import { OAUTH_SCOPES } from "@typbase/typing";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { ACCOUNT_HOSTS, ATMOSPHERE_APPS, DEFAULT_ACCOUNT_HOST_ID } from "../src/lib/accountHosts";
+import { LOGIN_PROVIDERS, SIGNUP_PROVIDERS } from "../src/lib/accountProviders";
 import {
   ACCOUNT_SCOPE_GROUPS,
   staleAccountScopes,
@@ -85,19 +85,27 @@ describe("data label", () => {
   });
 });
 
-describe("account hosts", () => {
-  it("has a default host", () => {
-    expect(ACCOUNT_HOSTS.some((host) => host.id === DEFAULT_ACCOUNT_HOST_ID)).toBe(true);
+describe("account providers", () => {
+  it("lists the login providers", () => {
+    expect(LOGIN_PROVIDERS.map((provider) => provider.id)).toEqual([
+      "blacksky",
+      "bluesky",
+      "eurosky",
+    ]);
+
+    for (const provider of LOGIN_PROVIDERS) {
+      expect(provider.serviceUrl).toMatch(/^https:\/\//);
+    }
   });
 
-  it("lists only providers with a confirmed open signup", () => {
-    expect(ACCOUNT_HOSTS.map((host) => host.id)).toEqual(["bluesky", "tangled", "pckt"]);
-  });
-
-  it("keeps apps that do not host accounts out of the provider list", () => {
-    expect(ACCOUNT_HOSTS.map((host) => host.id)).not.toContain("graze");
-    expect(ACCOUNT_HOSTS.map((host) => host.id)).not.toContain("leaflet");
-    expect(ATMOSPHERE_APPS).toContain("Graze");
-    expect(ATMOSPHERE_APPS).toContain("Leaflet");
+  it("offers only providers with open signup when creating an account", () => {
+    expect(SIGNUP_PROVIDERS.map((provider) => provider.id)).toEqual([
+      "blacksky",
+      "bluesky",
+      "eurosky",
+    ]);
+    for (const provider of SIGNUP_PROVIDERS) {
+      expect(hasMessage(provider.aboutKey)).toBe(true);
+    }
   });
 });

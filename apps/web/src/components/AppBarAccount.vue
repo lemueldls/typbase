@@ -53,14 +53,16 @@ function openSyncSettings(): void {
   settingsDialog.show("sync");
 }
 
-const icon = computed<"account_circle" | "cloud_done" | "sync" | "sync_disabled">(() => {
-  if (!atprotoReady.value) return "account_circle";
-  if (atprotoStatus.value.error) return "sync_disabled";
-  if (!atprotoStatus.value.signedIn) return "account_circle";
-  if (atprotoStatus.value.syncing) return "sync";
+const icon = computed<"account_circle" | "cloud_done" | "cloud_off" | "sync" | "sync_disabled">(
+  () => {
+    if (!atprotoReady.value) return "account_circle";
+    if (atprotoStatus.value.error) return "sync_disabled";
+    if (!atprotoStatus.value.signedIn) return "account_circle";
+    if (atprotoStatus.value.syncing) return "sync";
 
-  return "cloud_done";
-});
+    return "cloud_off";
+  },
+);
 
 const tone = computed(() => {
   if (atprotoStatus.value.error) return "app-bar-account--error";

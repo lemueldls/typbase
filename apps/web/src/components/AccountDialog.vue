@@ -1,22 +1,36 @@
 <script setup lang="ts">
 import type { AccountView } from "~/composables/accountDialog";
-import type { AccountHost } from "~/lib/accountHosts";
+import type { AccountProvider, AccountProviderId } from "~/lib/accountProviders";
+import type { AccountScopeGroup, AccountScopeGroupId } from "~/lib/accountScopes";
 import type { ActorSuggestion } from "~/lib/actor";
 import type { AtprotoAccount } from "~/lib/atproto";
 
 import AccountDataLabel from "~/components/account/AccountDataLabel.vue";
+import AccountProviderIcon from "~/components/account/AccountProviderIcon.vue";
 import ActorTypeahead from "~/components/account/ActorTypeahead.vue";
 import SyncStatus from "~/components/account/SyncStatus.vue";
 import { pushToast } from "~/composables/toasts";
 import { normalizeAccountHandle, shortDid } from "~/lib/accountHandle";
 import {
-  ACCOUNT_HOSTS,
-  ACCOUNT_HOSTS_URL,
-  ATMOSPHERE_APPS,
-  defaultAccountHost,
-} from "~/lib/accountHosts";
-import { ACCOUNT_SCOPE_GROUPS } from "~/lib/accountScopes";
+  ACCOUNT_PROVIDER_DIRECTORY_URL,
+  LOGIN_PROVIDERS,
+  SIGNUP_PROVIDERS,
+} from "~/lib/accountProviders";
+import {
+  ACCOUNT_SCOPE_GROUPS,
+  DEFAULT_SCOPE_GROUP_IDS,
+  defaultSignInScopes,
+  grantedScopeGroups,
+  scopesForGroups,
+  withScopeGroup,
+} from "~/lib/accountScopes";
 import { openExternal } from "~/lib/openExternal";
+
+interface PendingAuth {
+  identifier: string;
+  label: string;
+  providerId: AccountProviderId | "handle";
+}
 
 const { t, locale } = useI18n();
 const { open, view, hide } = useAccountDialog();
@@ -27,10 +41,10 @@ const identifier = ref("");
 const busy = ref(false);
 const error = ref("");
 const unknownHandle = ref(false);
-
-const selectedHost = ref<AccountHost | null>(null);
-const hostsOpen = ref(false);
-const hostOpened = ref(false);
+const pendingAuth = ref<PendingAuth | null>(null);
+const selectedGroups = ref<AccountScopeGroupId[]>([...DEFAULT_SCOPE_GROUP_IDS]);
+const expandedScopes = ref<Set<AccountScopeGroupId>>(new Set());
+const editingPermissions = ref(false);
 
 const switching = ref<string | null>(null);
 const signingOut = ref(false);
@@ -41,21 +55,19 @@ const installBusy = ref(false);
 const previousView = ref<AccountView>("accounts");
 const dialogBody = useTemplateRef<HTMLElement>("dialogBody");
 
-const defaultHost = defaultAccountHost();
-const otherHosts = computed(() => ACCOUNT_HOSTS.filter((host) => host.id !== defaultHost.id));
-const appList = computed(() =>
-  new Intl.ListFormat(locale.value, { style: "long", type: "conjunction" }).format([
-    ...ATMOSPHERE_APPS,
-  ]),
-);
-
 const activeAccount = computed(
   () =>
     atprotoStatus.value.accounts.find((account) => account.did === atprotoStatus.value.did) ?? null,
 );
-const otherAccounts = computed(() =>
-  atprotoStatus.value.accounts.filter((account) => account.did !== atprotoStatus.value.did),
-);
+const listedAccounts = computed(() => {
+  const activeDid = atprotoStatus.value.did;
+
+  return [...atprotoStatus.value.accounts].sort(
+    (left, right) =>
+      Number(right.did === activeDid) - Number(left.did === activeDid) ||
+      right.lastUsedAt - left.lastUsedAt,
+  );
+});
 const activeName = computed(
   () =>
     atprotoStatus.value.profile?.displayName ||
@@ -82,9 +94,18 @@ const sharedRoleLabel = computed(() => {
   return "";
 });
 
-/** Accounts without a session belong on the sign-in view. */
+/** Account views without a session belong on the sign-in view. */
 const effectiveView = computed<AccountView>(() =>
-  view.value === "accounts" && !atprotoStatus.value.signedIn ? "signin" : view.value,
+  !atprotoStatus.value.signedIn && (view.value === "accounts" || view.value === "switch")
+    ? "signin"
+    : view.value,
+);
+const compactView = computed(
+  () =>
+    effectiveView.value === "signin" ||
+    effectiveView.value === "create" ||
+    effectiveView.value === "permissions" ||
+    effectiveView.value === "switch",
 );
 
 // Views share one scroll container. Keep the next view starting at its top
@@ -103,6 +124,8 @@ watch(
   (message) => {
     if (!message || atprotoStatus.value.signedIn) return;
 
+    // A localized failure from authorize() is already shown.
+    if (error.value) return;
     error.value = message;
     unknownHandle.value = false;
   },
@@ -114,9 +137,26 @@ const titles: Record<AccountView, string> = {
   create: "account.titleCreate",
   permissions: "account.titlePermissions",
   accounts: "account.titleAccounts",
+  switch: "account.titleSwitchAccounts",
   data: "account.titleData",
 };
-const dialogTitle = computed(() => t(titles[effectiveView.value]));
+const dialogTitle = computed(() => {
+  if (effectiveView.value === "signin" && atprotoStatus.value.signedIn) {
+    return t("account.addAnother");
+  }
+
+  return t(titles[effectiveView.value]);
+});
+const grantedGroups = computed(() => grantedScopeGroups(atprotoStatus.value.scopes));
+const grantedGroupEntries = computed(() =>
+  ACCOUNT_SCOPE_GROUPS.filter((group) => grantedGroups.value.includes(group.id)),
+);
+const permissionsTarget = computed(() => {
+  if (editingPermissions.value) return activeHandle.value || activeName.value;
+
+  return pendingAuth.value?.label || t("account.yourAccount");
+});
+const canDeleteInstall = computed(() => grantedGroups.value.includes("install"));
 
 const { start: resetBusy } = useTimeoutFn(
   () => {
@@ -138,6 +178,9 @@ watch(
 watch(open, (isOpen) => {
   if (isOpen) return;
   removeTarget.value = null;
+  editingPermissions.value = false;
+  selectedGroups.value = [...DEFAULT_SCOPE_GROUP_IDS];
+  expandedScopes.value = new Set();
   busy.value = false;
 });
 
@@ -145,6 +188,10 @@ function resetSignIn(): void {
   identifier.value = "";
   error.value = "";
   unknownHandle.value = false;
+  pendingAuth.value = null;
+  selectedGroups.value = [...DEFAULT_SCOPE_GROUP_IDS];
+  expandedScopes.value = new Set();
+  editingPermissions.value = false;
   busy.value = false;
   accountError.value = "";
 }
@@ -152,17 +199,75 @@ function resetSignIn(): void {
 function openSignIn(): void {
   resetSignIn();
   view.value = "signin";
+  void nextTick(() => document.getElementById("account-handle")?.focus());
 }
 
-function backToSignIn(): void {
+function backFromPermissions(): void {
+  error.value = "";
+  unknownHandle.value = false;
+  if (editingPermissions.value) {
+    editingPermissions.value = false;
+    selectedGroups.value = [...DEFAULT_SCOPE_GROUP_IDS];
+    expandedScopes.value = new Set();
+    view.value = "accounts";
+
+    return;
+  }
   view.value = "signin";
+  void nextTick(() => document.getElementById("account-handle")?.focus());
 }
 
 function openCreate(): void {
-  selectedHost.value = null;
-  hostsOpen.value = false;
-  hostOpened.value = false;
+  error.value = "";
+  unknownHandle.value = false;
+  pendingAuth.value = null;
+  editingPermissions.value = false;
+  busy.value = false;
   view.value = "create";
+}
+
+function openSwitchAccounts(): void {
+  accountError.value = "";
+  removeTarget.value = null;
+  view.value = "switch";
+}
+
+function backToAccounts(): void {
+  accountError.value = "";
+  removeTarget.value = null;
+  view.value = "accounts";
+}
+
+function openPermissionsEdit(): void {
+  error.value = "";
+  unknownHandle.value = false;
+  pendingAuth.value = null;
+  editingPermissions.value = true;
+  selectedGroups.value = ACCOUNT_SCOPE_GROUPS.filter(
+    (group) => group.required || grantedGroups.value.includes(group.id),
+  ).map((group) => group.id);
+  expandedScopes.value = new Set();
+  view.value = "permissions";
+}
+
+function isGroupSelected(id: AccountScopeGroupId): boolean {
+  return selectedGroups.value.includes(id);
+}
+
+function isGroupBlocked(group: AccountScopeGroup): boolean {
+  return Boolean(group.requires && !isGroupSelected(group.requires));
+}
+
+function setGroupSelected(id: AccountScopeGroupId, enabled: boolean): void {
+  if (busy.value) return;
+  selectedGroups.value = withScopeGroup(selectedGroups.value, id, enabled);
+}
+
+function toggleScopeDetails(id: AccountScopeGroupId): void {
+  const next = new Set(expandedScopes.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  expandedScopes.value = next;
 }
 
 function openData(): void {
@@ -174,12 +279,16 @@ function closeData(): void {
   view.value = previousView.value;
 }
 
-function startSignIn(): void {
-  if (!atprotoReady.value) {
-    error.value = t("account.notReady");
+function canSignIn(): boolean {
+  if (atprotoReady.value) return true;
 
-    return;
-  }
+  error.value = t("account.notReady");
+
+  return false;
+}
+
+function startSignIn(): void {
+  if (!canSignIn()) return;
 
   const handle = normalizeAccountHandle(identifier.value);
   if (!handle) return;
@@ -187,6 +296,8 @@ function startSignIn(): void {
   identifier.value = handle;
   error.value = "";
   unknownHandle.value = false;
+  pendingAuth.value = { identifier: handle, label: handle, providerId: "handle" };
+  editingPermissions.value = false;
   view.value = "permissions";
 }
 
@@ -195,42 +306,102 @@ function pickSuggestion(suggestion: ActorSuggestion): void {
   startSignIn();
 }
 
-async function authorize(): Promise<void> {
+function startProviderSignIn(provider: AccountProvider): void {
+  if (!canSignIn()) return;
+
+  error.value = "";
+  unknownHandle.value = false;
+  pendingAuth.value = {
+    identifier: provider.serviceUrl,
+    label: provider.name,
+    providerId: provider.id,
+  };
+  editingPermissions.value = false;
+  view.value = "permissions";
+}
+
+async function createWithProvider(provider: AccountProvider): Promise<void> {
+  if (!atprotoReady.value) {
+    error.value = t("account.notReady");
+
+    return;
+  }
   if (busy.value || !atproto.value) return;
 
   busy.value = true;
   error.value = "";
-  unknownHandle.value = false;
   resetBusy();
   try {
-    await atproto.value.signIn(identifier.value);
+    await atproto.value.signIn(provider.serviceUrl, {
+      prompt: "create",
+      scopes: defaultSignInScopes(),
+    });
     view.value = "accounts";
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : String(cause);
-    unknownHandle.value =
-      /does not resolve to a DID|does not include the handle|Invalid handle|Unable to resolve handle/i.test(
-        message,
-      );
-    error.value = unknownHandle.value
-      ? t("settings.syncUnknownHandle", { identifier: identifier.value })
-      : message;
-    view.value = "signin";
+  } catch {
+    error.value = t("account.errorProviderSignup", { provider: provider.name });
   } finally {
     busy.value = false;
   }
 }
 
-function chooseHost(host: AccountHost): void {
-  selectedHost.value = host;
-  hostOpened.value = false;
-}
+async function authorize(): Promise<void> {
+  if (busy.value || !atproto.value) return;
+  if (!atprotoReady.value) {
+    error.value = t("account.notReady");
 
-async function continueToHost(): Promise<void> {
-  const host = selectedHost.value;
-  if (!host) return;
+    return;
+  }
 
-  hostOpened.value = true;
-  await openExternal(host.signupUrl);
+  const scopes = scopesForGroups(selectedGroups.value);
+  busy.value = true;
+  error.value = "";
+  unknownHandle.value = false;
+  resetBusy();
+
+  if (editingPermissions.value) {
+    try {
+      await atproto.value.reauthorize(scopes);
+      editingPermissions.value = false;
+      view.value = "accounts";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = false;
+    }
+
+    return;
+  }
+
+  const attempt = pendingAuth.value;
+  if (!attempt) {
+    busy.value = false;
+
+    return;
+  }
+
+  try {
+    await atproto.value.signIn(attempt.identifier, { scopes });
+    view.value = "accounts";
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    const isHandle = attempt.providerId === "handle";
+    unknownHandle.value =
+      isHandle &&
+      /does not resolve to a DID|does not include the handle|Invalid handle|Unable to resolve handle/i.test(
+        message,
+      );
+    if (unknownHandle.value) {
+      error.value = t("settings.syncUnknownHandle", { identifier: attempt.label });
+    } else if (isHandle) {
+      error.value = message;
+    } else {
+      error.value = t("account.errorProvider", { provider: attempt.label });
+    }
+    pendingAuth.value = null;
+    view.value = "signin";
+  } finally {
+    busy.value = false;
+  }
 }
 
 function accountName(account: AtprotoAccount): string {
@@ -325,31 +496,29 @@ function ago(timestamp: number): string {
 </script>
 
 <template>
-  <UiDialog v-model:open="open" class="account-dialog" layer="top" :title="dialogTitle">
-    <div v-if="effectiveView === 'signin'" ref="dialogBody" class="account-dialog__view">
-      <!-- <p class="account-dialog__intro">
-        {{ atprotoStatus.signedIn ? $t("account.addAnotherIntro") : $t("account.signInIntro") }}
-      </p> -->
-
+  <UiDialog
+    v-model:open="open"
+    class="account-dialog"
+    :class="{ 'account-dialog--compact': compactView }"
+    layer="top"
+    :title="dialogTitle"
+  >
+    <div
+      v-if="effectiveView === 'signin'"
+      ref="dialogBody"
+      class="account-dialog__view account-dialog__view--auth"
+    >
       <p v-if="!atprotoReady" class="account-dialog__hint">{{ $t("account.notReady") }}</p>
-
-      <UiButton variant="primary" size="large" class="account-dialog__wide" @click="openCreate">
-        {{ $t("account.createAccount") }}
-      </UiButton>
-
-      <p class="account-dialog__or">{{ $t("account.or") }}</p>
-      <p class="account-dialog__label">
-        {{ atprotoStatus.signedIn ? $t("account.addAnother") : $t("account.alreadyHave") }}
-      </p>
 
       <form class="account-dialog__form" @submit.prevent="startSignIn">
         <div class="account-dialog__field">
-          <label class="account-dialog__field-label" for="account-handle">
+          <label class="visually-hidden" for="account-handle">
             {{ $t("account.handle") }}
           </label>
           <ActorTypeahead
             id="account-handle"
             v-model="identifier"
+            size="large"
             :label="$t('account.handle')"
             :placeholder="$t('account.handlePlaceholder')"
             autocomplete="username"
@@ -363,10 +532,11 @@ function ago(timestamp: number): string {
         <UiButton
           type="submit"
           variant="primary"
+          size="large"
           class="account-dialog__wide"
           :disabled="busy || !atprotoReady || !identifier.trim()"
         >
-          {{ busy ? $t("account.checking") : $t("account.continue") }}
+          {{ $t("account.logIn") }}
         </UiButton>
       </form>
 
@@ -385,148 +555,182 @@ function ago(timestamp: number): string {
         </span>
       </p>
 
-      <!-- <p class="account-dialog__apps">{{ $t("account.worksWith", { apps: appList }) }}</p> -->
-
-      <div class="account-dialog__footer-links">
-        <!-- <button type="button" class="account-dialog__link" @click="openData">
-          {{ $t("account.whatWrites") }}
-        </button> -->
-        <!-- <button type="button" class="account-dialog__link" @click="hide">
-          {{ $t("account.withoutAccount") }}
-        </button> -->
+      <div class="account-dialog__divider">
+        <span>{{ $t("account.orLogInWith") }}</span>
       </div>
-    </div>
 
-    <div v-else-if="effectiveView === 'create'" ref="dialogBody" class="account-dialog__view">
-      <template v-if="!selectedHost">
-        <p class="account-dialog__intro">{{ $t("account.createIntro") }}</p>
-
-        <UiButton
-          variant="primary"
-          size="large"
-          class="account-dialog__wide"
-          @click="chooseHost(defaultHost)"
+      <div class="account-dialog__providers">
+        <button
+          v-for="provider in LOGIN_PROVIDERS"
+          :key="provider.id"
+          type="button"
+          class="account-dialog__provider"
+          :aria-label="$t('account.logInWith', { provider: provider.name })"
+          :disabled="busy || !atprotoReady"
+          @click="startProviderSignIn(provider)"
         >
-          {{ $t("account.createWithBluesky") }}
-        </UiButton>
-
-        <!-- <p class="account-dialog__hint">{{ $t("account.providerNote") }}</p> -->
-
-        <button type="button" class="account-dialog__link" @click="hostsOpen = !hostsOpen">
-          {{ $t("account.chooseProvider") }}
+          <AccountProviderIcon :provider="provider.id" />
+          <span>{{ provider.name }}</span>
         </button>
+      </div>
 
-        <ul v-if="hostsOpen" class="account-dialog__hosts">
-          <li v-for="host in otherHosts" :key="host.id">
-            <button type="button" class="account-dialog__host" @click="chooseHost(host)">
-              <span class="account-dialog__host-copy">
-                <span class="account-dialog__host-name">{{ host.name }}</span>
-                <span class="account-dialog__host-note">{{ host.note }}</span>
-              </span>
-            </button>
-          </li>
-        </ul>
-
-        <p v-if="hostsOpen" class="account-dialog__hint">
-          {{ $t("account.moreProviders") }}
-          <button
-            type="button"
-            class="account-dialog__link"
-            @click="openExternal(ACCOUNT_HOSTS_URL)"
-          >
-            {{ $t("account.moreProvidersLink") }}
-          </button>
-        </p>
-
-        <div class="account-dialog__footer-links">
-          <button type="button" class="account-dialog__link" @click="openSignIn">
-            {{ $t("account.alreadyHaveAccount") }}
-          </button>
-          <!-- <button type="button" class="account-dialog__link" @click="openData">
-            {{ $t("account.whatWrites") }}
-          </button> -->
-        </div>
-      </template>
-
-      <template v-else>
-        <div class="account-dialog__confirm">
-          <MsIcon name="open_in_new" :size="28" class="account-dialog__confirm-icon" />
-          <h3 class="account-dialog__confirm-title">
-            {{ $t("account.createOn", { host: selectedHost.name }) }}
-          </h3>
-          <p class="account-dialog__intro">
-            {{
-              $t("account.providerRedirect", { host: selectedHost.name, domain: selectedHost.host })
-            }}
-          </p>
-          <p class="account-dialog__hint">{{ $t("account.passwordNote") }}</p>
-        </div>
-
-        <UiButton
-          variant="primary"
-          size="large"
-          class="account-dialog__wide"
-          @click="continueToHost"
-        >
-          {{ $t("account.continueTo", { host: selectedHost.name }) }}
-        </UiButton>
-
-        <p v-if="hostOpened" class="account-dialog__hint">{{ $t("account.hostOpened") }}</p>
-
-        <div class="account-dialog__actions">
-          <UiButton variant="plain" @click="selectedHost = null">
-            {{ $t("account.back") }}
-          </UiButton>
-          <UiButton variant="plain" @click="openSignIn">
-            {{ $t("account.iCreated") }}
-          </UiButton>
-        </div>
-      </template>
+      <p class="account-dialog__footer">
+        {{ $t("account.newHere") }}
+        <button type="button" class="account-dialog__link" @click="openCreate">
+          {{ $t("account.createAccount") }}
+        </button>
+      </p>
     </div>
 
-    <div v-else-if="effectiveView === 'permissions'" ref="dialogBody" class="account-dialog__view">
+    <div
+      v-else-if="effectiveView === 'create'"
+      ref="dialogBody"
+      class="account-dialog__view account-dialog__view--auth"
+    >
       <p class="account-dialog__intro">
-        {{ $t("account.permissionsIntro", { handle: identifier || $t("account.yourAccount") }) }}
+        {{ $t("account.createIntro") }}
+      </p>
+
+      <div class="account-dialog__signup-list">
+        <button
+          v-for="provider in SIGNUP_PROVIDERS"
+          :key="provider.id"
+          type="button"
+          class="account-dialog__signup"
+          :disabled="busy || !atprotoReady"
+          @click="createWithProvider(provider)"
+        >
+          <AccountProviderIcon :provider="provider.id" />
+          <span class="account-dialog__signup-copy">
+            <span class="account-dialog__signup-name">{{ provider.name }}</span>
+            <span class="account-dialog__signup-note">{{ $t(provider.aboutKey) }}</span>
+          </span>
+        </button>
+      </div>
+
+      <p v-if="error" class="account-dialog__error" role="alert">
+        <MsIcon name="error" :size="18" />
+        <span>{{ error }}</span>
+      </p>
+
+      <p class="account-dialog__more-providers">
+        {{ $t("account.moreProviders") }}
+        <button
+          type="button"
+          class="account-dialog__link"
+          @click="openExternal(ACCOUNT_PROVIDER_DIRECTORY_URL)"
+        >
+          {{ $t("account.moreProvidersLink") }}
+        </button>
+      </p>
+
+      <p class="account-dialog__footer">
+        {{ $t("account.alreadyHaveAccount") }}
+        <button type="button" class="account-dialog__link" @click="openSignIn">
+          {{ $t("account.logIn") }}
+        </button>
+      </p>
+    </div>
+
+    <div
+      v-else-if="effectiveView === 'permissions'"
+      ref="dialogBody"
+      class="account-dialog__view account-dialog__view--auth"
+    >
+      <p class="account-dialog__intro">
+        {{
+          $t(editingPermissions ? "account.permissionsEditIntro" : "account.permissionsIntro", {
+            handle: permissionsTarget,
+          })
+        }}
       </p>
 
       <ul class="account-dialog__scopes">
-        <li v-for="group in ACCOUNT_SCOPE_GROUPS" :key="group.id" class="account-dialog__scope">
-          <span class="account-dialog__scope-icon">
-            <MsIcon :name="group.icon" :size="20" />
-          </span>
-          <div class="account-dialog__scope-copy">
-            <span class="account-dialog__scope-title">{{ $t(group.titleKey) }}</span>
-            <span class="account-dialog__scope-body">{{ $t(group.bodyKey) }}</span>
-            <UiCollapsible
-              class="account-dialog__scope-technical"
-              :label="$t('account.exactPermissions', { count: group.scopes.length })"
+        <li
+          v-for="group in ACCOUNT_SCOPE_GROUPS"
+          :key="group.id"
+          class="account-dialog__scope-item"
+          :class="{
+            'account-dialog__scope-item--off': !isGroupSelected(group.id),
+            'account-dialog__scope-item--blocked': isGroupBlocked(group),
+          }"
+        >
+          <div class="account-dialog__scope-head">
+            <UiCheckbox
+              class="account-dialog__scope-check"
+              :model-value="isGroupSelected(group.id)"
+              :aria-label="$t(group.titleKey)"
+              :disabled="busy || group.required || isGroupBlocked(group)"
+              @update:model-value="(value) => setGroupSelected(group.id, value)"
             >
-              <ul class="account-dialog__scope-scopes">
-                <li v-for="scope in group.scopes" :key="scope">
-                  <code>{{ scope }}</code>
-                </li>
-              </ul>
-            </UiCollapsible>
+              <span class="account-dialog__scope-label">
+                <span class="account-dialog__scope-icon">
+                  <MsIcon :name="group.icon" :size="18" />
+                </span>
+                <span class="account-dialog__scope-title">{{ $t(group.titleKey) }}</span>
+                <span v-if="group.required" class="account-dialog__scope-tag">
+                  {{ $t("account.scopeRequired") }}
+                </span>
+                <span v-else-if="isGroupBlocked(group)" class="account-dialog__scope-tag">
+                  {{ $t("account.scopeRequiresSync") }}
+                </span>
+              </span>
+            </UiCheckbox>
+            <button
+              type="button"
+              class="account-dialog__scope-toggle"
+              :aria-expanded="expandedScopes.has(group.id)"
+              :aria-controls="`account-scope-${group.id}`"
+              :aria-label="$t('account.scopeDetails', { scope: $t(group.titleKey) })"
+              @click="toggleScopeDetails(group.id)"
+            >
+              <MsIcon
+                class="account-dialog__scope-chevron"
+                :class="{ 'account-dialog__scope-chevron--open': expandedScopes.has(group.id) }"
+                name="keyboard_arrow_down"
+                :size="18"
+              />
+            </button>
+          </div>
+          <div
+            v-if="expandedScopes.has(group.id)"
+            :id="`account-scope-${group.id}`"
+            class="account-dialog__scope-detail"
+          >
+            <p class="account-dialog__scope-body">{{ $t(group.bodyKey) }}</p>
+            <ul class="account-dialog__scope-scopes">
+              <li v-for="scope in group.scopes" :key="scope">
+                <code>{{ scope }}</code>
+              </li>
+            </ul>
           </div>
         </li>
       </ul>
 
-      <p class="account-dialog__hint">{{ $t("account.permissionsTogether") }}</p>
+      <p class="account-dialog__hint">{{ $t("account.permissionsSelected") }}</p>
 
       <p v-if="error" class="account-dialog__error" role="alert">{{ error }}</p>
 
       <div class="account-dialog__actions">
-        <UiButton variant="plain" @click="backToSignIn">
+        <UiButton variant="plain" @click="backFromPermissions">
           {{ $t("account.back") }}
         </UiButton>
         <UiButton variant="primary" :disabled="busy" @click="authorize">
-          {{ busy ? $t("account.authorizing") : $t("account.authorize") }}
+          {{
+            busy
+              ? $t("account.authorizing")
+              : editingPermissions
+                ? $t("account.updatePermissions")
+                : $t("account.authorize")
+          }}
         </UiButton>
       </div>
 
-      <!-- <button type="button" class="account-dialog__link account-dialog__center" @click="openData">
-        {{ $t("account.whatWrites") }}
-      </button> -->
+      <!-- <p class="account-dialog__footer">
+        <button type="button" class="account-dialog__link" @click="openData">
+          {{ $t("account.whatWrites") }}
+        </button>
+      </p> -->
     </div>
 
     <div v-else-if="effectiveView === 'accounts'" ref="dialogBody" class="account-dialog__view">
@@ -554,53 +758,86 @@ function ago(timestamp: number): string {
         />
       </div>
 
-      <!-- <p v-if="atprotoStatus.profile?.description" class="account-dialog__bio">
-        {{ atprotoStatus.profile.description }}
-      </p> -->
-
-      <div class="account-dialog__actions account-dialog__actions--start">
-        <UiButton variant="plain" icon="person" @click="openProfile">
-          {{ $t("account.viewProfile") }}
-        </UiButton>
-        <UiButton variant="plain" icon="data_usage" @click="openData">
-          {{ $t("account.whatWrites") }}
-        </UiButton>
-      </div>
-
-      <div class="account-dialog__section">
-        <div class="account-dialog__section-head">
-          <h3 class="account-dialog__section-title">{{ $t("settings.tabSync") }}</h3>
-          <UiButton variant="plain" icon="settings" @click="openSyncSettings">
-            {{ $t("account.syncSettings") }}
-          </UiButton>
+      <section class="account-dialog__panel">
+        <div class="account-dialog__panel-head">
+          <div class="account-dialog__panel-title-group">
+            <!-- <span class="account-dialog__panel-icon">
+              <MsIcon name="sync" :size="16" />
+            </span> -->
+            <h3 class="account-dialog__panel-title">{{ $t("settings.tabSync") }}</h3>
+          </div>
+          <UiBadge v-if="sharedRole" tone="accent">{{ sharedRoleLabel }}</UiBadge>
         </div>
 
         <SyncStatus plain />
-
-        <div v-if="sharedRole" class="account-dialog__sync-tags">
-          <UiBadge tone="accent">{{ sharedRoleLabel }}</UiBadge>
-        </div>
 
         <p v-if="atprotoStatus.readOnly" class="account-dialog__warning">
           <MsIcon name="lock" :size="18" />
           <span>{{ $t("settings.syncReadOnly") }}</span>
         </p>
-      </div>
 
-      <div class="account-dialog__section">
-        <div class="account-dialog__section-head">
-          <h3 class="account-dialog__section-title">{{ $t("account.otherAccounts") }}</h3>
-          <UiButton variant="plain" icon="add" @click="openSignIn">
-            {{ $t("account.addAccount") }}
-          </UiButton>
+        <UiButton icon="settings" class="account-dialog__wide" @click="openSyncSettings">
+          {{ $t("account.syncSettings") }}
+        </UiButton>
+      </section>
+
+      <section class="account-dialog__panel">
+        <div class="account-dialog__panel-head">
+          <div class="account-dialog__panel-title-group">
+            <!-- <span class="account-dialog__panel-icon">
+              <MsIcon name="verified_user" :size="16" />
+            </span> -->
+            <h3 class="account-dialog__panel-title">{{ $t("account.permissionsTitle") }}</h3>
+          </div>
         </div>
 
-        <p v-if="otherAccounts.length" class="account-dialog__hint">
-          {{ $t("account.switchHint") }}
-        </p>
+        <ul class="account-dialog__granted">
+          <li
+            v-for="group in grantedGroupEntries"
+            :key="group.id"
+            class="account-dialog__granted-item"
+          >
+            <span class="account-dialog__granted-icon">
+              <MsIcon :name="group.icon" :size="16" />
+            </span>
+            <span>{{ $t(group.titleKey) }}</span>
+          </li>
+        </ul>
 
-        <ul v-if="otherAccounts.length" class="account-dialog__accounts">
-          <li v-for="account in otherAccounts" :key="account.did" class="account-dialog__account">
+        <UiButton icon="verified_user" class="account-dialog__wide" @click="openPermissionsEdit">
+          {{ $t("account.managePermissions") }}
+        </UiButton>
+      </section>
+
+      <div class="account-dialog__footer-actions">
+        <UiButton icon="person" @click="openProfile">
+          {{ $t("account.viewProfile") }}
+        </UiButton>
+        <UiButton icon="switch_account" @click="openSwitchAccounts">
+          {{ $t("account.switchAccount") }}
+        </UiButton>
+      </div>
+    </div>
+
+    <div v-else-if="effectiveView === 'switch'" ref="dialogBody" class="account-dialog__view">
+      <!-- <p class="account-dialog__intro">{{ $t("account.switchHint") }}</p> -->
+
+      <ul v-if="listedAccounts.length" class="account-dialog__accounts">
+        <li
+          v-for="account in listedAccounts"
+          :key="account.did"
+          class="account-dialog__account"
+          :class="{ 'account-dialog__account--active': account.did === atprotoStatus.did }"
+        >
+          <button
+            type="button"
+            class="account-dialog__account-pick"
+            :disabled="
+              account.did === atprotoStatus.did || Boolean(switching) || signingOut || removing
+            "
+            :aria-current="account.did === atprotoStatus.did ? 'true' : undefined"
+            @click="switchAccount(account.did)"
+          >
             <img
               v-if="account.avatar"
               class="account-dialog__account-avatar"
@@ -621,30 +858,32 @@ function ago(timestamp: number): string {
                 >
                 <span class="account-dialog__did">{{ shortDid(account.did) }}</span>
               </span>
+              <span class="account-dialog__account-used">
+                {{ $t("account.lastUsed", { time: ago(account.lastUsedAt) }) }}
+              </span>
             </span>
-            <span class="account-dialog__account-actions">
-              <UiButton
-                variant="plain"
-                :disabled="Boolean(switching) || signingOut || removing"
-                @click="switchAccount(account.did)"
-              >
-                {{ switching === account.did ? $t("account.switching") : $t("account.switch") }}
-              </UiButton>
-              <UiIconButton
-                icon="person_remove"
-                variant="ghost"
-                danger
-                :size="18"
-                :label="`${$t('account.remove')} ${accountName(account)}`"
-                :disabled="Boolean(switching) || signingOut || removing"
-                @click="askRemoveAccount(account)"
-              />
+            <span class="account-dialog__account-state">
+              <UiBadge v-if="account.did === atprotoStatus.did" tone="accent">
+                {{ $t("settings.syncCurrent") }}
+              </UiBadge>
+              <span v-else-if="switching === account.did" class="account-dialog__account-busy">
+                {{ $t("account.switching") }}
+              </span>
+              <MsIcon v-else name="chevron_right" :size="18" />
             </span>
-          </li>
-        </ul>
-
-        <p v-else class="account-dialog__hint">{{ $t("account.noOtherAccounts") }}</p>
-      </div>
+          </button>
+          <UiIconButton
+            v-if="account.did !== atprotoStatus.did"
+            icon="person_remove"
+            variant="ghost"
+            danger
+            :size="18"
+            :label="`${$t('account.remove')} ${accountName(account)}`"
+            :disabled="Boolean(switching) || signingOut || removing"
+            @click="askRemoveAccount(account)"
+          />
+        </li>
+      </ul>
 
       <div v-if="removeTarget" class="account-dialog__inline-confirm" role="alertdialog">
         <p class="account-dialog__hint">
@@ -662,15 +901,21 @@ function ago(timestamp: number): string {
 
       <p v-if="accountError" class="account-dialog__error" role="alert">{{ accountError }}</p>
 
-      <p class="account-dialog__hint">
-        {{ $t("account.lastUsed", { time: ago(activeAccount?.lastUsedAt ?? 0) }) }}
-      </p>
+      <div class="account-dialog__actions">
+        <UiButton variant="plain" @click="backToAccounts">
+          {{ $t("account.back") }}
+        </UiButton>
+        <UiButton variant="primary" icon="add" @click="openSignIn">
+          {{ $t("account.addAccount") }}
+        </UiButton>
+      </div>
     </div>
 
     <div v-else ref="dialogBody" class="account-dialog__view">
       <AccountDataLabel
         :signed-in="atprotoStatus.signedIn"
         :busy="installBusy"
+        :can-delete-install="canDeleteInstall"
         @delete-install="deleteInstallRecord"
       />
       <div class="account-dialog__actions">
@@ -689,16 +934,31 @@ function ago(timestamp: number): string {
   scrollbar-gutter: stable;
 }
 
+.dialog.account-dialog--compact {
+  width: min(420px, calc(100vw - var(--space-8)));
+  padding: var(--space-6);
+}
+
+.dialog.account-dialog--compact .dialog__title {
+  /* margin-bottom: 0; */
+  padding: 0 var(--space-6);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  text-align: center;
+}
+
 .account-dialog__view {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
+.account-dialog__view--auth {
+  gap: var(--space-4);
+}
+
 .account-dialog__intro,
 .account-dialog__hint,
-.account-dialog__label,
-.account-dialog__apps,
 .account-dialog__bio {
   margin: 0;
   font-size: var(--text-sm);
@@ -710,29 +970,6 @@ function ago(timestamp: number): string {
   text-align: center;
 }
 
-.account-dialog__label {
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.account-dialog__or {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-1) 0;
-  font-size: var(--text-xs);
-  text-align: center;
-  color: var(--color-text-secondary);
-}
-
-.account-dialog__or::before,
-.account-dialog__or::after {
-  flex: 1;
-  height: 1px;
-  content: "";
-  background: var(--color-border);
-}
-
 .account-dialog__wide {
   width: 100%;
   justify-content: center;
@@ -741,18 +978,17 @@ function ago(timestamp: number): string {
 .account-dialog__form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .account-dialog__field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-1-5);
 }
 
-.account-dialog__field-label {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+.account-dialog__field .ui-text-field--large {
+  height: calc(var(--control-lg) + var(--space-1));
 }
 
 .account-dialog__error {
@@ -773,24 +1009,128 @@ function ago(timestamp: number): string {
   margin-top: 0.1rem;
 }
 
-.account-dialog__apps {
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
-  font-size: var(--text-xs);
-  text-align: center;
+.account-dialog__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
-.account-dialog__footer-links {
+.account-dialog__divider::before,
+.account-dialog__divider::after {
+  flex: 1;
+  height: 1px;
+  content: "";
+  background: var(--color-border-strong);
+}
+
+.account-dialog__providers {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2);
+}
+
+.account-dialog__provider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: calc((100% - var(--space-4)) / 3);
+  min-height: calc(var(--control-lg) + var(--space-3));
+  padding: var(--space-2) var(--space-1);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.account-dialog__provider:hover:not(:disabled) {
+  color: var(--color-text);
+  background: var(--color-surface-2);
+  border-color: var(--color-border-strong);
+}
+
+.account-dialog__provider:disabled,
+.account-dialog__signup:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.account-dialog__signup-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.account-dialog__signup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  font: inherit;
+  text-align: left;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.account-dialog__signup:hover:not(:disabled) {
+  background: var(--color-surface-2);
+  border-color: var(--color-border-strong);
+}
+
+.account-dialog__signup-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.account-dialog__signup-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.account-dialog__signup-note {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
+}
+
+.account-dialog__more-providers,
+.account-dialog__footer {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.account-dialog__more-providers {
+  font-size: var(--text-xs);
 }
 
 .account-dialog__link {
   padding: 0;
   font: inherit;
-  font-size: var(--text-sm);
   color: var(--color-accent);
   text-align: left;
   background: transparent;
@@ -800,77 +1140,6 @@ function ago(timestamp: number): string {
 
 .account-dialog__link:hover {
   text-decoration: underline;
-}
-
-.account-dialog__center {
-  text-align: center;
-}
-
-.account-dialog__hosts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.account-dialog__host {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-2);
-  text-align: left;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.account-dialog__host:hover {
-  border-color: var(--color-border-strong);
-}
-
-.account-dialog__host-copy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  min-width: 0;
-}
-
-.account-dialog__host-name {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.account-dialog__host-note {
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-}
-
-.account-dialog__confirm {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  text-align: center;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.account-dialog__confirm-icon {
-  color: var(--color-accent);
-}
-
-.account-dialog__confirm-title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
 }
 
 .account-dialog__actions {
@@ -888,38 +1157,74 @@ function ago(timestamp: number): string {
 .account-dialog__scopes {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
+  overflow: hidden;
   list-style: none;
-}
-
-.account-dialog__scope {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
+.account-dialog__scope-item + .account-dialog__scope-item {
+  border-top: 1px solid var(--color-border);
+}
+
+.account-dialog__scope-head {
+  display: flex;
+  align-items: center;
+  padding-right: var(--space-1-5);
+  transition: background var(--motion-fast);
+}
+
+.account-dialog__scope-head:hover {
+  background: var(--color-surface-3);
+}
+
+.account-dialog__scope-check {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2-5) var(--space-2) var(--space-2-5) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.account-dialog__scope-check.ui-checkbox--disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.account-dialog__scope-item--blocked .account-dialog__scope-head {
+  opacity: 0.55;
+}
+
+.account-dialog__scope-check .ui-checkbox__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-dialog__scope-label {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .account-dialog__scope-icon {
   display: grid;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: 1.5rem;
+  height: 1.5rem;
   place-items: center;
   color: var(--color-accent);
   background: var(--color-accent-soft);
   border-radius: var(--radius-full);
 }
 
-.account-dialog__scope-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: var(--space-0-5);
+.account-dialog__scope-item--off .account-dialog__scope-icon {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-3);
 }
 
 .account-dialog__scope-title {
@@ -928,34 +1233,71 @@ function ago(timestamp: number): string {
   color: var(--color-text);
 }
 
+.account-dialog__scope-item--off .account-dialog__scope-title {
+  color: var(--color-text-secondary);
+}
+
+.account-dialog__scope-tag {
+  padding: 1px var(--space-1-5);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-3);
+  border-radius: var(--radius-full);
+}
+
+.account-dialog__scope-toggle {
+  display: grid;
+  flex: none;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0;
+  place-items: center;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.account-dialog__scope-toggle:hover {
+  color: var(--color-text);
+  background: var(--color-surface-2);
+}
+
+.account-dialog__scope-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.account-dialog__scope-chevron {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.account-dialog__scope-chevron--open {
+  transform: rotate(180deg);
+}
+
+.account-dialog__scope-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3)
+    calc(var(--space-3) + 1.15rem + var(--space-2) + 1.5rem + var(--space-2));
+}
+
 .account-dialog__scope-body {
+  margin: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-secondary);
-}
-
-.account-dialog__scope-technical {
-  margin-top: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-}
-
-.account-dialog__scope-technical .ui-collapsible__trigger {
-  justify-content: flex-start;
-  gap: var(--space-1);
-  width: auto;
-  padding: 0;
-}
-
-.account-dialog__scope-technical .ui-collapsible__trigger:hover {
-  color: var(--color-text);
 }
 
 .account-dialog__scope-scopes {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin: var(--space-1) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -1024,18 +1366,84 @@ function ago(timestamp: number): string {
   font-size: var(--text-sm);
 }
 
-.account-dialog__section {
+.account-dialog__panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
-.account-dialog__sync-tags {
+.account-dialog__panel-head {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  /* min-height: var(--control-sm); */
+}
+
+.account-dialog__panel-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.account-dialog__panel-icon,
+.account-dialog__granted-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-full);
+}
+
+.account-dialog__panel-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.account-dialog__panel-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.account-dialog__granted {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-dialog__granted-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.account-dialog__granted-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.account-dialog__footer-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-2);
+}
+
+.account-dialog__footer-actions .button {
+  width: 100%;
 }
 
 .account-dialog__warning {
@@ -1066,19 +1474,6 @@ function ago(timestamp: number): string {
   border-radius: var(--radius-md);
 }
 
-.account-dialog__section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.account-dialog__section-title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
 .account-dialog__accounts {
   display: flex;
   flex-direction: column;
@@ -1091,16 +1486,57 @@ function ago(timestamp: number): string {
 .account-dialog__account {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2);
+  gap: var(--space-1);
+  padding: var(--space-1-5);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.account-dialog__account--active {
+  background: var(--color-accent-soft);
+  border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+}
+
+.account-dialog__account-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1-5);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.account-dialog__account-pick:hover:not(:disabled) {
+  background: var(--color-surface-3);
+}
+
+.account-dialog__account--active .account-dialog__account-pick {
+  cursor: default;
+}
+
+.account-dialog__account-pick:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.account-dialog__account-pick:disabled {
+  cursor: default;
 }
 
 .account-dialog__account-avatar {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   flex: none;
   object-fit: cover;
   border-radius: 50%;
@@ -1129,13 +1565,24 @@ function ago(timestamp: number): string {
   font-size: var(--text-xs);
 }
 
-.account-dialog__account-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
+.account-dialog__account-used {
+  margin-top: var(--space-0-5);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
-.account-dialog__account-actions .button {
+.account-dialog__account-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 1.5rem;
+  color: var(--color-text-secondary);
+}
+
+.account-dialog__account-busy {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
@@ -1143,6 +1590,10 @@ function ago(timestamp: number): string {
   .dialog.account-dialog {
     width: calc(100vw - var(--space-4));
     max-height: calc(100dvh - var(--space-8) - var(--safe-top) - var(--safe-bottom));
+  }
+
+  .dialog.account-dialog--compact {
+    padding: var(--space-5);
   }
 
   .account-dialog__actions {

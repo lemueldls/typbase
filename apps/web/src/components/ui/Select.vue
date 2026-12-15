@@ -127,7 +127,7 @@ useBackLayer(open);
   gap: var(--space-2);
   min-width: 0;
   height: var(--control-md);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-1-5) 0 var(--space-3);
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);

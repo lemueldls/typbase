@@ -1,4 +1,11 @@
-export const ACCOUNT_VIEWS = ["signin", "create", "permissions", "accounts", "data"] as const;
+export const ACCOUNT_VIEWS = [
+  "signin",
+  "create",
+  "permissions",
+  "accounts",
+  "switch",
+  "data",
+] as const;
 
 export type AccountView = (typeof ACCOUNT_VIEWS)[number];
 

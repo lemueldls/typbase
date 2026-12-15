@@ -16,7 +16,7 @@ const props = withDefaults(
     disabled?: boolean;
     /** Leading glyph, usually a search or person icon. */
     icon?: MaterialSymbol;
-    size?: "small" | "default";
+    size?: "small" | "default" | "large";
     /** Shortest query that asks the AppView for suggestions. */
     minLength?: number;
   }>(),
@@ -105,7 +105,11 @@ function pick(suggestion: ActorSuggestion): void {
           class="ui-text-field actor-typeahead__field"
           :class="[`ui-text-field--${size}`, { 'ui-text-field--disabled': disabled }]"
         >
-          <MsIcon v-if="icon" :name="icon" :size="size === 'small' ? 16 : 18" />
+          <MsIcon
+            v-if="icon"
+            :name="icon"
+            :size="size === 'small' ? 16 : size === 'large' ? 20 : 18"
+          />
           <ComboboxInput
             v-bind="inputAttrs"
             v-model="text"

@@ -9,6 +9,7 @@ import type { SitePublishProgress } from "~/lib/site/publish";
 
 import { useWorkspaceValue } from "~/composables/loro";
 import { pushToast } from "~/composables/toasts";
+import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
 import { saveExport } from "~/lib/exportPage";
 import { openExternal } from "~/lib/openExternal";
 import { buildSite, siteBaseUrl, siteRkey } from "~/lib/site/build";
@@ -89,16 +90,10 @@ const busy = ref(false);
 const error = ref("");
 const progress = ref<SitePublishProgress | null>(null);
 const resultNote = ref("");
-const publishingReady = ref(true);
-
-async function checkPublishingScope(): Promise<void> {
-  publishingReady.value = atproto.value ? await atproto.value.hasSitePublishingScope() : true;
-}
-
-onMounted(checkPublishingScope);
-watch(
-  () => atprotoStatus.value.did,
-  () => void checkPublishingScope(),
+const publishingReady = computed(
+  () =>
+    !atprotoStatus.value.signedIn ||
+    grantedScopeGroups(atprotoStatus.value.scopes).includes("site"),
 );
 
 async function reconnectForPublishing(): Promise<void> {
@@ -106,8 +101,7 @@ async function reconnectForPublishing(): Promise<void> {
   busy.value = true;
   error.value = "";
   try {
-    await atproto.value.reauthorize();
-    await checkPublishingScope();
+    await atproto.value.ensureScopes(scopesForGroups(["site"]));
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
   } finally {

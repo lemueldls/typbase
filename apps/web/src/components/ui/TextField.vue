@@ -61,11 +61,11 @@ defineExpose({ input, focus: () => input.value?.focus() });
 .ui-text-field {
   --field-pad-x: var(--space-3);
   --field-pad-start: var(--field-pad-x);
-  --field-icon-inset: var(--space-2);
+  --field-icon-inset: var(--space-1-5);
 
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
   width: 100%;
   min-width: 0;
   height: var(--control-md);

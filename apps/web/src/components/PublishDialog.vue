@@ -2,6 +2,7 @@
 import type { WorkspaceStore } from "@typbase/storage";
 
 import { pushToast } from "~/composables/toasts";
+import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
 import { postPath } from "~/lib/publicPost";
 import { publishPage, unpublishPage } from "~/lib/publish";
 
@@ -13,12 +14,18 @@ const props = defineProps<{
 const open = defineModel<boolean>("open", { default: false });
 
 const { t, locale } = useI18n();
-const { atproto } = useWorkspace();
+const { atproto, atprotoStatus } = useWorkspace();
 
 const busy = ref(false);
+const granting = ref(false);
 const error = ref("");
 const copied = ref(false);
 const confirmOpen = ref(false);
+const canPublish = computed(
+  () =>
+    atprotoStatus.value.signedIn &&
+    grantedScopeGroups(atprotoStatus.value.scopes).includes("pages"),
+);
 
 const meta = useWorkspaceValue(
   () => props.store,
@@ -43,7 +50,7 @@ function formatPublished(timestamp: number): string {
 }
 
 async function onPublish() {
-  if (!atproto.value || busy.value) return;
+  if (!atproto.value || busy.value || !canPublish.value) return;
 
   busy.value = true;
   error.value = "";
@@ -58,6 +65,20 @@ async function onPublish() {
     error.value = cause instanceof Error ? cause.message : String(cause);
   } finally {
     busy.value = false;
+  }
+}
+
+async function grantPageScope(): Promise<void> {
+  if (!atproto.value || granting.value) return;
+
+  granting.value = true;
+  error.value = "";
+  try {
+    await atproto.value.ensureScopes(scopesForGroups(["pages"]));
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    granting.value = false;
   }
 }
 
@@ -93,7 +114,7 @@ function askUnpublish() {
 }
 
 async function onUnpublish() {
-  if (!atproto.value || busy.value) return;
+  if (!atproto.value || busy.value || !canPublish.value) return;
 
   busy.value = true;
   error.value = "";
@@ -187,6 +208,13 @@ watch(
       </div>
     </div>
 
+    <div v-if="atprotoStatus.signedIn && !canPublish" class="publish__scope">
+      <span>{{ t("pageView.publishScopeMissing") }}</span>
+      <UiButton variant="plain" :disabled="granting || busy" @click="grantPageScope">
+        {{ t("pageView.grantPublishScope") }}
+      </UiButton>
+    </div>
+
     <p v-if="error" class="publish__error" role="alert">
       <MsIcon name="error" :size="20" />
       <span>{{ error }}</span>
@@ -200,12 +228,12 @@ watch(
       <UiButton
         v-if="meta?.publishedAt"
         variant="danger"
-        :disabled="busy || !atproto"
+        :disabled="busy || !atproto || !canPublish"
         @click="askUnpublish"
       >
         {{ t("pageView.unpublish") }}
       </UiButton>
-      <UiButton variant="primary" :disabled="busy || !atproto" @click="onPublish">
+      <UiButton variant="primary" :disabled="busy || !atproto || !canPublish" @click="onPublish">
         {{
           busy
             ? t("pageView.publishWorking")
@@ -236,6 +264,20 @@ watch(
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.publish__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
 .publish__section-title {

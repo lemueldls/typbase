@@ -41,18 +41,26 @@ const tags = defineModel<string[]>({ default: () => [] });
 
 <style>
 .ui-tags-input {
+  --field-pad-x: var(--space-3);
+  --field-pad-start: var(--field-pad-x);
+  --field-icon-inset: var(--space-1-5);
+
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-1-5);
   width: 100%;
   min-height: var(--control-md);
-  padding: var(--space-1) var(--space-1-5);
+  padding: 0 var(--field-pad-x) 0 var(--field-pad-start);
   color: var(--color-text);
   font-size: var(--text-md);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+}
+
+.ui-tags-input:has(> .ui-tags-input__item:first-child) {
+  --field-pad-start: var(--field-icon-inset);
 }
 
 .ui-tags-input:focus-within {

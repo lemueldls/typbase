@@ -16,6 +16,7 @@ import ActorTypeahead from "~/components/account/ActorTypeahead.vue";
 import SyncStatus from "~/components/account/SyncStatus.vue";
 import SettingsSection from "~/components/settings/SettingsSection.vue";
 import { normalizeAccountHandle, shortDid } from "~/lib/accountHandle";
+import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
 import { fetchPublicProfile, resolveActorDid } from "~/lib/actor";
 import { openExternal } from "~/lib/openExternal";
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
@@ -55,6 +56,28 @@ const accountBusy = computed(() => !atprotoReady.value);
 
 /** The service names Spaces when the PDS cannot host the workspace space. */
 const spacesUnsupported = computed(() => /spaces/i.test(atprotoStatus.value.error ?? ""));
+
+const syncScopeMissing = computed(
+  () =>
+    atprotoStatus.value.signedIn &&
+    !grantedScopeGroups(atprotoStatus.value.scopes).includes("sync"),
+);
+const grantingSync = ref(false);
+const syncScopeError = ref("");
+
+async function grantSyncAccess(): Promise<void> {
+  if (!atproto.value || grantingSync.value) return;
+
+  grantingSync.value = true;
+  syncScopeError.value = "";
+  try {
+    await atproto.value.ensureScopes(scopesForGroups(["sync"]));
+  } catch (cause) {
+    syncScopeError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    grantingSync.value = false;
+  }
+}
 
 const spaceUri = computed(() => atprotoStatus.value.spaceUri);
 const isOwner = computed(() => atprotoStatus.value.spaceRole === "owner");
@@ -113,7 +136,7 @@ let spacesSequence = 0;
 
 async function loadSpaces(): Promise<void> {
   const client = atproto.value;
-  if (!client || !atprotoStatus.value.signedIn) {
+  if (!client || !atprotoStatus.value.signedIn || syncScopeMissing.value) {
     spaces.value = [];
     spacesLoaded.value = false;
     spacesLoading.value = false;
@@ -151,10 +174,16 @@ async function loadSpaces(): Promise<void> {
 // Keep the loaded rows on screen while a refresh runs. Only an account change
 // clears them, so the panel does not collapse and grow on every sync tick.
 watch(
-  () => [atproto.value, atprotoStatus.value.signedIn, atprotoStatus.value.did] as const,
+  () =>
+    [
+      atproto.value,
+      atprotoStatus.value.signedIn,
+      syncScopeMissing.value,
+      atprotoStatus.value.did,
+    ] as const,
   (current, previous) => {
-    const [client, signedIn, did] = current;
-    if (!client || !signedIn) {
+    const [client, signedIn, scopeMissing, did] = current;
+    if (!client || !signedIn || scopeMissing) {
       spacesSequence++;
       spaces.value = [];
       spacesLoaded.value = false;
@@ -163,7 +192,13 @@ watch(
 
       return;
     }
-    if (previous && previous[0] === client && previous[1] === signedIn && previous[2] === did) {
+    if (
+      previous &&
+      previous[0] === client &&
+      previous[1] === signedIn &&
+      previous[2] === scopeMissing &&
+      previous[3] === did
+    ) {
       return;
     }
     spacesSequence++;
@@ -443,7 +478,22 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
           <div class="sync__body">
             <SyncStatus />
 
-            <p v-if="spacesUnsupported" class="sync__hint">
+            <p v-if="syncScopeMissing" class="sync__hint">
+              {{ $t("settings.syncScopeMissing") }}
+              <button
+                type="button"
+                class="sync__link sync__link--button"
+                :disabled="grantingSync"
+                @click="grantSyncAccess"
+              >
+                {{ $t("settings.syncGrant") }}
+              </button>
+            </p>
+            <p v-if="syncScopeError" class="sync__hint sync__hint--error" role="alert">
+              {{ syncScopeError }}
+            </p>
+
+            <p v-else-if="spacesUnsupported" class="sync__hint">
               {{ $t("settings.syncBeta") }}
               <a
                 class="sync__link"
@@ -1007,6 +1057,19 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
   color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.sync__link--button {
+  padding: 0;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.sync__link--button:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .sync__members {

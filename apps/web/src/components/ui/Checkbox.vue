@@ -10,9 +10,11 @@ withDefaults(
   defineProps<{
     /** Visible label text, though the default slot takes precedence. */
     label?: string;
+    /** Accessible name when the label is composed from rich markup. */
+    ariaLabel?: string;
     disabled?: boolean;
   }>(),
-  { label: undefined, disabled: false },
+  { label: undefined, ariaLabel: undefined, disabled: false },
 );
 </script>
 
@@ -21,6 +23,7 @@ withDefaults(
     <CheckboxRoot
       :model-value="model"
       class="ui-checkbox__box"
+      :aria-label="ariaLabel"
       :disabled="disabled"
       @update:model-value="(value) => (model = value === true)"
     >

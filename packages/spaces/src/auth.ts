@@ -8,7 +8,7 @@ import {
   OAUTH_REDIRECT_PATH,
   OAUTH_SCOPES,
 } from "@typbase/typing";
-import { createBrowserOAuth, spacesSupported } from "airspace/oauth/browser";
+import { createBrowserOAuth } from "airspace/oauth/browser";
 
 export interface SessionIdentity {
   did: string;
@@ -66,24 +66,73 @@ async function resolvePds(
 }
 
 /**
+ * Whether the PDS serves permissioned spaces. `null` means the probe could not
+ * tell, so the authorization request keeps space scopes and the callback retry
+ * drops them if the server rejects the scope.
+ */
+async function supportsSpaces(service: string): Promise<boolean | null> {
+  try {
+    const response = await fetch(new URL("/xrpc/com.atproto.space.getSpace", service), {
+      signal: AbortSignal.timeout(5_000),
+      redirect: "error",
+    });
+    const body = await response.text().catch(() => "");
+    if (response.status === 400 || response.status === 401 || response.status === 403) {
+      return /space/i.test(body);
+    }
+    if (response.status === 404) return false;
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Validate and de-duplicate a requested scope subset. `atproto` is mandatory. */
+export function normalizeSignInScopes(requested?: readonly string[]): string[] {
+  if (!requested) return [...OAUTH_SCOPES];
+
+  const allowed = new Set(OAUTH_SCOPES);
+  const scopes: string[] = [];
+  for (const raw of requested) {
+    const scope = raw.trim();
+    if (!scope || scopes.includes(scope)) continue;
+    if (!allowed.has(scope)) throw new TypeError(`Unsupported sign-in scope: ${scope}`);
+    scopes.push(scope);
+  }
+  if (!scopes.includes("atproto")) {
+    throw new TypeError('Sign-in scopes must include "atproto".');
+  }
+
+  return scopes;
+}
+
+/**
  * A stock PDS fails the whole authorization if the requested scope names a
  * space type it cannot look up. Ask for space scopes only when the PDS serves
  * spaces; publishing scopes still apply either way.
  */
 export async function signInScopes(
   identifier: string,
-  options: PdsLookupOptions = {},
+  options: PdsLookupOptions & { scopes?: readonly string[] } = {},
 ): Promise<readonly string[]> {
+  const requested = normalizeSignInScopes(options.scopes);
+  if (!requested.some((scope) => scope.startsWith("space:"))) return requested;
+
+  // Provider URLs can be entryways without a PDS to probe. Keep space scopes:
+  // a PDS that rejects them triggers the callback retry without spaces.
+  if (/^https?:\/\//i.test(identifier.trim())) return requested;
+
   try {
     const service = await resolvePds(identifier, options);
-    if (service && !(await spacesSupported(service))) {
-      return scopesWithoutSpaces();
+    if (service && (await supportsSpaces(service)) === false) {
+      return scopesWithoutSpaces(requested);
     }
   } catch {
-    // A probe that cannot run leaves the full request to the PDS.
+    // A probe that cannot run leaves the requested scopes to the PDS.
   }
 
-  return OAUTH_SCOPES;
+  return requested;
 }
 
 /**
@@ -96,7 +145,7 @@ export async function accountServesSpaces(
 ): Promise<boolean | null> {
   try {
     const service = await resolvePds(identifier, options);
-    return service ? await spacesSupported(service) : null;
+    return service ? await supportsSpaces(service) : null;
   } catch {
     return null;
   }
@@ -105,8 +154,21 @@ export async function accountServesSpaces(
 const PENDING_SIGN_IN_KEY = "typbase:oauth:pending";
 const SPACE_RETRY_KEY = "typbase:oauth:spaceRetry";
 
-function scopesWithoutSpaces(): string[] {
-  return OAUTH_SCOPES.filter((scope) => !scope.startsWith("space:"));
+export interface SignInOptions {
+  /** Open the provider's account creation flow when supported. */
+  prompt?: "create";
+  /** Subset of `OAUTH_SCOPES` to request. Defaults to all supported scopes. */
+  scopes?: readonly string[];
+}
+
+interface PendingSignIn {
+  identifier: string;
+  prompt?: "create";
+  scopes?: readonly string[];
+}
+
+function scopesWithoutSpaces(scopes: readonly string[] = OAUTH_SCOPES): string[] {
+  return scopes.filter((scope) => !scope.startsWith("space:"));
 }
 
 function readSession(key: string): string | null {
@@ -133,6 +195,41 @@ function removeSession(key: string): void {
   }
 }
 
+function readPendingSignIn(): PendingSignIn | null {
+  const raw = readSession(PENDING_SIGN_IN_KEY);
+  if (!raw) return null;
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "identifier" in parsed &&
+      typeof parsed.identifier === "string"
+    ) {
+      const prompt = "prompt" in parsed && parsed.prompt === "create" ? "create" : undefined;
+      const scopes =
+        "scopes" in parsed && Array.isArray(parsed.scopes)
+          ? parsed.scopes.filter((scope): scope is string => typeof scope === "string")
+          : undefined;
+
+      return {
+        identifier: parsed.identifier,
+        ...(prompt ? { prompt } : {}),
+        ...(scopes?.length ? { scopes } : {}),
+      };
+    }
+  } catch {
+    // Older tabs stored the bare identifier.
+  }
+
+  return { identifier: raw };
+}
+
+function writePendingSignIn(pending: PendingSignIn): void {
+  writeSession(PENDING_SIGN_IN_KEY, JSON.stringify(pending));
+}
+
 /** A provider callback rejection, shown to the person who tried to sign in. */
 export class OAuthSignInError extends Error {
   override name = "OAuthSignInError";
@@ -157,6 +254,8 @@ export interface NativeAuth {
   open(url: string): Promise<void>;
   /** Resolve with the OAuth response params when the OS returns to the app. */
   waitForCallback(): Promise<URLSearchParams>;
+  /** Resolve with an @passport response (atpstate plus handle or did) from the deep link. */
+  waitForPassportCallback?(): Promise<URLSearchParams>;
   /** Response params from the URL that launched the app, when there are any. */
   takeLaunchCallback?(): Promise<URLSearchParams | null>;
 }
@@ -348,11 +447,18 @@ export class SessionManager {
 
     const description = params.get("error_description") ?? "";
     if (params.get("error") === "invalid_scope" && /space/i.test(description)) {
-      const pending = readSession(PENDING_SIGN_IN_KEY);
+      const pending = readPendingSignIn();
       if (pending && readSession(SPACE_RETRY_KEY) !== "1") {
         writeSession(SPACE_RETRY_KEY, "1");
         try {
-          await oauth.signIn(pending, { scopes: scopesWithoutSpaces() });
+          await this.webSignIn(
+            oauth,
+            pending.identifier,
+            scopesWithoutSpaces(normalizeSignInScopes(pending.scopes)),
+            {
+              ...(pending.prompt ? { prompt: pending.prompt } : {}),
+            },
+          );
         } catch (cause) {
           removeSession(PENDING_SIGN_IN_KEY);
           removeSession(SPACE_RETRY_KEY);
@@ -366,12 +472,28 @@ export class SessionManager {
     throw new OAuthSignInError(message);
   }
 
+  private async webSignIn(
+    oauth: BrowserOAuth,
+    identifier: string,
+    scopes: readonly string[],
+    options: SignInOptions = {},
+  ): Promise<OAuthSession> {
+    if (options.prompt) {
+      return await oauth.client.signInRedirect(identifier, {
+        scope: scopes.join(" "),
+        prompt: options.prompt,
+      });
+    }
+
+    return await oauth.signIn(identifier, { scopes });
+  }
+
   /**
    * Full-page redirect flow on the web. System browser + deep link on native.
    * The web promise only settles if the user navigates back. The callback is
    * completed by `restore()` on the next load.
    */
-  async login(identifier: string): Promise<OAuthSession> {
+  async login(identifier: string, options: SignInOptions = {}): Promise<OAuthSession> {
     const native = this.options.nativeAuth;
     if (!native && this.needsLoopbackIp()) {
       throw new Error(
@@ -383,9 +505,14 @@ export class SessionManager {
       handleResolver: this.options.handleResolver,
       plcDirectoryUrl: this.options.plcDirectoryUrl,
       allowHttp: this.allowHttp(),
+      scopes: options.scopes,
     });
 
-    writeSession(PENDING_SIGN_IN_KEY, identifier);
+    writePendingSignIn({
+      identifier,
+      scopes,
+      ...(options.prompt ? { prompt: options.prompt } : {}),
+    });
     removeSession(SPACE_RETRY_KEY);
 
     if (native) {
@@ -396,6 +523,7 @@ export class SessionManager {
       const authorization = await client.authorize(identifier, {
         scope,
         redirect_uri: native.redirectUri,
+        ...(options.prompt ? { prompt: options.prompt } : {}),
       });
       const response = native.waitForCallback();
       await native.open(authorization.href);
@@ -405,7 +533,7 @@ export class SessionManager {
 
     const oauth = await this.webOAuth();
 
-    return await oauth.signIn(identifier, { scopes });
+    return await this.webSignIn(oauth, identifier, scopes, options);
   }
 
   /** Restore one of the other sessions the OAuth client has kept. */

@@ -1,4 +1,4 @@
-import type { AssetSyncStatus, OAuthSession } from "@typbase/spaces";
+import type { AssetSyncStatus, NativeAuth, OAuthSession, SignInOptions } from "@typbase/spaces";
 import type { LocalState, WorkspaceStore } from "@typbase/storage";
 import type { WorkspaceSpaceRef, WorkspaceSpaceRole } from "@typbase/typing";
 
@@ -26,17 +26,24 @@ import {
   type WorkspaceClient,
 } from "@typbase/spaces";
 import { workspaceNameFromSnapshot } from "@typbase/storage";
+import { OAUTH_SCOPES } from "@typbase/typing";
 import { NATIVE_OAUTH_METADATA_PATH } from "@typbase/typing";
 
 import type { PublicProfile } from "~/lib/actor";
 import type { AtprotoAccount } from "~/lib/atprotoAccounts";
 
+import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
 import { fetchPublicProfile } from "~/lib/actor";
 import { createAssetHost } from "~/lib/assetHost";
 import { readAccounts, writeAccounts } from "~/lib/atprotoAccounts";
 import { installRecordValue } from "~/lib/installRecord";
 import { createNativeAuth } from "~/lib/nativeAuth";
 import { takeOAuthCallback } from "~/lib/oauthCallback";
+import {
+  consumePassportCallback,
+  issuePassportLogin,
+  takePassportCallback,
+} from "~/lib/passportAuth";
 import { createSyncHost } from "~/lib/syncHost";
 import { withTimeout } from "~/lib/timeout";
 
@@ -105,6 +112,8 @@ export interface AtprotoStatus {
   readOnly: boolean;
   relayConnected: boolean;
   error: string | null;
+  /** OAuth scopes granted to the active session. Empty when signed out. */
+  scopes: readonly string[];
   /** Accounts saved on this device, active account first when just used. */
   accounts: AtprotoAccount[];
 }
@@ -144,6 +153,8 @@ export class AtprotoService {
   private spaceRole: WorkspaceSpaceRole | null = null;
   private spaceUriValue: string | null = null;
   private accounts: AtprotoAccount[] = [];
+  private grantedScopes: string[] = [];
+  private nativeAuth: NativeAuth | null = null;
   private attachEpoch = 0;
   private disposed = false;
 
@@ -185,7 +196,9 @@ export class AtprotoService {
     // link, dev included, so their client id is the deployed origin's
     // metadata document rather than the page origin.
     const nativeAuth = createNativeAuth();
+    this.nativeAuth = nativeAuth;
     const webCallback = nativeAuth ? undefined : (takeOAuthCallback() ?? undefined);
+    const passportIdentifier = nativeAuth ? null : takePassportCallback();
     const oauthOrigin = this.opts.oauthOrigin.replace(/\/$/, "");
     this.sessions = new SessionManager(
       origin,
@@ -204,6 +217,16 @@ export class AtprotoService {
         ...(this.opts.handleResolver ? { handleResolver: this.opts.handleResolver } : {}),
       },
     );
+
+    if (passportIdentifier) {
+      try {
+        await this.sessions.login(passportIdentifier);
+      } catch (cause) {
+        this.setError(
+          cause instanceof OAuthSignInError ? cause.message : `Sign-in failed: ${String(cause)}`,
+        );
+      }
+    }
 
     // The OAuth client init touches IndexedDB and fetches the client
     // metadata. In an odd browser context it can stall. Bounded here so a
@@ -265,18 +288,19 @@ export class AtprotoService {
       members: this.members,
       relayConnected: this.relay?.connected ?? false,
       error: this.statusError,
+      scopes: [...this.grantedScopes],
       accounts: this.accounts,
     };
   }
 
-  async signIn(identifier: string): Promise<void> {
+  async signIn(identifier: string, options?: SignInOptions): Promise<void> {
     // A failure from an earlier attempt should not linger in the status line
     // once the user retries.
     this.setError(null);
 
     let session: OAuthSession;
     try {
-      session = await this.sessions.login(identifier);
+      session = await this.sessions.login(identifier, options);
     } catch (error) {
       // A loopback guard or a rejected authorization. The caller surfaces the
       // message. The status line shows it for anyone else reading the popover.
@@ -300,6 +324,27 @@ export class AtprotoService {
     }
     this.emit();
     void this.refreshProfile();
+  }
+
+  /** Sign in through the @passport handle picker. */
+  async signInWithPassport(locale: string): Promise<void> {
+    this.setError(null);
+    const native = this.nativeAuth;
+    if (native) {
+      const wait = native.waitForPassportCallback;
+      if (!wait) throw new Error("@passport sign-in is not supported in this shell.");
+      const url = issuePassportLogin(native.redirectUri, locale);
+      const response = wait();
+      await native.open(url);
+      const identifier = consumePassportCallback(await response);
+      if (!identifier) throw new Error("Passport did not return an account. Try again.");
+      await this.signIn(identifier);
+
+      return;
+    }
+
+    window.location.assign(issuePassportLogin(`${this.appUrl}/`, locale));
+    await new Promise<never>(() => {});
   }
 
   async signOut(): Promise<void> {
@@ -450,16 +495,19 @@ export class AtprotoService {
     const skey = this.opts.space?.skey ?? this.store.workspaceId;
     const ownSpace = ownerDid === session.did;
 
-    // A sign-in made without the workspace scopes (a PDS that cannot resolve
-    // the space lexicon, for example) still publishes and browses public data.
-    // Do not create a workspace client that every call would refuse.
     const token = await session.getTokenInfo().catch(() => null);
-    if (token && typeof token.scope === "string" && !token.scope.includes("space:")) {
+    this.grantedScopes = parseSessionScopes(token?.scope);
+    this.emit();
+
+    // Space scopes are optional. A sign-in without them still publishes and
+    // browses public data. Do not create a workspace client every call refuses.
+    if (
+      token &&
+      typeof token.scope === "string" &&
+      !this.grantedScopes.some((scope) => scope.startsWith("space:"))
+    ) {
       this.spaceRole = null;
       this.spaceUriValue = null;
-      this.setError(
-        "Signed in without workspace access, so sync and page publishing are off for this account.",
-      );
       void this.publishInstallRecord();
 
       return;
@@ -720,7 +768,8 @@ export class AtprotoService {
    */
   private async publishInstallRecord(): Promise<void> {
     const session = this.sessionRef;
-    if (!session || this.disposed) return;
+    if (!session || this.disposed || !this.grantedScopes.includes("repo:at.typbase.install"))
+      return;
 
     try {
       if (isInstallRecordOptedOut(session.did)) return;
@@ -864,54 +913,52 @@ export class AtprotoService {
     return this.sessionRef;
   }
 
-  /** True when the session can write the site collections. Older sign-ins cannot. */
-  async hasSitePublishingScope(): Promise<boolean> {
-    if (!this.sessionRef) return false;
-    try {
-      const info = await this.sessionRef.getTokenInfo();
-      const scope = String(info.scope);
+  private async activeScopes(): Promise<string[]> {
+    if (this.grantedScopes.length) return this.grantedScopes;
+    const session = this.sessionRef;
+    if (!session) return [];
+    const info = await session.getTokenInfo().catch(() => null);
+    this.grantedScopes = parseSessionScopes(info?.scope);
 
-      return scope.includes("repo:place.wisp.fs") && scope.includes("repo:site.standard.document");
-    } catch {
-      return false;
-    }
+    return this.grantedScopes;
   }
 
   /** True when the session can write public plugin listings and releases. */
   async hasPluginPublishingScope(): Promise<boolean> {
-    if (!this.sessionRef) return false;
-    try {
-      const info = await this.sessionRef.getTokenInfo();
-      const scope = String(info.scope);
+    const scopes = await this.activeScopes();
 
-      return (
-        scope.includes("repo:at.typbase.plugin") && scope.includes("repo:at.typbase.pluginRelease")
-      );
-    } catch {
-      return false;
-    }
+    return (
+      scopes.includes("repo:at.typbase.plugin") && scopes.includes("repo:at.typbase.pluginRelease")
+    );
   }
 
   /** True when the session can write public theme listings and releases. */
   async hasThemePublishingScope(): Promise<boolean> {
-    if (!this.sessionRef) return false;
-    try {
-      const info = await this.sessionRef.getTokenInfo();
-      const scope = String(info.scope);
+    const scopes = await this.activeScopes();
 
-      return (
-        scope.includes("repo:at.typbase.theme") && scope.includes("repo:at.typbase.themeRelease")
-      );
-    } catch {
-      return false;
-    }
+    return (
+      scopes.includes("repo:at.typbase.theme") && scopes.includes("repo:at.typbase.themeRelease")
+    );
   }
 
-  /** Re-runs OAuth so an older session picks up the site scopes. */
-  async reauthorize(): Promise<void> {
+  /** Re-runs OAuth with the selected scopes, replacing the current grant. */
+  async reauthorize(scopes?: readonly string[]): Promise<void> {
     const identifier = this.statusDid;
     if (!identifier) throw new Error("Not signed in");
-    await this.signIn(identifier);
+    await this.signIn(identifier, scopes ? { scopes } : undefined);
+  }
+
+  /** Adds missing scopes to the current grant and re-runs OAuth. */
+  async ensureScopes(required: readonly string[]): Promise<void> {
+    const identifier = this.statusDid;
+    if (!identifier) throw new Error("Not signed in");
+    const granted = grantedScopeGroups(await this.activeScopes());
+    const next = new Set(scopesForGroups(granted));
+    for (const scope of required) {
+      if (OAUTH_SCOPES.includes(scope)) next.add(scope);
+    }
+    next.add("atproto");
+    await this.reauthorize([...next]);
   }
 
   /**
@@ -921,6 +968,9 @@ export class AtprotoService {
   async deleteInstallRecord(): Promise<void> {
     const session = this.sessionRef;
     if (!session) throw new Error("Not signed in");
+    if (!this.grantedScopes.includes("repo:at.typbase.install")) {
+      throw new Error("Install record permission was not granted.");
+    }
 
     setInstallRecordOptedOut(session.did);
     const response = await session.fetchHandler("/xrpc/com.atproto.repo.deleteRecord", {
@@ -1251,6 +1301,7 @@ export class AtprotoService {
     this.spaceRole = null;
     this.spaceUriValue = null;
     this.members = [];
+    this.grantedScopes = [];
     this.presence.clear();
     this.relayVersions.clear();
   }
@@ -1283,6 +1334,12 @@ function isSpacesUnsupported(error: unknown): boolean {
     "name" in error &&
     (error as { name?: string }).name === "SpacesUnsupportedError"
   );
+}
+
+function parseSessionScopes(scope: unknown): string[] {
+  if (typeof scope !== "string") return [];
+
+  return [...new Set(scope.split(/\s+/).filter(Boolean))];
 }
 
 /** A token granted for a stock PDS has no `space:` scopes at all. */

@@ -6,8 +6,9 @@ withDefaults(
   defineProps<{
     signedIn?: boolean;
     busy?: boolean;
+    canDeleteInstall?: boolean;
   }>(),
-  { signedIn: false, busy: false },
+  { signedIn: false, busy: false, canDeleteInstall: true },
 );
 
 const emit = defineEmits<{
@@ -60,7 +61,7 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
           </p>
 
           <UiButton
-            v-if="entry.action === 'delete-install' && signedIn"
+            v-if="entry.action === 'delete-install' && signedIn && canDeleteInstall"
             variant="plain"
             size="small"
             :disabled="busy"
