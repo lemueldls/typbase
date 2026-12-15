@@ -20,8 +20,9 @@ Local changes:
   layout width for multiline rows and equation numbers. Inline equations become
   breakable clips at Typst's permitted math break points, with the equation CSS
   emitted in the document head.
-- Equations carry `role="math"` and use `alt` as `aria-label`; no hidden MathML
-  copy is emitted. Unencodable equations fall back to a paged SVG frame.
+- Equations carry `role="math"`, use `alt` as `aria-label`, and unencodable
+  equations fall back to a paged SVG frame. Semantic documents keep a hidden
+  MathML copy for assistive technology; editor documents emit no MathML.
 - Emits Typst lengths in CSS pixels at 1pt = 1px, the app's layout convention.
 
 The crate is patched through the workspace `[patch.crates-io]` entry. Its

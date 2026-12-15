@@ -103,6 +103,7 @@ pub(crate) fn math_html_block(
     frame: &Frame,
     align: Option<&str>,
     alt: Option<&str>,
+    math_body: Option<Vec<Content>>,
     span: Span,
 ) -> Option<Content> {
     let mut encoder = Encoder::default();
@@ -114,12 +115,14 @@ pub(crate) fn math_html_block(
     let width = frame.width().to_pt();
     let height = frame.height().to_pt();
 
+    let has_a11y = alt.is_some() || math_body.is_some();
     let visual = HtmlElem::new(tag::div)
         .with_attr(attr::class, "tb-math-html")
-        .with_optional_attr(attr::aria_hidden, alt.map(|_| "true"))
+        .with_optional_attr(attr::aria_hidden, has_a11y.then_some("true"))
         .with_body(Some(Content::sequence(encoder.items)))
         .pack()
         .spanned(span);
+    let body = math_with_accessibility(visual, math_body, true, span);
 
     let mut css = css::Properties::new()
         .with("display", "block")
@@ -136,7 +139,7 @@ pub(crate) fn math_html_block(
         .with_attr(attr::role, "math")
         .with_optional_attr(attr::aria_label, alt.map(EcoString::from))
         .with_css(css)
-        .with_body(Some(visual))
+        .with_body(Some(body))
         .pack()
         .spanned(span);
 
@@ -163,6 +166,7 @@ pub(crate) fn math_html_block(
 pub(crate) fn math_html_inline(
     items: &[InlineItem],
     alt: Option<&str>,
+    math_body: Option<Vec<Content>>,
     span: Span,
 ) -> Option<Content> {
     let mut children = Vec::new();
@@ -208,27 +212,54 @@ pub(crate) fn math_html_inline(
         }
     }
 
+    let has_a11y = alt.is_some() || math_body.is_some();
     let visual = HtmlElem::new(tag::span)
         .with_attr(attr::class, "tb-math-html")
-        .with_optional_attr(attr::aria_hidden, alt.map(|_| "true"))
+        .with_optional_attr(attr::aria_hidden, has_a11y.then_some("true"))
         .with_body(Some(Content::sequence(children)))
         .pack()
         .spanned(span);
+    let body = math_with_accessibility(visual, math_body, false, span);
 
     let math = HtmlElem::new(tag::span)
         .with_attr(attr::class, "tb-math tb-math-inline")
         .with_attr(attr::role, "math")
         .with_optional_attr(attr::aria_label, alt.map(EcoString::from))
         .with_css(css::Properties::new().with("display", "inline"))
-        .with_body(Some(visual))
+        .with_body(Some(body))
         .pack()
         .spanned(span);
 
     Some(math)
 }
 
+fn math_with_accessibility(
+    visual: Content,
+    math_body: Option<Vec<Content>>,
+    block: bool,
+    span: Span,
+) -> Content {
+    let Some(math_body) = math_body else {
+        return visual;
+    };
+
+    let math = HtmlElem::new(crate::tag::mathml::math)
+        .with_optional_attr(crate::attr::mathml::display, block.then_some("block"))
+        .with_body(Some(Content::sequence(math_body)))
+        .pack()
+        .spanned(span);
+
+    let accessible = HtmlElem::new(tag::span)
+        .with_attr(attr::class, "tb-math-mathml")
+        .with_body(Some(math))
+        .pack()
+        .spanned(span);
+
+    Content::sequence([visual, accessible])
+}
+
 /// Styles for positioned math markup, emitted once per document with math.
-pub(crate) const MATH_CSS: &str = ".tb-math{position:relative;font-kerning:none;font-variant-ligatures:none;text-rendering:geometricPrecision}.tb-math-html{position:absolute;inset:0;display:block;line-height:0}.tb-math-inline{display:inline}.tb-math-inline>.tb-math-html{position:static;display:inline}.tb-math-piece{position:relative;display:inline-block;line-height:0}.tb-math-space{display:inline-block}.tb-math-g{position:absolute;line-height:0;white-space:pre}.tb-math-path{overflow:visible}.tb-math-rule{position:absolute}.tb-math-group{position:absolute;transform-origin:0 0}.tb-math-g:not(.tb-math-path)::before{content:\"\";display:inline-block;height:1em}";
+pub(crate) const MATH_CSS: &str = ".tb-math{position:relative;font-kerning:none;font-variant-ligatures:none;text-rendering:geometricPrecision}.tb-math-html{position:absolute;inset:0;display:block;line-height:0}.tb-math-inline{display:inline}.tb-math-inline>.tb-math-html{position:static;display:inline}.tb-math-piece{position:relative;display:inline-block;line-height:0}.tb-math-space{display:inline-block}.tb-math-g{position:absolute;line-height:0;white-space:pre}.tb-math-path{overflow:visible}.tb-math-rule{position:absolute}.tb-math-group{position:absolute;transform-origin:0 0}.tb-math-mathml{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;pointer-events:none;user-select:none}.tb-math-g:not(.tb-math-path)::before{content:\"\";display:inline-block;height:1em}";
 
 #[derive(Default)]
 struct Encoder {

@@ -1042,7 +1042,7 @@ fn semantic_document_uses_positioned_html_math_and_css() {
 
     let mut state = harness::state();
     let id = harness::page(&mut state, "semantic_positioned_math");
-    let text = "Before $a + b = c$ after.\n\n$ frac(1, 2) $\n";
+    let text = "Before $a + b = c$ after.\n\n$ frac(1, 2) $\n\n$ cancel(x) $\n";
     let result = crate::source::sync_source_state_with_layout(
         &id,
         text,
@@ -1063,7 +1063,10 @@ fn semantic_document_uses_positioned_html_math_and_css() {
     assert!(html.contains("tb-math-piece"), "{html}");
     assert!(html.contains("role=\"math\""), "{html}");
     assert!(html.contains(".tb-math-piece{"), "{html}");
-    assert!(!html.contains("<math"), "{html}");
+    assert!(html.contains("tb-math-mathml"), "{html}");
+    assert!(html.contains("<math"), "{html}");
+    assert!(html.contains("aria-hidden=\"true\""), "{html}");
+    assert!(html.contains(".tb-math-mathml{"), "{html}");
     assert!(
         !diagnostics.iter().any(|diagnostic| {
             diagnostic.message.contains("MathML") || diagnostic.message.contains("ignored")

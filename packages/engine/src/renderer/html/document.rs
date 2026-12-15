@@ -11,6 +11,7 @@
 
 use std::ops::Range;
 
+use ecow::EcoVec;
 use tsify::{Ts, Tsify};
 use typst::compile;
 use typst_html::{HtmlDocument, HtmlOptions};
@@ -21,7 +22,10 @@ use crate::{
     renderer::{
         html::{
             RenderHtmlResult,
-            items::{apply_frames, block_ranges, block_targets, is_unsupported_warning},
+            items::{
+                apply_frames, block_ranges, block_targets, is_mathml_unsupported_warning,
+                is_unsupported_warning,
+            },
         },
         recovery::{
             PROBE_BUDGET, blamed_raw_range, remove_errornous_block, remove_unmappable_block,
@@ -129,7 +133,12 @@ pub(crate) fn render_html_ctx_with_options(
 
     while document.is_none() {
         let compiled = compile::<HtmlDocument>(ctx.world);
-        compiled_warnings = Some(compiled.warnings);
+        let warnings: EcoVec<_> = compiled
+            .warnings
+            .into_iter()
+            .filter(|warning| !is_mathml_unsupported_warning(&warning.message))
+            .collect();
+        compiled_warnings = Some(warnings);
 
         document = match compiled.output {
             Ok(document) => {
@@ -267,8 +276,13 @@ pub(crate) fn render_html_ctx_with_options(
 /// Diagnostics-only compile of the pristine synth, no recovery.
 fn check_html_ctx(ctx: &mut RenderContext<'_>) -> Vec<TypstDiagnostic> {
     let compiled = compile::<HtmlDocument>(ctx.world);
+    let warnings: EcoVec<_> = compiled
+        .warnings
+        .into_iter()
+        .filter(|warning| !is_mathml_unsupported_warning(&warning.message))
+        .collect();
     let mut diagnostics =
-        TypstDiagnostic::from_diagnostics(compiled.warnings, ctx.note, ctx.world).into_vec();
+        TypstDiagnostic::from_diagnostics(warnings, ctx.note, ctx.world).into_vec();
 
     match compiled.output {
         Ok(document) => {

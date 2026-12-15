@@ -727,6 +727,18 @@ a {
   transform-origin: 0 0;
 }
 
+.tb-math-mathml {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
 .tb-math-g:not(.tb-math-path)::before {
   content: "";
   display: inline-block;

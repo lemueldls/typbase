@@ -38,11 +38,14 @@ pub use self::{
     rules::{html_mathml_body, html_span_filled, register},
 };
 
-/// Internal switch for positioned HTML math.
+/// Internal switches for positioned HTML math.
 #[elem]
 pub(crate) struct VisualMathElem {
     #[default(false)]
     pub(crate) enabled: bool,
+    /// Emit a hidden MathML copy for assistive technology.
+    #[default(false)]
+    pub(crate) accessible: bool,
 }
 
 /// Raw text emitted by the positioned math renderer. Bypasses the visual text

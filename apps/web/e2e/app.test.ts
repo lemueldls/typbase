@@ -233,7 +233,9 @@ describe("typbase app", async () => {
     expect(pageHtml).toContain(".tb-math-piece{");
     expect(pageHtml).toContain("var(--color-text)");
     expect(pageHtml).not.toContain("background-var");
-    expect(pageHtml).not.toContain("<math");
+    expect(pageHtml).toContain("tb-math-mathml");
+    expect(pageHtml).toContain("<math");
+    expect(pageHtml).toContain(".tb-math-mathml{");
 
     const exported = await page.evaluate(
       (pageId) => window.__typbase.exportPage(pageId, { html: true }),
@@ -243,7 +245,9 @@ describe("typbase app", async () => {
     expect(exportHtml).toContain("tb-math-inline");
     expect(exportHtml).toContain("tb-math-piece");
     expect(exportHtml).toContain(".tb-math-piece{");
-    expect(exportHtml).not.toContain("<math");
+    expect(exportHtml).toContain("tb-math-mathml");
+    expect(exportHtml).toContain("<math");
+    expect(exportHtml).toContain(".tb-math-mathml{");
 
     await page.close();
   });

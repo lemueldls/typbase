@@ -898,6 +898,19 @@ const EQUATION_RULE: ShowFn<EquationElem> = |elem, engine, styles| {
     if styles.get(crate::VisualMathElem::enabled) {
         let alt = elem.alt.get_cloned(styles);
         let alt = alt.as_deref();
+        let math_body = if styles.get(crate::VisualMathElem::accessible) {
+            let arenas = Arenas::default();
+            let item = resolve_equation(
+                elem,
+                engine,
+                Locator::synthesize(elem.location().unwrap()),
+                &arenas,
+                styles,
+            )?;
+            Some(convert_math_to_nodes(item, engine, styles, block)?)
+        } else {
+            None
+        };
         let html = if block {
             let frame = crate::mathhtml::layout_math(elem, engine, styles)?;
             let align = Some(match styles.resolve(AlignElem::alignment).x {
@@ -905,10 +918,10 @@ const EQUATION_RULE: ShowFn<EquationElem> = |elem, engine, styles| {
                 FixedAlignment::Center => "center",
                 FixedAlignment::End => "right",
             });
-            crate::mathhtml::math_html_block(&frame, align, alt, elem.span())
+            crate::mathhtml::math_html_block(&frame, align, alt, math_body, elem.span())
         } else {
             let items = crate::mathhtml::layout_inline(elem, engine, styles)?;
-            crate::mathhtml::math_html_inline(&items, alt, elem.span())
+            crate::mathhtml::math_html_inline(&items, alt, math_body, elem.span())
         };
         return Ok(html.unwrap_or_else(|| math_frame(elem, block, elem.span())));
     }

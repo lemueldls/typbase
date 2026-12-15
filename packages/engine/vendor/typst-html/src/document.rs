@@ -222,6 +222,10 @@ fn html_document_common(
     // document level.
     let mut styles = styles.to_map().outside();
     styles.set(VisualMathElem::enabled, true);
+    styles.set(
+        VisualMathElem::accessible,
+        matches!(mode, HtmlStyleMode::Semantic),
+    );
     let styles = StyleChain::new(&styles);
     let arenas = Arenas::default();
 
