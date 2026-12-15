@@ -754,10 +754,7 @@ function createStateConfig(): EditorStateConfig {
   const fileId = props.fileId;
   const typstState = props.typstState;
 
-  // Injected after CM's runtime base theme, so token-based colors win over
-  // the defaults (cursor, tooltip, selection, gutters). The app theme comes
-  // last for its own overrides.
-  extensions.push(typstTheme, typstEditorTheme);
+  extensions.push(typstTheme, typstEditorTheme, highlightSelectionMatches());
 
   if (props.degraded || !fileId || !typstState) {
     // Engine-free editing: keep text sync, keymap, language data, and
@@ -849,7 +846,6 @@ function createStateConfig(): EditorStateConfig {
     closeBrackets(),
     rectangularSelection(),
     crosshairCursor(),
-    highlightSelectionMatches(),
     placeholder("Start typing..."),
     tooltips({ parent: document.body }),
   );
