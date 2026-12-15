@@ -153,6 +153,11 @@
   background-color: color-mix(in srgb, var(--typst-color-accent) 46%, transparent);
 }
 
+.typst-html .typst-html-drag-mark {
+  background-color: color-mix(in srgb, var(--typst-color-accent) 26%, transparent);
+  border-radius: 2px;
+}
+
 .typst-render.typst-html {
   display: block;
   max-width: 100%;
@@ -877,4 +882,8 @@
 
 ::highlight(typst-find-editor-active) {
   background-color: color-mix(in srgb, var(--typst-color-accent) 46%, transparent);
+}
+
+::highlight(typst-frame-drag) {
+  background-color: color-mix(in srgb, var(--typst-color-accent) 26%, transparent);
 }

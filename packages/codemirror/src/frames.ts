@@ -1,5 +1,5 @@
 import type { Diagnostic } from "@codemirror/lint";
-import type { ChangeDesc, EditorState, Range } from "@codemirror/state";
+import type { ChangeDesc, EditorState, Range as StateRange } from "@codemirror/state";
 import type { FileId, SvgRangedFrame, TypstState } from "@typbase/engine";
 
 import { Decoration } from "@codemirror/view";
@@ -544,105 +544,337 @@ function htmlSegments(frame: HtmlItemFrame): Map<number, HtmlTextSegment> {
   return segments;
 }
 
-/**
- * Click handling shared by inline widgets and notebook outputs: typbase://
- * links are left for the host's anchor router, external links go through
- * `openExternal` (which owns any confirmation), anything else maps back into
- * the compiled document and moves the cursor. Alt-click edits the link instead
- * of following it.
- */
+const DRAG_HIGHLIGHT_NAME = "typst-frame-drag";
+const DRAG_MARK_CLASS = "typst-html-drag-mark";
+const DRAG_THRESHOLD_PX = 3;
+const dragHighlightRegistry =
+  typeof CSS === "undefined"
+    ? null
+    : ((CSS as unknown as { highlights?: Map<string, unknown> }).highlights ?? null);
+const DragHighlightCtor =
+  typeof Highlight === "undefined"
+    ? null
+    : (Highlight as unknown as new (...ranges: Range[]) => unknown);
+
+function hasNestedDragSegment(element: HTMLElement, from: number, to: number): boolean {
+  for (const child of element.querySelectorAll<HTMLElement>("[data-tb-seg]")) {
+    const childFrom = Number(child.dataset.tbFrom);
+    const childTo = Number(child.dataset.tbTo);
+    if (!Number.isFinite(childFrom) || !Number.isFinite(childTo)) continue;
+    if (childTo > from && childFrom < to) return true;
+  }
+
+  return false;
+}
+
+function dragSegmentRange(
+  element: HTMLElement,
+  segmentFrom: number,
+  segmentTo: number,
+  from: number,
+  to: number,
+): Range | null {
+  const node = element.firstChild;
+  if (!node || node.nodeType !== Node.TEXT_NODE) return null;
+
+  const text = node.textContent ?? "";
+  const start = Math.max(0, from - segmentFrom);
+  const end = Math.min(segmentTo - segmentFrom, text.length, to - segmentFrom);
+  if (end <= start) return null;
+
+  const range = element.ownerDocument.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, end);
+  return range;
+}
+
+function createFrameDragHighlighter(): {
+  paint: (view: EditorView, anchor: number, head: number) => void;
+  clear: () => void;
+} {
+  const marked = new Set<HTMLElement>();
+
+  const clear = () => {
+    dragHighlightRegistry?.delete(DRAG_HIGHLIGHT_NAME);
+    for (const element of marked) element.classList.remove(DRAG_MARK_CLASS);
+    marked.clear();
+  };
+
+  const paint = (view: EditorView, anchor: number, head: number) => {
+    clear();
+
+    const from = Math.min(anchor, head);
+    const to = Math.max(anchor, head);
+    if (to <= from) return;
+
+    const ranges: Range[] = [];
+    for (const container of view.dom.querySelectorAll<HTMLElement>(".typst-render.typst-html")) {
+      for (const element of container.querySelectorAll<HTMLElement>("[data-tb-seg]")) {
+        const segmentFrom = Number(element.dataset.tbFrom);
+        const segmentTo = Number(element.dataset.tbTo);
+        if (
+          !Number.isFinite(segmentFrom) ||
+          !Number.isFinite(segmentTo) ||
+          segmentTo <= from ||
+          segmentFrom >= to
+        ) {
+          continue;
+        }
+
+        const exact = element.dataset.tbExact === "true";
+        if (!exact && hasNestedDragSegment(element, from, to)) continue;
+
+        const range = exact ? dragSegmentRange(element, segmentFrom, segmentTo, from, to) : null;
+        if (range && DragHighlightCtor && dragHighlightRegistry) {
+          ranges.push(range);
+          continue;
+        }
+
+        element.classList.add(DRAG_MARK_CLASS);
+        marked.add(element);
+      }
+    }
+
+    if (ranges.length && DragHighlightCtor && dragHighlightRegistry) {
+      dragHighlightRegistry.set(DRAG_HIGHLIGHT_NAME, new DragHighlightCtor(...ranges));
+    }
+  };
+
+  return { paint, clear };
+}
+
+function sourcePositionAtPoint(view: EditorView, x: number, y: number): number {
+  const doc = view.dom.ownerDocument;
+  const hit = doc.elementFromPoint(x, y);
+  const frameEl = hit?.closest?.(".typst-render") as HTMLElement | null;
+  if (frameEl && view.dom.contains(frameEl)) {
+    const interaction = containerInteractions.get(frameEl);
+    if (interaction) return framePositionAt(frameEl, interaction, x, y, hit);
+  }
+
+  const contentRect = view.contentDOM.getBoundingClientRect();
+  const scrollerRect = view.scrollDOM.getBoundingClientRect();
+  const clampedX = Math.min(Math.max(x, contentRect.left + 1), contentRect.right - 1);
+  const clampedY = Math.min(Math.max(y, scrollerRect.top + 1), scrollerRect.bottom - 1);
+  return view.posAtCoords({ x: clampedX, y: clampedY }, false);
+}
+
+/** Pointer handling shared by inline widgets and notebook outputs. */
 export function attachFrameInteractions(
   container: HTMLElement,
   view: EditorView,
   state: FrameInteractionState,
 ): void {
-  const moveCaret = (position: number) => {
+  const selectRange = (anchor: number, head: number) => {
     view.focus();
     view.dispatch({
-      selection: { anchor: position },
+      selection: { anchor, head },
       effects: caretGlideEffect.of(null),
     });
   };
 
-  const handle = (event: MouseEvent) => {
+  const handleLinkClick = (event: MouseEvent): boolean => {
     const target = event.target as Element | null;
     const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
-    const openExternal = state.openExternal ?? openInNewTab;
-
-    if (anchor && !event.altKey) {
-      if (event.type !== "click") return;
-
-      event.preventDefault();
-      const href = anchor.getAttribute("href") ?? "";
-      if (href.startsWith("typbase://page/")) {
-        const pageId = href.slice("typbase://page/".length);
-        if (pageId) state.onNavigate?.(pageId);
-        return;
-      }
-      if (href.startsWith("typbase://plugin/")) {
-        const instanceId = href.slice("typbase://plugin/".length);
-        if (instanceId) state.onNavigatePlugin?.(instanceId);
-        return;
-      }
-      if (href.startsWith("typbase://")) return;
-
-      openExternal(href);
-      return;
-    }
+    if (!anchor || event.altKey) return false;
 
     event.preventDefault();
-    const { frame } = state;
-
-    if (isHtmlFrame(frame)) {
-      let position = frame.range.end;
-      const segments = htmlSegments(frame);
-
-      const segmentEl = target?.closest?.("[data-tb-seg]") as HTMLElement | null;
-      const segment = segmentEl
-        ? segments.get(Number(segmentEl.getAttribute("data-tb-seg")))
-        : undefined;
-
-      if (segment && segmentEl) {
-        const caret = caretOffsetWithin(segmentEl, event.clientX, event.clientY);
-        if (caret !== null) {
-          position = segment.exact
-            ? Math.min(segment.range.start + caret, segment.range.end)
-            : segment.range.start;
-        } else {
-          position = segment.range.start;
-        }
-      } else {
-        position =
-          htmlBackgroundPosition(container, segments, event.clientX, event.clientY) ??
-          frame.range.end;
-      }
-
-      moveCaret(position);
-      return;
+    const openExternal = state.openExternal ?? openInNewTab;
+    const href = anchor.getAttribute("href") ?? "";
+    if (href.startsWith("typbase://page/")) {
+      const pageId = href.slice("typbase://page/".length);
+      if (pageId) state.onNavigate?.(pageId);
+      return true;
     }
+    if (href.startsWith("typbase://plugin/")) {
+      const instanceId = href.slice("typbase://plugin/".length);
+      if (instanceId) state.onNavigatePlugin?.(instanceId);
+      return true;
+    }
+    if (href.startsWith("typbase://")) return true;
 
-    const { top, left } = container.getBoundingClientRect();
-
-    // App pt == screen px, so the click lands in document points as is.
-    const x = event.clientX - left;
-    const y = event.clientY - top + frame.render.yOffset;
-
-    const jump = (() => {
-      try {
-        return state.typstState.jumpPaged(state.fileId, x, y);
-      } catch (error) {
-        console.error("[typst] jump panicked:", error);
-
-        return undefined;
-      }
-    })();
-    const position = jump ? jump.position : frame.range.end;
-
-    moveCaret(position);
+    openExternal(href);
+    return true;
   };
 
-  container.addEventListener("click", handle);
-  container.addEventListener("mousedown", handle);
+  let suppressClick = false;
+  let cancelGesture: (() => void) | null = null;
+
+  const positionAt = (x: number, y: number, target: Element | null): number =>
+    framePositionAt(container, state, x, y, target);
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    suppressClick = false;
+
+    const target = event.target as Element | null;
+    const anchor = target?.closest?.("a[href]");
+    if (anchor && !event.altKey) return;
+
+    event.preventDefault();
+    cancelGesture?.();
+
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const anchorPosition = positionAt(startX, startY, target);
+    const pointerId = event.pointerId;
+    const highlighter = createFrameDragHighlighter();
+    let moved = false;
+    let cleaned = false;
+
+    const detach = () => {
+      window.removeEventListener("pointermove", onPointerMove, true);
+      window.removeEventListener("pointerup", onPointerUp, true);
+      window.removeEventListener("pointercancel", onPointerCancel, true);
+      window.removeEventListener("blur", onPointerCancel);
+      window.removeEventListener("keydown", onKeyDown, true);
+      try {
+        if (container.hasPointerCapture?.(pointerId)) container.releasePointerCapture(pointerId);
+      } catch {
+        // The container can be removed by a compile while the pointer is down.
+      }
+      if (cancelGesture === cancel) cancelGesture = null;
+    };
+
+    const cancel = () => {
+      if (cleaned) return;
+      cleaned = true;
+      detach();
+      highlighter.clear();
+    };
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      if (cleaned || moveEvent.pointerId !== pointerId) return;
+      if (!moved) {
+        const dx = moveEvent.clientX - startX;
+        const dy = moveEvent.clientY - startY;
+        if (dx * dx + dy * dy < DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX) return;
+        moved = true;
+      }
+
+      moveEvent.preventDefault();
+      const head = sourcePositionAtPoint(view, moveEvent.clientX, moveEvent.clientY);
+      highlighter.paint(view, anchorPosition, head);
+    };
+
+    const onPointerUp = (upEvent: PointerEvent) => {
+      if (cleaned || upEvent.pointerId !== pointerId) return;
+      cleaned = true;
+      detach();
+      highlighter.clear();
+      suppressClick = true;
+
+      if (!moved) {
+        selectRange(anchorPosition, anchorPosition);
+        return;
+      }
+
+      const head = sourcePositionAtPoint(view, upEvent.clientX, upEvent.clientY);
+      selectRange(anchorPosition, head);
+    };
+
+    const onPointerCancel = (cancelEvent: Event) => {
+      if (
+        cancelEvent.type === "pointercancel" &&
+        (cancelEvent as PointerEvent).pointerId !== pointerId
+      ) {
+        return;
+      }
+      suppressClick = true;
+      cancel();
+    };
+
+    const onKeyDown = (keyEvent: KeyboardEvent) => {
+      if (keyEvent.key !== "Escape") return;
+      keyEvent.preventDefault();
+      suppressClick = true;
+      cancel();
+    };
+
+    cancelGesture = cancel;
+    window.addEventListener("pointermove", onPointerMove, true);
+    window.addEventListener("pointerup", onPointerUp, true);
+    window.addEventListener("pointercancel", onPointerCancel, true);
+    window.addEventListener("blur", onPointerCancel);
+    window.addEventListener("keydown", onKeyDown, true);
+    try {
+      container.setPointerCapture?.(pointerId);
+    } catch {
+      // Synthetic pointer events have no active pointer to capture.
+    }
+  };
+
+  const onClick = (event: MouseEvent) => {
+    if (suppressClick) {
+      suppressClick = false;
+      event.preventDefault();
+      return;
+    }
+    if (handleLinkClick(event)) return;
+
+    event.preventDefault();
+
+    const target = event.target as Element | null;
+    const position = positionAt(event.clientX, event.clientY, target);
+    selectRange(position, position);
+  };
+
+  container.addEventListener("pointerdown", onPointerDown);
+  container.addEventListener("click", onClick);
+}
+
+function framePositionAt(
+  container: HTMLElement,
+  state: FrameInteractionState,
+  x: number,
+  y: number,
+  target: Element | null,
+): number {
+  const { frame } = state;
+
+  if (isHtmlFrame(frame)) {
+    const segments = htmlSegments(frame);
+    let segmentEl = target?.closest?.("[data-tb-seg]") as HTMLElement | null;
+    if (!segmentEl || !container.contains(segmentEl)) {
+      const hit = container.ownerDocument.elementFromPoint(x, y);
+      const candidate = hit?.closest?.("[data-tb-seg]") as HTMLElement | null;
+      segmentEl = candidate && container.contains(candidate) ? candidate : null;
+    }
+
+    const segment = segmentEl
+      ? segments.get(Number(segmentEl.getAttribute("data-tb-seg")))
+      : undefined;
+
+    if (segment && segmentEl) {
+      const caret = caretOffsetWithin(segmentEl, x, y);
+      if (caret !== null) {
+        return segment.exact
+          ? Math.min(segment.range.start + caret, segment.range.end)
+          : segment.range.start;
+      }
+      return segment.range.start;
+    }
+
+    return htmlBackgroundPosition(container, segments, x, y) ?? frame.range.end;
+  }
+
+  const { top, left } = container.getBoundingClientRect();
+
+  // App pt == screen px, so the click lands in document points as is.
+  const fx = x - left;
+  const fy = y - top + frame.render.yOffset;
+
+  const jump = (() => {
+    try {
+      return state.typstState.jumpPaged(state.fileId, fx, fy);
+    } catch (error) {
+      console.error("[typst] jump panicked:", error);
+
+      return undefined;
+    }
+  })();
+
+  return jump ? jump.position : frame.range.end;
 }
 
 /**
@@ -789,8 +1021,8 @@ export function frameActiveDecorations(
   lineHeights?: Map<number, number> | null,
   contentWidth = 0,
   path = "",
-): Range<Decoration>[] {
-  const decorations: Range<Decoration>[] = [];
+): StateRange<Decoration>[] {
+  const decorations: StateRange<Decoration>[] = [];
   let lineHeight = 0;
 
   const textTop = isSvgFrame(frame)

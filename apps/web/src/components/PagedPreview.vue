@@ -89,12 +89,22 @@ function linkAt(event: MouseEvent, frameEl: HTMLElement | null): string | null {
   return null;
 }
 
-// App-internal links (typbase://page/<id>, typbase://plugin/<id>) stay in the
-// app. External links leave it, so confirm first and open in a new tab.
-// Alt-click skips activation and jumps into the link source instead, so it can
-// be edited. Everything else in a frame is click-to-jump: the click maps back
-// into the compiled document and the parent reveals that source position.
+let previewPointerDown: { x: number; y: number } | null = null;
+const PREVIEW_DRAG_THRESHOLD_PX = 3;
+
+function onPreviewPointerDown(event: PointerEvent) {
+  previewPointerDown = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+}
+
 function onPreviewClick(event: MouseEvent) {
+  const pointerDown = previewPointerDown;
+  previewPointerDown = null;
+  if (pointerDown && event.detail > 0) {
+    const dx = event.clientX - pointerDown.x;
+    const dy = event.clientY - pointerDown.y;
+    if (dx * dx + dy * dy > PREVIEW_DRAG_THRESHOLD_PX * PREVIEW_DRAG_THRESHOLD_PX) return;
+  }
+
   const target = event.target as Element | null;
   const frameEl = target?.closest?.("[data-frame]") as HTMLElement | null;
 
@@ -820,6 +830,7 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
     class="paged-preview"
     :class="{ 'paged-preview--measure': contentWidth !== 'full' }"
     tabindex="-1"
+    @pointerdown="onPreviewPointerDown"
     @click="onPreviewClick"
   >
     <div v-if="rendering" class="paged-preview__status">rendering...</div>

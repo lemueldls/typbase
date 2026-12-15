@@ -626,6 +626,167 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("selects rendered text by dragging inside a block", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Rendered drag selection",
+      content: "= Drag\n\nAlpha beta\n\nTail.\n",
+    });
+    await showPage(page, id, "write");
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+
+      view.focus();
+      view.dispatch({ selection: { anchor: view.state.doc.length } });
+    });
+    await page.waitForFunction(
+      () =>
+        [...document.querySelectorAll(".typst-render.typst-html [data-tb-seg]")].some((element) =>
+          element.textContent?.includes("Alpha"),
+        ),
+      null,
+      { timeout: 60_000 },
+    );
+
+    const drag = await page.evaluate(() => {
+      const segment = [
+        ...document.querySelectorAll<HTMLElement>(".typst-render.typst-html [data-tb-seg]"),
+      ].find((element) => element.textContent?.includes("Alpha"));
+      const node = segment?.firstChild as Text | null;
+      if (!node) throw new Error("missing rendered text");
+      const charRect = (index: number) => {
+        const range = document.createRange();
+        range.setStart(node, index);
+        range.setEnd(node, index + 1);
+        const rect = range.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+      };
+      const first = charRect(1);
+      const last = charRect(3);
+      const source = window.__typbase.view!.state.doc.toString();
+      const expectedFrom = source.indexOf("lph");
+      return {
+        startX: first.left + 1,
+        startY: (first.top + first.bottom) / 2,
+        endX: last.right - 1,
+        endY: (last.top + last.bottom) / 2,
+        expectedFrom,
+        expectedTo: expectedFrom + 3,
+      };
+    });
+
+    await page.waitForFunction(() => !document.querySelector(".app__splash"), null, {
+      timeout: 30_000,
+    });
+    await page.mouse.move(drag.startX, drag.startY);
+    await page.mouse.down();
+    await page.mouse.move(drag.endX, drag.endY, { steps: 8 });
+    await page.waitForFunction(
+      () =>
+        Boolean(
+          (CSS as unknown as { highlights?: Map<string, unknown> }).highlights?.has(
+            "typst-frame-drag",
+          ),
+        ),
+      null,
+      { timeout: 5_000 },
+    );
+
+    const during = await page.evaluate(() => ({
+      rendered: document.querySelectorAll(".typst-render.typst-html").length,
+      highlight: Boolean(
+        (CSS as unknown as { highlights?: Map<string, unknown> }).highlights?.has(
+          "typst-frame-drag",
+        ),
+      ),
+    }));
+    expect(during.rendered).toBeGreaterThanOrEqual(3);
+    expect(during.highlight).toBe(true);
+
+    await page.mouse.up();
+    const result = await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const main = view.state.selection.main;
+      return {
+        from: main.from,
+        to: main.to,
+        text: view.state.sliceDoc(main.from, main.to),
+        highlight: Boolean(
+          (CSS as unknown as { highlights?: Map<string, unknown> }).highlights?.has(
+            "typst-frame-drag",
+          ),
+        ),
+      };
+    });
+
+    expect(result.from).toBe(drag.expectedFrom);
+    expect(result.to).toBe(drag.expectedTo);
+    expect(result.text).toBe("lph");
+    expect(result.highlight).toBe(false);
+    await page.close();
+  });
+
+  it("keeps read mode while dragging to select rendered text", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Read drag selection",
+      content: "= Read drag\n\nAlpha beta\n",
+    });
+    await showPage(page, id, "write");
+    await page.evaluate(() => window.__typbase.setMode("read"));
+    await page.waitForFunction(
+      () =>
+        [...document.querySelectorAll(".paged-preview__item [data-tb-seg]")].some((element) =>
+          element.textContent?.includes("Alpha"),
+        ),
+      null,
+      { timeout: 60_000 },
+    );
+    await page.waitForFunction(() => !document.querySelector(".app__splash"), null, {
+      timeout: 30_000,
+    });
+
+    const drag = await page.evaluate(() => {
+      const segment = [
+        ...document.querySelectorAll<HTMLElement>(".paged-preview__item [data-tb-seg]"),
+      ].find((element) => element.textContent?.includes("Alpha"));
+      const node = segment?.firstChild as Text | null;
+      if (!node) throw new Error("missing rendered text");
+      const charRect = (index: number) => {
+        const range = document.createRange();
+        range.setStart(node, index);
+        range.setEnd(node, index + 1);
+        const rect = range.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+      };
+      const first = charRect(1);
+      const last = charRect(3);
+      return {
+        startX: first.left + 1,
+        startY: (first.top + first.bottom) / 2,
+        endX: last.right - 1,
+        endY: (last.top + last.bottom) / 2,
+      };
+    });
+
+    await page.mouse.move(drag.startX, drag.startY);
+    await page.mouse.down();
+    await page.mouse.move(drag.endX, drag.endY, { steps: 8 });
+    await page.mouse.up();
+
+    const result = await page.evaluate(() => ({
+      mode: window.__typbase.mode(),
+      text: window.getSelection()?.toString() ?? "",
+    }));
+    expect(result.mode).toBe("read");
+    expect(result.text).toBe("lph");
+    await page.close();
+  });
+
   it("persists edited text across a reload", async () => {
     const page = await createPage();
     await openApp(page);
