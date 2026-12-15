@@ -887,7 +887,7 @@ export const typstViewPlugin = (
     let lastContentWidth: number | undefined;
     let lastDispatched: DecorateResult | undefined;
     let lastSourceStyles: readonly SourceStyleSpan[] | undefined;
-    let sourceStyleDecorations: DecorationSet = Decoration.none;
+    let sourceStyleDecorations = buildSourceStyleDecorations([]);
     let lastTooltips: RenderedTooltip[] | undefined;
     let lastEquationRanges: [number, number][] | undefined;
     let lastTooltipFocus: number | null | undefined;
@@ -1203,7 +1203,7 @@ export const typstViewPlugin = (
               lastSourceStyles = result.sourceStyles;
               if (hadStyles || hasStyles) {
                 sourceStyleDecorations = buildSourceStyleDecorations(result.sourceStyles);
-                stateEffects.push(sourceStyleEffect.of({ decorations: sourceStyleDecorations }));
+                stateEffects.push(sourceStyleEffect.of(sourceStyleDecorations));
               }
             }
             if (

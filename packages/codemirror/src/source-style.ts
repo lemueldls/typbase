@@ -4,21 +4,50 @@ import type { SourceStyleSpan } from "@typbase/engine";
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
-export const sourceStyleEffect = StateEffect.define<{ decorations: DecorationSet }>({});
+export interface SourceStyleDecorations {
+  colors: DecorationSet;
+  emphasis: DecorationSet;
+}
 
-export const sourceStyleField = StateField.define<DecorationSet>({
+export const sourceStyleEffect = StateEffect.define<SourceStyleDecorations>({});
+
+/**
+ * Weight and slant from the compiled paint. Kept inner to syntax marks so a
+ * resolved heading weight beats the size class.
+ */
+export const sourceEmphasisField = StateField.define<DecorationSet>({
   create() {
     return Decoration.none;
   },
   update(decorations, transaction) {
     const effect = transaction.effects.find((e) => e.is(sourceStyleEffect));
 
-    if (effect) return effect.value.decorations;
+    if (effect) return effect.value.emphasis;
 
     return decorations.map(transaction.changes);
   },
   provide(field) {
     return EditorView.decorations.from(field);
+  },
+});
+
+/**
+ * Resolved text color as the outer wrapper. Syntax token colors sit inside it
+ * and keep their own paint; uncolored tokens inherit the resolved color.
+ */
+export const sourceColorField = StateField.define<DecorationSet>({
+  create() {
+    return Decoration.none;
+  },
+  update(decorations, transaction) {
+    const effect = transaction.effects.find((e) => e.is(sourceStyleEffect));
+
+    if (effect) return effect.value.colors;
+
+    return decorations.map(transaction.changes);
+  },
+  provide(field) {
+    return EditorView.outerDecorations.from(field);
   },
 });
 
@@ -40,24 +69,39 @@ export function sameSourceStyles(
 }
 
 /**
- * Paint for source ranges whose compiled Typst style differs from the defaults.
+ * Paint for source ranges whose compiled Typst style differs from the editor
+ * defaults.
  */
-export function buildSourceStyleDecorations(spans: readonly SourceStyleSpan[]): DecorationSet {
-  const marks: Range<Decoration>[] = [];
+export function buildSourceStyleDecorations(
+  spans: readonly SourceStyleSpan[],
+): SourceStyleDecorations {
+  const colors: Range<Decoration>[] = [];
+  const emphasis: Range<Decoration>[] = [];
 
   for (const span of spans) {
     if (span.from >= span.to) continue;
 
+    if (span.color) {
+      colors.push(
+        Decoration.mark({ attributes: { style: `color: ${span.color}` } }).range(
+          span.from,
+          span.to,
+        ),
+      );
+    }
+
     const style: string[] = [];
-    if (span.color) style.push(`color: ${span.color}`);
     if (span.weight !== undefined) style.push(`font-weight: ${span.weight}`);
     if (span.italic) style.push("font-style: italic");
-    if (style.length === 0) continue;
-
-    marks.push(
-      Decoration.mark({ attributes: { style: style.join("; ") } }).range(span.from, span.to),
-    );
+    if (style.length > 0) {
+      emphasis.push(
+        Decoration.mark({ attributes: { style: style.join("; ") } }).range(span.from, span.to),
+      );
+    }
   }
 
-  return Decoration.set(marks, true);
+  return {
+    colors: Decoration.set(colors, true),
+    emphasis: Decoration.set(emphasis, true),
+  };
 }

@@ -239,6 +239,7 @@ impl TypstState {
 
         Ok(CheckResult {
             diagnostics: render.diagnostics,
+            source_styles: render.source_styles,
             requests: ctx.world.take_requests(),
         }
         .into_ts()?)
@@ -259,6 +260,7 @@ impl TypstState {
 
         Ok(CheckResult {
             diagnostics,
+            source_styles: Vec::new(),
             requests: ctx.world.take_requests(),
         }
         .into_ts()?)

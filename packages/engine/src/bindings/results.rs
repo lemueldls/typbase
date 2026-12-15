@@ -58,6 +58,7 @@ pub struct PagedTooltipLookup {
 #[derive(Tsify, Serialize, Deserialize)]
 pub struct CheckResult {
     pub diagnostics: Vec<TypstDiagnostic>,
+    pub source_styles: Vec<SourceStyleSpan>,
     pub requests: Vec<TypstRequest>,
 }
 

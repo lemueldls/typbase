@@ -47,6 +47,8 @@ import {
   typstLintGutter,
   typstLinter,
   typstPlugin,
+  sourceColorField,
+  sourceEmphasisField,
   typstRecompileEffect,
   typstStaticHighlighting,
   typstSyntaxHighlighting,
@@ -778,6 +780,8 @@ function createStateConfig(): EditorStateConfig {
       EditorView.updateListener.of((update) => {
         if (update.docChanged) props.text.value = update.state.doc.toString();
       }),
+      sourceEmphasisField,
+      sourceColorField,
       typstSyntaxHighlighting(fileId, typstState),
       typstHoverTooltip(fileId, typstState),
       typstSourceSync(fileId, props.prelude, typstState, "svg", false),

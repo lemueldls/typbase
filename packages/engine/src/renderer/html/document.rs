@@ -94,6 +94,7 @@ impl TypstState {
 
         Ok(CheckResult {
             diagnostics,
+            source_styles: Vec::new(),
             requests: ctx.world.take_requests(),
         }
         .into_ts()?)

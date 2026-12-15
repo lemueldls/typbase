@@ -1,13 +1,14 @@
 import type { Diagnostic } from "@codemirror/lint";
 import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import type { FileId, TypstDiagnostic, TypstState } from "@typbase/engine";
+import type { FileId, SourceStyleSpan, TypstDiagnostic, TypstState } from "@typbase/engine";
 
 import { forEachDiagnostic, linter } from "@codemirror/lint";
 
 import type { TextRef, TypstRequestHandler } from "./types";
 
 import { parseBackticks } from "./highlight";
+import { buildSourceStyleDecorations, sourceStyleEffect } from "./source-style";
 
 interface CachedDiagnostics {
   path: string;
@@ -95,6 +96,15 @@ export interface TypstLinterOptions {
 }
 
 /**
+ * Applies styles from a diagnostics compile to the source view.
+ */
+function applySourceStyles(view: EditorView, styles: SourceStyleSpan[]): void {
+  view.dispatch({
+    effects: sourceStyleEffect.of(buildSourceStyleDecorations(styles)),
+  });
+}
+
+/**
  * Typst diagnostics as a CodeMirror linter source.
  */
 export const typstLinter = (
@@ -107,7 +117,8 @@ export const typstLinter = (
 ) =>
   linter(
     async (view) => {
-      const text = view.state.doc.toString();
+      const doc = view.state.doc;
+      const text = doc.toString();
       const cached = cachedDiagnostics(view, path, text);
       if (cached) return toLintDiagnostics(cached);
 
@@ -128,6 +139,7 @@ export const typstLinter = (
 
       rememberDiagnostics(view, path, text, result.diagnostics);
       options.onCompile?.();
+      if (view.state.doc === doc) applySourceStyles(view, result.source_styles);
 
       return toLintDiagnostics(result.diagnostics);
     },
