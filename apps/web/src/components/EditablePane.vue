@@ -5,7 +5,7 @@ import type { FileId, TypstState } from "@typbase/engine";
 import type { PageTextChange, PageTextDelta } from "@typbase/storage";
 import type { EditorSettings, IgnoredSpellcheckLint, SpellcheckMode } from "@typbase/typing";
 
-import { autocompletion, closeBrackets } from "@codemirror/autocomplete";
+import { autocompletion, closeBrackets, closeCompletion } from "@codemirror/autocomplete";
 import { history } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -35,7 +35,7 @@ import {
   tooltips,
   type DecorationSet,
 } from "@codemirror/view";
-import { Vim, getCM, vim } from "@replit/codemirror-vim";
+import { getCM } from "@replit/codemirror-vim";
 import {
   type TextRef,
   autocomplete,
@@ -54,7 +54,6 @@ import {
   typstSyntaxHighlighting,
   typstSourceSync,
   typstTheme,
-  vimKeymapFacet,
 } from "@typbase/codemirror";
 
 import type { FindRect } from "~/lib/pageFind";
@@ -62,13 +61,13 @@ import type { FindRect } from "~/lib/pageFind";
 import { typstEditorTheme } from "~/lib/cmTheme";
 import { editorDisplayCompartment, editorDisplayExtension } from "~/lib/editorDisplay";
 import { hasNestedFindSegment } from "~/lib/findMarks";
-import { requestSave } from "~/lib/saveRequest";
 import {
   spellcheckCompartment,
   spellcheckExtension,
   type SpellcheckOptions,
 } from "~/lib/spellcheck";
 import { testApi } from "~/lib/testApi";
+import { vimEditorExtension } from "~/lib/vim";
 
 const props = defineProps<{
   fileId?: FileId;
@@ -161,10 +160,6 @@ const remoteTextAnnotations = [remoteTextChange.of(true), Transaction.addToHisto
 
 const ASSET_MIME = "application/x-typbase-asset";
 
-// Vim's `:w` uses the app-level save handler, the same one Mod-S dispatches, so
-// it flushes the page and the snapshot. Defined once for every editor instance.
-Vim.defineEx("write", "w", () => void requestSave());
-
 const container = useTemplateRef("container");
 const view = shallowRef<EditorView>();
 const openExternalLink = useExternalLink();
@@ -178,14 +173,41 @@ const cursorLine = ref(1);
 const cursorColumn = ref(1);
 let mirroredText: string | undefined;
 
+interface VimInputState {
+  prefixRepeat?: string[];
+  motionRepeat?: string[];
+  operator?: string | null;
+  operatorShortcut?: string;
+  motion?: string | null;
+  keyBuffer?: string[];
+  registerName?: string;
+  selectedCharacter?: string;
+}
+
+interface VimState {
+  mode?: string;
+  status?: string;
+  inputState?: VimInputState;
+}
+
 interface VimFacade {
-  state: { vim?: { mode?: string; status?: string } };
-  on(type: string, handler: () => void): void;
-  off(type: string, handler: () => void): void;
+  state: { vim?: VimState; dialog?: Element | null };
+  on(type: "vim-mode-change", handler: (event: { mode?: string }) => void): void;
+  on(type: "vim-command-done", handler: () => void): void;
+  on(type: "vim-keypress", handler: (key: string) => void): void;
+  off(type: "vim-mode-change", handler: (event: { mode?: string }) => void): void;
+  off(type: "vim-command-done", handler: () => void): void;
+  off(type: "vim-keypress", handler: (key: string) => void): void;
+}
+
+interface VimEventHandlers {
+  mode: () => void;
+  command: () => void;
+  key: (key: string) => void;
 }
 
 let vimFacade: VimFacade | undefined;
-let vimEvents: { mode: () => void; command: () => void; key: () => void } | undefined;
+let vimEvents: VimEventHandlers | undefined;
 
 function detachVim(): void {
   if (vimFacade && vimEvents) {
@@ -196,6 +218,23 @@ function detachVim(): void {
 
   vimFacade = undefined;
   vimEvents = undefined;
+}
+
+function vimHasPendingKeys(state: VimState | undefined, promptOpen: boolean): boolean {
+  if (promptOpen) return true;
+  const input = state?.inputState;
+  if (!input) return false;
+
+  return Boolean(
+    input.operator ||
+    input.motion ||
+    input.operatorShortcut ||
+    input.registerName ||
+    input.selectedCharacter ||
+    input.keyBuffer?.length ||
+    input.prefixRepeat?.length ||
+    input.motionRepeat?.length,
+  );
 }
 
 /**
@@ -214,7 +253,7 @@ function attachVim(): void {
 
   const editor = view.value;
   const cm = editor ? (getCM(editor) as VimFacade | null) : null;
-  if (!cm) {
+  if (!editor || !cm) {
     vimMode.value = null;
 
     return;
@@ -222,14 +261,38 @@ function attachVim(): void {
 
   vimFacade = cm;
   const mode = () => {
-    vimMode.value = cm.state.vim?.mode ?? "normal";
+    const nextMode = cm.state.vim?.mode ?? "normal";
+    vimMode.value = nextMode;
     vimKeys.value = "";
+    if (nextMode !== "insert" && nextMode !== "replace") closeCompletion(editor);
   };
+  const promptOpen = () => Boolean(cm.state.dialog?.querySelector("input"));
   const command = () => {
-    vimKeys.value = "";
+    // A command can clear input state before an action sets a pending register
+    // or mark. Reconcile after the current key handler finishes.
+    queueMicrotask(() => {
+      if (vimFacade !== cm) return;
+      if (!vimHasPendingKeys(cm.state.vim, promptOpen())) vimKeys.value = "";
+    });
   };
-  const key = () => {
-    vimKeys.value = cm.state.vim?.status ?? "";
+  const key = (pressed: string) => {
+    if (vimFacade !== cm) return;
+    const state = cm.state.vim;
+    if (!state) {
+      vimKeys.value = "";
+
+      return;
+    }
+
+    // codemirror-vim shrinks the block cursor while status is set. Keep the
+    // cursor full size and show the pending keys in the status bar instead.
+    state.status = "";
+    if (!vimHasPendingKeys(state, promptOpen())) {
+      vimKeys.value = "";
+
+      return;
+    }
+    vimKeys.value += pressed;
   };
   vimEvents = { mode, command, key };
   cm.on("vim-mode-change", mode);
@@ -489,7 +552,7 @@ watch(spellcheckSignature, () => {
 // view and picks the current props up from `createStateConfig`.
 /** Vim is a preference, so it swaps in place without dropping the doc. */
 function vimExtension(): Extension {
-  return props.editor?.vim ? [vim(), vimKeymapFacet.of(true)] : [];
+  return props.editor?.vim ? vimEditorExtension() : [];
 }
 
 const vimCompartment = new Compartment();
@@ -755,6 +818,9 @@ function createStateConfig(): EditorStateConfig {
   const typstState = props.typstState;
 
   extensions.push(typstTheme, typstEditorTheme, highlightSelectionMatches());
+  if (!props.wysiwyg || props.degraded) {
+    extensions.push(EditorView.editorAttributes.of({ class: "cm-typst-source" }));
+  }
 
   if (props.degraded || !fileId || !typstState) {
     // Engine-free editing: keep text sync, keymap, language data, and
@@ -768,7 +834,7 @@ function createStateConfig(): EditorStateConfig {
       typstKeymap,
       typstLanguageData,
       typstEditingExtensions,
-      autocompletion(),
+      autocompletion({ defaultKeymap: false }),
     );
   } else if (props.wysiwyg || props.notebook) {
     extensions.push(rendererCompartment.of(rendererExtension(fileId, typstState)));
@@ -786,6 +852,7 @@ function createStateConfig(): EditorStateConfig {
       typstLanguageData,
       typstEditingExtensions,
       autocompletion({
+        defaultKeymap: false,
         override: [(context) => autocomplete(context, fileId, typstState)],
       }),
     );
@@ -1114,9 +1181,24 @@ defineExpose({ view, recompile, revealRange, insertAt, replaceRange, applyTextDe
   background: var(--color-accent);
 }
 
+/* Replace mode draws a partial underline cursor. */
+.cm-editor .cm-fat-cursor[style*="transparent"] {
+  color: transparent !important;
+}
+
 body .cm-editor:not(.cm-focused) .cm-fat-cursor {
   background: none;
   outline: 1px solid var(--color-accent);
+}
+
+.cm-editor .cm-vim-yanked {
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  border-radius: 2px;
+}
+
+.cm-editor .cm-line.cm-vim-yanked-line {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  border-radius: 2px;
 }
 
 /* The mode line Under the editor while vim bindings are on. */
@@ -1135,6 +1217,11 @@ body .cm-editor:not(.cm-focused) .cm-fat-cursor {
 .cm-editor .cm-vim-panel span:first-child {
   color: var(--color-accent);
   font-weight: 600;
+}
+
+.cm-editor .cm-vim-panel .cm-vim-message {
+  color: var(--color-text-secondary);
+  white-space: pre;
 }
 
 .cm-editor .cm-vim-panel input {

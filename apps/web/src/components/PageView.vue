@@ -69,6 +69,7 @@ import { setTypstInputs } from "~/lib/typstInputs";
 import { recreateTypstState, takeEngineFailure } from "~/lib/typstRecovery";
 import { createTypstRequestService, type TypstRequestService } from "~/lib/typstRequests";
 import { VIEW_MODES, type ViewModeId } from "~/lib/view";
+import { isVimCtrlChord } from "~/lib/vim";
 
 const props = defineProps<{
   pageId: string;
@@ -156,7 +157,7 @@ useResizeObserver(pageView, (entries) => {
 const compact = computed(() => paneWidth.value > 0 && paneWidth.value <= 896);
 
 function onKeydown(event: KeyboardEvent): void {
-  if (!matchesShortcut(event, "export")) return;
+  if (!matchesShortcut(event, "export") || isVimCtrlChord(event)) return;
 
   event.preventDefault();
   if (event.repeat) return;
@@ -167,7 +168,7 @@ function onKeydown(event: KeyboardEvent): void {
 useEventListener("keydown", onKeydown, { capture: true });
 
 function onFindKeydown(event: KeyboardEvent): void {
-  if (!matchesShortcut(event, "pageFind")) return;
+  if (!matchesShortcut(event, "pageFind") || isVimCtrlChord(event)) return;
 
   event.preventDefault();
   event.stopPropagation();

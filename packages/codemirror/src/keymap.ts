@@ -215,9 +215,14 @@ export const typstKeymap = keymap.of([
  * Vertical cursor motion stops at a block replacement because the hidden
  * source has no cursor position inside it. Move into the adjacent rendered
  * line, then resolve the visual goal column against the source text once that
- * block's source reaches the DOM.
+ * block's source reaches the DOM. `goalOverride` keeps the column across a
+ * motion that crossed an empty line before reaching the block.
  */
-function enterRenderedBlock(view: EditorView, direction: -1 | 1): boolean {
+export function enterRenderedBlock(
+  view: EditorView,
+  direction: -1 | 1,
+  goalOverride?: number,
+): boolean {
   const state = view.state;
   const selection = state.selection.main;
   if (!selection.empty) return false;
@@ -237,7 +242,10 @@ function enterRenderedBlock(view: EditorView, direction: -1 | 1): boolean {
   const target = direction < 0 ? doc.lineAt(frame.to) : doc.lineAt(frame.from);
   const content = view.contentDOM.getBoundingClientRect();
   const coords = view.coordsAtPos(selection.head);
-  const goal = selection.goalColumn ?? (coords === null ? undefined : coords.left - content.left);
+  const goal =
+    goalOverride ??
+    selection.goalColumn ??
+    (coords === null ? undefined : coords.left - content.left);
 
   if (goal === undefined) {
     const column = selection.head - line.from;

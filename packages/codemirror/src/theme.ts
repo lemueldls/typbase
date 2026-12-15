@@ -2,23 +2,16 @@ import { EditorView } from "@codemirror/view";
 
 /**
  * Editor line-height. The engine crops frames to the editor's line box, so pass
- * this to `TypstState.setLineHeightRatio`. A host that changes the line height
- * in its own theme must pass the same number.
+ * this to `TypstState.setLineHeightRatio`.
  */
 export const TYPST_EDITOR_LINE_HEIGHT = 1.4;
 
 /**
- * Default chrome for the Typst editor: cursor, selection, gutters, panels,
- * tooltips, completions, and diagnostics.
+ * Default chrome for the Typst editor.
  *
  * Colors, fonts, and spacing come from the `--typst-*` properties defined in
  * `@typbase/codemirror/theme.css`. Add this extension before the host's own
  * theme so the host wins where it has an opinion.
- *
- * The chrome lives in a theme extension rather than the stylesheet because
- * CodeMirror mounts its base theme at runtime, after any static stylesheet.
- * At equal specificity the later sheet wins, so only a theme module can
- * replace those rules reliably.
  */
 export const typstTheme = EditorView.theme({
   "&.cm-editor": {
@@ -60,6 +53,9 @@ export const typstTheme = EditorView.theme({
   ".cm-content": {
     fontFamily: "var(--typst-font-text)",
     padding: "4px 0",
+  },
+  "&.cm-typst-source .cm-content": {
+    fontFamily: "var(--typst-font-mono)",
   },
   ".cm-line": {
     padding: "0",
@@ -112,16 +108,12 @@ export const typstTheme = EditorView.theme({
     backgroundColor: "color-mix(in srgb, var(--typst-color-text) 5%, transparent)",
   },
 
-  // Gutters. CM sizes each element to its line block, so sharing the content
-  // font and line-height puts every number on the baseline of its line. The
-  // count grows leftward from a fixed right edge. Centering would shift the
-  // digits as the number gains a column.
+  // Gutters.
   ".cm-gutters": {
     backgroundColor: "transparent",
     color: "var(--typst-color-text-secondary)",
     border: "none",
     fontSize: "var(--typst-font-size)",
-    // Same as the content so numbers share the raw text baseline.
     lineHeight: `${TYPST_EDITOR_LINE_HEIGHT}`,
   },
   ".cm-lineNumbers .cm-gutterElement": {
@@ -276,9 +268,26 @@ export const typstTheme = EditorView.theme({
     padding:
       "var(--typst-space-2) var(--typst-space-8) var(--typst-space-2) var(--typst-space-2-5)",
   },
+  ".cm-panel.cm-goto-line form": {
+    display: "flex",
+    alignItems: "center",
+    gap: "var(--typst-space-2)",
+    minWidth: "0",
+  },
   ".cm-panel.cm-goto-line label": {
+    display: "flex",
+    alignItems: "center",
+    gap: "var(--typst-space-2)",
     fontSize: "var(--typst-text-sm)",
     color: "var(--typst-color-text-secondary)",
+    whiteSpace: "nowrap",
+  },
+  ".cm-panel.cm-goto-line input": {
+    width: "6rem",
+  },
+  ".cm-panel.cm-goto-line .cm-dialog-close": {
+    top: "50%",
+    transform: "translateY(-50%)",
   },
   ".cm-panel.cm-panel-lint ul": {
     maxHeight: "12rem",
@@ -324,11 +333,9 @@ export const typstTheme = EditorView.theme({
     overflow: "auto",
     overscrollBehavior: "contain",
   },
-  // Docs and diagnostics share one inset, so text lines up when both show.
   ".cm-tooltip-hover > .cm-tooltip-section": {
     padding: "var(--typst-space-2) var(--typst-space-2-5)",
   },
-  // Docs hovers arrive as <pre>. Wrap instead of scrolling sideways.
   ".cm-tooltip pre": {
     margin: "0",
     fontFamily: "var(--typst-font-mono)",

@@ -471,35 +471,64 @@ describe("typbase app", async () => {
       { timeout: 60_000 },
     );
 
-    await page.evaluate(() => {
-      const view = window.__typbase.view!;
+    const reset = async () => {
+      await page.evaluate(() => {
+        const view = window.__typbase.view!;
 
-      view.focus();
-      view.dispatch({ selection: { anchor: 4 } });
-    });
-    await page.waitForTimeout(100);
+        view.focus();
+        view.dispatch({ selection: { anchor: 4 } });
+      });
+      await page.waitForTimeout(100);
+    };
+    const caret = () =>
+      page.evaluate(() => {
+        const view = window.__typbase.view!;
+        const head = view.state.selection.main.head;
+
+        return {
+          head,
+          x: view.coordsAtPos(head)?.left ?? 0,
+          line: view.state.doc.lineAt(head).text,
+        };
+      });
+
+    await reset();
     const before = await page.evaluate(() => window.__typbase.view!.coordsAtPos(4)?.left ?? 0);
 
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.waitForTimeout(100);
 
-    const after = await page.evaluate(() => {
-      const view = window.__typbase.view!;
-      const head = view.state.selection.main.head;
-
-      return {
-        head,
-        x: view.coordsAtPos(head)?.left ?? 0,
-        line: view.state.doc.lineAt(head).text,
-      };
-    });
+    const after = await caret();
 
     // The caret lands at the same visual x inside the proportional source
     // line, not at the same code-unit column.
     expect(after.line).toBe("- item one");
     expect(Math.abs(after.x - before)).toBeLessThan(8);
 
+    // Vim normal mode enters the same block with j instead of skipping it.
+    await page.evaluate(() => {
+      const store = window.__typbase.store;
+      store.updateSettings({
+        editor: { ...(store.getSettings().editor ?? {}), vim: true },
+      });
+    });
+    await page.waitForTimeout(300);
+    await reset();
+    await page.keyboard.press("j");
+    await page.keyboard.press("j");
+    await page.waitForTimeout(100);
+
+    const vimAfter = await caret();
+    expect(vimAfter.line).toBe("- item one");
+    expect(Math.abs(vimAfter.x - before)).toBeLessThan(8);
+
+    await page.evaluate(() => {
+      const store = window.__typbase.store;
+      store.updateSettings({
+        editor: { ...(store.getSettings().editor ?? {}), vim: false },
+      });
+    });
     await page.close();
   });
 
@@ -4577,11 +4606,11 @@ describe("typbase app", async () => {
     await page.close();
   });
 
-  it("types in vim insert mode when the setting is on", async () => {
+  it("supports vim modes, pending keys, and yank highlights", async () => {
     const page = await createPage();
     await openApp(page);
 
-    const id = await createTestPage(page, { title: "Vim", content: "start\n" });
+    const id = await createTestPage(page, { title: "Vim", content: "start\nsecond\n" });
     await showPage(page, id, "write");
 
     await page.evaluate(() => {
@@ -4608,9 +4637,7 @@ describe("typbase app", async () => {
       .poll(() => page.locator(".editable-pane__status").textContent())
       .toContain("INSERT");
     await page.keyboard.type("vim ");
-    // The first Escape dismisses the completion popup the typed word opened.
-    // The second leaves insert mode.
-    await page.keyboard.press("Escape");
+    // One Escape closes completion and leaves insert mode.
     await page.keyboard.press("Escape");
 
     const text = await page.evaluate(() => window.__typbase.view?.state.doc.toString() ?? "");
@@ -4640,7 +4667,114 @@ describe("typbase app", async () => {
     });
     expect(cursorColors?.cursor).toBe(cursorColors?.accent);
 
+    // Pending register and yank keys stay in the key buffer.
+    await page.keyboard.press('"');
+    await page.keyboard.press("a");
+    await expect.poll(() => page.locator(".editable-pane__vim-keys").textContent()).toBe('"a');
+    await page.keyboard.press("Escape");
+
+    // Pending y draws the full-height block cursor over the character.
+    await page.keyboard.press("y");
+    const cursorHeights = await page.evaluate(() => {
+      const cursor = document.querySelector<HTMLElement>(".cm-fat-cursor");
+      const line = document.querySelector<HTMLElement>(".cm-line");
+      return cursor && line
+        ? {
+            cursor: cursor.getBoundingClientRect().height,
+            line: line.getBoundingClientRect().height,
+          }
+        : null;
+    });
+    expect(cursorHeights).not.toBeNull();
+    expect(cursorHeights!.cursor).toBeGreaterThan(cursorHeights!.line * 0.8);
+
+    // Finishing the yank flashes the yanked line, then clears the highlight.
+    await page.keyboard.press("y");
+    await page.waitForSelector(".cm-vim-yanked-line", { timeout: 10_000 });
+    expect(await page.locator(".cm-vim-yanked-line").allTextContents()).toEqual(["vim start"]);
+    const messageColors = await page.evaluate(() => {
+      const message = document.querySelector<HTMLElement>(".cm-vim-message");
+      if (!message) return null;
+
+      const probe = document.createElement("span");
+      probe.style.color = "var(--color-text-secondary)";
+      document.body.appendChild(probe);
+      const expected = getComputedStyle(probe).color;
+      probe.remove();
+
+      return { actual: getComputedStyle(message).color, expected };
+    });
+    expect(messageColors?.actual).toBe(messageColors?.expected);
+    await expect
+      .poll(() => page.locator(".cm-vim-yanked-line").count(), { timeout: 2_000 })
+      .toBe(0);
+
+    // Normal-mode Tab belongs to vim, not the editor's indent shortcut.
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => window.__typbase.view?.state.doc.toString() ?? "")).toBe(text);
+
+    // Backspace moves left and Ctrl+F does not open page find in normal mode.
+    await page.keyboard.press("l");
+    await page.keyboard.press("Backspace");
+    expect(await page.evaluate(() => window.__typbase.view?.state.doc.toString() ?? "")).toBe(text);
+    await page.keyboard.press("Control+f");
+    await page.waitForTimeout(100);
+    expect(await page.locator(".page-find").count()).toBe(0);
+
     // Restore the workspace setting so later tests use the normal keymap.
+    await page.evaluate(() => {
+      const store = window.__typbase.store;
+      store.updateSettings({
+        editor: { ...(store.getSettings().editor ?? {}), vim: false },
+      });
+    });
+    await page.close();
+  });
+
+  it("moves wrapped display lines with arrows in vim normal mode", async () => {
+    const page = await createPage();
+    await page.setViewportSize({ width: 700, height: 800 });
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Vim wrap",
+      content:
+        "This is a very long first line that should wrap across several visual rows in the editor column so arrow keys can move through them.\nSecond line.\n",
+    });
+    await showPage(page, id, "source");
+    await page.evaluate(() => {
+      const store = window.__typbase.store;
+      store.updateSettings({
+        editor: { ...(store.getSettings().editor ?? {}), vim: true },
+      });
+    });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      view.focus();
+      view.dispatch({ selection: { anchor: 0 } });
+    });
+
+    await page.keyboard.press("ArrowDown");
+    const wrapped = await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const head = view.state.selection.main.head;
+      return { head, line: view.state.doc.lineAt(head).number };
+    });
+    expect(wrapped.line).toBe(1);
+    expect(wrapped.head).toBeGreaterThan(0);
+
+    await page.keyboard.press("ArrowUp");
+    expect(await page.evaluate(() => window.__typbase.view!.state.selection.main.head)).toBe(0);
+
+    await page.keyboard.press("j");
+    expect(
+      await page.evaluate(() => {
+        const view = window.__typbase.view!;
+        return view.state.doc.lineAt(view.state.selection.main.head).number;
+      }),
+    ).toBe(2);
+
     await page.evaluate(() => {
       const store = window.__typbase.store;
       store.updateSettings({
@@ -4700,7 +4834,7 @@ describe("typbase app", async () => {
     await page.close();
   });
 
-  it("sets math and raw source in the code font", async () => {
+  it("uses the code font for all text in source and split editors", async () => {
     const page = await createPage();
     await openApp(page);
 
@@ -4717,7 +4851,8 @@ describe("typbase app", async () => {
 
     const id = await createTestPage(page, {
       title: "Source fonts",
-      content: "= Math\n\nInline $x + 1$ here.\n\n$ y = 2 $\n\n```typ\n#let x = 1\n```\n",
+      content:
+        "// note\n\n= Math\n\nInline $x + 1$ here.\n\n$ y = 2 $\n\n```typ\n#let x = 1\n```\n",
     });
     await showPage(page, id, "source");
 
@@ -4737,16 +4872,35 @@ describe("typbase app", async () => {
 
       return {
         line: fontOf(".cm-line"),
+        comment: fontOf(".typ-comment"),
         equation: fontOf(".typ-equation"),
         raw: fontOf(".typ-raw"),
         mono: getComputedStyle(document.documentElement).getPropertyValue("--font-mono"),
       };
     });
 
-    expect(fonts.line).toContain("Arial");
+    expect(fonts.line).toContain("Courier New");
+    expect(fonts.line).not.toContain("Arial");
+    expect(fonts.comment).toContain("Courier New");
     expect(fonts.equation).toContain("Courier New");
     expect(fonts.raw).toContain("Courier New");
     expect(fonts.mono).toContain("Courier New");
+
+    await showPage(page, id, "split");
+    await page.waitForTimeout(300);
+    const splitLine = await page.evaluate(() => {
+      const line = document.querySelector<HTMLElement>(".page-view .cm-line");
+      return line ? getComputedStyle(line).fontFamily : null;
+    });
+    expect(splitLine).toContain("Courier New");
+
+    await showPage(page, id, "write");
+    await page.waitForTimeout(300);
+    const writeComment = await page.evaluate(() => {
+      const comment = document.querySelector<HTMLElement>(".page-view .typ-comment");
+      return comment ? getComputedStyle(comment).fontFamily : null;
+    });
+    expect(writeComment).toContain("Courier New");
 
     await page.evaluate((restore) => {
       window.__typbase.store.updateSettings(restore);
