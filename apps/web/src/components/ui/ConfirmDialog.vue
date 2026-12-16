@@ -8,13 +8,21 @@ const props = withDefaults(
   defineProps<{
     title: string;
     description?: string;
+    /** Short bullet points that explain consequences. */
+    details?: readonly string[];
     /** Defaults to "Cancel" / "Delete" from the common strings. */
     confirmLabel?: string;
     cancelLabel?: string;
     /** Danger styles the confirm button. Set false for a neutral confirm. */
     danger?: boolean;
   }>(),
-  { description: undefined, confirmLabel: undefined, cancelLabel: undefined, danger: true },
+  {
+    description: undefined,
+    details: undefined,
+    confirmLabel: undefined,
+    cancelLabel: undefined,
+    danger: true,
+  },
 );
 
 const emit = defineEmits<{ (e: "confirm"): void }>();
@@ -29,7 +37,9 @@ function confirm(): void {
 
 // Same reka-ui escape hatch as UiDialog: an empty description leaves the
 // internal aria-describedby id pointing at nothing.
-const describedBy = computed(() => (props.description ? {} : { "aria-describedby": undefined }));
+const describedBy = computed(() =>
+  props.description || props.details?.length ? {} : { "aria-describedby": undefined },
+);
 </script>
 
 <template>
@@ -45,6 +55,9 @@ const describedBy = computed(() => (props.description ? {} : { "aria-describedby
         </header>
 
         <div class="dialog__body">
+          <ul v-if="details?.length" class="dialog__details">
+            <li v-for="detail in details" :key="detail">{{ detail }}</li>
+          </ul>
           <div class="dialog__actions">
             <AlertDialogCancel as-child>
               <UiButton variant="ghost">
@@ -68,5 +81,24 @@ const describedBy = computed(() => (props.description ? {} : { "aria-describedby
 
 .dialog.dialog--confirm {
   z-index: var(--z-confirm);
+}
+
+.dialog--confirm .dialog__description {
+  margin-bottom: var(--space-3);
+}
+
+.dialog__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-4);
+  padding-left: 1.25rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+.dialog__details li::marker {
+  color: var(--color-text-tertiary, var(--color-text-secondary));
 }
 </style>

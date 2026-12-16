@@ -20,6 +20,13 @@ export interface AccountScopeGroup {
 }
 
 const BLOB_SCOPE = "blob:*/*";
+const SYNC_SPACE_READ = "space:at.typbase.workspace?authority=*&action=read";
+const SYNC_SPACE_WRITE = "space:at.typbase.workspace?authority=*&collection=*";
+const SYNC_SPACE_MANAGE = "space:at.typbase.workspace?authority=*&manage=create&manage=update";
+const SYNC_SPACE_DELETE = "space:at.typbase.workspace?authority=*&manage=delete";
+
+/** The scopes that make sync work before space deletion joined the group. */
+const LEGACY_SYNC_SCOPES = [BLOB_SCOPE, SYNC_SPACE_READ, SYNC_SPACE_WRITE, SYNC_SPACE_MANAGE];
 
 export const ACCOUNT_SCOPE_GROUPS: readonly AccountScopeGroup[] = [
   {
@@ -36,12 +43,7 @@ export const ACCOUNT_SCOPE_GROUPS: readonly AccountScopeGroup[] = [
     icon: "sync",
     titleKey: "account.scopeSync",
     bodyKey: "account.scopeSyncBody",
-    scopes: [
-      BLOB_SCOPE,
-      "space:at.typbase.workspace?authority=*&action=read",
-      "space:at.typbase.workspace?authority=*&collection=*",
-      "space:at.typbase.workspace?authority=*&manage=create&manage=update",
-    ],
+    scopes: [BLOB_SCOPE, SYNC_SPACE_READ, SYNC_SPACE_WRITE, SYNC_SPACE_MANAGE, SYNC_SPACE_DELETE],
     defaultSelected: true,
   },
   {
@@ -51,6 +53,7 @@ export const ACCOUNT_SCOPE_GROUPS: readonly AccountScopeGroup[] = [
     bodyKey: "account.scopePagesBody",
     scopes: ["repo:at.typbase.post"],
     requires: "sync",
+    defaultSelected: true,
   },
   {
     id: "site",
@@ -71,6 +74,7 @@ export const ACCOUNT_SCOPE_GROUPS: readonly AccountScopeGroup[] = [
       "rpc:place.wisp.v2.domain.getList?aud=*",
       "rpc:place.wisp.v2.site.delete?aud=*",
     ],
+    defaultSelected: true,
   },
   {
     id: "extensions",
@@ -84,6 +88,7 @@ export const ACCOUNT_SCOPE_GROUPS: readonly AccountScopeGroup[] = [
       "repo:at.typbase.theme",
       "repo:at.typbase.themeRelease",
     ],
+    defaultSelected: true,
   },
   {
     id: "install",
@@ -91,6 +96,7 @@ export const ACCOUNT_SCOPE_GROUPS: readonly AccountScopeGroup[] = [
     titleKey: "account.scopeInstall",
     bodyKey: "account.scopeInstallBody",
     scopes: ["repo:at.typbase.install"],
+    defaultSelected: true,
   },
 ];
 
@@ -180,6 +186,15 @@ export function parseScopeString(scope: unknown): string[] {
   return [...new Set(scope.split(/\s+/).filter(Boolean))];
 }
 
+/** True when the token grants one space management action (create/update/delete). */
+export function hasSpaceManageScope(scopes: readonly string[], action: string): boolean {
+  return scopes.some((scope) => {
+    const parsed = parseSpaceScope(scope);
+
+    return !!parsed && parsed.manage.includes(action);
+  });
+}
+
 const DEFAULT_SPACE_ACTIONS = ["read", "create", "update", "delete"] as const;
 
 interface ParsedSpaceScope {
@@ -241,19 +256,31 @@ function spaceScopeSatisfies(required: string, granted: string): boolean {
   );
 }
 
+function scopeGranted(scopes: readonly string[], required: string): boolean {
+  return (
+    scopes.includes(required) ||
+    (required.startsWith("space:") &&
+      scopes.some((candidate) => spaceScopeSatisfies(required, candidate)))
+  );
+}
+
+/**
+ * True when the token has the sync scopes from before space deletion joined
+ * the group. Used so older grants keep syncing until the user updates them.
+ */
+export function hasSyncScopes(scopes: readonly string[]): boolean {
+  return LEGACY_SYNC_SCOPES.every((required) => scopeGranted(scopes, required));
+}
+
 /** Groups whose scopes and dependencies are all present in a granted scope string. */
 export function grantedScopeGroups(scopes: readonly string[]): AccountScopeGroupId[] {
   const granted = [...scopes];
-  const exact = new Set(scopes);
   const satisfied = (id: AccountScopeGroupId): boolean => {
     const group = accountScopeGroup(id);
     if (!group) return false;
-    const hasScopes = group.scopes.every(
-      (required) =>
-        exact.has(required) ||
-        (required.startsWith("space:") &&
-          granted.some((candidate) => spaceScopeSatisfies(required, candidate))),
-    );
+    // Grants from before deletion joined sync still count as sync.
+    if (id === "sync" && hasSyncScopes(granted)) return true;
+    const hasScopes = group.scopes.every((required) => scopeGranted(granted, required));
     if (!hasScopes) return false;
 
     return !group.requires || satisfied(group.requires);

@@ -1423,7 +1423,6 @@ describe("typbase app", async () => {
     expect(paths.some((path) => /^workspaces\/[^/]+\/pages\/layout-check\.typ$/.test(path))).toBe(
       true,
     );
-    expect(paths).toContain("layout.json");
     expect(paths.some((path) => path.includes("/sources/"))).toBe(false);
     await page.close();
   });
@@ -4162,7 +4161,7 @@ describe("typbase app", async () => {
     expect(await pages.isDisabled()).toBe(false);
 
     const pagesScope = page.locator(".account-dialog__scope-item", { hasText: "Publish pages" });
-    await pagesScope.locator(".account-dialog__scope-toggle").click();
+    await pagesScope.locator(".account-dialog__scope-label").click();
     await pagesScope
       .locator("code", { hasText: "repo:at.typbase.post" })
       .waitFor({ state: "visible", timeout: 30_000 });

@@ -65,9 +65,11 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
             variant="plain"
             size="small"
             :disabled="busy"
+            :aria-busy="busy || undefined"
             @click="emit('deleteInstall')"
           >
-            {{ $t("dataLabel.deleteInstall") }}
+            <span v-if="busy" class="account-label__spinner" aria-hidden="true" />
+            {{ busy ? $t("common.working") : $t("dataLabel.deleteInstall") }}
           </UiButton>
         </li>
       </ul>
@@ -214,6 +216,28 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 
 .account-label__technical .ui-collapsible__trigger:hover {
   color: var(--color-text);
+}
+
+.account-label__spinner {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: account-label-spin 0.7s linear infinite;
+}
+
+@keyframes account-label-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-label__spinner {
+    animation-duration: 1.8s;
+  }
 }
 
 .account-label__removal-label {

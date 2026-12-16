@@ -7,6 +7,8 @@ import { computed, shallowRef } from "vue";
 export interface ConfirmOptions {
   title: string;
   description?: string;
+  /** Short bullet points under the description. */
+  details?: readonly string[];
   confirmLabel?: string;
   cancelLabel?: string;
   /** Danger styles the confirm button. Defaults to true, like UiConfirmDialog. */

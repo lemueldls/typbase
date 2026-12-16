@@ -18,7 +18,8 @@
     "copyWorkspaceId": "Copiar ID del espacio de trabajo",
     "working": "Trabajando…",
     "today": "Hoy",
-    "none": "—"
+    "none": "—",
+    "remove": "Quitar"
   },
   "save": {
     "saved": "Guardado",
@@ -520,16 +521,28 @@
     "editorRenderer": "Renderizador de página",
     "editorRendererHint": "Solo páginas de documento. Los cuadernos siempre usan SVG.",
     "editorRendererHtml": "HTML (experimental)",
-    "editorRendererSvg": "SVG"
+    "editorRendererSvg": "SVG",
+    "syncOwner": "Propietario: {owner}",
+    "syncOwnerRole": "Propietario",
+    "syncOnDevice": "En este dispositivo",
+    "syncDeleteSpaceTitle": "¿Eliminar el espacio en atproto?",
+    "syncDeleteSpaceConfirm": "¿Eliminar el espacio «{name}» de tu cuenta?",
+    "syncDeleteSpaceAction": "Eliminar espacio",
+    "syncDeleteNeedsScope": "Actualiza el permiso de sincronización para eliminar espacios de esta cuenta.",
+    "syncGrantDelete": "Actualizar permiso de sincronización",
+    "syncDeleteSpaceDetail1": "Elimina el espacio y su lista de miembros en tu proveedor de atproto.",
+    "syncDeleteSpaceDetail2": "Elimina la copia local de este dispositivo.",
+    "syncDeleteSpaceDetail3": "Los registros en repositorios de miembros y las páginas o sitios publicados pueden permanecer.",
+    "syncDeleteSpaceDetail4": "Esto no se puede deshacer."
   },
   "switcher": {
     "title": "Abrir un espacio de trabajo",
-    "current": "actual",
+    "current": "Actual",
     "opened": "abierto el {date}",
     "noWorkspaces": "Aún no hay espacios. Crea uno abajo.",
     "newName": "Nombre del nuevo espacio",
     "create": "Crear",
-    "deleteConfirm": "¿Eliminar el espacio \"{name}\" y todas sus páginas? Esto no se puede deshacer.",
+    "deleteConfirm": "¿Eliminar el espacio local \"{name}\" de este dispositivo?",
     "renameAria": "Renombrar {name}",
     "deleteAria": "Eliminar {name}",
     "hint": "Cada espacio se sincroniza por separado.",
@@ -547,7 +560,21 @@
     "createTitle": "Nuevo espacio de trabajo",
     "heading": "Espacios de trabajo",
     "actions": "Acciones para {name}",
-    "deleteTitle": "Eliminar espacio de trabajo"
+    "deleteTitle": "Eliminar espacio local",
+    "leave": "Salir del espacio",
+    "leaveTitle": "¿Salir del espacio de trabajo?",
+    "leaveConfirm": "¿Quitar «{name}» de este dispositivo y detener la sincronización?",
+    "removeDevice": "Quitar de este dispositivo",
+    "removeDeviceTitle": "¿Quitar el espacio de este dispositivo?",
+    "removeDeviceConfirm": "¿Quitar «{name}» y sus páginas locales de este dispositivo?",
+    "accountSpaces": "Espacios de la cuenta",
+    "accountSpacesLoading": "Cargando espacios…",
+    "leaveDetail1": "El espacio compartido y sus datos permanecen en atproto.",
+    "leaveDetail2": "Tu cuenta sigue siendo miembro hasta que el propietario la elimine.",
+    "removeDeviceDetail1": "El espacio sincronizado permanece en tu cuenta en atproto.",
+    "removeDeviceDetail2": "Puedes volver a abrirlo desde su espacio más tarde.",
+    "deleteDetail1": "Se eliminan todas sus páginas y archivos locales.",
+    "deleteDetail2": "Solo afecta a los datos locales y no se puede deshacer."
   },
   "palette": {
     "title": "Buscar",
@@ -806,8 +833,8 @@
     "duplicateContentDifferent": "Las fuentes de las páginas son distintas. Compáralas antes de eliminar un registro.",
     "useSiblingTitle": "Usar título: {title}",
     "duplicateRepairHint": "Cada registro tiene su propio ID. Al eliminar uno, los enlaces a ese ID podrían dejar de funcionar.",
-    "deleteWorkspaceConfirm": "¿Eliminar el espacio «{name}» y todas sus páginas? No se puede deshacer.",
-    "deleteWorkspaceTitle": "¿Eliminar el espacio?",
+    "deleteWorkspaceConfirm": "¿Quitar el espacio «{name}» de este dispositivo?",
+    "deleteWorkspaceTitle": "¿Quitar el espacio de este dispositivo?",
     "deleteFileConfirm": "¿Eliminar el archivo «{path}»? Un borrado directo puede romper un espacio.",
     "deleteFileTitle": "¿Eliminar el archivo?",
     "hint": "Datos de la app. Borrar archivos puede romper un espacio.",
@@ -827,7 +854,9 @@
     "assetDrag": "Arrastra a un editor para insertar",
     "expand": "Expandir",
     "collapse": "Contraer",
-    "download": "Descargar"
+    "download": "Descargar",
+    "deleteWorkspaceDetail1": "Se eliminan las páginas y archivos locales.",
+    "deleteWorkspaceDetail2": "Los datos sincronizados permanecen en tu cuenta en atproto."
   },
   "plugins": {
     "title": "Plugins",
@@ -1263,7 +1292,7 @@
     "authorize": "Autorizar Typbase",
     "authorizing": "Abriendo tu proveedor…",
     "back": "Volver",
-    "notReady": "El inicio de sesión no está disponible ahora. Inténtalo de nuevo en un momento.",
+    "notReady": "Cargando cuenta…",
     "worksWith": "Tu cuenta también funciona con {apps}.",
     "whatWrites": "Lo que Typbase escribe",
     "withoutAccount": "Usar Typbase sin cuenta",
@@ -1299,7 +1328,7 @@
     "scopeIdentity": "Iniciar tu sesión",
     "scopeIdentityBody": "Leer tu usuario, perfil y estado de la cuenta.",
     "scopeSync": "Sincronizar tus notas",
-    "scopeSyncBody": "Mantener los datos y medios del espacio de trabajo privados para sus miembros.",
+    "scopeSyncBody": "Sincroniza espacios, medios y elimina espacios propios.",
     "scopePages": "Publicar páginas",
     "scopePagesBody": "Escribir una publicación pública de página cuando publiques una página.",
     "scopeSite": "Publicar un sitio web",
@@ -1328,7 +1357,8 @@
     "remove": "Eliminar",
     "removeTitle": "Eliminar cuenta",
     "removeConfirm": "¿Eliminar {name} de este dispositivo? La cuenta sigue con su proveedor y se puede volver a añadir.",
-    "createOn": "Crea tu cuenta con {host}"
+    "createOn": "Crea tu cuenta con {host}",
+    "removing": "Eliminando…"
   },
   "dataLabel": {
     "intro": "Cada fila dice qué se guarda, quién puede verlo y cómo eliminarlo.",
@@ -1380,7 +1410,7 @@
       "workspaceChanges": {
         "title": "Cambios del espacio de trabajo",
         "body": "Páginas, ajustes, hilos de chat y estado de plugins se sincronizan como cambios.",
-        "removal": "Elimina los datos del espacio de trabajo de tu cuenta o elimina el espacio."
+        "removal": "Elimina el espacio de trabajo en Ajustes → Sincronización o quita el espacio de este dispositivo."
       },
       "pageDrafts": {
         "title": "Borradores de página",

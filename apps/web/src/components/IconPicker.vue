@@ -100,7 +100,7 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
   overflow-y: auto;
   padding: var(--space-1);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 
 .icon-picker__cell {
@@ -111,7 +111,7 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
   color: var(--color-text);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   cursor: pointer;
 }
 

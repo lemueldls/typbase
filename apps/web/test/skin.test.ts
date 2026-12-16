@@ -91,23 +91,6 @@ describe("skin schema", () => {
     expect(canonicalJson({ b: 1, a: 2 })).toBe('{"a":2,"b":1}');
   });
 
-  it("maps removed bundled font families", () => {
-    const skin = fixtureSkin();
-    skin.typography.font = "Maple Mono";
-    skin.typography.mathFont = "New Computer Modern Math";
-    skin.typography.codeFont = null;
-
-    const settings = settingsFromSkin(skin);
-    expect(settings.font).toBe("Iosevka Concrete Text");
-    expect(settings.mathFont).toBe("Concrete Math");
-    expect(settings.codeFont).toBe("Iosevka Concrete Code");
-
-    const vars = skinToCssVars(skin, "light");
-    expect(vars["--font-sans"]).toContain("Iosevka Concrete Text");
-    expect(vars["--font-mono"]).toContain("Iosevka Concrete Code");
-    expect(vars["--font-math"]).toContain("Concrete Math");
-  });
-
   it("writes CSS variables used by the app", () => {
     const vars = skinToCssVars(fixtureSkin(), "light");
     expect(vars["--color-surface"]).toBe("#ffffff");

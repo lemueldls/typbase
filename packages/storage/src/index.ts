@@ -21,7 +21,6 @@ export {
   storedDirectoryHandle,
 } from "./fsa";
 export { LocalState, localStatePath } from "./local";
-export { migrateLayout } from "./migrate";
 export { WorkspaceRegistry, removeWorkspace } from "./registry";
 export type { TauriStorageMode, TauriStorageState } from "./tauri";
 export {

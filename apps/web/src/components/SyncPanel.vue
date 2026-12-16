@@ -16,7 +16,7 @@ import ActorTypeahead from "~/components/account/ActorTypeahead.vue";
 import SyncStatus from "~/components/account/SyncStatus.vue";
 import SettingsSection from "~/components/settings/SettingsSection.vue";
 import { normalizeAccountHandle, shortDid } from "~/lib/accountHandle";
-import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
+import { hasSpaceManageScope, scopesForGroups } from "~/lib/accountScopes";
 import { fetchPublicProfile, resolveActorDid } from "~/lib/actor";
 import { openExternal } from "~/lib/openExternal";
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
@@ -28,10 +28,26 @@ type Member = AtprotoStatus["members"][number];
  * in the shared account dialog so every surface uses one account flow.
  */
 const { t } = useI18n();
-const { atproto, atprotoStatus, atprotoReady, joinWorkspace, activeWorkspaceId, workspaces } =
+const { atproto, atprotoStatus, atprotoReady, deleteAccountWorkspace, deleteWorkspace } =
   useWorkspace();
+const {
+  spaces,
+  spacesLoading,
+  spacesError: spacesLoadError,
+  syncScopeMissing,
+  refreshSpaces,
+  localSpace,
+  isCurrentSpace,
+  spaceRole,
+  spaceName,
+  knownSpace,
+  openSpaceRef,
+  openSpace: joinAccountSpace,
+  actorLabel,
+} = useAccountSpaces();
 const settingsDialog = useSettingsDialog();
 const accountDialog = useAccountDialog();
+const { confirm } = useConfirm();
 
 const SPACES_BETA_URL = "https://atproto.com/blog/the-spaces-public-beta-is-now-live";
 
@@ -57,11 +73,6 @@ const accountBusy = computed(() => !atprotoReady.value);
 /** The service names Spaces when the PDS cannot host the workspace space. */
 const spacesUnsupported = computed(() => /spaces/i.test(atprotoStatus.value.error ?? ""));
 
-const syncScopeMissing = computed(
-  () =>
-    atprotoStatus.value.signedIn &&
-    !grantedScopeGroups(atprotoStatus.value.scopes).includes("sync"),
-);
 const grantingSync = ref(false);
 const syncScopeError = ref("");
 
@@ -76,6 +87,27 @@ async function grantSyncAccess(): Promise<void> {
     syncScopeError.value = cause instanceof Error ? cause.message : String(cause);
   } finally {
     grantingSync.value = false;
+  }
+}
+
+const grantingDelete = ref(false);
+const deleteScopeError = ref("");
+const canDeleteSpace = computed(() => hasSpaceManageScope(atprotoStatus.value.scopes, "delete"));
+const hasOwnedSpace = computed(() =>
+  spaces.value.some((space) => space.ownerDid === atprotoStatus.value.did),
+);
+
+async function grantDeleteAccess(): Promise<void> {
+  if (!atproto.value || grantingDelete.value) return;
+
+  grantingDelete.value = true;
+  deleteScopeError.value = "";
+  try {
+    await atproto.value.ensureScopes(scopesForGroups(["sync"]));
+  } catch (cause) {
+    deleteScopeError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    grantingDelete.value = false;
   }
 }
 
@@ -94,26 +126,23 @@ const roleLabel = computed(() => {
   return "";
 });
 
-function workspaceName(id: string): string {
-  return workspaces.value.find((entry) => entry.id === id || entry.space?.skey === id)?.name ?? "";
-}
+const actionError = ref("");
+const spacesError = computed(() => actionError.value || spacesLoadError.value);
+const deletingSpace = ref<string | null>(null);
+const copiedSpace = ref<string | null>(null);
+let copiedSpaceTimer: ReturnType<typeof setTimeout> | undefined;
 
 function spaceLabel(space: WorkspaceSpaceSummary): string {
-  return (
-    workspaceName(space.id) || space.name || `${t("settings.syncSharedWorkspace")} ${space.id}`
-  );
+  return spaceName(space) || `${t("settings.syncSharedWorkspace")} ${space.id}`;
 }
 
-function isCurrentSpace(space: WorkspaceSpaceSummary): boolean {
-  return space.uri === spaceUri.value || localSpace(space)?.id === activeWorkspaceId.value;
-}
+function roleLabelFor(space: WorkspaceSpaceSummary): string {
+  const role = spaceRole(space);
+  if (role === "owner") return t("settings.syncOwnerRole");
+  if (role === "editor") return t("settings.syncEditor");
+  if (role === "viewer") return t("settings.syncViewer");
 
-function localSpace(space: WorkspaceSpaceSummary) {
-  return workspaces.value.find((entry) =>
-    entry.space
-      ? entry.space.ownerDid === space.ownerDid && entry.space.skey === space.id
-      : entry.id === space.id,
-  );
+  return "";
 }
 
 function spaceIcon(space: WorkspaceSpaceSummary): MaterialSymbol {
@@ -128,88 +157,81 @@ function spaceStyle(space: WorkspaceSpaceSummary): Record<string, string> | unde
   return accent ? { "--ws-accent": accent } : undefined;
 }
 
-const spaces = ref<WorkspaceSpaceSummary[]>([]);
-const spacesLoading = ref(false);
-const spacesLoaded = ref(false);
-const spacesError = ref("");
-let spacesSequence = 0;
-
-async function loadSpaces(): Promise<void> {
-  const client = atproto.value;
-  if (!client || !atprotoStatus.value.signedIn || syncScopeMissing.value) {
-    spaces.value = [];
-    spacesLoaded.value = false;
-    spacesLoading.value = false;
-    spacesError.value = "";
-
-    return;
-  }
-
-  const sequence = ++spacesSequence;
-  const did = atprotoStatus.value.did ?? "";
-  const firstLoad = !spacesLoaded.value;
-  if (firstLoad) spacesLoading.value = true;
-  spacesError.value = "";
+async function copySpaceUri(space: WorkspaceSpaceSummary): Promise<void> {
   try {
-    const next = await client.listWorkspaceSpaces(
-      new Set(
-        workspaces.value.map((entry) =>
-          entry.space ? `${entry.space.ownerDid}:${entry.space.skey}` : `${did}:${entry.id}`,
-        ),
-      ),
-    );
-    if (sequence !== spacesSequence) return;
-    spaces.value = next;
+    await navigator.clipboard.writeText(space.uri);
+    copiedSpace.value = space.uri;
+    clearTimeout(copiedSpaceTimer);
+    copiedSpaceTimer = setTimeout(() => {
+      if (copiedSpace.value === space.uri) copiedSpace.value = null;
+    }, 1600);
   } catch (cause) {
-    if (sequence !== spacesSequence) return;
-    spacesError.value = cause instanceof Error ? cause.message : String(cause);
-  } finally {
-    if (sequence === spacesSequence) {
-      spacesLoading.value = false;
-      spacesLoaded.value = true;
-    }
+    actionError.value = cause instanceof Error ? cause.message : String(cause);
   }
 }
 
-// Keep the loaded rows on screen while a refresh runs. Only an account change
-// clears them, so the panel does not collapse and grow on every sync tick.
-watch(
-  () =>
-    [
-      atproto.value,
-      atprotoStatus.value.signedIn,
-      syncScopeMissing.value,
-      atprotoStatus.value.did,
-    ] as const,
-  (current, previous) => {
-    const [client, signedIn, scopeMissing, did] = current;
-    if (!client || !signedIn || scopeMissing) {
-      spacesSequence++;
-      spaces.value = [];
-      spacesLoaded.value = false;
-      spacesLoading.value = false;
-      spacesError.value = "";
+async function removeLocalSpace(space: WorkspaceSpaceSummary): Promise<void> {
+  const local = localSpace(space);
+  if (!local || deletingSpace.value) return;
+  const name = spaceLabel(space);
+  const shared = space.ownerDid !== atprotoStatus.value.did;
+  const remove = await confirm(
+    shared
+      ? {
+          title: t("switcher.leaveTitle"),
+          description: t("switcher.leaveConfirm", { name }),
+          details: [t("switcher.leaveDetail1"), t("switcher.leaveDetail2")],
+          confirmLabel: t("switcher.leave"),
+        }
+      : {
+          title: t("switcher.removeDeviceTitle"),
+          description: t("switcher.removeDeviceConfirm", { name }),
+          details: [t("switcher.removeDeviceDetail1"), t("switcher.removeDeviceDetail2")],
+          confirmLabel: t("switcher.removeDevice"),
+        },
+  );
+  if (!remove) return;
 
-      return;
-    }
-    if (
-      previous &&
-      previous[0] === client &&
-      previous[1] === signedIn &&
-      previous[2] === scopeMissing &&
-      previous[3] === did
-    ) {
-      return;
-    }
-    spacesSequence++;
-    spaces.value = [];
-    spacesLoaded.value = false;
-    spacesLoading.value = false;
-    spacesError.value = "";
-    void loadSpaces();
-  },
-  { immediate: true },
-);
+  deletingSpace.value = space.uri;
+  actionError.value = "";
+  try {
+    await deleteWorkspace(local.id);
+    await refreshSpaces();
+  } catch (cause) {
+    actionError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    deletingSpace.value = null;
+  }
+}
+
+async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
+  if (!atproto.value || deletingSpace.value) return;
+  const name = spaceLabel(space);
+  const remove = await confirm({
+    title: t("settings.syncDeleteSpaceTitle"),
+    description: t("settings.syncDeleteSpaceConfirm", { name }),
+    details: [
+      t("settings.syncDeleteSpaceDetail1"),
+      t("settings.syncDeleteSpaceDetail2"),
+      t("settings.syncDeleteSpaceDetail3"),
+      t("settings.syncDeleteSpaceDetail4"),
+    ],
+    confirmLabel: t("settings.syncDeleteSpaceAction"),
+  });
+  if (!remove) return;
+
+  deletingSpace.value = space.uri;
+  actionError.value = "";
+  deleteScopeError.value = "";
+  try {
+    await deleteAccountWorkspace({ ownerDid: space.ownerDid, skey: space.id });
+    await refreshSpaces();
+  } catch (cause) {
+    actionError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    deletingSpace.value = null;
+  }
+}
 
 const joinInput = ref("");
 const joining = ref(false);
@@ -221,33 +243,34 @@ async function openRef(
 ): Promise<void> {
   if (!atproto.value || joining.value || accountBusy.value) return;
   joining.value = true;
-  spacesError.value = "";
+  actionError.value = "";
   try {
-    const known = workspaces.value.some((entry) =>
-      entry.space
-        ? entry.space.ownerDid === ref.ownerDid && entry.space.skey === ref.skey
-        : entry.id === ref.skey && ref.ownerDid === atprotoStatus.value.did,
-    );
-    if (!known && !(await atproto.value.workspaceSpaceExists(ref))) {
-      spacesError.value = t("settings.syncJoinNotFound");
+    if (!knownSpace(ref) && !(await atproto.value.workspaceSpaceExists(ref))) {
+      actionError.value = t("settings.syncJoinNotFound");
 
       return;
     }
-    await joinWorkspace(ref, role, name);
+    await openSpaceRef(ref, role, name);
     settingsDialog.hide();
   } catch (cause) {
-    spacesError.value = cause instanceof Error ? cause.message : String(cause);
+    actionError.value = cause instanceof Error ? cause.message : String(cause);
   } finally {
     joining.value = false;
   }
 }
 
-async function openSpace(space: WorkspaceSpaceSummary): Promise<void> {
-  const did = atprotoStatus.value.did;
-  if (!did) return;
-
-  const role = localSpace(space)?.spaceRole ?? (space.ownerDid === did ? "owner" : "viewer");
-  await openRef(workspaceSpaceRef(space.ownerDid, space.id), role, spaceLabel(space));
+async function openAccountSpace(space: WorkspaceSpaceSummary): Promise<void> {
+  if (!atproto.value || joining.value || accountBusy.value) return;
+  joining.value = true;
+  actionError.value = "";
+  try {
+    await joinAccountSpace(space);
+    settingsDialog.hide();
+  } catch (cause) {
+    actionError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    joining.value = false;
+  }
 }
 
 async function onJoin(): Promise<void> {
@@ -264,15 +287,11 @@ async function onJoin(): Promise<void> {
   const did = atprotoStatus.value.did;
   const id = value.replace(/^\/+|\/+$/g, "");
   if (!did || !id || id.includes("/")) {
-    spacesError.value = t("settings.syncJoinInvalid");
+    actionError.value = t("settings.syncJoinInvalid");
 
     return;
   }
-  await openRef(
-    workspaceSpaceRef(did, id),
-    "owner",
-    workspaceName(id) || t("settings.syncSharedWorkspace"),
-  );
+  await openRef(workspaceSpaceRef(did, id), "owner", t("settings.syncSharedWorkspace"));
 }
 
 const memberQuery = ref("");
@@ -411,7 +430,10 @@ async function copyMemberLink(member: Member): Promise<void> {
   }, 1600);
 }
 
-onBeforeUnmount(() => clearTimeout(inviteTimer));
+onBeforeUnmount(() => {
+  clearTimeout(inviteTimer);
+  clearTimeout(copiedSpaceTimer);
+});
 </script>
 
 <template>
@@ -715,6 +737,21 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
                 <UiBadge v-if="spaces.length">{{ spaces.length }}</UiBadge>
               </div>
 
+              <div v-if="!canDeleteSpace && hasOwnedSpace" class="sync__delete-scope">
+                <p class="sync__hint">{{ $t("settings.syncDeleteNeedsScope") }}</p>
+                <UiButton
+                  variant="plain"
+                  size="small"
+                  :disabled="grantingDelete"
+                  @click="grantDeleteAccess"
+                >
+                  {{ $t("settings.syncGrantDelete") }}
+                </UiButton>
+                <p v-if="deleteScopeError" class="sync__hint sync__hint--error" role="alert">
+                  {{ deleteScopeError }}
+                </p>
+              </div>
+
               <ul v-if="spaces.length" class="sync__spaces">
                 <li
                   v-for="space in spaces"
@@ -724,29 +761,89 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
                 >
                   <span class="sync__space-main">
                     <span class="sync__space-icon" :style="spaceStyle(space)" aria-hidden="true">
-                      <MsIcon :name="spaceIcon(space)" :size="22" />
+                      <span
+                        v-if="deletingSpace === space.uri"
+                        class="sync__spinner"
+                        aria-hidden="true"
+                      />
+                      <MsIcon v-else :name="spaceIcon(space)" :size="22" />
                     </span>
                     <span class="sync__space-copy">
-                      <span class="sync__space-name">{{ spaceLabel(space) }}</span>
+                      <span class="sync__space-title">
+                        <span class="sync__space-name">{{ spaceLabel(space) }}</span>
+                        <!-- <UiBadge v-if="isCurrentSpace(space)" tone="accent">
+                          {{ $t("settings.syncCurrent") }}
+                        </UiBadge> -->
+                      </span>
                       <span class="sync__space-meta">
                         <span class="sync__space-id">{{ space.id }}</span>
-                        <span v-if="isCurrentSpace(space)" class="sync__space-current">
-                          <MsIcon name="check" :size="13" />
-                          {{ $t("settings.syncCurrent") }}
+                        <span v-if="space.ownerDid !== atprotoStatus.did" class="sync__space-owner">
+                          {{ $t("settings.syncOwner", { owner: actorLabel(space.ownerDid) }) }}
+                        </span>
+                        <UiBadge
+                          v-if="roleLabelFor(space)"
+                          :tone="spaceRole(space) === 'owner' ? 'accent' : 'neutral'"
+                        >
+                          {{ roleLabelFor(space) }}
+                        </UiBadge>
+                        <span
+                          v-if="localSpace(space) && !isCurrentSpace(space)"
+                          class="sync__space-local"
+                        >
+                          {{ $t("settings.syncOnDevice") }}
                         </span>
                       </span>
                     </span>
                   </span>
-                  <UiButton
-                    v-if="!isCurrentSpace(space)"
-                    variant="primary"
-                    :disabled="joining || accountBusy"
-                    @click="openSpace(space)"
-                  >
-                    {{
-                      workspaceName(space.id) ? $t("settings.syncOpen") : $t("settings.syncJoin")
-                    }}
-                  </UiButton>
+                  <span class="sync__space-actions">
+                    <UiButton
+                      v-if="!isCurrentSpace(space)"
+                      variant="primary"
+                      :disabled="joining || accountBusy"
+                      @click="openAccountSpace(space)"
+                    >
+                      {{ localSpace(space) ? $t("settings.syncOpen") : $t("settings.syncJoin") }}
+                    </UiButton>
+                    <UiMenu>
+                      <template #trigger>
+                        <UiIconButton
+                          icon="more_vert"
+                          :size="18"
+                          :label="$t('switcher.actions', { name: spaceLabel(space) })"
+                        />
+                      </template>
+                      <UiMenuItem icon="content_copy" @select="copySpaceUri(space)">
+                        {{
+                          copiedSpace === space.uri
+                            ? $t("common.copied")
+                            : $t("settings.syncCopySpace")
+                        }}
+                      </UiMenuItem>
+                      <UiMenuItem
+                        v-if="localSpace(space)"
+                        :icon="space.ownerDid !== atprotoStatus.did ? 'logout' : 'delete'"
+                        :disabled="Boolean(deletingSpace) || joining"
+                        @select="removeLocalSpace(space)"
+                      >
+                        {{
+                          space.ownerDid !== atprotoStatus.did
+                            ? $t("switcher.leave")
+                            : $t("switcher.removeDevice")
+                        }}
+                      </UiMenuItem>
+                      <template v-if="space.ownerDid === atprotoStatus.did && canDeleteSpace">
+                        <UiMenuSeparator />
+                        <UiMenuItem
+                          icon="delete_forever"
+                          danger
+                          :disabled="Boolean(deletingSpace) || joining"
+                          @select="deleteRemoteSpace(space)"
+                        >
+                          {{ $t("settings.syncDeleteSpaceAction") }}
+                        </UiMenuItem>
+                      </template>
+                    </UiMenu>
+                  </span>
                 </li>
               </ul>
 
@@ -891,7 +988,7 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
 .sync__spaces {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -901,10 +998,10 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
   min-height: var(--control-sm);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2-5);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -945,7 +1042,15 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
 .sync__space-copy {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.sync__space-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
   min-width: 0;
 }
 
@@ -954,31 +1059,63 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
   min-width: 0;
   overflow: hidden;
   font-size: var(--text-sm);
+  font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sync__space-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1) var(--space-2);
   min-width: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
 }
 
 .sync__space-id {
   color: var(--color-text-secondary);
   font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
 }
 
-.sync__space-current {
-  display: inline-flex;
+.sync__space-owner,
+.sync__space-local {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sync__space-actions {
+  display: flex;
   flex: none;
   align-items: center;
-  gap: 2px;
-  color: var(--color-accent);
-  font-size: var(--text-2xs);
-  white-space: nowrap;
+  gap: var(--space-2);
+}
+
+.sync__spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: sync-spin 0.7s linear infinite;
+}
+
+@keyframes sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sync__delete-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
 }
 
 .sync__skeleton {
@@ -1183,7 +1320,8 @@ onBeforeUnmount(() => clearTimeout(inviteTimer));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sync__skeleton {
+  .sync__skeleton,
+  .sync__spinner {
     animation: none;
   }
 }

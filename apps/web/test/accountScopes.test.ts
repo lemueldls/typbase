@@ -6,6 +6,7 @@ import {
   DEFAULT_SCOPE_GROUP_IDS,
   defaultSignInScopes,
   grantedScopeGroups,
+  hasSpaceManageScope,
   parseScopeString,
   scopesForGroups,
   withScopeGroup,
@@ -42,6 +43,17 @@ describe("granular account scopes", () => {
     expect(withScopeGroup(["identity"], "pages", true)).toEqual(["identity", "sync", "pages"]);
     expect(withScopeGroup(["identity", "sync", "pages"], "sync", false)).toEqual(["identity"]);
     expect(withScopeGroup(["identity", "site"], "identity", false)).toEqual(["identity", "site"]);
+  });
+
+  it("keeps space deletion in the sync scope group and recognizes older grants", () => {
+    const sync = defaultSignInScopes();
+    const legacy = sync.filter((scope) => !scope.includes("manage=delete"));
+
+    expect(hasSpaceManageScope(sync, "create")).toBe(true);
+    expect(hasSpaceManageScope(sync, "update")).toBe(true);
+    expect(hasSpaceManageScope(sync, "delete")).toBe(true);
+    expect(hasSpaceManageScope(legacy, "delete")).toBe(false);
+    expect(grantedScopeGroups(legacy)).toContain("sync");
   });
 
   it("derives granted groups only when every scope and dependency is present", () => {

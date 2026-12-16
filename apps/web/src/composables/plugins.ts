@@ -14,7 +14,6 @@ import type {
 
 import { createPluginBundle, parsePluginBundle } from "@typbase/plugin-sdk";
 import { publishPlugin, resolvePlugin } from "@typbase/spaces";
-import { PLUGIN_API } from "@typbase/typing";
 
 import type { PluginSurfacePackage } from "~/lib/plugins/protocol";
 
@@ -211,7 +210,6 @@ export function usePluginHost() {
     ]);
     bumpPluginsRevision();
 
-    await dropLegacyInstalls();
     await adoptSourceChanges();
 
     log({
@@ -248,30 +246,6 @@ export function usePluginHost() {
         pluginId: record.id,
         message: `${record.version || "unknown"} -> ${entry.manifest.version}`,
       });
-    }
-  }
-
-  /**
-   * v1 installs (one instance per surface, `api: typbase.host.v1`) are not
-   * readable by this runtime. Removing them also removes their orphaned
-   * instance docs.
-   */
-  async function dropLegacyInstalls(): Promise<void> {
-    const store = workspace.value;
-    if (!store) return;
-
-    for (const record of store.listPluginInstalls()) {
-      if (!catalog.value.some((entry) => entry.manifest.id === record.id)) continue;
-      let api = "";
-      try {
-        api = (JSON.parse(record.manifest) as { api?: string }).api ?? "";
-      } catch {
-        api = "";
-      }
-      if (api && api !== PLUGIN_API) {
-        log({ kind: "info", message: `removed v1 install ${record.id}` });
-        await store.uninstallPlugin(record.id);
-      }
     }
   }
 

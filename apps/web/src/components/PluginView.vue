@@ -31,7 +31,7 @@ const hasWindow = computed(() =>
     <div class="plugin-view__toolbar" data-tauri-drag-region="deep">
       <slot name="nav-toggle" />
       <slot name="scope" />
-      <MsIcon :name="icon" :size="20" class="plugin-view__icon" />
+      <!-- <MsIcon :name="icon" :size="20" class="plugin-view__icon" /> -->
       <UiTruncatedText class="plugin-view__title" :text="title" />
       <div class="plugin-view__actions">
         <UiIconButton

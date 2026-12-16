@@ -32,6 +32,8 @@ const nav = useNavHistory();
 const { show: showSearch } = useSearchPalette();
 const shortcuts = useShortcutsDialog();
 const settings = useSettingsDialog();
+const workspaceSwitcher = useWorkspaceSwitcher();
+const workspaceCreate = useWorkspaceCreateDialog();
 const appUpdates = useAppUpdates();
 
 /** reka's menubar root stores the value of whichever menu is open. */
@@ -101,6 +103,15 @@ async function openToday(): Promise<void> {
         </UiMenubarMenu>
 
         <UiMenubarMenu :label="$t('nav.menuWorkspace')" value="workspace">
+          <UiMenubarItem icon="swap_horiz" @select="workspaceSwitcher.show()">
+            <span class="app-bar__menu-label">{{ $t("switcher.switchAria") }}</span>
+          </UiMenubarItem>
+          <UiMenubarItem icon="add" @select="workspaceCreate.show()">
+            <span class="app-bar__menu-label">{{ $t("switcher.add") }}</span>
+          </UiMenubarItem>
+
+          <UiMenubarSeparator />
+
           <UiMenubarItem icon="hub" @select="emit('openGraph')">
             <span class="app-bar__menu-label">{{ $t("graph.title") }}</span>
           </UiMenubarItem>

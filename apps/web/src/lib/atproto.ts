@@ -32,7 +32,7 @@ import { NATIVE_OAUTH_METADATA_PATH } from "@typbase/typing";
 import type { PublicProfile } from "~/lib/actor";
 import type { AtprotoAccount } from "~/lib/atprotoAccounts";
 
-import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
+import { grantedScopeGroups, hasSpaceManageScope, scopesForGroups } from "~/lib/accountScopes";
 import { fetchPublicProfile } from "~/lib/actor";
 import { createAssetHost } from "~/lib/assetHost";
 import { readAccounts, writeAccounts } from "~/lib/atprotoAccounts";
@@ -1088,6 +1088,28 @@ export class AtprotoService {
 
     await airspace.workspace.manage.members.add(did as `did:${string}:${string}`, access);
     await this.refreshMembers();
+  }
+
+  /** Deletes an owned workspace space on the PDS. Needs the delete scope. */
+  async deleteWorkspaceSpace(space: { ownerDid: string; skey: string }): Promise<void> {
+    const session = this.sessionRef;
+    if (!session) throw new Error("Sign in to delete a workspace space.");
+    if (space.ownerDid !== session.did) {
+      throw new Error("Only the workspace owner can delete the space.");
+    }
+    const scopes = await this.activeScopes();
+    if (!hasSpaceManageScope(scopes, "delete")) {
+      throw new Error("Workspace deletion permission is not granted.");
+    }
+
+    const client = createWorkspaceClient({
+      session,
+      did: session.did,
+      workspaceId: space.skey,
+      skey: space.skey,
+      ownerDid: space.ownerDid,
+    });
+    await client.workspace.manage.delete();
   }
 
   /** Removes a member and their writer entry. */

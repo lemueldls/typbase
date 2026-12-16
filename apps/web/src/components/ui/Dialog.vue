@@ -107,7 +107,6 @@ const contentAttrs = computed(() => ({
   transform: translate(-50%, -50%);
   width: min(420px, calc(100vw - var(--space-8)));
   max-height: calc(100dvh - var(--space-16) - var(--safe-top) - var(--safe-bottom));
-  overflow: hidden;
   padding: var(--dialog-pad);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -129,9 +128,12 @@ const contentAttrs = computed(() => ({
   flex: none;
 }
 
+/* Negative margin + same padding keeps layout while giving outlines a gutter. */
 .dialog__body {
   flex: 1 1 auto;
   min-height: 0;
+  margin: calc(var(--space-2) * -1);
+  padding: var(--space-2);
   overflow-y: auto;
 }
 

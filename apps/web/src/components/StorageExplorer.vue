@@ -273,6 +273,8 @@ async function deleteWorkspaceEntry(info: WorkspaceInfo): Promise<void> {
   const remove = await confirm({
     title: t("explorer.deleteWorkspaceTitle"),
     description: t("explorer.deleteWorkspaceConfirm", { name: info.name }),
+    details: [t("explorer.deleteWorkspaceDetail1"), t("explorer.deleteWorkspaceDetail2")],
+    confirmLabel: t("common.remove"),
   });
   if (!remove) return;
 

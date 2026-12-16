@@ -19,6 +19,10 @@ const props = defineProps<{
   last?: boolean;
   /** This row is the one being dragged. */
   dragging?: boolean;
+  /** Menu label for removing or leaving this workspace. */
+  removeLabel?: string;
+  /** Menu icon for removing or leaving this workspace. */
+  removeIcon?: MaterialSymbol;
 }>();
 
 const emit = defineEmits<{
@@ -63,7 +67,7 @@ const rowStyle = computed(() =>
         <span class="ws-row__meta">{{ status }}</span>
       </span>
       <span v-if="switching" class="ws-row__spinner" aria-hidden="true" />
-      <!-- <MsIcon v-else-if="active" name="check" :size="16" class="ws-row__check" /> -->
+      <!-- <UiBadge v-else-if="active" tone="accent">{{ t("switcher.current") }}</UiBadge> -->
     </button>
 
     <UiMenu>
@@ -86,8 +90,8 @@ const rowStyle = computed(() =>
         {{ $t("common.moveDown") }}
       </UiMenuItem>
       <UiMenuSeparator />
-      <UiMenuItem icon="delete" danger @select="emit('remove')">
-        {{ $t("common.delete") }}
+      <UiMenuItem :icon="removeIcon ?? 'delete'" danger @select="emit('remove')">
+        {{ removeLabel ?? $t("common.delete") }}
       </UiMenuItem>
     </UiMenu>
   </div>
@@ -112,6 +116,7 @@ const rowStyle = computed(() =>
 .ws-row--active,
 .ws-row--active:hover {
   background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 
 /* The dragged row is a card in the hand: the drag takes it out of the flow and
@@ -176,10 +181,8 @@ const rowStyle = computed(() =>
   color: var(--color-text-secondary);
 }
 
-.ws-row__check {
-  flex: none;
-  margin-left: auto;
-  color: var(--color-accent);
+.ws-row--active .ws-row__meta {
+  color: var(--color-text);
 }
 
 /* The row's menu button: revealed on hover/focus and tinted like the row

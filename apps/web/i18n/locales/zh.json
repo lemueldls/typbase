@@ -18,7 +18,8 @@
     "copyWorkspaceId": "复制工作区 ID",
     "working": "处理中…",
     "today": "今天",
-    "none": "—"
+    "none": "—",
+    "remove": "移除"
   },
   "save": {
     "saved": "已保存",
@@ -520,7 +521,19 @@
     "editorRenderer": "页面渲染器",
     "editorRendererHint": "仅限文档页面。笔记本始终使用 SVG。",
     "editorRendererHtml": "HTML（实验性）",
-    "editorRendererSvg": "SVG"
+    "editorRendererSvg": "SVG",
+    "syncOwner": "所有者：{owner}",
+    "syncOwnerRole": "所有者",
+    "syncOnDevice": "已在此设备",
+    "syncDeleteSpaceTitle": "删除 atproto 上的空间？",
+    "syncDeleteSpaceConfirm": "从你的账号中删除空间“{name}”？",
+    "syncDeleteSpaceAction": "删除空间",
+    "syncDeleteNeedsScope": "更新同步权限，以便从此账号删除空间。",
+    "syncGrantDelete": "更新同步权限",
+    "syncDeleteSpaceDetail1": "在你的 atproto 提供方移除该空间及其成员列表。",
+    "syncDeleteSpaceDetail2": "从此设备移除本地副本。",
+    "syncDeleteSpaceDetail3": "成员仓库中的记录以及已发布页面或网站可能仍然保留。",
+    "syncDeleteSpaceDetail4": "此操作无法撤销。"
   },
   "switcher": {
     "title": "打开工作区",
@@ -529,7 +542,7 @@
     "noWorkspaces": "还没有工作区。请在下方创建一个。",
     "newName": "新工作区名称",
     "create": "创建",
-    "deleteConfirm": "删除工作区“{name}”及其所有页面？此操作无法撤销。",
+    "deleteConfirm": "在此设备上删除本地工作区“{name}”？",
     "renameAria": "重命名 {name}",
     "deleteAria": "删除 {name}",
     "hint": "每个工作区独立同步。",
@@ -547,7 +560,21 @@
     "createTitle": "新工作区",
     "heading": "工作区",
     "actions": "“{name}”的操作",
-    "deleteTitle": "删除工作区"
+    "deleteTitle": "删除本地工作区",
+    "leave": "离开工作区",
+    "leaveTitle": "离开工作区？",
+    "leaveConfirm": "从此设备移除“{name}”并停止同步？",
+    "removeDevice": "从此设备移除",
+    "removeDeviceTitle": "从此设备移除工作区？",
+    "removeDeviceConfirm": "从此设备移除“{name}”及其本地页面？",
+    "accountSpaces": "账号空间",
+    "accountSpacesLoading": "正在加载空间…",
+    "leaveDetail1": "共享空间及其数据仍保留在 atproto 上。",
+    "leaveDetail2": "在所有者移除你之前，你的账号仍是成员。",
+    "removeDeviceDetail1": "已同步的工作区仍保留在你 atproto 上的账号中。",
+    "removeDeviceDetail2": "之后可从对应空间重新打开。",
+    "deleteDetail1": "其所有本地页面和文件将被删除。",
+    "deleteDetail2": "仅影响本地数据，且无法撤销。"
   },
   "palette": {
     "title": "搜索",
@@ -806,8 +833,8 @@
     "duplicateContentDifferent": "页面源内容不同。删除记录前请先比较。",
     "useSiblingTitle": "使用此标题：{title}",
     "duplicateRepairHint": "每条记录都有独立页面 ID。删除记录可能导致指向该 ID 的链接失效。",
-    "deleteWorkspaceConfirm": "删除工作区“{name}”及其所有页面？此操作无法撤销。",
-    "deleteWorkspaceTitle": "删除工作区？",
+    "deleteWorkspaceConfirm": "从此设备移除工作区“{name}”？",
+    "deleteWorkspaceTitle": "从此设备移除工作区？",
     "deleteFileConfirm": "删除文件“{path}”？直接删除可能会损坏工作区。",
     "deleteFileTitle": "删除文件？",
     "hint": "应用数据；直接删除文件可能损坏工作区。",
@@ -827,7 +854,9 @@
     "assetDrag": "拖入编辑器以插入",
     "expand": "展开",
     "collapse": "折叠",
-    "download": "下载"
+    "download": "下载",
+    "deleteWorkspaceDetail1": "本地页面和文件将被删除。",
+    "deleteWorkspaceDetail2": "已同步的数据仍保留在 atproto 上的账号中。"
   },
   "plugins": {
     "title": "插件",
@@ -1263,7 +1292,7 @@
     "authorize": "授权 Typbase",
     "authorizing": "正在打开提供商…",
     "back": "返回",
-    "notReady": "账户登录暂时不可用。请稍后再试。",
+    "notReady": "正在加载账号…",
     "worksWith": "你的账户也可用于 {apps}。",
     "whatWrites": "Typbase 会写入什么",
     "withoutAccount": "不登录直接使用 Typbase",
@@ -1299,7 +1328,7 @@
     "scopeIdentity": "登录",
     "scopeIdentityBody": "读取你的用户名、个人资料和账户状态。",
     "scopeSync": "同步你的笔记",
-    "scopeSyncBody": "工作区数据和媒体仅成员可见。",
+    "scopeSyncBody": "同步工作区、媒体并删除你拥有的空间。",
     "scopePages": "发布页面",
     "scopePagesBody": "发布页面时写入公开的页面帖子。",
     "scopeSite": "发布网站",
@@ -1328,7 +1357,8 @@
     "remove": "移除",
     "removeTitle": "移除账户",
     "removeConfirm": "从此设备移除 {name}？账户仍保留在其提供商处，可以再次添加。",
-    "createOn": "使用 {host} 创建账户"
+    "createOn": "使用 {host} 创建账户",
+    "removing": "正在移除…"
   },
   "dataLabel": {
     "intro": "每一行说明保存了什么、谁可以看到，以及如何删除。",
@@ -1380,7 +1410,7 @@
       "workspaceChanges": {
         "title": "工作区变更",
         "body": "页面、设置、聊天线程和插件状态以变更形式同步。",
-        "removal": "从账户中删除工作区数据，或移除工作区。"
+        "removal": "在设置 → 同步中删除工作区空间，或从此设备移除该工作区。"
       },
       "pageDrafts": {
         "title": "页面草稿",

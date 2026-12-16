@@ -1,28 +1,10 @@
-/**
- * atproto surface shared by the server and the browser client. Strings only:
- * the Nitro routes serve the OAuth client metadata and must advertise exactly
- * the scopes the client requests, and importing the spaces package (which
- * pulls browser-only OAuth code) into a Nitro route is not worth it. The paths
- * here are the same options the browser client hands to airspace's
- * `createBrowserOAuth`, so the served documents cannot drift from the client.
- */
-
-/**
- * Scopes requested at sign-in, verified against @atproto/oauth-scopes
- * 0.0.0-spaces-alpha-20261124235736 and the PDS's own space scope checks.
- * `collection=*` covers read/create/update/delete on space records, and
- * `manage=create` creates a space. `manage=update` covers policy changes and
- * member management (`com.atproto.memberspace.putMembers` and
- * `removeMembers`). The wildcard blob scope covers the post HTML/PDF uploads
- * and future assets. Wide by design: access is per user, and a workspace gets
- * its own skey.
- */
 export const OAUTH_SCOPES: readonly string[] = [
   "atproto",
   "blob:*/*",
   "space:at.typbase.workspace?authority=*&action=read",
   "space:at.typbase.workspace?authority=*&collection=*",
   "space:at.typbase.workspace?authority=*&manage=create&manage=update",
+  "space:at.typbase.workspace?authority=*&manage=delete",
   "repo:at.typbase.post",
   "repo:at.typbase.plugin",
   "repo:at.typbase.pluginRelease",

@@ -39,6 +39,8 @@ const { atproto, atprotoStatus, atprotoReady } = useWorkspace();
 
 const identifier = ref("");
 const busy = ref(false);
+const busyLabel = ref("");
+const busyProvider = ref<AccountProviderId | null>(null);
 const error = ref("");
 const unknownHandle = ref(false);
 const pendingAuth = ref<PendingAuth | null>(null);
@@ -105,7 +107,6 @@ const compactView = computed(
   () =>
     effectiveView.value === "signin" ||
     effectiveView.value === "create" ||
-    effectiveView.value === "permissions" ||
     effectiveView.value === "switch",
 );
 
@@ -159,13 +160,33 @@ const permissionsTarget = computed(() => {
 });
 const canDeleteInstall = computed(() => grantedGroups.value.includes("install"));
 
-const { start: resetBusy } = useTimeoutFn(
-  () => {
-    busy.value = false;
-  },
-  10_000,
-  { immediate: false },
+const dialogBusy = computed(
+  () =>
+    !atprotoReady.value ||
+    busy.value ||
+    Boolean(switching.value) ||
+    signingOut.value ||
+    removing.value ||
+    installBusy.value,
 );
+const loadingLabel = computed(() => {
+  if (!atprotoReady.value) return t("account.notReady");
+  if (signingOut.value) return t("account.signingOut");
+  if (switching.value) return t("account.switching");
+  if (removing.value) return t("account.removing");
+  if (busy.value) return busyLabel.value || t("common.working");
+  if (installBusy.value) return t("common.working");
+
+  return "";
+});
+
+function clearBusy(): void {
+  busy.value = false;
+  busyLabel.value = "";
+  busyProvider.value = null;
+}
+
+const { start: resetBusy } = useTimeoutFn(clearBusy, 10_000, { immediate: false });
 
 watch(
   () => atprotoStatus.value.did,
@@ -182,7 +203,7 @@ watch(open, (isOpen) => {
   editingPermissions.value = false;
   selectedGroups.value = [...DEFAULT_SCOPE_GROUP_IDS];
   expandedScopes.value = new Set();
-  busy.value = false;
+  clearBusy();
 });
 
 function resetSignIn(): void {
@@ -193,7 +214,7 @@ function resetSignIn(): void {
   selectedGroups.value = [...DEFAULT_SCOPE_GROUP_IDS];
   expandedScopes.value = new Set();
   editingPermissions.value = false;
-  busy.value = false;
+  clearBusy();
   accountError.value = "";
 }
 
@@ -229,7 +250,7 @@ function openCreate(): void {
   unknownHandle.value = false;
   pendingAuth.value = null;
   editingPermissions.value = false;
-  busy.value = false;
+  clearBusy();
   view.value = "create";
 }
 
@@ -287,11 +308,7 @@ function closeData(): void {
 }
 
 function canSignIn(): boolean {
-  if (atprotoReady.value) return true;
-
-  error.value = t("account.notReady");
-
-  return false;
+  return atprotoReady.value;
 }
 
 function startSignIn(): void {
@@ -328,14 +345,11 @@ function startProviderSignIn(provider: AccountProvider): void {
 }
 
 async function createWithProvider(provider: AccountProvider): Promise<void> {
-  if (!atprotoReady.value) {
-    error.value = t("account.notReady");
-
-    return;
-  }
-  if (busy.value || !atproto.value) return;
+  if (!atprotoReady.value || busy.value || !atproto.value) return;
 
   busy.value = true;
+  busyLabel.value = t("account.authorizing");
+  busyProvider.value = provider.id;
   error.value = "";
   resetBusy();
   try {
@@ -347,20 +361,17 @@ async function createWithProvider(provider: AccountProvider): Promise<void> {
   } catch {
     error.value = t("account.errorProviderSignup", { provider: provider.name });
   } finally {
-    busy.value = false;
+    clearBusy();
   }
 }
 
 async function authorize(): Promise<void> {
-  if (busy.value || !atproto.value) return;
-  if (!atprotoReady.value) {
-    error.value = t("account.notReady");
-
-    return;
-  }
+  if (busy.value || !atproto.value || !atprotoReady.value) return;
 
   const scopes = scopesForGroups(selectedGroups.value);
   busy.value = true;
+  busyLabel.value = t("account.authorizing");
+  busyProvider.value = null;
   error.value = "";
   unknownHandle.value = false;
   resetBusy();
@@ -373,7 +384,7 @@ async function authorize(): Promise<void> {
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
     } finally {
-      busy.value = false;
+      clearBusy();
     }
 
     return;
@@ -381,7 +392,7 @@ async function authorize(): Promise<void> {
 
   const attempt = pendingAuth.value;
   if (!attempt) {
-    busy.value = false;
+    clearBusy();
 
     return;
   }
@@ -407,7 +418,7 @@ async function authorize(): Promise<void> {
     pendingAuth.value = null;
     view.value = "signin";
   } finally {
-    busy.value = false;
+    clearBusy();
   }
 }
 
@@ -509,14 +520,18 @@ function ago(timestamp: number): string {
     :class="{ 'account-dialog--compact': compactView }"
     layer="top"
     :title="dialogTitle"
+    :aria-busy="dialogBusy || undefined"
   >
+    <div v-if="loadingLabel" class="account-dialog__loading" role="status" aria-live="polite">
+      <span class="account-dialog__spinner" aria-hidden="true" />
+      <span>{{ loadingLabel }}</span>
+    </div>
+
     <div
       v-if="effectiveView === 'signin'"
       ref="dialogBody"
       class="account-dialog__view account-dialog__view--auth"
     >
-      <p v-if="!atprotoReady" class="account-dialog__hint">{{ $t("account.notReady") }}</p>
-
       <form class="account-dialog__form" @submit.prevent="startSignIn">
         <div class="account-dialog__field">
           <label class="visually-hidden" for="account-handle">
@@ -604,6 +619,7 @@ function ago(timestamp: number): string {
           :key="provider.id"
           type="button"
           class="account-dialog__signup"
+          :aria-busy="busyProvider === provider.id || undefined"
           :disabled="busy || !atprotoReady"
           @click="createWithProvider(provider)"
         >
@@ -612,6 +628,11 @@ function ago(timestamp: number): string {
             <span class="account-dialog__signup-name">{{ provider.name }}</span>
             <span class="account-dialog__signup-note">{{ $t(provider.aboutKey) }}</span>
           </span>
+          <span
+            v-if="busyProvider === provider.id"
+            class="account-dialog__spinner account-dialog__spinner--small"
+            aria-hidden="true"
+          />
         </button>
       </div>
 
@@ -669,34 +690,32 @@ function ago(timestamp: number): string {
               :aria-label="$t(group.titleKey)"
               :disabled="busy || group.required || isGroupBlocked(group)"
               @update:model-value="(value) => setGroupSelected(group.id, value)"
-            >
-              <span class="account-dialog__scope-label">
-                <span class="account-dialog__scope-icon">
-                  <MsIcon :name="group.icon" :size="18" />
-                </span>
-                <span class="account-dialog__scope-title">{{ $t(group.titleKey) }}</span>
-                <span v-if="group.required" class="account-dialog__scope-tag">
-                  {{ $t("account.scopeRequired") }}
-                </span>
-                <span v-else-if="isGroupBlocked(group)" class="account-dialog__scope-tag">
-                  {{ $t("account.scopeRequiresSync") }}
-                </span>
-              </span>
-            </UiCheckbox>
+            />
             <button
               type="button"
-              class="account-dialog__scope-toggle"
+              class="account-dialog__scope-label"
               :aria-expanded="expandedScopes.has(group.id)"
               :aria-controls="`account-scope-${group.id}`"
-              :aria-label="$t('account.scopeDetails', { scope: $t(group.titleKey) })"
               @click="toggleScopeDetails(group.id)"
             >
-              <MsIcon
-                class="account-dialog__scope-chevron"
-                :class="{ 'account-dialog__scope-chevron--open': expandedScopes.has(group.id) }"
-                name="keyboard_arrow_down"
-                :size="18"
-              />
+              <span class="account-dialog__scope-label-row">
+                <span class="account-dialog__scope-heading">
+                  <span class="account-dialog__scope-title">{{ $t(group.titleKey) }}</span>
+                  <span v-if="group.required" class="account-dialog__scope-tag">
+                    {{ $t("account.scopeRequired") }}
+                  </span>
+                  <span v-else-if="isGroupBlocked(group)" class="account-dialog__scope-tag">
+                    {{ $t("account.scopeRequiresSync") }}
+                  </span>
+                </span>
+                <MsIcon
+                  class="account-dialog__scope-chevron"
+                  :class="{ 'account-dialog__scope-chevron--open': expandedScopes.has(group.id) }"
+                  name="keyboard_arrow_down"
+                  :size="18"
+                />
+              </span>
+              <span class="account-dialog__scope-body">{{ $t(group.bodyKey) }}</span>
             </button>
           </div>
           <div
@@ -704,7 +723,6 @@ function ago(timestamp: number): string {
             :id="`account-scope-${group.id}`"
             class="account-dialog__scope-detail"
           >
-            <p class="account-dialog__scope-body">{{ $t(group.bodyKey) }}</p>
             <ul class="account-dialog__scope-scopes">
               <li v-for="scope in group.scopes" :key="scope">
                 <code>{{ scope }}</code>
@@ -722,7 +740,17 @@ function ago(timestamp: number): string {
         <UiButton variant="plain" @click="backFromPermissions">
           {{ $t("account.back") }}
         </UiButton>
-        <UiButton variant="primary" :disabled="busy" @click="authorize">
+        <UiButton
+          variant="primary"
+          :disabled="busy"
+          :aria-busy="busy || undefined"
+          @click="authorize"
+        >
+          <span
+            v-if="busy"
+            class="account-dialog__spinner account-dialog__spinner--small"
+            aria-hidden="true"
+          />
           {{
             busy
               ? $t("account.authorizing")
@@ -755,14 +783,20 @@ function ago(timestamp: number): string {
           <span class="account-dialog__did">{{ atprotoStatus.did }}</span>
         </div>
         <UiIconButton
-          icon="logout"
+          :icon="signingOut ? undefined : 'logout'"
           variant="ghost"
           danger
           :size="20"
           :label="signingOut ? $t('account.signingOut') : $t('account.signOut')"
           :disabled="signingOut || Boolean(switching) || removing"
           @click="signOut"
-        />
+        >
+          <span
+            v-if="signingOut"
+            class="account-dialog__spinner account-dialog__spinner--small"
+            aria-hidden="true"
+          />
+        </UiIconButton>
       </div>
 
       <section class="account-dialog__panel">
@@ -834,7 +868,10 @@ function ago(timestamp: number): string {
           v-for="account in listedAccounts"
           :key="account.did"
           class="account-dialog__account"
-          :class="{ 'account-dialog__account--active': account.did === atprotoStatus.did }"
+          :class="{
+            'account-dialog__account--active': account.did === atprotoStatus.did,
+            'account-dialog__account--busy': switching === account.did,
+          }"
         >
           <button
             type="button"
@@ -843,6 +880,7 @@ function ago(timestamp: number): string {
               account.did === atprotoStatus.did || Boolean(switching) || signingOut || removing
             "
             :aria-current="account.did === atprotoStatus.did ? 'true' : undefined"
+            :aria-busy="switching === account.did || undefined"
             @click="switchAccount(account.did)"
           >
             <img
@@ -874,6 +912,10 @@ function ago(timestamp: number): string {
                 {{ $t("settings.syncCurrent") }}
               </UiBadge>
               <span v-else-if="switching === account.did" class="account-dialog__account-busy">
+                <span
+                  class="account-dialog__spinner account-dialog__spinner--small"
+                  aria-hidden="true"
+                />
                 {{ $t("account.switching") }}
               </span>
               <MsIcon v-else name="chevron_right" :size="18" />
@@ -897,11 +939,21 @@ function ago(timestamp: number): string {
           {{ $t("account.removeConfirm", { name: accountName(removeTarget) }) }}
         </p>
         <div class="account-dialog__actions">
-          <UiButton variant="plain" @click="removeTarget = null">
+          <UiButton variant="plain" :disabled="removing" @click="removeTarget = null">
             {{ $t("common.cancel") }}
           </UiButton>
-          <UiButton variant="danger" :disabled="removing" @click="confirmRemoveAccount">
-            {{ $t("account.remove") }}
+          <UiButton
+            variant="danger"
+            :disabled="removing"
+            :aria-busy="removing || undefined"
+            @click="confirmRemoveAccount"
+          >
+            <span
+              v-if="removing"
+              class="account-dialog__spinner account-dialog__spinner--small"
+              aria-hidden="true"
+            />
+            {{ removing ? $t("account.removing") : $t("account.remove") }}
           </UiButton>
         </div>
       </div>
@@ -909,10 +961,19 @@ function ago(timestamp: number): string {
       <p v-if="accountError" class="account-dialog__error" role="alert">{{ accountError }}</p>
 
       <div class="account-dialog__actions">
-        <UiButton variant="plain" @click="backToAccounts">
+        <UiButton
+          variant="plain"
+          :disabled="Boolean(switching) || signingOut || removing"
+          @click="backToAccounts"
+        >
           {{ $t("account.back") }}
         </UiButton>
-        <UiButton variant="primary" icon="add" @click="openSignIn">
+        <UiButton
+          variant="primary"
+          icon="add"
+          :disabled="Boolean(switching) || signingOut || removing"
+          @click="openSignIn"
+        >
           {{ $t("account.addAccount") }}
         </UiButton>
       </div>
@@ -952,6 +1013,86 @@ function ago(timestamp: number): string {
   font-size: var(--text-xl);
   line-height: var(--leading-tight);
   text-align: center;
+}
+
+.account-dialog__loading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3) calc(var(--space-2) + 2px);
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 550;
+  line-height: var(--leading-snug);
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
+  border-radius: var(--radius-md);
+}
+
+.account-dialog__loading::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  height: 2px;
+  content: "";
+  background: var(--color-accent);
+  animation: account-dialog-progress 1.2s ease-in-out infinite;
+}
+
+.account-dialog__spinner {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-accent);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: account-dialog-spin 0.7s linear infinite;
+}
+
+.account-dialog__spinner--small {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-width: 1.5px;
+}
+
+.account-dialog__loading .account-dialog__spinner {
+  color: var(--color-accent);
+}
+
+.button .account-dialog__spinner {
+  color: inherit;
+}
+
+@keyframes account-dialog-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes account-dialog-progress {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(360%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-dialog__loading::after {
+    display: none;
+  }
+
+  .account-dialog__spinner {
+    animation-duration: 1.8s;
+  }
 }
 
 .account-dialog__view {
@@ -1105,6 +1246,7 @@ function ago(timestamp: number): string {
 
 .account-dialog__signup-copy {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-0-5);
   min-width: 0;
@@ -1173,25 +1315,27 @@ function ago(timestamp: number): string {
   border-radius: var(--radius-md);
 }
 
+.account-dialog__scope-item {
+  --scope-indent: calc(var(--space-3) + var(--space-2) + 1.15rem * var(--ui-size));
+  transition: background var(--motion-fast);
+}
+
+.account-dialog__scope-item:has(.account-dialog__scope-head:hover) {
+  background: var(--color-surface-3);
+}
+
 .account-dialog__scope-item + .account-dialog__scope-item {
   border-top: 1px solid var(--color-border);
 }
 
 .account-dialog__scope-head {
   display: flex;
-  align-items: center;
-  padding-right: var(--space-1-5);
-  transition: background var(--motion-fast);
-}
-
-.account-dialog__scope-head:hover {
-  background: var(--color-surface-3);
+  align-items: flex-start;
 }
 
 .account-dialog__scope-check {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-2-5) var(--space-2) var(--space-2-5) var(--space-3);
+  flex: none;
+  padding: var(--space-3);
   font-size: var(--text-sm);
 }
 
@@ -1204,34 +1348,40 @@ function ago(timestamp: number): string {
   opacity: 0.55;
 }
 
-.account-dialog__scope-check .ui-checkbox__label {
+.account-dialog__scope-label {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+  padding: 0 var(--space-2-5) 0 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
 }
 
-.account-dialog__scope-label {
+.account-dialog__scope-label:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.account-dialog__scope-label-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2-5) 0;
+}
+
+.account-dialog__scope-heading {
   display: flex;
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.account-dialog__scope-icon {
-  display: grid;
-  flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
-  place-items: center;
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
-  border-radius: var(--radius-full);
-}
-
-.account-dialog__scope-item--off .account-dialog__scope-icon {
-  color: var(--color-text-secondary);
-  background: var(--color-surface-3);
 }
 
 .account-dialog__scope-title {
@@ -1253,32 +1403,14 @@ function ago(timestamp: number): string {
   border-radius: var(--radius-full);
 }
 
-.account-dialog__scope-toggle {
-  display: grid;
-  flex: none;
-  width: var(--control-sm);
-  height: var(--control-sm);
-  padding: 0;
-  place-items: center;
-  color: var(--color-text-secondary);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.account-dialog__scope-toggle:hover {
-  color: var(--color-text);
-  background: var(--color-surface-2);
-}
-
-.account-dialog__scope-toggle:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
-}
-
 .account-dialog__scope-chevron {
+  flex: none;
+  color: var(--color-text-secondary);
   transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.account-dialog__scope-label:hover .account-dialog__scope-chevron {
+  color: var(--color-text);
 }
 
 .account-dialog__scope-chevron--open {
@@ -1289,12 +1421,13 @@ function ago(timestamp: number): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 0 var(--space-3) var(--space-3)
-    calc(var(--space-3) + 1.15rem + var(--space-2) + 1.5rem + var(--space-2));
+  padding: 0 var(--space-3) var(--space-3) var(--scope-indent);
 }
 
 .account-dialog__scope-body {
+  display: block;
   margin: 0;
+  padding: 0 0 var(--space-2-5);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-secondary);
@@ -1508,6 +1641,10 @@ function ago(timestamp: number): string {
   border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
 }
 
+.account-dialog__account--busy {
+  border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+}
+
 .account-dialog__account-pick {
   display: flex;
   flex: 1;
@@ -1588,6 +1725,9 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__account-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   white-space: nowrap;

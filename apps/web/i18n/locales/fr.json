@@ -18,7 +18,8 @@
     "copyWorkspaceId": "Copier l'identifiant de l'espace de travail",
     "working": "En cours…",
     "today": "Aujourd'hui",
-    "none": "—"
+    "none": "—",
+    "remove": "Retirer"
   },
   "save": {
     "saved": "Enregistré",
@@ -520,16 +521,28 @@
     "editorRenderer": "Moteur de rendu des pages",
     "editorRendererHint": "Pages de document uniquement. Les carnets utilisent toujours SVG.",
     "editorRendererHtml": "HTML (expérimental)",
-    "editorRendererSvg": "SVG"
+    "editorRendererSvg": "SVG",
+    "syncOwner": "Propriétaire : {owner}",
+    "syncOwnerRole": "Propriétaire",
+    "syncOnDevice": "Sur cet appareil",
+    "syncDeleteSpaceTitle": "Supprimer l’espace sur atproto ?",
+    "syncDeleteSpaceConfirm": "Supprimer l’espace « {name} » de votre compte ?",
+    "syncDeleteSpaceAction": "Supprimer l’espace",
+    "syncDeleteNeedsScope": "Mettez à jour l’autorisation de synchronisation pour supprimer des espaces de ce compte.",
+    "syncGrantDelete": "Mettre à jour l’autorisation de synchronisation",
+    "syncDeleteSpaceDetail1": "Supprime l’espace et sa liste de membres chez votre fournisseur atproto.",
+    "syncDeleteSpaceDetail2": "Supprime la copie locale de cet appareil.",
+    "syncDeleteSpaceDetail3": "Les enregistrements dans les dépôts des membres et les pages ou sites publiés peuvent subsister.",
+    "syncDeleteSpaceDetail4": "Cette action est irréversible."
   },
   "switcher": {
     "title": "Ouvrir un espace de travail",
-    "current": "actuel",
+    "current": "Actuel",
     "opened": "ouvert le {date}",
     "noWorkspaces": "Aucun espace pour l'instant. Créez-en un ci-dessous.",
     "newName": "Nom du nouvel espace",
     "create": "Créer",
-    "deleteConfirm": "Supprimer l'espace « {name} » et toutes ses pages ? Cela ne peut pas être annulé.",
+    "deleteConfirm": "Supprimer l’espace local « {name} » de cet appareil ?",
     "renameAria": "Renommer {name}",
     "deleteAria": "Supprimer {name}",
     "hint": "Chaque espace se synchronise séparément.",
@@ -547,7 +560,21 @@
     "createTitle": "Nouvel espace de travail",
     "heading": "Espaces de travail",
     "actions": "Actions pour {name}",
-    "deleteTitle": "Supprimer l'espace de travail"
+    "deleteTitle": "Supprimer l’espace local",
+    "leave": "Quitter l’espace de travail",
+    "leaveTitle": "Quitter l’espace de travail ?",
+    "leaveConfirm": "Retirer « {name} » de cet appareil et arrêter la synchronisation ?",
+    "removeDevice": "Retirer de cet appareil",
+    "removeDeviceTitle": "Retirer l’espace de cet appareil ?",
+    "removeDeviceConfirm": "Retirer « {name} » et ses pages locales de cet appareil ?",
+    "accountSpaces": "Espaces du compte",
+    "accountSpacesLoading": "Chargement des espaces…",
+    "leaveDetail1": "L’espace partagé et ses données restent sur atproto.",
+    "leaveDetail2": "Votre compte reste membre jusqu’à ce que le propriétaire le retire.",
+    "removeDeviceDetail1": "L’espace synchronisé reste dans votre compte sur atproto.",
+    "removeDeviceDetail2": "Vous pourrez le rouvrir depuis son espace plus tard.",
+    "deleteDetail1": "Toutes ses pages et fichiers locaux sont supprimés.",
+    "deleteDetail2": "Cela n’affecte que les données locales et est irréversible."
   },
   "palette": {
     "title": "Rechercher",
@@ -806,8 +833,8 @@
     "duplicateContentDifferent": "Les sources des pages diffèrent. Comparez-les avant d’en supprimer une.",
     "useSiblingTitle": "Utiliser le titre : {title}",
     "duplicateRepairHint": "Chaque entrée a son propre identifiant. En supprimer une peut casser les liens vers cet identifiant.",
-    "deleteWorkspaceConfirm": "Supprimer l'espace « {name} » et toutes ses pages ? Action irréversible.",
-    "deleteWorkspaceTitle": "Supprimer l'espace de travail ?",
+    "deleteWorkspaceConfirm": "Retirer l’espace « {name} » de cet appareil ?",
+    "deleteWorkspaceTitle": "Retirer l’espace de cet appareil ?",
     "deleteFileConfirm": "Supprimer le fichier « {path} » ? Une suppression directe peut casser un espace.",
     "deleteFileTitle": "Supprimer le fichier ?",
     "hint": "Données de l'app. Supprimer des fichiers peut casser un espace.",
@@ -827,7 +854,9 @@
     "assetDrag": "Glisser dans un éditeur pour insérer",
     "expand": "Développer",
     "collapse": "Réduire",
-    "download": "Télécharger"
+    "download": "Télécharger",
+    "deleteWorkspaceDetail1": "Les pages et fichiers locaux sont supprimés.",
+    "deleteWorkspaceDetail2": "Les données synchronisées restent dans votre compte sur atproto."
   },
   "plugins": {
     "title": "Plugins",
@@ -1263,7 +1292,7 @@
     "authorize": "Autoriser Typbase",
     "authorizing": "Ouverture de votre fournisseur…",
     "back": "Retour",
-    "notReady": "La connexion au compte est indisponible pour le moment. Réessayez dans un instant.",
+    "notReady": "Chargement du compte…",
     "worksWith": "Votre compte fonctionne aussi avec {apps}.",
     "whatWrites": "Ce que Typbase écrit",
     "withoutAccount": "Utiliser Typbase sans compte",
@@ -1299,7 +1328,7 @@
     "scopeIdentity": "Vous connecter",
     "scopeIdentityBody": "Lire votre identifiant, votre profil et l'état de votre compte.",
     "scopeSync": "Synchroniser vos notes",
-    "scopeSyncBody": "Garder les données et ressources de l'espace de travail privées pour ses membres.",
+    "scopeSyncBody": "Synchroniser espaces, médias et supprimer vos espaces.",
     "scopePages": "Publier des pages",
     "scopePagesBody": "Écrire une publication publique de page lorsque vous publiez une page.",
     "scopeSite": "Publier un site web",
@@ -1328,7 +1357,8 @@
     "remove": "Supprimer",
     "removeTitle": "Supprimer le compte",
     "removeConfirm": "Supprimer {name} de cet appareil ? Le compte reste chez son fournisseur et peut être ajouté à nouveau.",
-    "createOn": "Créer votre compte avec {host}"
+    "createOn": "Créer votre compte avec {host}",
+    "removing": "Suppression…"
   },
   "dataLabel": {
     "intro": "Chaque ligne indique ce qui est enregistré, qui peut le voir et comment le supprimer.",
@@ -1380,7 +1410,7 @@
       "workspaceChanges": {
         "title": "Modifications de l'espace de travail",
         "body": "Les pages, réglages, fils de discussion et l'état des plugins sont synchronisés sous forme de modifications.",
-        "removal": "Supprimez les données de l'espace de travail de votre compte, ou retirez l'espace."
+        "removal": "Supprimez l’espace de travail dans Paramètres → Synchronisation, ou retirez l’espace de cet appareil."
       },
       "pageDrafts": {
         "title": "Brouillons de page",

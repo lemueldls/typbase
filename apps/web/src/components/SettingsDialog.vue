@@ -2081,7 +2081,6 @@ async function renameWorkspace(event: Event) {
 .dialog.settings-dialog .dialog__body {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 
 /* The search field sits above the rail so it reads as a way into the whole

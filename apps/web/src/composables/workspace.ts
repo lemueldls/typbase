@@ -16,7 +16,6 @@ import {
   isFsaSupported,
   isTauri,
   localStatePath,
-  migrateLayout,
   pickDirectory,
   pickTauriDirectory,
   removeWorkspace,
@@ -763,10 +762,6 @@ function useWorkspaceState() {
       error.value = undefined;
       await ensureBackend();
       if (attempt !== bootAttempt) return null;
-      // One-time move off the pre-restructure layout. See
-      // `packages/storage/src/migrate.ts` for the removal recipe.
-      await migrateLayout(backendRef.value!);
-      if (attempt !== bootAttempt) return null;
       const reg = await ensureRegistry();
       const id = await chooseWorkspaceId(reg, bootWorkspaceId);
       if (attempt !== bootAttempt) return null;
@@ -1001,6 +996,24 @@ function useWorkspaceState() {
     }
   }
 
+  /**
+   * Deletes an owned space on the PDS, then its local copy when present.
+   * Needs the signed-in owner and the space delete scope.
+   */
+  async function deleteAccountWorkspace(space: { ownerDid: string; skey: string }): Promise<void> {
+    const service = atproto.value;
+    if (!service) throw new Error("Sign in to delete a workspace space.");
+    const reg = await ensureRegistry();
+    const entries = await reg.list();
+    const local = entries.find((entry) =>
+      entry.space
+        ? entry.space.ownerDid === space.ownerDid && entry.space.skey === space.skey
+        : entry.id === space.skey && space.ownerDid === atprotoStatus.value.did,
+    );
+    await service.deleteWorkspaceSpace(space);
+    if (local) await deleteWorkspace(local.id);
+  }
+
   /** Deletes every workspace on the active backend (debug tool). */
   async function wipeStorage(): Promise<void> {
     const active = backendRef.value;
@@ -1073,6 +1086,7 @@ function useWorkspaceState() {
     setWorkspaceIcon,
     reorderWorkspaces,
     deleteWorkspace,
+    deleteAccountWorkspace,
     refreshWorkspaceList,
     backend: backendRef,
     storageSetup,

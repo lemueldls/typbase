@@ -7,6 +7,7 @@ const { displayed, open, settle } = useConfirm();
     :open="open"
     :title="displayed?.title ?? ''"
     :description="displayed?.description"
+    :details="displayed?.details"
     :confirm-label="displayed?.confirmLabel"
     :cancel-label="displayed?.cancelLabel"
     :danger="displayed?.danger"

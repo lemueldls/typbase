@@ -312,6 +312,10 @@ async function pruneUnused(): Promise<void> {
   cursor: grab;
 }
 
+.assets__row:last-child {
+  border-bottom: none;
+}
+
 .assets__row:active {
   cursor: grabbing;
 }

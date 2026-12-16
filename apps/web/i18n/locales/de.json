@@ -18,7 +18,8 @@
     "copyWorkspaceId": "Arbeitsbereich-ID kopieren",
     "working": "Arbeite…",
     "today": "Heute",
-    "none": "—"
+    "none": "—",
+    "remove": "Entfernen"
   },
   "save": {
     "saved": "Gespeichert",
@@ -520,16 +521,28 @@
     "editorRenderer": "Seitenrenderer",
     "editorRendererHint": "Nur Dokumentseiten. Notizbücher verwenden immer SVG.",
     "editorRendererHtml": "HTML (experimentell)",
-    "editorRendererSvg": "SVG"
+    "editorRendererSvg": "SVG",
+    "syncOwner": "Besitzer: {owner}",
+    "syncOwnerRole": "Besitzer",
+    "syncOnDevice": "Auf diesem Gerät",
+    "syncDeleteSpaceTitle": "Space auf atproto löschen?",
+    "syncDeleteSpaceConfirm": "Space „{name}“ aus deinem Konto löschen?",
+    "syncDeleteSpaceAction": "Space löschen",
+    "syncDeleteNeedsScope": "Aktualisiere die Sync-Berechtigung, um Spaces aus diesem Konto zu löschen.",
+    "syncGrantDelete": "Sync-Berechtigung aktualisieren",
+    "syncDeleteSpaceDetail1": "Entfernt den Space und seine Mitgliederliste bei deinem atproto-Provider.",
+    "syncDeleteSpaceDetail2": "Entfernt die lokale Kopie von diesem Gerät.",
+    "syncDeleteSpaceDetail3": "Datensätze in Mitglieds-Repos sowie veröffentlichte Seiten oder Websites können bestehen bleiben.",
+    "syncDeleteSpaceDetail4": "Das kann nicht rückgängig gemacht werden."
   },
   "switcher": {
     "title": "Arbeitsbereich öffnen",
-    "current": "aktuell",
+    "current": "Aktuell",
     "opened": "geöffnet am {date}",
     "noWorkspaces": "Noch keine Arbeitsbereiche. Erstelle unten einen.",
     "newName": "Name des neuen Arbeitsbereichs",
     "create": "Erstellen",
-    "deleteConfirm": "Arbeitsbereich \"{name}\" und alle Seiten löschen? Das kann nicht rückgängig gemacht werden.",
+    "deleteConfirm": "Lokalen Arbeitsbereich \"{name}\" auf diesem Gerät löschen?",
     "renameAria": "{name} umbenennen",
     "deleteAria": "{name} löschen",
     "hint": "Jeder Arbeitsbereich synchronisiert separat.",
@@ -547,7 +560,21 @@
     "createTitle": "Neuer Arbeitsbereich",
     "heading": "Arbeitsbereiche",
     "actions": "Aktionen für {name}",
-    "deleteTitle": "Arbeitsbereich löschen"
+    "deleteTitle": "Lokalen Arbeitsbereich löschen",
+    "leave": "Arbeitsbereich verlassen",
+    "leaveTitle": "Arbeitsbereich verlassen?",
+    "leaveConfirm": "„{name}“ von diesem Gerät entfernen und die Synchronisierung stoppen?",
+    "removeDevice": "Von diesem Gerät entfernen",
+    "removeDeviceTitle": "Arbeitsbereich von diesem Gerät entfernen?",
+    "removeDeviceConfirm": "„{name}“ und die lokalen Seiten von diesem Gerät entfernen?",
+    "accountSpaces": "Konto-Spaces",
+    "accountSpacesLoading": "Spaces werden geladen…",
+    "leaveDetail1": "Der geteilte Space und seine Daten bleiben auf atproto.",
+    "leaveDetail2": "Dein Konto bleibt Mitglied, bis der Besitzer dich entfernt.",
+    "removeDeviceDetail1": "Der synchronisierte Arbeitsbereich bleibt in deinem Konto auf atproto.",
+    "removeDeviceDetail2": "Du kannst ihn später über seinen Space wieder öffnen.",
+    "deleteDetail1": "Alle lokalen Seiten und Dateien werden entfernt.",
+    "deleteDetail2": "Das betrifft nur lokale Daten und kann nicht rückgängig gemacht werden."
   },
   "palette": {
     "title": "Suche",
@@ -806,8 +833,8 @@
     "duplicateContentDifferent": "Die Seitenquellen unterscheiden sich. Vergleiche sie, bevor du einen Eintrag entfernst.",
     "useSiblingTitle": "Titel übernehmen: {title}",
     "duplicateRepairHint": "Jeder Eintrag hat eine eigene Seiten-ID. Beim Entfernen können Links auf diese ID ungültig werden.",
-    "deleteWorkspaceConfirm": "Arbeitsbereich „{name}“ und alle Seiten löschen? Das kann nicht rückgängig gemacht werden.",
-    "deleteWorkspaceTitle": "Arbeitsbereich löschen?",
+    "deleteWorkspaceConfirm": "Arbeitsbereich „{name}“ von diesem Gerät entfernen?",
+    "deleteWorkspaceTitle": "Arbeitsbereich von diesem Gerät entfernen?",
     "deleteFileConfirm": "Datei „{path}“ löschen? Direktes Löschen kann einen Arbeitsbereich beschädigen.",
     "deleteFileTitle": "Datei löschen?",
     "hint": "App-Daten. Direktes Löschen kann einen Arbeitsbereich beschädigen.",
@@ -827,7 +854,9 @@
     "assetDrag": "In einen Editor ziehen, um einzufügen",
     "expand": "Ausklappen",
     "collapse": "Einklappen",
-    "download": "Herunterladen"
+    "download": "Herunterladen",
+    "deleteWorkspaceDetail1": "Lokale Seiten und Dateien werden gelöscht.",
+    "deleteWorkspaceDetail2": "Synchronisierte Daten bleiben in deinem Konto auf atproto."
   },
   "plugins": {
     "title": "Plugins",
@@ -1263,7 +1292,7 @@
     "authorize": "Typbase autorisieren",
     "authorizing": "Anbieter wird geöffnet…",
     "back": "Zurück",
-    "notReady": "Die Kontoanmeldung ist gerade nicht verfügbar. Versuche es gleich noch einmal.",
+    "notReady": "Konto wird geladen…",
     "worksWith": "Dein Konto funktioniert auch mit {apps}.",
     "whatWrites": "Was Typbase schreibt",
     "withoutAccount": "Typbase ohne Konto verwenden",
@@ -1299,7 +1328,7 @@
     "scopeIdentity": "Dich anmelden",
     "scopeIdentityBody": "Lies dein Handle, dein Profil und deinen Kontostatus.",
     "scopeSync": "Deine Notizen synchronisieren",
-    "scopeSyncBody": "Arbeitsbereichsdaten und Medien bleiben auf Mitglieder beschränkt.",
+    "scopeSyncBody": "Arbeitsbereiche und Medien synchronisieren, eigene Spaces löschen.",
     "scopePages": "Seiten veröffentlichen",
     "scopePagesBody": "Schreibe einen öffentlichen Seitenbeitrag, wenn du eine Seite veröffentlichst.",
     "scopeSite": "Eine Website veröffentlichen",
@@ -1328,7 +1357,8 @@
     "remove": "Entfernen",
     "removeTitle": "Konto entfernen",
     "removeConfirm": "{name} von diesem Gerät entfernen? Das Konto bleibt bei seinem Anbieter und kann erneut hinzugefügt werden.",
-    "createOn": "Konto bei {host} erstellen"
+    "createOn": "Konto bei {host} erstellen",
+    "removing": "Wird entfernt…"
   },
   "dataLabel": {
     "intro": "Jede Zeile sagt, was gespeichert wird, wer es sehen kann und wie du es löschst.",
@@ -1380,7 +1410,7 @@
       "workspaceChanges": {
         "title": "Änderungen am Arbeitsbereich",
         "body": "Seiten, Einstellungen, Chat-Threads und Plugin-Zustand werden als Änderungen synchronisiert.",
-        "removal": "Lösche die Arbeitsbereichsdaten aus deinem Konto oder entferne den Arbeitsbereich."
+        "removal": "Lösche den Arbeitsbereichs-Space in Einstellungen → Synchronisierung oder entferne den Arbeitsbereich von diesem Gerät."
       },
       "pageDrafts": {
         "title": "Seitenentwürfe",

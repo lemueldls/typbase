@@ -122,6 +122,7 @@ const { t } = useI18n();
 
 const router = useRouter();
 const route = useRoute();
+const { open: workspaceCreateOpen } = useWorkspaceCreateDialog();
 const routeWorkspaceId = computed(() => workspaceIdFromPath(route.path));
 /**
  * Target workspace while a route-driven switch opens its store. Query watchers
@@ -1588,6 +1589,8 @@ definePageMeta({
       <WorkspaceSwitcher mode="screen" />
     </div>
 
+    <WorkspaceDialog v-model:open="workspaceCreateOpen" mode="create" />
+    <WorkspaceSwitcherDialog />
     <UpdateDialog />
   </main>
 </template>

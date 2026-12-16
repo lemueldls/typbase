@@ -33,6 +33,8 @@ const accountLabel = computed(() =>
 );
 
 const settingsDialog = useSettingsDialog();
+const workspaceSwitcher = useWorkspaceSwitcher();
+const workspaceCreate = useWorkspaceCreateDialog();
 
 function run(action: () => void): void {
   // The navigation handlers consume the top layer, which is this popover.
@@ -61,6 +63,17 @@ async function copyWorkspaceId(): Promise<void> {
 
 <template>
   <div v-if="!standalone" class="menu__separator" />
+
+  <button type="button" class="menu__item" @click="run(() => workspaceSwitcher.show())">
+    <MsIcon name="swap_horiz" :size="20" />
+    <span class="workspace-commands__label">{{ $t("switcher.switchAria") }}</span>
+  </button>
+  <button type="button" class="menu__item" @click="run(() => workspaceCreate.show())">
+    <MsIcon name="add" :size="20" />
+    <span class="workspace-commands__label">{{ $t("switcher.add") }}</span>
+  </button>
+
+  <div class="menu__separator" />
 
   <button type="button" class="menu__item" @click="run(() => emit('search'))">
     <MsIcon name="search" :size="20" />

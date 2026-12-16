@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import type { WorkspaceInfo } from "@typbase/typing";
+import type { MaterialSymbol } from "material-symbols";
+
+import type { WorkspaceSpaceSummary } from "~/lib/atproto";
+
+import { pushToast } from "~/composables/toasts";
+import { hasSpaceManageScope } from "~/lib/accountScopes";
 
 const props = defineProps<{ mode: "screen" | "menu" }>();
 
@@ -9,8 +15,22 @@ const {
   switching,
   switchWorkspace,
   deleteWorkspace,
+  deleteAccountWorkspace,
   reorderWorkspaces,
+  atprotoStatus,
 } = useWorkspace();
+const {
+  spaces,
+  spacesLoaded,
+  spacesLoading,
+  remoteSpaces,
+  refreshSpaces,
+  openSpace,
+  actorLabel,
+  spaceRole,
+  spaceName,
+} = useAccountSpaces();
+const { confirm } = useConfirm();
 
 const {
   dragging: draggingWorkspace,
@@ -46,6 +66,9 @@ function formatOpened(timestamp: number): string {
 
 const busy = ref(false);
 const error = ref("");
+const openingSpace = ref<string | null>(null);
+const deletingSpace = ref<string | null>(null);
+const canDeleteSpace = computed(() => hasSpaceManageScope(atprotoStatus.value.scopes, "delete"));
 
 const newOpen = defineModel<boolean>("open", { default: false });
 
@@ -53,17 +76,147 @@ const dialogOpen = ref(false);
 const dialogMode = ref<"create" | "edit">("create");
 const editing = ref<WorkspaceInfo | null>(null);
 
+type RemovalKind = "leave" | "remove" | "delete";
+
 /**
  * Workspace queued for deletion. The confirm handler clears it before
  * deleting, so a confirm click does not act on a target the dialog's close
  * already dropped.
  */
 const pendingDelete = ref<WorkspaceInfo | null>(null);
+const pendingDeleteKind = ref<RemovalKind>("delete");
 const confirmOpen = ref(false);
+
+function isSyncedWorkspace(info: WorkspaceInfo): boolean {
+  if (info.space) return true;
+  if (!atprotoStatus.value.signedIn || !spacesLoaded.value) return false;
+  const did = atprotoStatus.value.did ?? "";
+
+  return spaces.value.some((space) => space.ownerDid === did && space.id === info.id);
+}
+
+function removalKind(info: WorkspaceInfo): RemovalKind {
+  const did = atprotoStatus.value.did;
+  if (info.space && did && info.space.ownerDid !== did) return "leave";
+  if (info.space || isSyncedWorkspace(info)) return "remove";
+
+  return "delete";
+}
+
+function removeLabelFor(info: WorkspaceInfo): string {
+  const kind = removalKind(info);
+  if (kind === "leave") return t("switcher.leave");
+  if (kind === "remove") return t("switcher.removeDevice");
+
+  return t("common.delete");
+}
+
+function removeIconFor(info: WorkspaceInfo): MaterialSymbol {
+  return removalKind(info) === "leave" ? "logout" : "delete";
+}
 
 function askDelete(info: WorkspaceInfo) {
   pendingDelete.value = info;
+  pendingDeleteKind.value = removalKind(info);
   confirmOpen.value = true;
+}
+
+const deleteCopy = computed(() => {
+  const name = pendingDelete.value?.name ?? "";
+  if (pendingDeleteKind.value === "leave") {
+    return {
+      title: t("switcher.leaveTitle"),
+      description: t("switcher.leaveConfirm", { name }),
+      details: [t("switcher.leaveDetail1"), t("switcher.leaveDetail2")],
+      confirmLabel: t("switcher.leave"),
+    };
+  }
+  if (pendingDeleteKind.value === "remove") {
+    return {
+      title: t("switcher.removeDeviceTitle"),
+      description: t("switcher.removeDeviceConfirm", { name }),
+      details: [t("switcher.removeDeviceDetail1"), t("switcher.removeDeviceDetail2")],
+      confirmLabel: t("switcher.removeDevice"),
+    };
+  }
+
+  return {
+    title: t("switcher.deleteTitle"),
+    description: t("switcher.deleteConfirm", { name }),
+    details: [t("switcher.deleteDetail1"), t("switcher.deleteDetail2")],
+    confirmLabel: t("common.delete"),
+  };
+});
+
+function remoteLabel(space: WorkspaceSpaceSummary): string {
+  return spaceName(space) || `${t("settings.syncSharedWorkspace")} ${space.id}`;
+}
+
+function remoteMeta(space: WorkspaceSpaceSummary): string {
+  const role = spaceRole(space);
+  const roleLabel =
+    role === "owner"
+      ? t("settings.syncOwnerRole")
+      : role === "editor"
+        ? t("settings.syncEditor")
+        : role === "viewer"
+          ? t("settings.syncViewer")
+          : "";
+  if (space.ownerDid === atprotoStatus.value.did) return roleLabel;
+  const owner = actorLabel(space.ownerDid);
+
+  return roleLabel ? `${owner} · ${roleLabel}` : owner;
+}
+
+async function onOpenRemote(space: WorkspaceSpaceSummary): Promise<void> {
+  if (busy.value || openingSpace.value) return;
+  openingSpace.value = space.uri;
+  error.value = "";
+  try {
+    await openSpace(space);
+    if (props.mode === "menu") newOpen.value = false;
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    openingSpace.value = null;
+  }
+}
+
+async function copySpaceUri(space: WorkspaceSpaceSummary): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(space.uri);
+    pushToast({ titleKey: "common.copied", duration: 1800 });
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  }
+}
+
+async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
+  if (!atprotoStatus.value.signedIn || deletingSpace.value) return;
+  const name = remoteLabel(space);
+  const remove = await confirm({
+    title: t("settings.syncDeleteSpaceTitle"),
+    description: t("settings.syncDeleteSpaceConfirm", { name }),
+    details: [
+      t("settings.syncDeleteSpaceDetail1"),
+      t("settings.syncDeleteSpaceDetail2"),
+      t("settings.syncDeleteSpaceDetail3"),
+      t("settings.syncDeleteSpaceDetail4"),
+    ],
+    confirmLabel: t("settings.syncDeleteSpaceAction"),
+  });
+  if (!remove) return;
+
+  deletingSpace.value = space.uri;
+  error.value = "";
+  try {
+    await deleteAccountWorkspace({ ownerDid: space.ownerDid, skey: space.id });
+    await refreshSpaces();
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    deletingSpace.value = null;
+  }
 }
 
 function openCreate() {
@@ -114,8 +267,6 @@ function active(id: string | null): boolean {
 }
 
 function statusFor(info: WorkspaceInfo): string {
-  if (active(info.id)) return t("switcher.current");
-
   return t("switcher.opened", { date: formatOpened(info.lastOpenedAt) });
 }
 </script>
@@ -146,6 +297,8 @@ function statusFor(info: WorkspaceInfo): string {
             :first="index === 0"
             :last="index === workspaces.length - 1"
             :dragging="draggingWorkspace === info.id"
+            :remove-label="removeLabelFor(info)"
+            :remove-icon="removeIconFor(info)"
             @select="onSwitch(info.id)"
             @rename="openRename(info)"
             @remove="askDelete(info)"
@@ -162,7 +315,72 @@ function statusFor(info: WorkspaceInfo): string {
         aria-hidden="true"
       />
     </ul>
-    <p v-else class="ws-screen__hint">{{ $t("switcher.noWorkspaces") }}</p>
+    <p v-if="!workspaces.length && !remoteSpaces.length && !spacesLoading" class="ws-screen__hint">
+      {{ $t("switcher.noWorkspaces") }}
+    </p>
+
+    <section
+      v-if="remoteSpaces.length || (spacesLoading && atprotoStatus.signedIn)"
+      class="ws-screen__account"
+    >
+      <h2 class="ws-screen__section">{{ $t("switcher.accountSpaces") }}</h2>
+      <ul v-if="remoteSpaces.length" class="ws-screen__list">
+        <li v-for="space in remoteSpaces" :key="space.uri">
+          <div class="ws-row ws-row--remote">
+            <button
+              type="button"
+              class="ws-row__open"
+              :disabled="busy || Boolean(openingSpace) || deletingSpace === space.uri"
+              @click="onOpenRemote(space)"
+            >
+              <span class="ws-row__icon" aria-hidden="true">
+                <MsIcon name="cloud" :size="22" />
+              </span>
+              <span class="ws-row__text">
+                <UiTruncatedText class="ws-row__name" :text="remoteLabel(space)" />
+                <span class="ws-row__meta">{{ remoteMeta(space) }}</span>
+              </span>
+              <span
+                v-if="openingSpace === space.uri || deletingSpace === space.uri"
+                class="ws-row__spinner"
+                aria-hidden="true"
+              />
+            </button>
+            <UiMenu>
+              <template #trigger>
+                <UiIconButton
+                  icon="more_vert"
+                  :size="20"
+                  :label="$t('switcher.actions', { name: remoteLabel(space) })"
+                  variant="ghost"
+                  class="button--small ws-row__more"
+                  :disabled="busy || Boolean(openingSpace) || deletingSpace === space.uri"
+                  @click.stop
+                />
+              </template>
+              <UiMenuItem icon="login" @select="onOpenRemote(space)">
+                {{ $t("settings.syncJoin") }}
+              </UiMenuItem>
+              <UiMenuItem icon="content_copy" @select="copySpaceUri(space)">
+                {{ $t("settings.syncCopySpace") }}
+              </UiMenuItem>
+              <template v-if="space.ownerDid === atprotoStatus.did && canDeleteSpace">
+                <UiMenuSeparator />
+                <UiMenuItem
+                  icon="delete_forever"
+                  danger
+                  :disabled="Boolean(deletingSpace)"
+                  @select="deleteRemoteSpace(space)"
+                >
+                  {{ $t("settings.syncDeleteSpaceAction") }}
+                </UiMenuItem>
+              </template>
+            </UiMenu>
+          </div>
+        </li>
+      </ul>
+      <p v-else class="ws-screen__hint">{{ $t("switcher.accountSpacesLoading") }}</p>
+    </section>
 
     <UiButton variant="primary" class="ws-screen__add" :disabled="busy" @click="openCreate">
       <MsIcon name="add" :size="20" />
@@ -204,6 +422,8 @@ function statusFor(info: WorkspaceInfo): string {
               :first="index === 0"
               :last="index === workspaces.length - 1"
               :dragging="draggingWorkspace === info.id"
+              :remove-label="removeLabelFor(info)"
+              :remove-icon="removeIconFor(info)"
               @select="onSwitch(info.id)"
               @rename="openRename(info)"
               @remove="askDelete(info)"
@@ -221,12 +441,78 @@ function statusFor(info: WorkspaceInfo): string {
         />
       </ul>
 
-      <div class="menu__separator" />
+      <div class="ws-menu__separator" />
 
       <button type="button" class="menu__item ws-menu__add" @click="openCreate">
         <MsIcon name="add" :size="20" />
         {{ $t("switcher.add") }}
       </button>
+
+      <template v-if="remoteSpaces.length">
+        <div class="ws-menu__separator" />
+        <div class="ws-menu__header">
+          <span>{{ $t("switcher.accountSpaces") }}</span>
+          <span class="ws-menu__count">{{ remoteSpaces.length }}</span>
+        </div>
+        <ul class="ws-menu__list">
+          <li v-for="space in remoteSpaces" :key="space.uri">
+            <div class="ws-row ws-row--remote">
+              <button
+                type="button"
+                class="ws-row__open"
+                :disabled="busy || Boolean(openingSpace) || deletingSpace === space.uri"
+                @click="onOpenRemote(space)"
+              >
+                <span class="ws-row__icon" aria-hidden="true">
+                  <MsIcon name="cloud" :size="22" />
+                </span>
+                <span class="ws-row__text">
+                  <UiTruncatedText class="ws-row__name" :text="remoteLabel(space)" />
+                  <span class="ws-row__meta">{{ remoteMeta(space) }}</span>
+                </span>
+                <span
+                  v-if="openingSpace === space.uri || deletingSpace === space.uri"
+                  class="ws-row__spinner"
+                  aria-hidden="true"
+                />
+              </button>
+              <UiMenu>
+                <template #trigger>
+                  <UiIconButton
+                    icon="more_vert"
+                    :size="20"
+                    :label="$t('switcher.actions', { name: remoteLabel(space) })"
+                    variant="ghost"
+                    class="button--small ws-row__more"
+                    :disabled="busy || Boolean(openingSpace) || deletingSpace === space.uri"
+                    @click.stop
+                  />
+                </template>
+                <UiMenuItem icon="login" @select="onOpenRemote(space)">
+                  {{ $t("settings.syncJoin") }}
+                </UiMenuItem>
+                <UiMenuItem icon="content_copy" @select="copySpaceUri(space)">
+                  {{ $t("settings.syncCopySpace") }}
+                </UiMenuItem>
+                <template v-if="space.ownerDid === atprotoStatus.did && canDeleteSpace">
+                  <UiMenuSeparator />
+                  <UiMenuItem
+                    icon="delete_forever"
+                    danger
+                    :disabled="Boolean(deletingSpace)"
+                    @select="deleteRemoteSpace(space)"
+                  >
+                    {{ $t("settings.syncDeleteSpaceAction") }}
+                  </UiMenuItem>
+                </template>
+              </UiMenu>
+            </div>
+          </li>
+        </ul>
+      </template>
+      <p v-else-if="spacesLoading && atprotoStatus.signedIn" class="ws-menu__hint">
+        {{ $t("switcher.accountSpacesLoading") }}
+      </p>
 
       <p v-if="error" class="ws-menu__error" role="alert">{{ error }}</p>
       <!-- <p class="ws-menu__hint">{{ $t("switcher.hint") }}</p> -->
@@ -237,8 +523,10 @@ function statusFor(info: WorkspaceInfo): string {
 
   <UiConfirmDialog
     :open="confirmOpen"
-    :title="$t('switcher.deleteTitle')"
-    :description="$t('switcher.deleteConfirm', { name: pendingDelete?.name ?? '' })"
+    :title="deleteCopy.title"
+    :description="deleteCopy.description"
+    :details="deleteCopy.details"
+    :confirm-label="deleteCopy.confirmLabel"
     @update:open="(value) => !value && (confirmOpen = false)"
     @confirm="confirmDelete"
   />
@@ -301,6 +589,26 @@ function statusFor(info: WorkspaceInfo): string {
   text-align: center;
 }
 
+.ws-screen__account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ws-screen__section {
+  margin: 0;
+  padding: 0 var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ws-row.ws-row--remote .ws-row__text {
+  flex: 1;
+}
+
 .ws-screen__add {
   justify-content: center;
 }
@@ -313,8 +621,10 @@ function statusFor(info: WorkspaceInfo): string {
 }
 
 .ws-menu {
-  width: min(320px, calc(100vw - var(--space-8)));
-  /* padding: var(--space-1-5); */
+  width: min(340px, calc(100vw - var(--space-8)));
+  max-height: min(34rem, calc(100dvh - var(--space-8)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .ws-menu__header {
@@ -331,6 +641,13 @@ function statusFor(info: WorkspaceInfo): string {
 
 .ws-menu__count {
   font-weight: 500;
+}
+
+.ws-menu__separator {
+  flex: none;
+  height: 1px;
+  margin: var(--space-0-5) 0;
+  background: var(--color-border);
 }
 
 .ws-menu__list {

@@ -18,7 +18,8 @@
     "copyWorkspaceId": "Copy workspace ID",
     "working": "Working…",
     "today": "Today",
-    "none": "—"
+    "none": "—",
+    "remove": "Remove"
   },
   "save": {
     "saved": "Saved",
@@ -520,16 +521,28 @@
     "editorRenderer": "Page renderer",
     "editorRendererHint": "Document pages only. Notebooks always use SVG.",
     "editorRendererHtml": "HTML (experimental)",
-    "editorRendererSvg": "SVG"
+    "editorRendererSvg": "SVG",
+    "syncOwner": "Owner: {owner}",
+    "syncOwnerRole": "Owner",
+    "syncOnDevice": "On this device",
+    "syncDeleteSpaceTitle": "Delete space on atproto?",
+    "syncDeleteSpaceConfirm": "Delete the space “{name}” from your account?",
+    "syncDeleteSpaceAction": "Delete space",
+    "syncDeleteNeedsScope": "Update sync permission to delete spaces from this account.",
+    "syncGrantDelete": "Update sync permission",
+    "syncDeleteSpaceDetail1": "Removes the space and its member list on your atproto provider.",
+    "syncDeleteSpaceDetail2": "Removes the local copy from this device.",
+    "syncDeleteSpaceDetail3": "Records in member repos and published pages or sites may remain.",
+    "syncDeleteSpaceDetail4": "This cannot be undone."
   },
   "switcher": {
     "title": "Open a workspace",
-    "current": "current",
+    "current": "Current",
     "opened": "opened {date}",
     "noWorkspaces": "No workspaces yet. Create one below.",
     "newName": "New workspace name",
     "create": "Create",
-    "deleteConfirm": "Delete workspace \"{name}\" and all its pages? This cannot be undone.",
+    "deleteConfirm": "Delete the local workspace \"{name}\" on this device?",
     "renameAria": "Rename {name}",
     "deleteAria": "Delete {name}",
     "hint": "Each workspace syncs separately.",
@@ -547,7 +560,21 @@
     "createTitle": "New workspace",
     "heading": "Workspaces",
     "actions": "Actions for {name}",
-    "deleteTitle": "Delete workspace"
+    "deleteTitle": "Delete local workspace",
+    "leave": "Leave workspace",
+    "leaveTitle": "Leave workspace?",
+    "leaveConfirm": "Remove “{name}” from this device and stop syncing?",
+    "removeDevice": "Remove from this device",
+    "removeDeviceTitle": "Remove workspace from this device?",
+    "removeDeviceConfirm": "Remove “{name}” and its local pages from this device?",
+    "accountSpaces": "Account spaces",
+    "accountSpacesLoading": "Loading spaces…",
+    "leaveDetail1": "The shared space and its data stay on atproto.",
+    "leaveDetail2": "Your account stays a member until the owner removes it.",
+    "removeDeviceDetail1": "The synced workspace stays in your account on atproto.",
+    "removeDeviceDetail2": "You can reopen it from its space later.",
+    "deleteDetail1": "All of its local pages and files are removed.",
+    "deleteDetail2": "This only affects local data and cannot be undone."
   },
   "palette": {
     "title": "Search",
@@ -829,8 +856,8 @@
     "duplicateContentDifferent": "The page sources differ. Compare them before removing a record.",
     "useSiblingTitle": "Use title: {title}",
     "duplicateRepairHint": "Each record has its own page ID. Removing one may break links to that ID.",
-    "deleteWorkspaceConfirm": "Delete workspace “{name}” and every page in it? This cannot be undone.",
-    "deleteWorkspaceTitle": "Delete workspace?",
+    "deleteWorkspaceConfirm": "Remove workspace “{name}” from this device?",
+    "deleteWorkspaceTitle": "Remove workspace from this device?",
     "deleteFileConfirm": "Delete file “{path}”? Raw deletes can break a workspace.",
     "deleteFileTitle": "Delete file?",
     "hint": "Files here are app data. Deleting them can break a workspace.",
@@ -850,7 +877,9 @@
     "assetDrag": "Drag into an editor to insert",
     "expand": "Expand",
     "collapse": "Collapse",
-    "download": "Download"
+    "download": "Download",
+    "deleteWorkspaceDetail1": "Local pages and files are deleted.",
+    "deleteWorkspaceDetail2": "Synced data stays in your account on atproto."
   },
   "plugins": {
     "title": "Plugins",
@@ -1263,7 +1292,7 @@
     "authorize": "Authorize Typbase",
     "authorizing": "Opening your provider…",
     "back": "Back",
-    "notReady": "Account sign-in is unavailable right now. Try again in a moment.",
+    "notReady": "Loading account…",
     "worksWith": "Your account also works with {apps}.",
     "whatWrites": "What Typbase writes",
     "withoutAccount": "Use Typbase without an account",
@@ -1299,7 +1328,7 @@
     "scopeIdentity": "Sign you in",
     "scopeIdentityBody": "Read your handle, profile, and account status.",
     "scopeSync": "Sync your notes",
-    "scopeSyncBody": "Keep workspace data and media private to members.",
+    "scopeSyncBody": "Sync workspaces, media, and delete owned spaces.",
     "scopePages": "Publish pages",
     "scopePagesBody": "Write a public page post when you publish a page.",
     "scopeSite": "Publish a website",
@@ -1328,7 +1357,8 @@
     "remove": "Remove",
     "removeTitle": "Remove account",
     "removeConfirm": "Remove {name} from this device? The account stays on its provider and can be added again.",
-    "createOn": "Create your account with {host}"
+    "createOn": "Create your account with {host}",
+    "removing": "Removing…"
   },
   "dataLabel": {
     "intro": "Each row says what is saved, who can see it, and how to delete it.",
@@ -1380,7 +1410,7 @@
       "workspaceChanges": {
         "title": "Workspace changes",
         "body": "Pages, settings, chat threads, and plugin state sync as changes.",
-        "removal": "Delete the workspace data from your account, or remove the workspace."
+        "removal": "Delete the workspace space in Settings → Sync, or remove the workspace from this device."
       },
       "pageDrafts": {
         "title": "Page drafts",
