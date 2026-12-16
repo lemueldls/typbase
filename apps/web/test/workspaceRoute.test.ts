@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { isWorkspaceLocation, workspaceIdFromPath, workspacePath } from "../src/lib/workspaceRoute";
+import {
+  isWorkspaceLocation,
+  workspaceEntryForRoute,
+  workspaceIdFromPath,
+  workspacePath,
+  workspaceRouteId,
+} from "../src/lib/workspaceRoute";
 
 describe("workspaceRoute", () => {
   it("formats the canonical workspace path", () => {
@@ -32,5 +38,24 @@ describe("workspaceRoute", () => {
 
   it("survives a malformed escape", () => {
     expect(workspaceIdFromPath("/w/%E0%A4%A")).toBe("");
+  });
+
+  it("resolves a joined workspace by its space key", () => {
+    const space = {
+      uri: "at:space/did:plc:alice/at.typbase.workspace/work",
+      ownerDid: "did:plc:alice",
+      skey: "work",
+    };
+    const entries = [
+      { id: "mine", name: "Mine", createdAt: 1, lastOpenedAt: 1 },
+      { id: "local-id", name: "Shared", space, createdAt: 2, lastOpenedAt: 2 },
+    ];
+
+    expect(workspaceRouteId(entries[0]!)).toBe("mine");
+    expect(workspaceRouteId(entries[1]!)).toBe("work");
+    expect(workspaceEntryForRoute(entries, "work")?.id).toBe("local-id");
+    expect(workspaceEntryForRoute(entries, "local-id")?.id).toBe("local-id");
+    expect(workspaceEntryForRoute(entries, "missing")).toBeUndefined();
+    expect(workspaceEntryForRoute(entries, "")).toBeUndefined();
   });
 });

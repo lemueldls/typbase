@@ -28,7 +28,7 @@ type Member = AtprotoStatus["members"][number];
  * in the shared account dialog so every surface uses one account flow.
  */
 const { t } = useI18n();
-const { atproto, atprotoStatus, atprotoReady, joinWorkspace, workspaceId, workspaces } =
+const { atproto, atprotoStatus, atprotoReady, joinWorkspace, activeWorkspaceId, workspaces } =
   useWorkspace();
 const settingsDialog = useSettingsDialog();
 const accountDialog = useAccountDialog();
@@ -105,7 +105,7 @@ function spaceLabel(space: WorkspaceSpaceSummary): string {
 }
 
 function isCurrentSpace(space: WorkspaceSpaceSummary): boolean {
-  return space.uri === spaceUri.value || localSpace(space)?.id === workspaceId.value;
+  return space.uri === spaceUri.value || localSpace(space)?.id === activeWorkspaceId.value;
 }
 
 function localSpace(space: WorkspaceSpaceSummary) {

@@ -33,7 +33,7 @@ import { AtprotoService as Atproto } from "~/lib/atproto";
 import { failEngine } from "~/lib/engineHealth";
 import { clearCachedTheme, clearThemeCaches, resolveTheme } from "~/lib/themes";
 import { withTimeout } from "~/lib/timeout";
-import { LAST_WORKSPACE_KEY } from "~/lib/workspaceRoute";
+import { LAST_WORKSPACE_KEY, workspaceEntryForRoute } from "~/lib/workspaceRoute";
 
 /** Set once the user deletes every workspace, so a reload shows the chooser. */
 const WORKSPACES_EMPTY_KEY = "typbase:workspacesEmpty";
@@ -713,7 +713,7 @@ function useWorkspaceState() {
     const all = await reg.list();
     workspaces.value = all;
     if (preferredId) {
-      const preferred = all.find((entry) => entry.id === preferredId);
+      const preferred = workspaceEntryForRoute(all, preferredId);
       if (preferred) return preferred.id;
     }
 
@@ -984,7 +984,9 @@ function useWorkspaceState() {
     }
 
     await removeWorkspace(backendRef.value!, id);
+    const removed = await reg.get(id);
     clearCachedTheme(id);
+    if (removed?.space?.skey) clearCachedTheme(removed.space.skey);
     await reg.remove(id);
     workspaces.value = await reg.list();
     if (workspaces.value.length === 0) clearThemeCaches();
@@ -1023,7 +1025,8 @@ function useWorkspaceState() {
     ensurePromise = undefined;
   }
 
-  const workspaceId = computed(() => activeWorkspaceId.value ?? "");
+  /** Canonical workspace id: the route id and atproto space key. */
+  const workspaceId = computed(() => workspace.value?.syncId ?? activeWorkspaceId.value ?? "");
 
   // One debounced sync pass serves both the watcher (native, picked folder)
   // and the focus/visibility sweep that covers engines without one.

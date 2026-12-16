@@ -14,7 +14,12 @@ import { requestReveal } from "~/lib/reveal";
 import { refreshSections, toSections } from "~/lib/sections";
 import { testApi } from "~/lib/testApi";
 import { VIEW_MODES, type ViewModeId } from "~/lib/view";
-import { isWorkspaceLocation, workspaceIdFromPath, workspacePath } from "~/lib/workspaceRoute";
+import {
+  isWorkspaceLocation,
+  workspaceEntryForRoute,
+  workspaceIdFromPath,
+  workspacePath,
+} from "~/lib/workspaceRoute";
 
 const {
   workspace,
@@ -183,7 +188,7 @@ useSwipeDrawer({
   drawer: navDrawer,
   backdrop: navBackdrop,
   enabled: computed(() => !isDesktop.value),
-  edge: 24,
+  edge: 40,
   // The drawer itself is one layer. Anything above it, or a floating rail,
   // gets the touch first.
   canStart: () => backLayerDepth().value === (navOpen.value ? 1 : 0) && !floatingAuxOpen.value,
@@ -284,9 +289,13 @@ watch(workspaceGeneration, () => {
   const pending = pendingRouteWorkspace;
   pendingRouteWorkspace = null;
   const active = workspace.value?.workspaceId ?? "";
+  const activeRoute = workspace.value?.syncId ?? "";
   const routeId = workspaceIdFromPath(route.path);
+  const routeTarget = routeId ? workspaceEntryForRoute(workspaces.value, routeId)?.id : undefined;
+  const routeMatches =
+    !!routeId && (routeId === activeRoute || routeId === active || routeTarget === active);
 
-  if ((pending && pending === active) || (loaded.value && routeId && routeId === active)) {
+  if ((pending && pending === active) || (loaded.value && routeMatches)) {
     // A workspace link's page, mode, and pane belong to the store that just
     // opened. Apply them before the URL normalizes. The second case covers
     // storage setup finishing after boot, where the link already named the
@@ -441,12 +450,16 @@ function handleRouteWorkspace(id: string): void {
   if (!loaded.value) return;
 
   const active = workspace.value?.workspaceId ?? "";
+  const activeRoute = workspace.value?.syncId ?? "";
+  const target = workspaceEntryForRoute(workspaces.value, id)?.id ?? "";
 
   // The route moved before the pending switch opened its store. Re-target so
   // the older switch's token is cancelled instead of winning the race.
-  if (pendingRouteWorkspace && pendingRouteWorkspace !== id) {
-    if (id && (id === active || workspaces.value.some((entry) => entry.id === id))) {
-      startRouteWorkspaceSwitch(id);
+  if (pendingRouteWorkspace) {
+    if (pendingRouteWorkspace === target) return;
+
+    if (target) {
+      startRouteWorkspaceSwitch(target);
       return;
     }
 
@@ -456,38 +469,35 @@ function handleRouteWorkspace(id: string): void {
       syncRoute("replace");
     }
 
-    if (id && id !== active) {
+    if (id && id !== activeRoute) {
       pushToast({ titleKey: "boot.workspaceNotFound", duration: 4000 });
     }
 
     return;
   }
 
-  // This workspace is already opening; a second switch would only reopen it.
-  if (pendingRouteWorkspace === id) return;
-
   if (!id) {
-    if (active && route.path !== workspacePath(active)) {
+    if (active && route.path !== workspacePath(activeRoute)) {
       void nextTick(() => syncRoute("replace"));
     }
 
     return;
   }
 
-  if (id === active) {
-    if (route.path !== workspacePath(active)) {
-      void nextTick(() => syncRoute("replace"));
-    }
-
-    return;
-  }
-
-  if (!workspaces.value.some((entry) => entry.id === id)) {
+  if (!target) {
     rejectRouteWorkspace();
     return;
   }
 
-  startRouteWorkspaceSwitch(id);
+  if (target === active) {
+    if (route.path !== workspacePath(activeRoute)) {
+      void nextTick(() => syncRoute("replace"));
+    }
+
+    return;
+  }
+
+  startRouteWorkspaceSwitch(target);
 }
 
 /**
@@ -504,9 +514,9 @@ function afterBoot(): void {
   if (!store) return; // no workspaces, so the chooser handles it
 
   const routeId = workspaceIdFromPath(route.path);
-  const routeExists = !!routeId && workspaces.value.some((entry) => entry.id === routeId);
-  const switchToRoute = !!routeId && routeId !== store.workspaceId && routeExists;
-  const routeMissing = !!routeId && routeId !== store.workspaceId && !routeExists;
+  const routeEntry = routeId ? workspaceEntryForRoute(workspaces.value, routeId) : undefined;
+  const switchToRoute = !!routeEntry && routeEntry.id !== store.workspaceId;
+  const routeMissing = !!routeId && !routeEntry && routeId !== store.syncId;
 
   // The target workspace's link state must be applied by the generation
   // watcher after its store opens, not against the workspace being left. A
@@ -545,12 +555,12 @@ function afterBoot(): void {
     typstState: () => useTypst(),
   });
 
-  if (switchToRoute) {
-    startRouteWorkspaceSwitch(routeId);
+  if (switchToRoute && routeEntry) {
+    startRouteWorkspaceSwitch(routeEntry.id);
     return;
   }
 
-  if (routeId && routeId !== store.workspaceId) {
+  if (routeMissing) {
     rejectRouteWorkspace();
     return;
   }
@@ -713,7 +723,7 @@ function sameQuery(next: LocationQueryRaw): boolean {
 
 /** Canonical app path: the active workspace, or the root alias while none is open. */
 function routePath(): string {
-  const id = workspace.value?.workspaceId;
+  const id = workspace.value?.syncId;
   return id ? workspacePath(id) : "/";
 }
 
@@ -756,6 +766,10 @@ function syncRoute(historyMode: "push" | "replace"): void {
 }
 
 function writeRoute(historyMode: "push" | "replace"): Promise<unknown> | void {
+  // A switch owns the URL until its store opens and the generation watcher
+  // writes the target path.
+  if (switching.value || pendingRouteWorkspace) return;
+
   const path = routePath();
   const query = routeQuery();
   if (route.path === path && sameQuery(query)) {

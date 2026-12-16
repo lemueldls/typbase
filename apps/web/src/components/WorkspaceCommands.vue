@@ -19,7 +19,7 @@ const emit = defineEmits<{
   (e: "files"): void;
 }>();
 
-const { workspace, activeWorkspaceId, atprotoStatus } = useWorkspace();
+const { workspace, workspaceId, atprotoStatus } = useWorkspace();
 const settings = useWorkspaceValue(
   workspace,
   ["settings"],
@@ -46,7 +46,7 @@ function openPackageBrowser(): void {
 }
 
 async function copyWorkspaceId(): Promise<void> {
-  const id = activeWorkspaceId.value;
+  const id = workspaceId.value;
   if (!id) return;
 
   try {

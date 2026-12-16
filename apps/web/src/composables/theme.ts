@@ -44,7 +44,7 @@ export function applyTheme(
 
 /** Applies a store's settings and caches them under that workspace's route. */
 export function applyStoreTheme(store: WorkspaceStore): ResolvedTheme {
-  return applyTheme(store.getSettings(), store.workspaceId);
+  return applyTheme(store.getSettings(), store.syncId);
 }
 
 export function useTheme(getStore: () => WorkspaceStore | undefined) {
