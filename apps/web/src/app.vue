@@ -3,10 +3,8 @@ import { pushToast } from "~/composables/toasts";
 import { matchesShortcut } from "~/lib/keybindings";
 import { requestSave } from "~/lib/saveRequest";
 
-const noHover = useMediaQuery("(hover: none) and (pointer: coarse)");
+const noHover = useCoarsePointer();
 
-/** Ctrl/Cmd+S saves now and says so. Capture phase: CodeMirror's keymap gets
- *  first look otherwise, and the browser's own save dialog is never wanted. */
 function onKeydown(event: KeyboardEvent): void {
   if (!matchesShortcut(event, "save")) return;
 

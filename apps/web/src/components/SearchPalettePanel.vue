@@ -20,7 +20,7 @@ const { t } = useI18n();
 const { ensure, search, status } = useSearch();
 
 /** Touch devices lose the keyboard hints. The shell turns into a drawer. */
-const isTouch = useMediaQuery("(hover: none) and (pointer: coarse)");
+const isTouch = useCoarsePointer();
 
 /** One recent page. Hits come from the search index instead. */
 interface RecentItem {

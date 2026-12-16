@@ -511,14 +511,35 @@ function openInstance(instance: PluginInstance) {
     width: 100%;
   }
 
+  .plugin-manager__entry-head {
+    justify-content: space-between;
+  }
+
   .plugin-manager__actions {
-    width: 100%;
     margin-left: 0;
   }
 
+  .plugin-manager__instance {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .plugin-manager__instance-name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .plugin-manager__instance-surfaces {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
   .plugin-manager__instance-actions {
-    width: 100%;
+    grid-column: 2;
+    grid-row: 1;
     margin-left: 0;
+    justify-self: end;
   }
 
   .plugin-manager__entry {

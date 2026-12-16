@@ -75,7 +75,7 @@ const workspaceIcon = computed({
 const { t, locale, setLocale } = useI18n();
 const appLocale = useAppLocale(locale, setLocale, () => props.store);
 const shortcuts = useShortcutsDialog();
-const coarsePointer = useMediaQuery("(hover: none) and (pointer: coarse)");
+const coarsePointer = useCoarsePointer();
 
 const {
   channel: updateChannel,
@@ -145,7 +145,7 @@ function togglePdf(value: boolean) {
 // the colors currently on screen instead of an empty map. Cards preview the
 // variant the app is showing: the selected mode, or the OS preference while
 // the mode is "auto".
-const prefersDarkScheme = useMediaQuery("(prefers-color-scheme: dark)");
+const prefersDarkScheme = usePreferredDark();
 const activeMode = computed<"light" | "dark">(() => {
   const mode = settings.value.theme ?? "auto";
   if (mode === "auto") return prefersDarkScheme.value ? "dark" : "light";
@@ -1015,7 +1015,12 @@ async function renameWorkspace(event: Event) {
 </script>
 
 <template>
-  <UiDialog v-model:open="open" class="settings-dialog" :title="$t('settings.title')">
+  <UiDialog
+    v-model:open="open"
+    class="settings-dialog"
+    :title="$t('settings.title')"
+    mobile-fullscreen
+  >
     <template v-if="$slots.default" #trigger>
       <slot />
     </template>
@@ -2073,6 +2078,12 @@ async function renameWorkspace(event: Event) {
   overflow: hidden;
 }
 
+.dialog.settings-dialog .dialog__body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 /* The search field sits above the rail so it reads as a way into the whole
    dialog, not as another option inside a tab. */
 .settings__search {
@@ -2175,27 +2186,28 @@ async function renameWorkspace(event: Event) {
     gap: var(--space-3);
   }
 
-  /* A scrolling strip uses one row of height instead of three, which leaves
-     the panel the space a phone actually needs. */
+  /* Wrap the rail so every section stays visible; a horizontal strip hides
+     half the tabs behind a scrollbar phones do not show. */
   .settings__nav {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-1);
-    padding: 0 0 var(--space-3);
+    padding: 0;
     border-right: none;
-    border-bottom: 1px solid var(--color-border);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-
-  .settings__nav::-webkit-scrollbar {
-    display: none;
+    overflow: visible;
   }
 
   .settings__nav > .settings__tab {
-    flex: none;
-    width: auto;
+    width: 100%;
+    min-height: var(--control-md);
     padding: var(--space-1-5) var(--space-2);
+    font-size: var(--text-sm);
+  }
+}
+
+@media (max-width: 40rem) {
+  .settings__nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

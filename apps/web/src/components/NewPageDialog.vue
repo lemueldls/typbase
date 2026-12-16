@@ -94,7 +94,7 @@ async function submit() {
     <form class="dialog__form" @submit.prevent="submit">
       <Label class="dialog__field">
         <span>{{ $t("newPage.titleField") }}</span>
-        <UiTextField v-model="title" placeholder="Project ideas" autofocus />
+        <UiTextField v-model="title" placeholder="Project ideas" />
       </Label>
 
       <Label class="dialog__field">

@@ -313,8 +313,9 @@ function onCreated(page: PageMeta) {
           @files="emit('openFiles')"
         />
         <UiIconButton
-          :icon="drawer ? 'close' : 'left_panel_close'"
-          :label="drawer ? $t('boot.closeNav') : $t('sidebar.hideSidebar')"
+          v-if="!drawer"
+          icon="left_panel_close"
+          :label="$t('sidebar.hideSidebar')"
           :size="20"
           class="sidebar__collapse"
           @click="emit('collapseRequest')"
@@ -564,7 +565,7 @@ function onCreated(page: PageMeta) {
       <form class="dialog__form" @submit.prevent="rename">
         <Label class="dialog__field">
           <span>{{ $t("sidebar.title") }}</span>
-          <UiTextField v-model="renameTitle" autofocus />
+          <UiTextField v-model="renameTitle" />
         </Label>
 
         <!-- Only a page whose file still follows the title can move, so the

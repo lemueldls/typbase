@@ -37,13 +37,7 @@ const isCurrentMonth = computed(
   () => placeholder.value.year === todayDate.year && placeholder.value.month === todayDate.month,
 );
 
-/** Wide dialogs show the calendar beside the list; narrow ones start with the
- *  list and let the calendar be opened from its section header. */
-const wide = useMediaQuery("(min-width: 48rem)");
-const calendarOpen = ref(wide.value);
-watch(wide, (value) => {
-  calendarOpen.value = value;
-});
+const calendarOpen = ref(true);
 
 /**
  * Picked day. reka's cell trigger selects on click and on Enter/Space, so the
@@ -165,6 +159,7 @@ function goToToday() {
     class="calendar-dialog"
     :title="$t('calendar.title')"
     :description="$t('calendar.description')"
+    mobile-fullscreen
   >
     <template #trigger>
       <slot />

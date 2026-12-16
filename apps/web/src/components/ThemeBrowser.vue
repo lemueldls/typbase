@@ -289,6 +289,7 @@ async function reconnect(): Promise<void> {
     class="theme-browser-dialog"
     :title="$t('themes.title')"
     :description="$t('themes.description')"
+    mobile-fullscreen
   >
     <template #trigger>
       <UiButton>{{ $t("themes.browse") }}</UiButton>

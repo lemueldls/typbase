@@ -19,6 +19,7 @@ const open = defineModel<boolean>("open", { default: false });
     v-model:open="open"
     class="workspace-export-dialog"
     :title="$t('exportWorkspace.title')"
+    mobile-fullscreen
   >
     <template v-if="$slots.default" #trigger>
       <slot />

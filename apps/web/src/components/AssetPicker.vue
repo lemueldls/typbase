@@ -26,6 +26,7 @@ const loading = ref(false);
 const error = ref("");
 const query = ref("");
 const search = useTemplateRef("search");
+const coarsePointer = useCoarsePointer();
 
 /**
  * Delete confirmation. The target lives here so the dialog's close event
@@ -106,6 +107,7 @@ onBeforeUnmount(revoke);
 
 function onOpenAutoFocus(event: Event): void {
   event.preventDefault();
+  if (coarsePointer.value) return;
   void nextTick(() => search.value?.focus());
 }
 

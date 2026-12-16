@@ -20,6 +20,7 @@ const icon = ref<MaterialSymbol>(DEFAULT_WORKSPACE_ICON);
 const busy = ref(false);
 const error = ref("");
 const nameInput = useTemplateRef<{ focus: () => void }>("nameInput");
+const coarsePointer = useCoarsePointer();
 
 const canSubmit = computed(() => name.value.trim().length > 0 && !busy.value);
 
@@ -38,6 +39,7 @@ watch(open, (isOpen) => {
 
 function onOpenAutoFocus(event: Event) {
   event.preventDefault();
+  if (coarsePointer.value) return;
   nameInput.value?.focus();
 }
 

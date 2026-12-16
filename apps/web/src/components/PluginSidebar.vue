@@ -153,6 +153,7 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
       :open="managerOpen"
       :title="$t('plugins.manage')"
       class="plugin-sidebar__dialog"
+      mobile-fullscreen
       @update:open="managerOpen = $event"
     >
       <PluginManager @open-instance="openInstanceById" />

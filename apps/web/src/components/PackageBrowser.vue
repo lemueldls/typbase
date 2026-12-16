@@ -271,6 +271,7 @@ function openRepository(entry: PackageEntry) {
     :style="{ '--package-row-height': rowHeightPx }"
     :title="$t('packages.title')"
     :description="$t('packages.description')"
+    mobile-fullscreen
   >
     <template v-if="$slots.default" #trigger>
       <slot />

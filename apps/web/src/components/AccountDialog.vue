@@ -54,6 +54,7 @@ const removeTarget = ref<AtprotoAccount | null>(null);
 const installBusy = ref(false);
 const previousView = ref<AccountView>("accounts");
 const dialogBody = useTemplateRef<HTMLElement>("dialogBody");
+const coarsePointer = useCoarsePointer();
 
 const activeAccount = computed(
   () =>
@@ -113,8 +114,8 @@ const compactView = computed(
 watch(
   effectiveView,
   () => {
-    const dialog = dialogBody.value?.closest<HTMLElement>(".dialog");
-    if (dialog) dialog.scrollTop = 0;
+    const body = dialogBody.value?.closest<HTMLElement>(".dialog__body");
+    if (body) body.scrollTop = 0;
   },
   { flush: "post" },
 );
@@ -196,10 +197,16 @@ function resetSignIn(): void {
   accountError.value = "";
 }
 
+function focusHandle(): void {
+  // Touch WebViews skip the keyboard for script focus, so let the tap focus it.
+  if (coarsePointer.value) return;
+  void nextTick(() => document.getElementById("account-handle")?.focus());
+}
+
 function openSignIn(): void {
   resetSignIn();
   view.value = "signin";
-  void nextTick(() => document.getElementById("account-handle")?.focus());
+  focusHandle();
 }
 
 function backFromPermissions(): void {
@@ -214,7 +221,7 @@ function backFromPermissions(): void {
     return;
   }
   view.value = "signin";
-  void nextTick(() => document.getElementById("account-handle")?.focus());
+  focusHandle();
 }
 
 function openCreate(): void {

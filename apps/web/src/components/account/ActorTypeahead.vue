@@ -89,6 +89,12 @@ function pick(suggestion: ActorSuggestion): void {
   emit("update:modelValue", suggestion.handle);
   emit("select", suggestion);
 }
+
+function focusField(event: MouseEvent): void {
+  const target = event.target as Element | null;
+  if (target?.closest("input, button, a, select, textarea")) return;
+  (event.currentTarget as HTMLElement).querySelector("input")?.focus();
+}
 </script>
 
 <template>
@@ -104,6 +110,7 @@ function pick(suggestion: ActorSuggestion): void {
         <span
           class="ui-text-field actor-typeahead__field"
           :class="[`ui-text-field--${size}`, { 'ui-text-field--disabled': disabled }]"
+          @click="focusField"
         >
           <MsIcon
             v-if="icon"
@@ -114,6 +121,7 @@ function pick(suggestion: ActorSuggestion): void {
             v-bind="inputAttrs"
             v-model="text"
             class="ui-text-field__input"
+            autocomplete="off"
             :aria-label="label"
             :placeholder="placeholder"
             :disabled="disabled"
@@ -206,7 +214,7 @@ function pick(suggestion: ActorSuggestion): void {
   width: 100%;
   padding: var(--space-2);
   text-align: left;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   cursor: pointer;
   user-select: none;
 }

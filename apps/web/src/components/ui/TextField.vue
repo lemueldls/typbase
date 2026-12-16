@@ -34,6 +34,12 @@ function onInput(event: Event) {
   emit("update:modelValue", (event.target as HTMLInputElement).value);
 }
 
+function focusField(event: MouseEvent): void {
+  const target = event.target as Element | null;
+  if (target?.closest("input, button, a, select, textarea")) return;
+  input.value?.focus();
+}
+
 defineExpose({ input, focus: () => input.value?.focus() });
 </script>
 
@@ -42,6 +48,7 @@ defineExpose({ input, focus: () => input.value?.focus() });
     class="ui-text-field"
     :class="[`ui-text-field--${size}`, { 'ui-text-field--disabled': disabled }, attrs.class]"
     :style="attrs.style"
+    @click="focusField"
   >
     <slot name="leading" />
     <input

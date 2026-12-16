@@ -37,20 +37,24 @@ const describedBy = computed(() => (props.description ? {} : { "aria-describedby
     <AlertDialogPortal>
       <AlertDialogOverlay class="dialog-overlay dialog-overlay--confirm" />
       <AlertDialogContent v-bind="describedBy" class="dialog dialog--confirm">
-        <AlertDialogTitle class="dialog__title">{{ title }}</AlertDialogTitle>
-        <AlertDialogDescription v-if="description" class="dialog__description">
-          {{ description }}
-        </AlertDialogDescription>
+        <header class="dialog__header">
+          <AlertDialogTitle class="dialog__title">{{ title }}</AlertDialogTitle>
+          <AlertDialogDescription v-if="description" class="dialog__description">
+            {{ description }}
+          </AlertDialogDescription>
+        </header>
 
-        <div class="dialog__actions">
-          <AlertDialogCancel as-child>
-            <UiButton variant="ghost">
-              {{ cancelLabel ?? $t("common.cancel") }}
+        <div class="dialog__body">
+          <div class="dialog__actions">
+            <AlertDialogCancel as-child>
+              <UiButton variant="ghost">
+                {{ cancelLabel ?? $t("common.cancel") }}
+              </UiButton>
+            </AlertDialogCancel>
+            <UiButton :variant="danger ? 'danger' : 'primary'" @click="confirm">
+              {{ confirmLabel ?? $t("common.delete") }}
             </UiButton>
-          </AlertDialogCancel>
-          <UiButton :variant="danger ? 'danger' : 'primary'" @click="confirm">
-            {{ confirmLabel ?? $t("common.delete") }}
-          </UiButton>
+          </div>
         </div>
       </AlertDialogContent>
     </AlertDialogPortal>

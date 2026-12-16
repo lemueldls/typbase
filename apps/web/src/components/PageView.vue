@@ -1577,7 +1577,7 @@ function splitScrollMode(): SplitScrollMode {
   return editorDisplay.value?.splitScroll ?? "both";
 }
 
-const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+const reducedMotion = usePreferredReducedMotion();
 
 interface ScrollFollow {
   target: number;
@@ -1630,7 +1630,7 @@ function followScroll(element: HTMLElement, top: number): void {
   const max = Math.max(0, element.scrollHeight - element.clientHeight);
   const target = Math.max(0, Math.min(top, max));
 
-  if (reduceMotion.value) {
+  if (reducedMotion.value === "reduce") {
     stopScrollFollow(element);
     element.scrollTop = target;
     // The settled entry makes the scroll event from this write look ours.

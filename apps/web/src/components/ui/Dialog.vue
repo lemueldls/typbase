@@ -9,8 +9,16 @@ const props = withDefaults(
     layer?: "default" | "top";
     /** Show the corner close button. Footer Cancel/Close dialogs can opt out. */
     closable?: boolean;
+    /** Fill the viewport on phones instead of floating as a card. */
+    mobileFullscreen?: boolean;
   }>(),
-  { title: undefined, description: undefined, layer: "default", closable: true },
+  {
+    title: undefined,
+    description: undefined,
+    layer: "default",
+    closable: true,
+    mobileFullscreen: false,
+  },
 );
 
 const attrs = useAttrs();
@@ -22,10 +30,15 @@ useBackLayer(open);
 
 const emit = defineEmits<{ (e: "openAutoFocus", event: Event): void }>();
 
-// reka-ui always puts an internal aria-describedby id on DialogContent. With no
-// DialogDescription rendered that id points at nothing and reka warns in dev,
-// so drop the attribute when the description is empty. A caller-supplied
-// description reference still wins.
+const coarsePointer = useCoarsePointer();
+
+function onOpenAutoFocus(event: Event): void {
+  // Mobile WebViews suppress the keyboard for script focus.
+  if (coarsePointer.value) event.preventDefault();
+  emit("openAutoFocus", event);
+}
+
+// reka-ui always puts an internal aria-describedby id on DialogContent.
 const contentAttrs = computed(() => ({
   ...attrs,
   ...(!props.description && attrs["aria-describedby"] === undefined
@@ -45,14 +58,22 @@ const contentAttrs = computed(() => ({
       <DialogContent
         v-bind="contentAttrs"
         class="dialog"
-        :class="{ 'dialog--top': layer === 'top', 'dialog--closable': closable }"
-        @open-auto-focus="emit('openAutoFocus', $event)"
+        :class="{
+          'dialog--top': layer === 'top',
+          'dialog--closable': closable,
+          'dialog--mobile-fullscreen': mobileFullscreen,
+        }"
+        @open-auto-focus="onOpenAutoFocus"
       >
-        <DialogTitle v-if="title" class="dialog__title">{{ title }}</DialogTitle>
-        <DialogDescription v-if="description" class="dialog__description">
-          {{ description }}
-        </DialogDescription>
-        <slot />
+        <header v-if="title || description" class="dialog__header">
+          <DialogTitle v-if="title" class="dialog__title">{{ title }}</DialogTitle>
+          <DialogDescription v-if="description" class="dialog__description">
+            {{ description }}
+          </DialogDescription>
+        </header>
+        <div class="dialog__body">
+          <slot />
+        </div>
         <DialogClose
           v-if="closable"
           type="button"
@@ -81,10 +102,12 @@ const contentAttrs = computed(() => ({
   position: fixed;
   top: 50%;
   left: 50%;
+  display: flex;
+  flex-direction: column;
   transform: translate(-50%, -50%);
   width: min(420px, calc(100vw - var(--space-8)));
   max-height: calc(100dvh - var(--space-16) - var(--safe-top) - var(--safe-bottom));
-  overflow-y: auto;
+  overflow: hidden;
   padding: var(--dialog-pad);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -97,10 +120,42 @@ const contentAttrs = computed(() => ({
 .dialog {
   animation: ui-overlay-fade-in var(--motion-fast);
 }
-
 .dialog-overlay[data-state="closed"],
 .dialog[data-state="closed"] {
   animation: ui-overlay-fade-out var(--motion-exit);
+}
+
+.dialog__header {
+  flex: none;
+}
+
+.dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 40rem) {
+  /* Extra `.dialog` outranks per-dialog widths regardless of chunk order. */
+  .dialog.dialog--mobile-fullscreen.dialog {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    padding: calc(var(--dialog-pad) + var(--safe-top)) calc(var(--dialog-pad) + var(--safe-right))
+      calc(var(--dialog-pad) + var(--safe-bottom)) calc(var(--dialog-pad) + var(--safe-left));
+    transform: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .dialog.dialog--mobile-fullscreen.dialog .dialog__close {
+    top: calc(var(--space-3) + var(--safe-top));
+    right: calc(var(--space-3) + var(--safe-right));
+  }
 }
 
 .dialog__title {

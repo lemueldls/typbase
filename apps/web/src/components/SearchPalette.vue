@@ -11,7 +11,7 @@ const emit = defineEmits<{
 }>();
 
 /** Touch devices get a drawer they can swipe or tap away. Desktop gets the box. */
-const isTouch = useMediaQuery("(hover: none) and (pointer: coarse)");
+const isTouch = useCoarsePointer();
 
 /** The drawer is always mounted open, so any close reason surfaces as one event. */
 function onDrawerOpen(open: boolean) {

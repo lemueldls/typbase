@@ -108,6 +108,7 @@ async function addSelected(): Promise<void> {
     layer="top"
     :title="$t('settings.addSystemFonts')"
     :closable="false"
+    mobile-fullscreen
   >
     <p class="system-fonts__hint">{{ $t("settings.systemFontsDialogHint") }}</p>
 

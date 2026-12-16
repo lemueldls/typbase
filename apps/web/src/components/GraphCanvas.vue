@@ -39,6 +39,7 @@ const emit = defineEmits<{
 
 const host = useTemplateRef<HTMLDivElement>("host");
 const canvas = useTemplateRef<HTMLCanvasElement>("canvas");
+const reducedMotion = usePreferredReducedMotion();
 
 const CATEGORY_HUES = ["blue", "cyan", "green", "yellow", "orange", "red", "violet"] as const;
 /** Zoom range. Below 0.15 the graph is a dot cloud, above 4 labels overlap. */
@@ -274,17 +275,13 @@ function fitView(): void {
   if (fit) animateCamera(fit);
 }
 
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 /**
  * Eases the camera to a target instead of snapping. Zoom interpolates in log
  * space so the rate reads even across magnitudes. The center stays linear. A
  * pointer or wheel interaction drops the tween, and reduced-motion snaps.
  */
 function animateCamera(to: { x: number; y: number; k: number }): void {
-  if (prefersReducedMotion()) {
+  if (reducedMotion.value === "reduce") {
     cameraTween = null;
     camera.x = to.x;
     camera.y = to.y;

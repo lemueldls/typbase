@@ -237,6 +237,7 @@ async function addSelected(): Promise<void> {
     class="web-fonts-dialog"
     layer="top"
     :title="$t('settings.webFonts')"
+    mobile-fullscreen
   >
     <p class="web-fonts__hint">{{ $t("settings.webFontsDialogHint") }}</p>
 
