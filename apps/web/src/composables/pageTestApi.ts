@@ -18,8 +18,8 @@ import type { usePlugins } from "./plugins";
 export interface PageTestApiOptions {
   workspace: Ref<WorkspaceStore | undefined>;
   plugins: ReturnType<typeof usePlugins>;
-  openPage: (id: string) => void;
-  setMode: (mode: string) => void;
+  openPage: (id: string, options?: { replace?: boolean }) => void;
+  setMode: (mode: string, options?: { replace?: boolean }) => void;
   searchStatus: () => SearchStatus | null;
   searchQuery: (text: string) => Promise<SearchResultItem[]>;
   openGraph: () => void;
@@ -43,7 +43,7 @@ export interface PageTestApiOptions {
  */
 export function bindPageTestApi(options: PageTestApiOptions): void {
   testApi.openPage = options.openPage;
-  testApi.setMode = (value) => options.setMode(value);
+  testApi.setMode = (value, navOptions) => options.setMode(value, navOptions);
   testApi.searchStatus = () => options.searchStatus();
   testApi.searchQuery = (text) => options.searchQuery(text);
   testApi.openGraph = () => options.openGraph();

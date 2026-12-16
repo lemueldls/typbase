@@ -25,23 +25,9 @@ export const SHOT_SETTINGS = {
     uiDensity: "default",
     uiRadius: "default",
   },
-  "notebook-hero": {
-    theme: "light",
-    themeName: "default",
-    uiSize: "default",
-    uiDensity: "default",
-    uiRadius: "default",
-  },
-  "query-split": {
-    theme: "dark",
-    themeName: "catppuccin",
-    uiSize: "small",
-    uiDensity: "compact",
-    uiRadius: "square",
-  },
   wysiwyg: {
     theme: "light",
-    themeName: "evergarden",
+    themeName: "catppuccin",
     uiSize: "large",
     uiDensity: "spacious",
     uiRadius: "round",
@@ -225,7 +211,7 @@ export async function installCursor(context) {
           cursor.style.setProperty("--ripple-scale", (1.35 + random() * 0.3).toFixed(2));
           cursor.style.setProperty("--ripple-duration", `${280 + Math.round(random() * 80)}ms`);
           // Restart the ripple animation on every click.
-          void cursor.offsetWidth;
+          cursor.offsetWidth;
           cursor.classList.add("is-clicked");
         },
         true,
@@ -360,6 +346,74 @@ export async function show(page, pageId, mode, { editor = true } = {}) {
       { timeout: 20_000 },
     )
     .catch(() => console.log("[warn] diagnostics still present"));
+}
+
+async function preloadView(page, pageId, mode) {
+  const expectedTitle = await page.evaluate(
+    ({ id, viewMode }) => {
+      const api = window.__typbase;
+      const title = api.store?.getPage(id)?.title ?? "";
+      api.openPage(id, { replace: true });
+      api.setMode(viewMode, { replace: true });
+
+      return title;
+    },
+    { id: pageId, viewMode: mode },
+  );
+
+  await page.waitForFunction(
+    ({ id, expectedTitle: title, viewMode }) => {
+      const api = window.__typbase;
+      if (api.pageId !== id || api.mode?.() !== viewMode || !api.fileId) return false;
+      const shown = document.querySelector(".page-view__title")?.textContent?.trim() ?? "";
+
+      return !title || shown === title;
+    },
+    { id: pageId, expectedTitle, viewMode: mode },
+    { timeout: 120_000 },
+  );
+
+  if (mode === "write") {
+    await page
+      .waitForSelector(".cm-content .typst-render, .tb-cell-output", { timeout: 60_000 })
+      .catch(() => console.log(`[warn] no rendered block on ${expectedTitle || pageId}`));
+    await page.waitForFunction(() => !document.querySelector(".paged-preview"), null, {
+      timeout: 20_000,
+    });
+  } else if (mode === "split" || mode === "read") {
+    await waitForPreview(page);
+  }
+
+  // Page content can introduce CSS faces the engine fonts did not cover, so
+  // wait after the render instead of only at boot.
+  await page.waitForFunction(() => document.fonts.status === "loaded", null, { timeout: 60_000 });
+  await page
+    .waitForFunction(() => !document.querySelector(".page-view__loading"), null, {
+      timeout: 20_000,
+    })
+    .catch(() => {});
+  if (mode === "write") {
+    await page
+      .waitForFunction(
+        () => !document.querySelector(".cm-lintRange-error, .cm-lintRange-warning"),
+        null,
+        { timeout: 20_000 },
+      )
+      .catch(() => {});
+  }
+}
+
+/**
+ * Visits pages in each mode before a take so the page docs, engine fonts, and
+ * module-level frame caches are warm. Navigation replaces the current history
+ * entry, keeping the take's back/forward controls in their fresh state.
+ */
+export async function preloadPages(page, pageIds, modes = ["write", "split"]) {
+  for (const mode of modes) {
+    for (const pageId of pageIds) {
+      await preloadView(page, pageId, mode);
+    }
+  }
 }
 
 /** Glides the visible cursor to a locator and clicks it. */

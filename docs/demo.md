@@ -10,7 +10,7 @@ The demo scripts seed one deterministic workspace through `scripts/demo/seed.mjs
 
 ## Scripts
 
-- `node scripts/demo/capture.mjs`: `wysiwyg.png`, `query-split.png`, and `notebook-hero.png` in `docs/images/`.
+- `node scripts/demo/capture.mjs`: `wysiwyg.png` in `docs/images/`.
 - `node scripts/demo/hero.mjs`: `docs/video/hero.mp4`, `docs/images/hero.gif`, and `docs/images/hero-poster.png`.
 - `node scripts/demo/store.mjs`: Play Store screenshots under `docs/store/play-phone`, `play-tablet-7`, and `play-tablet-10`. Use `--device=` or `--only=` to narrow a run.
 
@@ -20,5 +20,6 @@ The hero capture is `1280x800` and runs about 48 seconds. The GIF is scaled to 1
 
 - At 1280 the backlinks rail is a third pane. The graph scene has no backdrop, so the graph toolbar, switch, and nodes are clickable.
 - Below the threshold the rail floats. Opening the graph from the floating rail closes it first, so the graph still gets the pane.
+- Before the take, the script visits every workspace page in write and split mode with replace navigation. That warms page docs, fonts, and frame render caches, and the final trim drops the pass so the recording still starts on a clean history.
 - The app bar is on by default and is part of the frame. The hero applies the dark theme and the default sizing, but app bar visibility is device-local and is not part of `SHOT_SETTINGS`.
 - If you change the viewport, the sidebar width, or the inline threshold, check the backlinks scene first. A floating rail with a visible backdrop means the graph clicks will land on the backdrop instead of the canvas.

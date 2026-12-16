@@ -18,6 +18,7 @@ import {
   hoverToken,
   installChromePreferences,
   installCursor,
+  preloadPages,
   seedBeforeBoot,
   show,
 } from "./app.mjs";
@@ -159,11 +160,27 @@ async function main() {
   await boot(page);
   await applySettings(page, SHOT_SETTINGS["hero"]);
 
+  // Warm every workspace page in both editable modes before the take. The
+  // page docs, engine fonts, and frame render caches stay in memory, and the
+  // replace navigation leaves the back/forward state untouched. Trimmed out.
+  const pageIds = await page.evaluate(() =>
+    window.__typbase.store.listPages().map((entry) => entry.id),
+  );
+  await preloadPages(
+    page,
+    [...pageIds.filter((id) => id !== ids.home), ids.home],
+    ["write", "split"],
+  );
+  await preloadPages(page, [ids.home], ["write"]);
+  // Stage the opening frame and let the final preload mode switch land before
+  // the trim starts. Otherwise the pre-roll can catch the previous split view.
+  await show(page, ids.home, "write");
+  await pause(page, 400);
+
   const start = Date.now();
 
   try {
     // await titleCard(page);
-    await show(page, ids.home, "write");
     await pause(page, 500);
     await clickMode(page, "Split");
     await pause(page, 600);
@@ -201,9 +218,10 @@ async function main() {
     await acceptCompletion(page, "fib");
     await page.keyboard.type("(10).", { delay: 90 });
     await pause(page, 600);
-    // Make sure no completion popup lingers into the next scene.
     await page.keyboard.press("Escape");
-    await pause(page, 250);
+    await pause(page, 300);
+    await page.keyboard.press("Enter");
+    await pause(page, 600);
 
     // Hover info: the computed bindings, not just function docs.
     await hoverToken(page, "nums", 800);
@@ -268,7 +286,7 @@ async function main() {
       api.view.focus();
     });
     await page.keyboard.press("Enter");
-    await page.keyboard.press("Enter");
+    await pause(page, 500);
     await page.keyboard.type("The ratio of consecutive terms approaches $phi.alt", {
       delay: 80,
     });

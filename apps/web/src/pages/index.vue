@@ -522,7 +522,7 @@ function afterBoot(): void {
     workspace,
     plugins,
     openPage,
-    setMode: (value) => void setMode(value as ViewModeId),
+    setMode: (value, options) => void setMode(value as ViewModeId, options),
     searchStatus: () => searchStatus.value,
     searchQuery: async (text) => {
       const manager =
@@ -924,8 +924,8 @@ watch(dataRevision, () => {
   if (changed) syncRoute("replace");
 });
 
-function openPage(id: string) {
-  const historyMode = takeLayerHistory();
+function openPage(id: string, options?: { replace?: boolean }) {
+  const historyMode = options?.replace ? "replace" : takeLayerHistory();
   closeNavLayer(); // drawer interactions close after selection
   currentPluginId.value = null; // opening a page leaves the other panes
   currentChatId.value = null;
@@ -1192,11 +1192,11 @@ useEventListener("pagehide", () => {
   void workspace.value?.flush();
 });
 
-async function setMode(value: ViewModeId) {
+async function setMode(value: ViewModeId, options?: { replace?: boolean }) {
   requestedMode.value = value === "write" ? null : value;
   // A mode picked from the menu is one navigation: the menu's entry is
   // replaced, so its deferred `history.back()` cannot drop the new `?mode=`.
-  syncRoute(takeLayerHistory());
+  syncRoute(options?.replace ? "replace" : takeLayerHistory());
 }
 
 // One route owns the root alias and `/w/<id>`. A fixed key keeps the shell

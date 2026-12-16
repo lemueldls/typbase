@@ -227,12 +227,18 @@
   text-align: inherit;
 }
 
-.typst-html :where(ul.tb-html-list, ol.tb-html-list, dl.tb-html-list) {
+.typst-html :where(ul.tb-html-list) {
   margin: 0;
-  padding-inline-start: 1.2em;
+  padding-inline-start: 0.9em;
+}
+
+.typst-html :where(ol.tb-html-list) {
+  margin: 0;
+  padding-inline-start: 1.25em;
 }
 
 .typst-html :where(dl.tb-html-list) {
+  margin: 0;
   padding-inline-start: 0;
 }
 
@@ -498,6 +504,10 @@
 
 .typ-heading-marker {
   color: var(--typst-color-text-secondary);
+  font-feature-settings:
+    "calt" 0,
+    "liga" 0,
+    "clig" 0;
 }
 
 .typ-marker {

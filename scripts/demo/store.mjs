@@ -51,8 +51,8 @@ const pause = (page, ms) => page.waitForTimeout(ms);
  * radius stay at the defaults.
  */
 const STORE_SETTINGS = {
-  light: { ...SHOT_SETTINGS["notebook-hero"], uiSize: "large" },
-  dark: { ...SHOT_SETTINGS["query-split"], uiSize: "large" },
+  light: { ...SHOT_SETTINGS["hero"], uiSize: "large" },
+  dark: { ...SHOT_SETTINGS["wysiwyg"], uiSize: "large" },
 };
 
 /** Newest daily note with prose. The seed leaves today blank on purpose. */

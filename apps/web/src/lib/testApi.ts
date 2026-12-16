@@ -35,10 +35,10 @@ export interface TypbaseTestApi {
   fileId: FileId | null;
   /** The active page id, or null. */
   pageId: string | null;
-  /** Navigate without a reload. */
-  openPage: ((id: string) => void) | null;
-  /** Switch view mode without a reload. */
-  setMode: ((mode: string) => void) | null;
+  /** Navigate without a reload. `replace` keeps the history entry. */
+  openPage: ((id: string, options?: { replace?: boolean }) => void) | null;
+  /** Switch view mode without a reload. `replace` keeps the history entry. */
+  setMode: ((mode: string, options?: { replace?: boolean }) => void) | null;
   /** The view mode PageView is currently in. */
   mode: (() => string) | null;
   /** Engine health status: "ok" | "recovering" | "failed". */

@@ -13,18 +13,6 @@ import {
   waitForPreview,
 } from "./app.mjs";
 
-/**
- * Captures the demo stills into docs/images/ against a running dev server.
- *
- *   pnpm dev                     # in another terminal
- *   node scripts/demo/capture.mjs [--only=notebook-hero]
- *
- * The workspace is built inside the app through its own storage package, so
- * every run starts from the same state. Each shot runs in its own theme and
- * sizing preset. The demo workspace has no plugins installed. See
- * docs/demo.md.
- */
-
 const argv = process.argv.slice(2);
 const only = argv.find((arg) => arg.startsWith("--only="))?.split("=")[1];
 
@@ -52,25 +40,6 @@ async function main() {
     await boot(page);
 
     const wanted = (name) => !only || only === name;
-
-    if (wanted("notebook-hero")) {
-      await applySettings(page, SHOT_SETTINGS["notebook-hero"]);
-      await show(page, ids.attention, "write");
-      await page.waitForSelector(".tb-cell-output:not(.tb-cell-output--empty)", {
-        timeout: 60_000,
-      });
-      await page.waitForSelector(".tb-cell-output svg", { timeout: 60_000 });
-      await page.waitForTimeout(400);
-      await shot(page, "notebook-hero");
-    }
-
-    if (wanted("query-split")) {
-      await applySettings(page, SHOT_SETTINGS["query-split"]);
-      await show(page, ids.home, "split");
-      await waitForPreview(page);
-      await page.waitForTimeout(400);
-      await shot(page, "query-split");
-    }
 
     if (wanted("wysiwyg")) {
       await applySettings(page, SHOT_SETTINGS.wysiwyg);
