@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { WorkspaceInfo } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
+
+import { DEFAULT_SETTINGS, type WorkspaceInfo } from "@typbase/typing";
 
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
 
@@ -77,7 +78,7 @@ async function submit() {
         <MsIcon :name="icon" :size="22" />
       </span>
       <span class="ws-dialog__preview-name">
-        {{ name.trim() || props.workspace?.name || t("switcher.createTitle") }}
+        {{ name.trim() || props.workspace?.name || DEFAULT_SETTINGS.name }}
       </span>
     </div>
 
