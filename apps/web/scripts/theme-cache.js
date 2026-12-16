@@ -59,7 +59,7 @@
       root.dataset.theme = "dark";
       root.style.colorScheme = "dark";
     }
-    root.style.backgroundColor = dark ? "#0d0e0f" : "#e7eae8";
+    root.style.backgroundColor = dark ? "#0d0e0f" : "#fcfcfc";
   } catch {
     // The CSS fallback still supplies the backdrop.
   }

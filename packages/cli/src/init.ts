@@ -8,7 +8,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const LIGHT_SEEDS: Record<ThemeSeedToken, string> = {
-  backdrop: "#e7eae8",
+  backdrop: "#fcfcfc",
   surface: "#f9f9f8",
   surface2: "#f1f3f2",
   surface3: "#e7eae8",

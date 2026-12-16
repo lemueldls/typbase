@@ -134,9 +134,9 @@ describe("skin schema", () => {
 
     const result = validateSkin(skin);
     expect(result.ok).toBe(true);
-    expect(result.value?.palette.light.backdrop).toBe(
-      backdropFor({ surface: "#ffffff", surface3: "#777777" }, "light"),
-    );
+    expect(result.value?.palette.light.backdrop).toBe(backdropFor({ surface: "#ffffff" }, "light"));
+    expect(result.value?.palette.light.backdrop).toBe("#ffffff");
+    expect(backdropFor({ surface: "#cccccc" }, "light")).toBe("#e6e6e6");
   });
 
   it("maps a skin into workspace settings", () => {

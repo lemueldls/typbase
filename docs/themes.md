@@ -19,7 +19,7 @@ The full palette is explicit, so applying a theme does not depend on the app's
 named-theme registry. `backdrop`, the soft status backgrounds, and `overlay`
 are part of the palette and are validated with the rest. A palette written
 before `backdrop` was a token still validates: the validator derives one from
-`surface` and `surface3`.
+`surface`.
 
 ## Records
 

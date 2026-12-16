@@ -55,7 +55,7 @@ export const THEMES: ThemeDefinition[] = [
         blue: "#2f6f9f",
         violet: "#6b538f",
         code: "#f1f4f2",
-        backdrop: "#e7eae8",
+        backdrop: "#fcfcfc",
       },
       dark: {
         surface: "#18191a",
@@ -107,7 +107,7 @@ export const THEMES: ThemeDefinition[] = [
         blue: "#1e66f5",
         violet: "#8839ef",
         code: "#e6e9ef",
-        backdrop: "#dce0e8",
+        backdrop: "#f7f8fa",
       },
       dark: {
         surface: "#1e1e2e",
@@ -159,7 +159,7 @@ export const THEMES: ThemeDefinition[] = [
         blue: "#81a1c1",
         violet: "#b48ead",
         code: "#e5e9f0",
-        backdrop: "#d8dee9",
+        backdrop: "#f6f7fa",
       },
       dark: {
         surface: "#2e3440",
@@ -211,7 +211,7 @@ export const THEMES: ThemeDefinition[] = [
         blue: "#076678",
         violet: "#8f3f71",
         code: "#f2e5bc",
-        backdrop: "#ebdbb2",
+        backdrop: "#fdf8e3",
       },
       dark: {
         surface: "#282828",
@@ -263,7 +263,7 @@ export const THEMES: ThemeDefinition[] = [
         blue: "#3d6a99",
         violet: "#7d5a9e",
         code: "#e9e1db",
-        backdrop: "#d9d3ce",
+        backdrop: "#f8f8f8",
       },
       dark: {
         surface: "#292522",
@@ -315,7 +315,7 @@ export const THEMES: ThemeDefinition[] = [
         blue: "#907aa9",
         violet: "#ea9d34",
         code: "#f2e9e1",
-        backdrop: "#f2e9e1",
+        backdrop: "#fffdf9",
       },
       dark: {
         surface: "#191724",
@@ -367,7 +367,7 @@ export const THEMES: ThemeDefinition[] = [
         blue: "#8294ad",
         violet: "#a08bb0",
         code: "#ede5da",
-        backdrop: "#e8ded5",
+        backdrop: "#faf7f3",
       },
       dark: {
         surface: "#232a2e",

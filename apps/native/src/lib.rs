@@ -89,7 +89,7 @@ pub fn run() {
 
             #[cfg(desktop)]
             let win_builder = win_builder
-                // .background_color("#e7eae8".parse::<Color>().unwrap())
+                // .background_color("#fcfcfc".parse::<Color>().unwrap())
                 .title("Typbase")
                 .on_document_title_changed(|window, title| {
                     if !title.is_empty() {

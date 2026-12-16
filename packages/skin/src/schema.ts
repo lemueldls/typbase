@@ -224,7 +224,7 @@ function paletteValue(
   }
   if (!ok || !palette.surface || !palette.surface3) return null;
 
-  palette.backdrop ??= backdropFor({ surface: palette.surface, surface3: palette.surface3 }, mode);
+  palette.backdrop ??= backdropFor({ surface: palette.surface }, mode);
 
   return palette as ThemePaletteTokens;
 }
@@ -592,18 +592,14 @@ function fontFeatureSettings(typography: SkinTypography): string {
   return features.length ? features.join(", ") : "normal";
 }
 
-/**
- * A backdrop for palettes written before `backdrop` became a palette token.
- * Light themes take the authored step below the page, `surface3`. Dark themes
- * darken their surface, since the ramp steps up instead.
- */
+/** A backdrop for palettes written before `backdrop` became a palette token. */
 export function backdropFor(
-  palette: Pick<ThemePaletteTokens, "surface" | "surface3">,
+  palette: Pick<ThemePaletteTokens, "surface">,
   mode: "light" | "dark" = "light",
 ): string {
   const dark = mode === "dark" || relativeLuminance(parseColor(palette.surface)) < 0.35;
 
-  return dark ? mixHex("#000000", palette.surface, 0.48) : palette.surface3;
+  return dark ? mixHex("#000000", palette.surface, 0.48) : mixHex("#ffffff", palette.surface, 0.5);
 }
 
 /**
