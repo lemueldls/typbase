@@ -62,7 +62,7 @@ impl TypstState {
 
         let mut ctx = self.render_context(id).unwrap();
         let (document, diagnostics) =
-            render_html_ctx_with_options(&mut ctx, &blocks, frame_unsupported.unwrap_or(false));
+            render_html_ctx(&mut ctx, &blocks, frame_unsupported.unwrap_or(false));
 
         Ok(RenderHtmlResult {
             document,
@@ -105,14 +105,6 @@ impl TypstState {
 /// until it compiles or the divergence cap is hit. HTML output leaves this
 /// off, so it keeps upstream behavior. Publishing and exports turn it on.
 pub(crate) fn render_html_ctx(
-    ctx: &mut RenderContext<'_>,
-    blocks: &[SynthBlock],
-) -> (Option<String>, Vec<TypstDiagnostic>) {
-    render_html_ctx_with_options(ctx, blocks, false)
-}
-
-/// [`render_html_ctx`] with an explicit unsupported-content framing mode.
-pub(crate) fn render_html_ctx_with_options(
     ctx: &mut RenderContext<'_>,
     blocks: &[SynthBlock],
     frame_unsupported: bool,

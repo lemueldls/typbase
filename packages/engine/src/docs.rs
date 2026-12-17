@@ -10,7 +10,7 @@ use typst_syntax::Source;
 
 use crate::{
     bindings::{TypstDocs, TypstDocsDefinition, TypstDocsParam, TypstFileId},
-    renderer::html::document::render_html_ctx_with_options,
+    renderer::html::document::render_html_ctx,
     source::{RenderTarget, SynthLayout, SynthResult, sync_source_state_with_layout},
     state::TypstState,
 };
@@ -253,7 +253,7 @@ impl TypstState {
         );
         let html = {
             let mut ctx = self.render_context(docs_id).unwrap();
-            let (document, _diagnostics) = render_html_ctx_with_options(&mut ctx, &blocks, false);
+            let (document, _diagnostics) = render_html_ctx(&mut ctx, &blocks, false);
             document.as_deref().map(body_inner_html).unwrap_or_default()
         };
         self.world.main_id = previous_main;
@@ -280,7 +280,7 @@ impl TypstState {
         );
         let (html, diagnostics) = {
             let mut ctx = self.render_context(&example_id).unwrap();
-            let (document, diagnostics) = render_html_ctx_with_options(&mut ctx, &blocks, true);
+            let (document, diagnostics) = render_html_ctx(&mut ctx, &blocks, true);
             (document.as_deref().map(body_inner_html), diagnostics)
         };
         self.world.main_id = previous_main;

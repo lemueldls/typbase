@@ -494,11 +494,8 @@ fn document_html_frames_unsupported_blocks() {
         &mut state,
     );
     let mut ctx = state.render_context(&id).unwrap();
-    let (document, diagnostics) = crate::renderer::html::document::render_html_ctx_with_options(
-        &mut ctx,
-        &result.blocks,
-        true,
-    );
+    let (document, diagnostics) =
+        crate::renderer::html::document::render_html_ctx(&mut ctx, &result.blocks, true);
     let html = document.expect("framed document did not produce HTML");
 
     assert!(html.contains("<svg"), "{html}");
@@ -831,11 +828,8 @@ $ integral_smash(c+d)^smash(u+v) $
         &mut state,
     );
     let mut ctx = state.render_context(&id).unwrap();
-    let (document, diagnostics) = crate::renderer::html::document::render_html_ctx_with_options(
-        &mut ctx,
-        &result.blocks,
-        true,
-    );
+    let (document, diagnostics) =
+        crate::renderer::html::document::render_html_ctx(&mut ctx, &result.blocks, true);
     let html = document.expect("framed document did not produce HTML");
 
     assert!(html.contains("<svg"), "{html}");
@@ -1055,11 +1049,8 @@ fn semantic_document_uses_positioned_html_math_and_css() {
         &mut state,
     );
     let mut ctx = state.render_context(&id).unwrap();
-    let (document, diagnostics) = crate::renderer::html::document::render_html_ctx_with_options(
-        &mut ctx,
-        &result.blocks,
-        true,
-    );
+    let (document, diagnostics) =
+        crate::renderer::html::document::render_html_ctx(&mut ctx, &result.blocks, true);
     let html = document.expect("math document did not produce HTML");
 
     assert!(html.contains("tb-math-inline"), "{html}");
