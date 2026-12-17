@@ -11,7 +11,8 @@ use typst_library::{
     },
     introspection::{Counter, DocumentIntrospection, Locator, QueryIntrospection},
     layout::{
-        AlignElem, BlockElem, BoxElem, FixedAlignment, HElem, OuterVAlignment, Sizing,
+        AlignElem, BlockElem, BoxElem, FixedAlignment, HAlignment, HElem, OuterVAlignment, Sizing,
+        VAlignment,
         resolve::{Cell, CellGrid, Entry, Header},
     },
     math::{EquationElem, ir::resolve_equation},
@@ -19,9 +20,9 @@ use typst_library::{
         Attribution, BibliographyElem, CiteElem, CiteGroup, CslIndentElem, CslLightElem,
         Destination, DirectLinkElem, DividerElem, EarlyLinkResolver, EmphElem, EnumElem,
         FigureCaption, FigureElem, FootnoteContainer, FootnoteElem, FootnoteEntry, FootnoteMarker,
-        HeadingElem, LinkElem, LinkTarget, ListElem, OutlineElem, OutlineEntry, OutlineNode,
-        ParElem, ParbreakElem, QuoteElem, RefElem, StrongElem, TableCell, TableElem, TermsElem,
-        TitleElem, Works,
+        HeadingElem, LinkElem, LinkTarget, ListElem, Numbering, OutlineElem, OutlineEntry,
+        OutlineNode, ParElem, ParbreakElem, QuoteElem, RefElem, StrongElem, TableCell, TableElem,
+        TermsElem, TitleElem, Works,
     },
     routines::Arenas,
     text::{
@@ -133,32 +134,135 @@ const LIST_RULE: ShowFn<ListElem> = |elem, _, styles| {
     ))
 };
 
-const ENUM_RULE: ShowFn<EnumElem> = |elem, _, styles| {
-    let mut ol = HtmlElem::new(tag::ol);
+const ENUM_RULE: ShowFn<EnumElem> = |elem, engine, styles| {
+    let numbering = elem.numbering.get_ref(styles);
+    let reversed = elem.reversed.get(styles);
+    let full = elem.full.get(styles);
+    let tight = elem.tight.get(styles);
+    let indent = elem.indent.get(styles);
+    let body_indent = elem.body_indent.get(styles);
+    let number_align = elem.number_align.get(styles);
+    let marker_align = match number_align.x() {
+        Some(HAlignment::Start) => "start",
+        Some(HAlignment::Left) => "left",
+        Some(HAlignment::Center) => "center",
+        Some(HAlignment::Right) => "right",
+        Some(HAlignment::End) | None => "end",
+    };
+    let items_align = match number_align.y() {
+        Some(VAlignment::Top) => "start",
+        Some(VAlignment::Horizon) => "center",
+        Some(VAlignment::Bottom) => "end",
+        None => "baseline",
+    };
 
-    if elem.reversed.get(styles) {
+    let mut items = Vec::new();
+    let mut number = elem.start.get(styles).unwrap_or_else(|| {
+        if reversed {
+            elem.children.len() as u64
+        } else {
+            1
+        }
+    });
+    let first_number = number;
+    let mut parents = styles.get_cloned(EnumElem::parents);
+
+    for item in &elem.children {
+        number = item.number.get(styles).unwrap_or(number);
+        let context = Context::new(None, Some(styles));
+        let resolved = if full {
+            parents.push(number);
+            let content = numbering
+                .apply(engine, context.track(), item.span(), &parents)?
+                .display();
+            parents.pop();
+            content
+        } else {
+            match numbering {
+                Numbering::Pattern(pattern) => {
+                    TextElem::packed(pattern.apply_kth(engine, item.span(), parents.len(), number))
+                }
+                other => {
+                    other
+                        .apply(engine, context.track(), item.span(), &[number])?
+                        .display()
+                }
+            }
+        };
+
+        let mut body = item.body.clone();
+        if !tight {
+            body += ParbreakElem::shared();
+        }
+
+        let mut item_parents = parents.clone();
+        item_parents.clear();
+        item_parents.push(number);
+        let body = body.set(EnumElem::parents, item_parents);
+
+        let marker = HtmlElem::new(tag::span)
+            .with_attr(attr::class, "typst-enum-marker")
+            .with_css(
+                css::Properties::new()
+                    .with("text-align", marker_align)
+                    .with("white-space", "pre-wrap"),
+            )
+            .with_body(Some(resolved))
+            .pack();
+
+        let body = HtmlElem::new(tag::div)
+            .with_attr(attr::class, "typst-enum-body")
+            .with_css(css::Properties::new().with("min-width", "0"))
+            .with_body(Some(body))
+            .pack();
+
+        // fallback columns first so engines without subgrid still lay out the row
+        let li = HtmlElem::new(tag::li)
+            .with_attr(attr::value, eco_format!("{number}"))
+            .with_attr(
+                attr::style,
+                "grid-template-columns: max-content minmax(0, 1fr); \
+                 grid-template-columns: subgrid",
+            )
+            .with_css(
+                css::Properties::new()
+                    .with("display", "grid")
+                    .with("grid-column", "1 / -1")
+                    .with("column-gap", length_css(body_indent))
+                    .with("align-items", items_align)
+                    .with("margin", "0"),
+            )
+            .with_body(Some(Content::sequence([marker, body])))
+            .pack()
+            .spanned(item.span());
+        items.push(li);
+
+        number = if reversed {
+            number.saturating_sub(1)
+        } else {
+            number.saturating_add(1)
+        };
+    }
+
+    let mut ol = HtmlElem::new(tag::ol)
+        .with_attr(attr::start, eco_format!("{first_number}"))
+        // block conversion strips generated `display`; keep it in the attr to survive that
+        .with_attr(attr::style, "display: grid")
+        .with_css(
+            css::Properties::new()
+                .with("grid-template-columns", "max-content minmax(0, 1fr)")
+                .with("column-gap", length_css(body_indent))
+                .with("padding-inline-start", length_css(indent))
+                .with("list-style-type", "none"),
+        );
+    if reversed {
         ol = ol.with_attr(attr::reversed, "reversed");
     }
 
-    if let Some(n) = elem.start.get(styles).custom() {
-        ol = ol.with_attr(attr::start, eco_format!("{n}"));
-    }
-
-    let body = Content::sequence(elem.children.iter().map(|item| {
-        let mut li = HtmlElem::new(tag::li);
-        if let Smart::Custom(nr) = item.number.get(styles) {
-            li = li.with_attr(attr::value, eco_format!("{nr}"));
-        }
-        // Text in wide enums shall always turn into paragraphs.
-        let mut body = item.body.clone();
-        if !elem.tight.get(styles) {
-            body += ParbreakElem::shared();
-        }
-        li.with_body(Some(body)).pack().spanned(item.span())
-    }));
-
     Ok(BlockElem::packed(
-        ol.with_body(Some(body)).pack().spanned(elem.span()),
+        ol.with_body(Some(Content::sequence(items)))
+            .pack()
+            .spanned(elem.span()),
     ))
 };
 

@@ -253,18 +253,18 @@ fn ordered_list_items_keep_their_numbers() {
     let text = "+ one\n+ two\n";
     let (render, _state) = render(text);
     assert_eq!(render.frames.len(), 2);
+    let first = &render.frames[0].render.html;
     assert!(
-        render.frames[0]
-            .render
-            .html
-            .contains("<ol class=\"tb-html-list\" start=\"1\">")
+        first.contains("<ol class=\"tb-html-list\" start=\"1\""),
+        "{first}"
     );
+    assert!(first.contains(">1.</span>"), "{first}");
+    let second = &render.frames[1].render.html;
     assert!(
-        render.frames[1]
-            .render
-            .html
-            .contains("<ol class=\"tb-html-list\" start=\"2\">")
+        second.contains("<ol class=\"tb-html-list\" start=\"2\""),
+        "{second}"
     );
+    assert!(second.contains(">2.</span>"), "{second}");
 }
 
 #[test]
@@ -1172,4 +1172,58 @@ fn image_block_keeps_intrinsic_width_in_html_layout() {
         !html.contains("style=\"display: block; width: 100%\""),
         "image element was stretched by its block wrapper: {html}"
     );
+}
+
+#[test]
+fn enum_numbering_renders_markers() {
+    let text = concat!(
+        "#set enum(numbering: \"(i)\")\n\n",
+        "+ one\n",
+        "+ two\n\n",
+        "#set enum(numbering: n => super[#n])\n",
+        "+ alpha\n",
+        "+ beta\n\n",
+        "#set enum(numbering: \"1.\")\n",
+        "#enum(enum.item(5)[five], enum.item(7)[seven])\n",
+    );
+    let (render, _) = render(text);
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    assert!(html.contains(">(i)</span>"), "{html}");
+    assert!(html.contains(">(ii)</span>"), "{html}");
+    assert!(html.contains("<sup>"), "{html}");
+    assert!(html.contains(">5.</span>"), "{html}");
+    assert!(html.contains(">7.</span>"), "{html}");
+    assert!(!html.contains("list-style-type: decimal"), "{html}");
+}
+
+#[test]
+fn enum_nested_full_and_reversed_numbering() {
+    let text = concat!(
+        "#set enum(numbering: \"1.a)\", full: true)\n",
+        "+ outer\n",
+        "  + inner one\n",
+        "  + inner two\n\n",
+        "#set enum(numbering: \"(i)\", reversed: true)\n",
+        "+ first\n",
+        "+ second\n",
+    );
+    let (render, _) = render(text);
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    assert!(html.contains(">1)</span>"), "{html}");
+    assert!(html.contains(">1.a)</span>"), "{html}");
+    assert!(html.contains(">1.b)</span>"), "{html}");
+    assert!(html.contains(">(ii)</span>"), "{html}");
+    assert!(html.contains(">(i)</span>"), "{html}");
 }
