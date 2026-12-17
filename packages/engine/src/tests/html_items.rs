@@ -1,5 +1,8 @@
 use crate::{
-    renderer::html::items::{HtmlItemKind, HtmlTooltipKind, chunk_by_html_items},
+    renderer::html::items::{
+        HtmlItemKind, HtmlTooltipKind, chunk_by_html_items, chunk_by_html_items_with_layout,
+    },
+    source::SynthLayout,
     tests::harness,
 };
 
@@ -1125,5 +1128,48 @@ fn unencodable_inline_math_uses_svg_frame_without_mathml() {
             .any(|diagnostic| diagnostic.message.contains("ignored")),
         "{:#?}",
         render.diagnostics
+    );
+}
+
+#[test]
+fn image_block_keeps_intrinsic_width_in_html_layout() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    let source = state.create_file_id("/test.svg");
+    state.insert_file(
+        &source,
+        br#"<svg xmlns="http://www.w3.org/2000/svg" width="152" height="152"><rect width="152" height="152" fill="red"/></svg>"#.to_vec(),
+    );
+    let id = harness::page(&mut state, "image_block");
+    let text = "#image(\"/test.svg\")\n";
+    state.insert_source(&id, text.to_string());
+    let render = chunk_by_html_items_with_layout(
+        &id,
+        text,
+        "",
+        None,
+        false,
+        None,
+        SynthLayout::Blocks,
+        &mut state,
+    );
+    let html = render
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<String>();
+    assert!(render.diagnostics.is_empty(), "{:#?}", render.diagnostics);
+    assert!(html.contains("<img"), "{html}");
+    assert!(
+        html.contains("<div style=\"width: 100%\"><img"),
+        "image should sit in a block wrapper: {html}"
+    );
+    assert!(
+        !html.contains("style=\"display: block; width: 100%\""),
+        "image element was stretched by its block wrapper: {html}"
     );
 }

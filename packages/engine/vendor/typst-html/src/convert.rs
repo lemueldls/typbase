@@ -915,7 +915,16 @@ fn make_block_level(node: &mut HtmlNode) -> Result<(), Unblockable> {
         {
             Some(property::Display::BlockMath)
         }
-        HtmlNode::Element(element) => property::Display::default_for(element.tag),
+        HtmlNode::Element(element) => {
+            if matches!(
+                element.tag.resolve().as_str(),
+                "img" | "svg" | "canvas" | "video" | "audio" | "iframe" | "object" | "embed"
+            ) {
+                return Err(Unblockable);
+            }
+
+            property::Display::default_for(element.tag)
+        }
         HtmlNode::Frame(_) => Some(property::Display::Inline),
         _ => return Err(Unblockable),
     };
