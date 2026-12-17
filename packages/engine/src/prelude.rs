@@ -3,7 +3,7 @@
 //!
 //! `TYPBASE_LIB` is inserted into the world once at construction and imported
 //! by the generated prelude as `typbase`. It exports `query`, `page-link`,
-//! `embed`, and `section`. The prelude also binds `theme`, `note`,
+//! `embed`, `callout`, and `section`. The prelude also binds `theme`, `note`,
 //! and the host values under `sys.inputs`. `style_prelude` builds the canonical
 //! document style (theme, body text, headings, links, strokes, math and raw
 //! fonts, code-block theme). The same text is exposed to JS through
@@ -38,20 +38,7 @@ use crate::{bindings::TypstFileId, source::RenderTarget, state::TypstState, them
 // It is a module rather than a dict of closures: Typst cannot call dict
 // values with dot syntax (`typbase.query(...)`), but module functions can.
 pub const TYPBASE_LIB: &str = r#"
-// Typbase's document stdlib. Every compile imports it as `typbase`, and an
-// exported project ships the same source as `typbase/lib.typ`.
-
-// Workspace data as decoded JSON. `kind` is one of:
-//   "config"      -> { name, homePageId, font }
-//   "pages"       -> all pages. Filter "by-id/<page-id>" or "by-category/<id>"
-//   "categories"  -> [{ id, name }]
-//   "daily"       -> all daily notes. Filter "by-month/<YYYY-MM>"
-//   "backlinks"   -> pages that link the page id used as the filter
-//   "sections"    -> one page's sections when the filter is a page id, or
-//                    every page's without a filter
-//   "content"     -> { id, title, path, text } for a page id or daily date
-//   "plugin-data" -> one plugin instance's stored collections
-// The app synthesizes the JSON from the workspace while it compiles.
+// Workspace data as decoded JSON.
 #let query(
   /// The workspace data to load. One of `config`, `pages`, `categories`,
   /// `daily`, `backlinks`, `sections`, `content`, or `plugin-data`.
@@ -88,18 +75,68 @@ pub const TYPBASE_LIB: &str = r#"
   }
 }
 
-// Includes another page's raw source in place. `none` includes nothing.
-// Unlike `page-link`, the other page compiles as part of this one. It is
-// evaluated as its own module, so it can call `typbase` but not the host
-// page's `note`, `theme`, or `sys.inputs`.
+// Includes another page's raw source in place.
 #let embed(
   /// The page id to include, or `none` for nothing.
   id,
 ) = if id == none { [] } else { include("/typbase/src/" + str(id) + ".typ") }
 
-// A named block for app-side consumers: the kind and source range land in the
-// page's section list, which the AI context and plugins read. The body renders
-// where it sits.
+// A semantic callout block.
+#let callout(
+  /// Callout kind, such as `note`, `tip`, `warning`, `danger`, `question`, or
+  /// `quote`. Unknown kinds render with the neutral note style.
+  kind: "note",
+  /// Optional title shown above the body.
+  title: none,
+  /// The callout body.
+  body,
+) = {
+  let kind = str(kind)
+  if sys.inputs.at("target", default: "") == "html" {
+    let content = if title == none {
+      body
+    } else {
+      html.elem("div", attrs: (class: "callout-title"), title) + body
+    }
+    html.elem(
+      "aside",
+      attrs: (
+        class: "callout callout-" + kind,
+        "data-callout": kind,
+        role: "note",
+      ),
+      content,
+    )
+  } else {
+    let accents = (
+      note: rgb(47, 111, 159),
+      info: rgb(47, 111, 159),
+      tip: rgb(63, 112, 78),
+      success: rgb(63, 112, 78),
+      warning: rgb(133, 96, 14),
+      danger: rgb(179, 68, 62),
+      question: rgb(107, 83, 143),
+      quote: rgb(102, 113, 111),
+    )
+    let accent = accents.at(kind, default: rgb(47, 111, 159))
+    block(
+      width: 100%,
+      stroke: (left: 2.5pt + accent),
+      inset: (left: 0.8em, right: 0.6em, top: 0.5em, bottom: 0.5em),
+      above: 1em,
+      below: 1em,
+      {
+        if title != none {
+          text(weight: 700, fill: accent, title)
+          v(0.35em, weak: true)
+        }
+        body
+      },
+    )
+  }
+}
+
+// A named block for app-side consumers.
 #let section(
   /// Section kind, used by app-side consumers.
   kind: none,

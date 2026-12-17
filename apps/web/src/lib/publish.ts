@@ -9,6 +9,7 @@ import { summarize } from "~/lib/postSummary";
 import { injectHead, postPath } from "~/lib/publicPost";
 import { publishPrelude, publishThemePalette } from "~/lib/publishPrelude";
 import { renderInWorker, setPublishRequestStore } from "~/lib/renderWorker";
+import { paletteCss, typstCalloutCss } from "~/lib/typstHtmlStyle";
 
 export interface PublishOptions {
   /** Overrides the workspace publish defaults for this one publish. */
@@ -80,9 +81,8 @@ export async function publishPage(
 
   const airspace = atproto.requireWorkspace();
   const fontCss = await customFontCss(store);
-  const postHtml = fontCss
-    ? injectHead(rendered.html, `<style data-typbase-fonts>${fontCss}</style>`)
-    : rendered.html;
+  const injected = `<style>:root{${paletteCss(palette)}}</style>${fontCss ? `<style data-typbase-fonts>${fontCss}</style>` : ""}<style data-typbase-callouts>${typstCalloutCss()}.callout{margin-block:1em}</style>`;
+  const postHtml = injectHead(rendered.html, injected);
   const html = await airspace.blobs.upload(new TextEncoder().encode(postHtml), {
     mimeType: "text/html",
   });

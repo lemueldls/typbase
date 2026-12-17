@@ -2,8 +2,6 @@
 import type { TypstState } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 
-import type { SelectOption } from "~/components/ui/Select.vue";
-
 import { pushToast } from "~/composables/toasts";
 import { engineAvailable } from "~/lib/engineHealth";
 import { buildExport, saveExport, type ExportOptions } from "~/lib/exportPage";
@@ -24,21 +22,14 @@ const open = defineModel<boolean>("open", { default: false });
 const busy = ref(false);
 const error = ref("");
 
-const themeOptions = computed<SelectOption<ExportOptions["theme"]>[]>(() => [
-  { value: "light", label: t("exportPage.themeLight") },
-  { value: "workspace", label: t("exportPage.themeWorkspace") },
-]);
-
-const pageSizeOptions: SelectOption<ExportOptions["pageSize"]>[] = [
-  { value: "a4", label: "A4" },
-  { value: "letter", label: "Letter" },
-];
-
 const DEFAULTS: ExportOptions = {
   html: true,
   pdf: true,
   svg: false,
   svgMerged: true,
+  markdown: false,
+  markdownDialect: "obsidian",
+  markdownEmbedHtml: false,
   project: true,
   stripMarkers: false,
   fonts: true,
@@ -48,12 +39,23 @@ const DEFAULTS: ExportOptions = {
 };
 
 const stored = useLocalStorage<ExportOptions>("typbase:exportOptions", DEFAULTS);
-const options = reactive<ExportOptions>({ ...DEFAULTS, ...stored.value });
-watch(options, () => {
-  stored.value = { ...options };
-});
+const options = ref<ExportOptions>({ ...DEFAULTS, ...stored.value });
+watch(
+  options,
+  () => {
+    stored.value = { ...options.value };
+  },
+  { deep: true },
+);
 
-const hasArtifacts = computed(() => options.html || options.pdf || options.svg || options.project);
+const hasArtifacts = computed(
+  () =>
+    options.value.html ||
+    options.value.pdf ||
+    options.value.svg ||
+    options.value.markdown ||
+    options.value.project,
+);
 
 async function run(): Promise<void> {
   if (busy.value || !hasArtifacts.value) return;
@@ -74,7 +76,7 @@ async function run(): Promise<void> {
     const { base, files, warnings } = await buildExport(
       props.store,
       props.pageId,
-      { ...options },
+      { ...options.value },
       props.typstState,
     );
     await saveExport(base, files);
@@ -96,65 +98,21 @@ async function run(): Promise<void> {
     class="export-dialog"
     :title="$t('exportPage.title')"
     :description="$t('exportPage.description')"
+    mobile-fullscreen
   >
     <template v-if="$slots.default" #trigger>
       <slot />
     </template>
 
     <div class="export">
-      <div class="export__formats">
-        <UiCheckbox v-model="options.html" :label="$t('exportPage.html')" />
-        <UiCheckbox v-model="options.pdf" :label="$t('exportPage.pdf')" />
-        <UiCheckbox v-model="options.svg" :label="$t('exportPage.svg')" />
-      </div>
+      <ExportOptionsForm v-model:options="options" />
 
-      <UiCheckbox
-        v-model="options.svgMerged"
-        :label="$t('exportPage.svgMerged')"
-        :disabled="!options.svg"
-      />
-      <UiCheckbox v-model="options.project" :label="$t('exportPage.project')" />
-      <!-- <UiCheckbox
-        v-model="options.stripMarkers"
-        :label="$t('exportPage.stripMarkers')"
-        :disabled="!options.project"
-      /> -->
-      <UiCheckbox
-        v-model="options.preserveNewlines"
-        :label="$t('exportPage.preserveNewlines')"
-        :disabled="!options.html && !options.pdf && !options.svg"
-      />
-      <UiCheckbox
-        v-model="options.fonts"
-        :label="$t('exportPage.fonts')"
-        :disabled="!options.project"
-      />
-
-      <div class="export__options">
-        <label class="export__field">
-          {{ $t("exportPage.theme") }}
-          <UiSelect
-            v-model="options.theme"
-            :options="themeOptions"
-            :label="$t('exportPage.theme')"
-            size="small"
-          />
-        </label>
-        <label class="export__field">
-          {{ $t("exportPage.pageSize") }}
-          <UiSelect
-            v-model="options.pageSize"
-            :options="pageSizeOptions"
-            :label="$t('exportPage.pageSize')"
-            size="small"
-          />
-        </label>
-      </div>
-
-      <!-- <p class="export__hint">{{ $t("exportPage.dialogHint") }}</p> -->
       <p v-if="error" class="export__error" role="alert">{{ error }}</p>
 
       <div class="export__actions">
+        <UiButton variant="ghost" :disabled="busy" @click="open = false">
+          {{ $t("common.cancel") }}
+        </UiButton>
         <UiButton variant="primary" :disabled="busy || !hasArtifacts" @click="run">
           {{ busy ? $t("exportPage.working") : $t("exportPage.export") }}
         </UiButton>
@@ -164,49 +122,32 @@ async function run(): Promise<void> {
 </template>
 
 <style>
+/* .dialog.export-dialog {
+  width: min(48rem, calc(100vw - var(--space-8)));
+} */
+
 .export {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
-}
-
-.export__formats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.export__options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-}
-
-.export__field {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-}
-
-.export__hint {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+  gap: var(--space-4);
 }
 
 .export__error {
+  max-height: 10rem;
   margin: 0;
+  overflow: auto;
   font-size: var(--text-sm);
+  line-height: var(--leading-normal);
   color: var(--color-danger);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .export__actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-1);
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
 }
 </style>

@@ -31,6 +31,6 @@ const open = defineModel<boolean>("open", { default: false });
 
 <style>
 .dialog.workspace-export-dialog {
-  width: min(760px, calc(100vw - var(--space-8)));
+  width: min(58rem, calc(100vw - var(--space-8)));
 }
 </style>

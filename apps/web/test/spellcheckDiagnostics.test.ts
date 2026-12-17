@@ -5,6 +5,7 @@ import { EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
 import {
+  collectDiagnostics,
   mergeTypstDiagnostics,
   TYPST_LINT_MARK,
 } from "../../../packages/codemirror/src/diagnostics";
@@ -50,5 +51,24 @@ describe("mergeTypstDiagnostics", () => {
       to: 5,
       markClass: TYPST_LINT_MARK,
     });
+  });
+});
+
+describe("collectDiagnostics", () => {
+  it("returns diagnostic ranges mapped through an edit", () => {
+    const before = linted([
+      {
+        from: 0,
+        to: 4,
+        severity: "error",
+        message: "bad",
+        markClass: TYPST_LINT_MARK,
+      },
+    ]);
+    const state = before.update({ changes: { from: 0, insert: "x" } }).state;
+
+    expect(collectDiagnostics(state)).toEqual([
+      expect.objectContaining({ from: 1, to: 5, message: "bad" }),
+    ]);
   });
 });

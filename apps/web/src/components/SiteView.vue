@@ -1104,140 +1104,80 @@ function copy(value: string): Promise<void> {
               </p>
 
               <div class="site-view__switches">
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.showSearch") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.showSearchHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.showSearch"
-                    :aria-label="$t('site.showSearch')"
-                    @update:model-value="updateSite({ showSearch: $event })"
-                  />
-                </div>
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.showToc") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.showTocHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.showToc"
-                    :aria-label="$t('site.showToc')"
-                    @update:model-value="updateSite({ showToc: $event })"
-                  />
-                </div>
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.showDates") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.showDatesHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.showDates"
-                    :aria-label="$t('site.showDates')"
-                    @update:model-value="updateSite({ showDates: $event })"
-                  />
-                </div>
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.showIcons") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.showIconsHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.showIcons"
-                    :aria-label="$t('site.showIcons')"
-                    @update:model-value="updateSite({ showIcons: $event })"
-                  />
-                </div>
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.showGraph") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.showGraphHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.showGraph"
-                    :aria-label="$t('site.showGraph')"
-                    @update:model-value="updateSite({ showGraph: $event })"
-                  />
-                </div>
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.showFooter") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.showFooterHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.showFooter !== false"
-                    :aria-label="$t('site.showFooter')"
-                    @update:model-value="updateSite({ showFooter: $event })"
-                  />
-                </div>
-                <div v-if="site.showFooter !== false" class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.showFooterName") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.showFooterNameHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.showFooterName !== false"
-                    :aria-label="$t('site.showFooterName')"
-                    @update:model-value="updateSite({ showFooterName: $event })"
-                  />
-                </div>
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.preserveNewlines") }}</span>
-                    <span class="site-switch-card__hint">
-                      {{ $t("site.preserveNewlinesHint") }}
-                    </span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.preserveNewlines"
-                    :aria-label="$t('site.preserveNewlines')"
-                    @update:model-value="updateSite({ preserveNewlines: $event })"
-                  />
-                </div>
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.includeSitemap") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.includeSitemapHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.includeSitemap"
-                    :aria-label="$t('site.includeSitemap')"
-                    @update:model-value="updateSite({ includeSitemap: $event })"
-                  />
-                </div>
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.includeFeed") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.includeFeedHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.includeFeed"
-                    :aria-label="$t('site.includeFeed')"
-                    @update:model-value="updateSite({ includeFeed: $event })"
-                  />
-                </div>
-                <div class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.standardEnabled") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.standardEnabledHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.standard.enabled"
-                    :aria-label="$t('site.standardEnabled')"
-                    @update:model-value="updateStandard({ enabled: $event })"
-                  />
-                </div>
-                <div v-if="site.standard.enabled" class="site-switch-card">
-                  <div class="site-switch-card__copy">
-                    <span class="site-switch-card__label">{{ $t("site.showInDiscover") }}</span>
-                    <span class="site-switch-card__hint">{{ $t("site.showInDiscoverHint") }}</span>
-                  </div>
-                  <UiSwitch
-                    :model-value="site.standard.showInDiscover"
-                    :aria-label="$t('site.showInDiscover')"
-                    @update:model-value="updateStandard({ showInDiscover: $event })"
-                  />
-                </div>
+                <UiSwitchCard
+                  :model-value="site.showSearch"
+                  :label="$t('site.showSearch')"
+                  :hint="$t('site.showSearchHint')"
+                  @update:model-value="updateSite({ showSearch: $event })"
+                />
+                <UiSwitchCard
+                  :model-value="site.showToc"
+                  :label="$t('site.showToc')"
+                  :hint="$t('site.showTocHint')"
+                  @update:model-value="updateSite({ showToc: $event })"
+                />
+                <UiSwitchCard
+                  :model-value="site.showDates"
+                  :label="$t('site.showDates')"
+                  :hint="$t('site.showDatesHint')"
+                  @update:model-value="updateSite({ showDates: $event })"
+                />
+                <UiSwitchCard
+                  :model-value="site.showIcons"
+                  :label="$t('site.showIcons')"
+                  :hint="$t('site.showIconsHint')"
+                  @update:model-value="updateSite({ showIcons: $event })"
+                />
+                <UiSwitchCard
+                  :model-value="site.showGraph"
+                  :label="$t('site.showGraph')"
+                  :hint="$t('site.showGraphHint')"
+                  @update:model-value="updateSite({ showGraph: $event })"
+                />
+                <UiSwitchCard
+                  :model-value="site.showFooter !== false"
+                  :label="$t('site.showFooter')"
+                  :hint="$t('site.showFooterHint')"
+                  @update:model-value="updateSite({ showFooter: $event })"
+                />
+                <UiSwitchCard
+                  v-if="site.showFooter !== false"
+                  :model-value="site.showFooterName !== false"
+                  :label="$t('site.showFooterName')"
+                  :hint="$t('site.showFooterNameHint')"
+                  @update:model-value="updateSite({ showFooterName: $event })"
+                />
+                <UiSwitchCard
+                  :model-value="site.preserveNewlines"
+                  :label="$t('site.preserveNewlines')"
+                  :hint="$t('site.preserveNewlinesHint')"
+                  @update:model-value="updateSite({ preserveNewlines: $event })"
+                />
+                <UiSwitchCard
+                  :model-value="site.includeSitemap"
+                  :label="$t('site.includeSitemap')"
+                  :hint="$t('site.includeSitemapHint')"
+                  @update:model-value="updateSite({ includeSitemap: $event })"
+                />
+                <UiSwitchCard
+                  :model-value="site.includeFeed"
+                  :label="$t('site.includeFeed')"
+                  :hint="$t('site.includeFeedHint')"
+                  @update:model-value="updateSite({ includeFeed: $event })"
+                />
+                <UiSwitchCard
+                  :model-value="site.standard.enabled"
+                  :label="$t('site.standardEnabled')"
+                  :hint="$t('site.standardEnabledHint')"
+                  @update:model-value="updateStandard({ enabled: $event })"
+                />
+                <UiSwitchCard
+                  v-if="site.standard.enabled"
+                  :model-value="site.standard.showInDiscover"
+                  :label="$t('site.showInDiscover')"
+                  :hint="$t('site.showInDiscoverHint')"
+                  @update:model-value="updateStandard({ showInDiscover: $event })"
+                />
               </div>
 
               <UiCollapsible class="site-view__advanced" :label="$t('site.advanced')">
@@ -2072,40 +2012,6 @@ function copy(value: string): Promise<void> {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
-}
-
-.site-switch-card {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.site-switch-card__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.site-switch-card__label {
-  font-size: var(--text-sm);
-  font-weight: 550;
-}
-
-.site-switch-card__hint {
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-}
-
-.site-switch-card .ui-switch {
-  flex: none;
-  margin-top: 1px;
 }
 
 .site-page__check {

@@ -10,12 +10,6 @@ import { BUNDLED_FONT_URLS } from "./bundledFonts";
 
 export { BUNDLED_FONT_URLS };
 
-/**
- * Plumbing shared by the render and chat workers: the wasm instance with the
- * bundled fonts, and the request/payload keying the main thread uses to
- * resolve `#typbase.query`, embeds, media, and packages.
- */
-
 export async function initTypstState(wasmUrl: string): Promise<TypstState> {
   await init({ module_or_path: wasmUrl });
   const state = new TypstStateClass();
@@ -29,11 +23,20 @@ export async function initTypstState(wasmUrl: string): Promise<TypstState> {
 
 /** A request and a payload key for the same file or package must match. */
 export function requestKey(request: TypstRequest): string {
-  return typeof request.value === "string" ? request.value : specString(request.value);
+  return typeof request.value === "string"
+    ? normalizeKey(request.value)
+    : specString(request.value);
 }
 
 export function payloadKey(payload: RequestPayload): string {
-  return payload.type === "package" ? specString(payload.spec) : payload.path;
+  return payload.type === "package" ? specString(payload.spec) : normalizeKey(payload.path);
+}
+
+/** Upper bound for recursive request passes in worker compiles. */
+export const MAX_REQUEST_PASSES = 32;
+
+function normalizeKey(path: string): string {
+  return path.replace(/^\/+/, "");
 }
 
 /** Installs one resolved payload into a worker's wasm world. */

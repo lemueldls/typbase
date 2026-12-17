@@ -36,3 +36,40 @@ export function typstHeadingCss(scope = ""): string {
       `${prefix}${selector}{font-size:${size};font-weight:${weight};line-height:1.25;color:var(--color-${color});}`,
   ).join("\n");
 }
+
+/**
+ * Callout styles shared by the published site and standalone HTML exports.
+ * Classes match the HTML emitted by `typbase.callout`.
+ */
+export function typstCalloutCss(scope = ""): string {
+  const prefix = scope ? `${scope} ` : "";
+  const rules = [
+    [
+      ".callout",
+      "display:block;padding:.65rem .9rem;border-inline-start:3px solid var(--color-accent);border-radius:.25rem;background:var(--color-accent-soft);color:var(--color-text)",
+    ],
+    [".callout-title", "font-weight:600;margin-block-end:.35rem;color:inherit"],
+    [
+      ".callout-warning",
+      "border-inline-start-color:var(--color-warning);background:var(--color-warning-soft)",
+    ],
+    [
+      ".callout-danger",
+      "border-inline-start-color:var(--color-danger);background:var(--color-danger-soft)",
+    ],
+    [
+      ".callout-tip,.callout-success",
+      "border-inline-start-color:var(--color-ok);background:var(--color-ok-soft)",
+    ],
+    [
+      ".callout-question",
+      "border-inline-start-color:var(--color-violet);background:var(--color-surface-2)",
+    ],
+    [
+      ".callout-quote",
+      "border-inline-start-color:var(--color-text-secondary);background:var(--color-surface-2)",
+    ],
+  ] as const;
+
+  return rules.map(([selector, css]) => `${prefix}${selector}{${css}}`).join("\n");
+}

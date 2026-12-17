@@ -2120,7 +2120,7 @@ async function renameWorkspace(event: Event) {
 .settings {
   display: grid;
   grid-template-columns: 14rem minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-3);
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -2182,7 +2182,6 @@ async function renameWorkspace(event: Event) {
   .settings {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    gap: var(--space-3);
   }
 
   /* Wrap the rail so every section stays visible; a horizontal strip hides

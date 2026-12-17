@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WorkspaceStore } from "@typbase/storage";
 
-import type { SelectOption } from "~/components/ui/Select.vue";
+import type { TabOption } from "~/components/ui/Tabs.vue";
 
 import { pushToast } from "~/composables/toasts";
 import { useTypst } from "~/composables/typst";
@@ -19,21 +19,14 @@ const query = ref("");
 const dailyOnly = ref(false);
 const selected = ref(new Set<string>());
 
-const themeOptions = computed<SelectOption<ExportOptions["theme"]>[]>(() => [
-  { value: "light", label: t("exportPage.themeLight") },
-  { value: "workspace", label: t("exportPage.themeWorkspace") },
-]);
-
-const pageSizeOptions: SelectOption<ExportOptions["pageSize"]>[] = [
-  { value: "a4", label: "A4" },
-  { value: "letter", label: "Letter" },
-];
-
 const DEFAULTS: WorkspaceExportOptions = {
   html: true,
   pdf: true,
   svg: false,
   svgMerged: true,
+  markdown: false,
+  markdownDialect: "obsidian",
+  markdownEmbedHtml: false,
   project: true,
   stripMarkers: false,
   fonts: true,
@@ -45,10 +38,38 @@ const DEFAULTS: WorkspaceExportOptions = {
 };
 
 const stored = useLocalStorage<WorkspaceExportOptions>("typbase:workspaceExportOptions", DEFAULTS);
-const options = reactive<WorkspaceExportOptions>({ ...DEFAULTS, ...stored.value });
-watch(options, () => {
-  stored.value = { ...options };
+const initial = { ...DEFAULTS, ...stored.value };
+if (!initial.separate && !initial.combined) initial.separate = true;
+const options = ref<WorkspaceExportOptions>(initial);
+
+type OutputMode = "separate" | "combined" | "both";
+const outputMode = computed<OutputMode>({
+  get: () => {
+    if (options.value.separate && options.value.combined) return "both";
+
+    return options.value.combined ? "combined" : "separate";
+  },
+  set: (value) => {
+    options.value = {
+      ...options.value,
+      separate: value !== "combined",
+      combined: value !== "separate",
+    };
+  },
 });
+
+const outputOptions = computed<TabOption<OutputMode>[]>(() => [
+  { value: "separate", label: t("exportWorkspace.outputSeparate") },
+  { value: "combined", label: t("exportWorkspace.outputCombined") },
+  { value: "both", label: t("exportWorkspace.outputBoth") },
+]);
+watch(
+  options,
+  () => {
+    stored.value = { ...options.value };
+  },
+  { deep: true },
+);
 
 const pages = computed(() => props.store.listPages());
 
@@ -67,6 +88,20 @@ const allSelected = computed(() => {
   const visible = filtered.value;
   return visible.length > 0 && visible.every((page) => selected.value.has(page.id));
 });
+
+const hasArtifacts = computed(
+  () =>
+    (options.value.html ||
+      options.value.pdf ||
+      options.value.svg ||
+      options.value.markdown ||
+      options.value.project) &&
+    (options.value.separate || options.value.combined),
+);
+
+function applyOptions(value: ExportOptions): void {
+  options.value = { ...options.value, ...value };
+}
 
 function setAll(value: boolean): void {
   const next = new Set(selected.value);
@@ -95,7 +130,7 @@ function formatDate(timestamp: number): string {
 }
 
 async function run(): Promise<void> {
-  if (busy.value || !selected.value.size) return;
+  if (busy.value || !selected.value.size || !hasArtifacts.value) return;
 
   busy.value = true;
   error.value = "";
@@ -112,7 +147,7 @@ async function run(): Promise<void> {
     const { name, files, warnings } = await buildWorkspaceExport(
       props.store,
       [...selected.value],
-      { ...options },
+      { ...options.value },
       typstState,
     );
     await saveExport(name, files);
@@ -129,102 +164,75 @@ async function run(): Promise<void> {
 
 <template>
   <div class="workspace-export">
-    <p class="workspace-export__hint">{{ $t("exportWorkspace.description") }}</p>
+    <p class="workspace-export__intro">{{ $t("exportWorkspace.description") }}</p>
 
-    <div class="workspace-export__toolbar">
-      <UiTextField
-        v-model="query"
-        class="workspace-export__search"
-        type="search"
-        :placeholder="$t('exportWorkspace.search')"
-        :aria-label="$t('exportWorkspace.search')"
-      >
-        <template #leading>
-          <MsIcon class="workspace-export__search-icon" name="search" :size="20" />
-        </template>
-      </UiTextField>
-      <UiButton variant="primary" @click="setAll(!allSelected)">
-        {{ allSelected ? $t("exportWorkspace.none") : $t("exportWorkspace.all") }}
-      </UiButton>
-    </div>
+    <section class="export-section">
+      <div class="workspace-export__section-head">
+        <h3 class="export-section__title">{{ $t("exportWorkspace.pagesTitle") }}</h3>
+        <span class="workspace-export__count">
+          {{ $t("exportWorkspace.selectedCount", { count: selected.size }) }}
+        </span>
+      </div>
 
-    <div class="workspace-export__filters">
-      <UiCheckbox v-model="dailyOnly" :label="$t('exportWorkspace.daily')" />
-      <span class="workspace-export__count">
-        {{ $t("exportWorkspace.selectedCount", { count: selected.size }) }}
-      </span>
-    </div>
-
-    <p v-if="!filtered.length" class="workspace-export__hint">
-      {{ $t("exportWorkspace.empty") }}
-    </p>
-    <ul v-else class="workspace-export__pages">
-      <li v-for="page in filtered" :key="page.id">
-        <UiCheckbox
-          :model-value="selected.has(page.id)"
-          @update:model-value="(value) => setSelected(page.id, value)"
+      <div class="workspace-export__toolbar">
+        <UiTextField
+          v-model="query"
+          class="workspace-export__search"
+          type="search"
+          :placeholder="$t('exportWorkspace.search')"
+          :aria-label="$t('exportWorkspace.search')"
         >
-          <span class="workspace-export__page-title">{{ page.title }}</span>
-          <span class="workspace-export__page-meta">
-            {{ page.path }} · {{ formatDate(page.updatedAt) }}
-          </span>
-        </UiCheckbox>
-      </li>
-    </ul>
+          <template #leading>
+            <MsIcon class="workspace-export__search-icon" name="search" :size="20" />
+          </template>
+        </UiTextField>
+        <UiButton variant="plain" @click="setAll(!allSelected)">
+          {{ allSelected ? $t("exportWorkspace.none") : $t("exportWorkspace.all") }}
+        </UiButton>
+      </div>
 
-    <div class="workspace-export__formats">
-      <UiCheckbox v-model="options.html" :label="$t('exportPage.html')" />
-      <UiCheckbox v-model="options.pdf" :label="$t('exportPage.pdf')" />
-      <UiCheckbox v-model="options.svg" :label="$t('exportPage.svg')" />
-      <UiCheckbox v-model="options.project" :label="$t('exportPage.project')" />
-      <!-- <UiCheckbox
-        v-model="options.stripMarkers"
-        :label="$t('exportPage.stripMarkers')"
-        :disabled="!options.project"
-      /> -->
-      <UiCheckbox
-        v-model="options.preserveNewlines"
-        :label="$t('exportPage.preserveNewlines')"
-        :disabled="!options.html && !options.pdf && !options.svg"
+      <div class="workspace-export__filters">
+        <UiCheckbox v-model="dailyOnly" :label="$t('exportWorkspace.daily')" />
+      </div>
+
+      <p v-if="!filtered.length" class="workspace-export__hint">
+        {{ $t("exportWorkspace.empty") }}
+      </p>
+      <ul v-else class="workspace-export__pages">
+        <li v-for="page in filtered" :key="page.id">
+          <UiCheckbox
+            :model-value="selected.has(page.id)"
+            @update:model-value="(value) => setSelected(page.id, value)"
+          >
+            <span class="workspace-export__page-title">{{ page.title }}</span>
+            <span class="workspace-export__page-meta">
+              {{ page.path }} · {{ formatDate(page.updatedAt) }}
+            </span>
+          </UiCheckbox>
+        </li>
+      </ul>
+    </section>
+
+    <ExportOptionsForm :options="options" @update:options="applyOptions" />
+
+    <section class="export-section">
+      <div class="export-section__heading">
+        <h3 class="export-section__title">{{ $t("exportWorkspace.outputTitle") }}</h3>
+        <p class="export-section__hint">{{ $t("exportWorkspace.outputHint") }}</p>
+      </div>
+
+      <UiTabs
+        v-model="outputMode"
+        :options="outputOptions"
+        :label="$t('exportWorkspace.outputTitle')"
       />
-      <UiCheckbox
-        v-model="options.fonts"
-        :label="$t('exportPage.fonts')"
-        :disabled="!options.project"
-      />
-    </div>
-
-    <div class="workspace-export__formats">
-      <UiCheckbox v-model="options.separate" :label="$t('exportWorkspace.separate')" />
-      <UiCheckbox v-model="options.combined" :label="$t('exportWorkspace.combined')" />
-    </div>
-
-    <div class="workspace-export__options">
-      <label class="workspace-export__field">
-        {{ $t("exportPage.theme") }}
-        <UiSelect
-          v-model="options.theme"
-          :options="themeOptions"
-          :label="$t('exportPage.theme')"
-          size="small"
-        />
-      </label>
-      <label class="workspace-export__field">
-        {{ $t("exportPage.pageSize") }}
-        <UiSelect
-          v-model="options.pageSize"
-          :options="pageSizeOptions"
-          :label="$t('exportPage.pageSize')"
-          size="small"
-        />
-      </label>
-    </div>
+    </section>
 
     <p class="workspace-export__hint">{{ $t("exportWorkspace.hint") }}</p>
     <p v-if="error" class="workspace-export__error" role="alert">{{ error }}</p>
 
     <div class="workspace-export__actions">
-      <UiButton variant="primary" :disabled="busy || !selected.size" @click="run">
+      <UiButton variant="primary" :disabled="busy || !selected.size || !hasArtifacts" @click="run">
         {{ busy ? $t("exportPage.working") : $t("exportPage.export") }}
       </UiButton>
     </div>
@@ -235,7 +243,20 @@ async function run(): Promise<void> {
 .workspace-export {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
+  gap: var(--space-4);
+}
+
+.workspace-export__intro {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.workspace-export__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .workspace-export__toolbar {
@@ -272,7 +293,7 @@ async function run(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
-  max-height: min(40vh, 16rem);
+  max-height: min(34vh, 15rem);
   overflow-y: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -299,26 +320,6 @@ async function run(): Promise<void> {
   color: var(--color-text-secondary);
 }
 
-.workspace-export__formats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-}
-
-.workspace-export__options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-}
-
-.workspace-export__field {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--text-sm);
-  /* color: var(--color-text-secondary); */
-}
-
 .workspace-export__hint {
   margin: 0;
   font-size: var(--text-sm);
@@ -326,13 +327,20 @@ async function run(): Promise<void> {
 }
 
 .workspace-export__error {
+  max-height: 10rem;
   margin: 0;
+  overflow: auto;
   font-size: var(--text-sm);
+  line-height: var(--leading-normal);
   color: var(--color-danger);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .workspace-export__actions {
   display: flex;
   justify-content: flex-end;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
 }
 </style>

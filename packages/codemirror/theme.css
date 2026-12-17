@@ -270,6 +270,39 @@
   color: var(--typst-color-text-secondary);
 }
 
+.typst-html--decorated :where(.callout) {
+  margin-block: 0.75em;
+  padding: 0.55em 0.75em;
+  border-inline-start: 3px solid var(--typst-color-accent);
+  border-radius: var(--typst-radius-sm);
+  background: var(--typst-color-surface-2);
+}
+
+.typst-html--decorated :where(.callout-title) {
+  font-weight: 600;
+  margin-block-end: 0.25em;
+}
+
+.typst-html--decorated :where(.callout-warning) {
+  border-inline-start-color: var(--typst-color-warning);
+}
+
+.typst-html--decorated :where(.callout-danger) {
+  border-inline-start-color: var(--typst-color-danger);
+}
+
+.typst-html--decorated :where(.callout-tip, .callout-success) {
+  border-inline-start-color: var(--typst-color-ok);
+}
+
+.typst-html--decorated :where(.callout-question) {
+  border-inline-start-color: var(--typst-color-violet);
+}
+
+.typst-html--decorated :where(.callout-quote) {
+  border-inline-start-color: var(--typst-color-border-strong);
+}
+
 .typst-html--decorated :where(a) {
   color: var(--typst-color-accent);
 }

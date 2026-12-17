@@ -76,14 +76,26 @@ export function toLintDiagnostics(typstDiagnostics: TypstDiagnostic[]): Diagnost
   }));
 }
 
+/**
+ * Current diagnostics with ranges mapped through document changes.
+ * `forEachDiagnostic` keeps original positions on the Diagnostic objects.
+ */
+export function collectDiagnostics(state: EditorState): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  forEachDiagnostic(state, (diagnostic, from, to) => {
+    diagnostics.push({ ...diagnostic, from, to });
+  });
+
+  return diagnostics;
+}
+
 export function mergeTypstDiagnostics(
   state: EditorState,
   typstDiagnostics: TypstDiagnostic[],
 ): Diagnostic[] {
-  const foreign: Diagnostic[] = [];
-  forEachDiagnostic(state, (diagnostic, from, to) => {
-    if (diagnostic.markClass !== TYPST_LINT_MARK) foreign.push({ ...diagnostic, from, to });
-  });
+  const foreign = collectDiagnostics(state).filter(
+    (diagnostic) => diagnostic.markClass !== TYPST_LINT_MARK,
+  );
 
   return [...foreign, ...toLintDiagnostics(typstDiagnostics)];
 }

@@ -19,7 +19,7 @@ import type { NotebookCell, NotebookOptions } from "./notebook";
 import type { HtmlItemFrame, RenderedFrame, RendererKind, RenderedTooltip } from "./types";
 import type { TextRef, TypstRequestHandler } from "./types";
 
-import { mergeTypstDiagnostics, rememberDiagnostics } from "./diagnostics";
+import { collectDiagnostics, mergeTypstDiagnostics, rememberDiagnostics } from "./diagnostics";
 import {
   frameActiveDecorations,
   frameIsInactive,
@@ -78,12 +78,6 @@ function hasLintEffect(update: ViewUpdate): boolean {
   return update.transactions.some((transaction) =>
     transaction.effects.some((effect) => effect.is(setDiagnosticsEffect)),
   );
-}
-
-function collectLints(state: EditorState): readonly Diagnostic[] {
-  const lints: Diagnostic[] = [];
-  forEachDiagnostic(state, (diagnostic) => lints.push(diagnostic));
-  return lints;
 }
 
 interface TooltipLookup {
@@ -452,7 +446,9 @@ function decorate({
         ? editorRenderWidth(update.view.scrollDOM, update.view.contentDOM)
         : cache.result.contentWidth;
   const lints =
-    !docChanged && !lintChanged && cache.result ? cache.result.lints : collectLints(update.state);
+    !docChanged && !lintChanged && cache.result
+      ? cache.result.lints
+      : collectDiagnostics(update.state);
 
   let frames: RenderedFrame[];
   let tooltips: RenderedTooltip[];
@@ -1005,8 +1001,7 @@ export const typstViewPlugin = (
 
             const contentWidth = editorRenderWidth(view.scrollDOM, view.contentDOM);
             lastContentWidth = contentWidth;
-            const lints: Diagnostic[] = [];
-            forEachDiagnostic(view.state, (diagnostic) => lints.push(diagnostic));
+            const lints = collectDiagnostics(view.state);
 
             let decorations: DecorationSet;
 

@@ -7,7 +7,7 @@ import siteScriptCode from "virtual:typbase-site-script";
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 
-import { paletteCss, typstHeadingCss } from "~/lib/typstHtmlStyle";
+import { paletteCss, typstCalloutCss, typstHeadingCss } from "~/lib/typstHtmlStyle";
 
 import type { SiteBuildNavigationGroup, SiteBuildPage } from "./build";
 
@@ -262,6 +262,7 @@ html[data-theme="dark"]{
   ${paletteCss(palettes.dark)}
 }
 ${typstHeadingCss(".site-page")}
+${typstCalloutCss(".site-page")}
 ${siteCss}`;
 }
 

@@ -4,6 +4,8 @@ import type { PageMeta } from "@typbase/typing";
 
 import { stripCellAttributes } from "@typbase/codemirror";
 
+import type { MarkdownPageRef } from "~/lib/markdown/export";
+
 import {
   escapeHtml,
   fileBase,
@@ -55,6 +57,20 @@ export async function buildWorkspaceExport(
   if (!options.separate && !options.combined) {
     throw new Error("Choose per-page files, a combined document, or both.");
   }
+
+  const selectedIds = new Set(pages.map((page) => page.id));
+  const markdown = options.markdown ? await import("~/lib/markdown/export") : undefined;
+  const allPages = markdown ? store.listPages() : [];
+  const markdownStems = markdown
+    ? markdown.allocateMarkdownStems(allPages, selectedIds)
+    : new Map<string, string>();
+  const markdownPages: MarkdownPageRef[] = allPages.map((page) => ({
+    id: page.id,
+    title: page.title,
+    path: page.path,
+    stem: markdownStems.get(page.id) ?? fileBase(page.title, page.path),
+    exported: selectedIds.has(page.id) && options.separate,
+  }));
 
   const themeOptions = {
     theme: options.theme,
@@ -119,13 +135,27 @@ export async function buildWorkspaceExport(
     sourceName: string;
     /** Artifact stem under `artifacts/`. Sheet suffixes are appended. */
     stem: string;
+    /** Markdown file stem, without `.md`. */
+    markdownStem?: string;
+    /** Page metadata for markdown frontmatter and title handling. */
+    markdownPage?: Pick<PageMeta, "id" | "title" | "path" | "tags">;
     /** The page's `note` binding. Empty for the combined document. */
     context: string;
     /** Page id for `sys.inputs`. Null for the combined document. */
     pageId: string | null;
     title?: string;
   }): Promise<void> => {
-    const { source, pagePath, sourceName, stem, context, pageId, title } = input;
+    const {
+      source,
+      pagePath,
+      sourceName,
+      stem,
+      markdownStem,
+      markdownPage,
+      context,
+      pageId,
+      title,
+    } = input;
     const htmlPrelude = await publishPrelude(store.getSettings(), {
       ...themeOptions,
       paged: false,
@@ -140,7 +170,7 @@ export async function buildWorkspaceExport(
       context,
     });
 
-    if (options.html) {
+    if (options.html || options.markdown) {
       const rendered = await renderInWorker({
         pagePath,
         source,
@@ -154,16 +184,34 @@ export async function buildWorkspaceExport(
         theme: palette,
       });
       if (!rendered.html) {
-        throw renderFailure(`The render produced no HTML for ${pagePath}`, rendered.diagnostics);
+        throw renderFailure(
+          `The render produced no HTML for ${pagePath}`,
+          rendered.diagnostics,
+          source,
+        );
       }
       collectWarnings(rendered.diagnostics);
 
       collect(rendered);
-      addFile({
-        name: `${stem}.html`,
-        bytes: encoder.encode(styleExportHtml(await inlineBlobs(rendered.html, store), palette)),
-      });
-      if (title) index.push({ title, href: `${stem}.html` });
+      if (options.html) {
+        addFile({
+          name: `${stem}.html`,
+          bytes: encoder.encode(styleExportHtml(await inlineBlobs(rendered.html, store), palette)),
+        });
+        if (title) index.push({ title, href: `${stem}.html` });
+      }
+      if (options.markdown && markdownStem && markdownPage && markdown) {
+        const converted = await markdown.htmlToMarkdown(rendered.html, {
+          dialect: options.markdownDialect,
+          page: markdownPage,
+          pages: markdownPages,
+          store,
+          embedHtml: options.markdownEmbedHtml,
+        });
+        for (const warning of converted.warnings) warnings.add(warning);
+        addFile({ name: `${markdownStem}.md`, bytes: encoder.encode(converted.markdown) });
+        for (const [name, bytes] of converted.assets) addSupportFile({ name, bytes });
+      }
     }
 
     if (options.pdf) {
@@ -179,7 +227,11 @@ export async function buildWorkspaceExport(
         theme: palette,
       });
       if (!rendered.pdf) {
-        throw renderFailure(`The render produced no PDF for ${pagePath}`, rendered.diagnostics);
+        throw renderFailure(
+          `The render produced no PDF for ${pagePath}`,
+          rendered.diagnostics,
+          source,
+        );
       }
 
       collect(rendered);
@@ -203,6 +255,7 @@ export async function buildWorkspaceExport(
         throw renderFailure(
           `The render produced no SVG pages for ${pagePath}`,
           rendered.diagnostics,
+          source,
         );
       }
 
@@ -233,6 +286,8 @@ export async function buildWorkspaceExport(
         pagePath: page.path,
         sourceName: page.path,
         stem: artifactStem(page.path),
+        markdownStem: markdownStems.get(page.id),
+        markdownPage: page,
         context: pageContextBinding(store, page.id),
         pageId: page.id,
         title: page.title,
@@ -283,7 +338,7 @@ export async function buildWorkspaceExport(
     const pagePath = `${name}.typ`;
     const stem = `artifacts/${name}`;
 
-    if (options.html) {
+    if (options.html || options.markdown) {
       const rendered = await renderInWorker({
         pagePath,
         source: flowed,
@@ -297,16 +352,31 @@ export async function buildWorkspaceExport(
         theme: palette,
       });
       if (!rendered.html) {
-        throw renderFailure("The combined render produced no HTML", rendered.diagnostics);
+        throw renderFailure("The combined render produced no HTML", rendered.diagnostics, flowed);
       }
       collectWarnings(rendered.diagnostics);
 
       collect(rendered);
-      addFile({
-        name: `${stem}.html`,
-        bytes: encoder.encode(styleExportHtml(await inlineBlobs(rendered.html, store), palette)),
-      });
-      index.unshift({ title: name, href: `${stem}.html` });
+      if (options.html) {
+        addFile({
+          name: `${stem}.html`,
+          bytes: encoder.encode(styleExportHtml(await inlineBlobs(rendered.html, store), palette)),
+        });
+        index.unshift({ title: name, href: `${stem}.html` });
+      }
+      if (options.markdown && markdown) {
+        const converted = await markdown.htmlToMarkdown(rendered.html, {
+          dialect: options.markdownDialect,
+          page: { id: name, title: name, path: pagePath, tags: [] },
+          pages: markdownPages,
+          store,
+          frontmatter: false,
+          embedHtml: options.markdownEmbedHtml,
+        });
+        for (const warning of converted.warnings) warnings.add(warning);
+        addFile({ name: `${name}.md`, bytes: encoder.encode(converted.markdown) });
+        for (const [file, bytes] of converted.assets) addSupportFile({ name: file, bytes });
+      }
     }
 
     if (options.pdf) {
@@ -322,7 +392,7 @@ export async function buildWorkspaceExport(
         theme: palette,
       });
       if (!rendered.pdf) {
-        throw renderFailure("The combined render produced no PDF", rendered.diagnostics);
+        throw renderFailure("The combined render produced no PDF", rendered.diagnostics, paged);
       }
 
       collect(rendered);
@@ -343,7 +413,11 @@ export async function buildWorkspaceExport(
         theme: palette,
       });
       if (!rendered.svg?.length) {
-        throw renderFailure("The combined render produced no SVG pages", rendered.diagnostics);
+        throw renderFailure(
+          "The combined render produced no SVG pages",
+          rendered.diagnostics,
+          paged,
+        );
       }
 
       collect(rendered);
@@ -495,6 +569,11 @@ function buildWorkspaceReadme(pageCount: number, options: WorkspaceExportOptions
   }
   if (options.combined) {
     lines.push("- `combined.*` or `daily.*`: the selected pages merged into one document");
+  }
+  if (options.markdown) {
+    lines.push(
+      `- \`*.md\` and \`attachments/\`: ${options.markdownDialect} markdown, one file per page when written separately`,
+    );
   }
   if (options.project) {
     lines.push("- `typbase/`: the library, referenced data and blobs, and optionally fonts");

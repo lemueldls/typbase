@@ -193,6 +193,10 @@ const ATTRS = new Set([
   "opacity",
   "transform",
   "viewBox",
+  "viewbox",
+  "preserveAspectRatio",
+  "preserveaspectratio",
+  "xmlns",
   "d",
   "points",
   "x",
@@ -239,14 +243,20 @@ function cleanStyle(value: string): string {
   return UNSAFE_STYLE.test(value) ? "" : value;
 }
 
-function cleanUrl(value: string): string | null {
-  return SAFE_URL.test(value.trim()) ? value : null;
+function cleanUrl(value: string, allowRelative = false): string | null {
+  const trimmed = value.trim();
+  if (SAFE_URL.test(trimmed)) return value;
+  if (allowRelative && !/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !trimmed.startsWith("//")) {
+    return value;
+  }
+
+  return null;
 }
 
-function sanitizeElement(element: Element): void {
-  for (const child of [...element.children]) sanitizeElement(child);
+function sanitizeElement(element: Element, allowRelativeUrls = false): void {
+  for (const child of Array.from(element.children)) sanitizeElement(child, allowRelativeUrls);
 
-  for (const attr of [...element.attributes]) {
+  for (const attr of Array.from(element.attributes)) {
     const name = attr.name.toLowerCase();
     const value = attr.value;
 
@@ -268,7 +278,7 @@ function sanitizeElement(element: Element): void {
     }
 
     if (name === "href" || name === "src") {
-      const cleaned = cleanUrl(value);
+      const cleaned = cleanUrl(value, allowRelativeUrls);
       if (cleaned === null) element.removeAttribute(attr.name);
       continue;
     }
@@ -283,6 +293,41 @@ export interface SanitizedSurface {
 }
 
 /**
+ * Applies the same allowlist to a detached DOM subtree. Markdown export uses
+ * this to keep sanitized embedded HTML for blocks markdown cannot represent.
+ */
+export function sanitizeDomTree(
+  root: Element,
+  options: { allowRelativeUrls?: boolean } = {},
+): void {
+  const allowRelativeUrls = options.allowRelativeUrls ?? false;
+  sanitizeElement(root, allowRelativeUrls);
+
+  const walk = (node: Element) => {
+    for (const child of Array.from(node.children)) {
+      const tag = child.tagName.toLowerCase();
+      if (DROP_TAGS.has(tag)) {
+        child.remove();
+        continue;
+      }
+
+      if (!ALLOWED_TAGS.has(tag)) {
+        child.replaceWith(...Array.from(child.childNodes));
+        continue;
+      }
+
+      sanitizeElement(child, allowRelativeUrls);
+      walk(child);
+    }
+  };
+
+  walk(root);
+  for (const style of Array.from(root.querySelectorAll("style"))) {
+    if (UNSAFE_STYLE.test(style.textContent ?? "")) style.remove();
+  }
+}
+
+/**
  * Parses the patch, strips its holder, and rewrites the DOM safely. Chat
  *  replies pass through this too. Model-generated Typst can emit arbitrary
  * HTML elements, and the same allowlist keeps them out.
@@ -292,7 +337,7 @@ export function sanitizeHtml(raw: string): SanitizedSurface {
   const doc = new DOMParser().parseFromString(raw, "text/html");
 
   let patch: PluginPatch | null = null;
-  const holders = doc.querySelectorAll("[data-tb-patch]");
+  const holders = Array.from(doc.querySelectorAll("[data-tb-patch]"));
   if (holders.length > 1) errors.push("more than one patch holder; only the first is applied");
 
   for (const holder of holders) {
@@ -310,7 +355,7 @@ export function sanitizeHtml(raw: string): SanitizedSurface {
   }
 
   const walk = (node: Element) => {
-    for (const child of [...node.children]) {
+    for (const child of Array.from(node.children)) {
       const tag = child.tagName.toLowerCase();
       if (DROP_TAGS.has(tag)) {
         child.remove();
@@ -319,7 +364,7 @@ export function sanitizeHtml(raw: string): SanitizedSurface {
 
       if (!ALLOWED_TAGS.has(tag)) {
         // Unknown but harmless: keep the children, drop the wrapper.
-        child.replaceWith(...child.childNodes);
+        child.replaceWith(...Array.from(child.childNodes));
         continue;
       }
 
@@ -330,14 +375,14 @@ export function sanitizeHtml(raw: string): SanitizedSurface {
 
   walk(doc.body);
 
-  for (const style of doc.querySelectorAll("style")) {
+  for (const style of Array.from(doc.querySelectorAll("style"))) {
     if (UNSAFE_STYLE.test(style.textContent ?? "")) style.remove();
   }
 
   // Typst's HTML export can put generated CSS in the head. Keep it with the
   // fragment so classes keep working after the body is injected.
   const headStyles: string[] = [];
-  for (const style of doc.head.querySelectorAll("style")) {
+  for (const style of Array.from(doc.head.querySelectorAll("style"))) {
     if (!UNSAFE_STYLE.test(style.textContent ?? "")) headStyles.push(style.outerHTML);
   }
 

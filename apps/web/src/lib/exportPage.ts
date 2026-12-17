@@ -5,6 +5,8 @@ import type { ThemePaletteTokens } from "@typbase/typing";
 import { stripCellAttributes } from "@typbase/codemirror";
 import { isTauri, saveExportFile, sniffMime } from "@typbase/storage";
 
+import type { MarkdownDialect } from "~/lib/markdown/export";
+
 import { installedPacksForText, readFontPack } from "~/lib/fontPacks";
 import { pageContextBinding } from "~/lib/pageContext";
 import { pluginBundleSummary, pluginProjectFiles } from "~/lib/pluginBundle";
@@ -15,7 +17,7 @@ import {
   publishThemePalette,
 } from "~/lib/publishPrelude";
 import { renderInWorker, setPublishRequestStore, type RenderOutcome } from "~/lib/renderWorker";
-import { paletteCss, typstHeadingCss } from "~/lib/typstHtmlStyle";
+import { paletteCss, typstCalloutCss, typstHeadingCss } from "~/lib/typstHtmlStyle";
 import { createZip } from "~/lib/zip";
 
 export interface ExportOptions {
@@ -24,6 +26,12 @@ export interface ExportOptions {
   svg: boolean;
   /** SVG only: one merged file instead of one per page. */
   svgMerged: boolean;
+  /** Write the page as markdown. */
+  markdown: boolean;
+  /** Markdown profile for wikilinks, frontmatter, and page links. */
+  markdownDialect: MarkdownDialect;
+  /** Keep sanitized HTML/SVG for blocks markdown cannot represent. */
+  markdownEmbedHtml: boolean;
   /** Write the compilable Typst project: source, lib, data, fonts. */
   project: boolean;
   /** Strip `//%` cell attributes from project sources. */
@@ -54,15 +62,55 @@ export function setsPageConfiguration(source: string): boolean {
   return /#set\s+page\b/.test(source);
 }
 
-export function renderFailure(action: string, diagnostics: unknown[] | undefined): Error {
-  for (const entry of diagnostics ?? []) {
-    const diagnostic = entry as { severity?: string; message?: string };
-    if (diagnostic.severity === "error" && diagnostic.message) {
-      return new Error(`${action}: ${diagnostic.message}`);
-    }
-  }
+interface RenderDiagnostic {
+  severity?: string;
+  message?: string;
+  range?: { start: number; end: number };
+  hints?: string[];
+  file?: string;
+  line?: number;
+}
 
-  return new Error(`${action}; check the page diagnostics.`);
+export function renderFailure(
+  action: string,
+  diagnostics: unknown[] | undefined,
+  source?: string,
+): Error {
+  const errors = (diagnostics ?? []).filter((entry): entry is RenderDiagnostic => {
+    const diagnostic = entry as RenderDiagnostic;
+
+    return diagnostic.severity === "error" && Boolean(diagnostic.message);
+  });
+
+  if (!errors.length) return new Error(`${action}; check the page diagnostics.`);
+
+  const details = errors
+    .map((diagnostic) => {
+      const location = diagnostic.file
+        ? `${diagnostic.file}${diagnostic.line ? `:${diagnostic.line}` : ""}`
+        : source
+          ? lineColumn(source, diagnostic.range)
+          : "";
+      const hints = diagnostic.hints?.length
+        ? `\n${diagnostic.hints.map((hint) => `  ${hint}`).join("\n")}`
+        : "";
+
+      return `${diagnostic.message}${location ? ` (${location})` : ""}${hints}`;
+    })
+    .join("\n");
+
+  return new Error(`${action}:\n${details}`);
+}
+
+function lineColumn(source: string, range: { start: number; end: number } | undefined): string {
+  if (!range) return "";
+
+  const start = Math.max(0, Math.min(range.start, source.length));
+  const before = source.slice(0, start);
+  const line = before.split("\n").length;
+  const column = start - before.lastIndexOf("\n");
+
+  return `line ${line}, column ${column}`;
 }
 
 /** File stem from the page title, falling back to its path. */
@@ -143,7 +191,7 @@ export async function buildExport(
 
   setPublishRequestStore(store);
 
-  if (options.html) {
+  if (options.html || options.markdown) {
     const rendered = await renderInWorker({
       pagePath: page.path,
       source,
@@ -157,7 +205,7 @@ export async function buildExport(
       theme: palette,
     });
     if (!rendered.html) {
-      throw renderFailure("The render produced no HTML", rendered.diagnostics);
+      throw renderFailure("The render produced no HTML", rendered.diagnostics, source);
     }
     for (const entry of rendered.diagnostics ?? []) {
       const diagnostic = entry as { severity?: string; message?: string };
@@ -171,11 +219,35 @@ export async function buildExport(
     }
 
     collect(rendered);
-    artifacts.html = `${base}.html`;
-    addFile({
-      name: artifacts.html,
-      bytes: encoder.encode(styleExportHtml(await inlineBlobs(rendered.html, store), palette)),
-    });
+    if (options.html) {
+      artifacts.html = `${base}.html`;
+      addFile({
+        name: artifacts.html,
+        bytes: encoder.encode(styleExportHtml(await inlineBlobs(rendered.html, store), palette)),
+      });
+    }
+    if (options.markdown) {
+      const { allocateMarkdownStems, htmlToMarkdown } = await import("~/lib/markdown/export");
+      const allPages = store.listPages();
+      const stems = allocateMarkdownStems(allPages, new Set([pageId]));
+      const markdownPages = allPages.map((entry) => ({
+        id: entry.id,
+        title: entry.title,
+        path: entry.path,
+        stem: stems.get(entry.id) ?? fileBase(entry.title, entry.path),
+        exported: entry.id === pageId,
+      }));
+      const markdown = await htmlToMarkdown(rendered.html, {
+        dialect: options.markdownDialect,
+        page,
+        pages: markdownPages,
+        store,
+        embedHtml: options.markdownEmbedHtml,
+      });
+      for (const warning of markdown.warnings) warnings.add(warning);
+      addFile({ name: `${base}.md`, bytes: encoder.encode(markdown.markdown) });
+      for (const [name, bytes] of markdown.assets) addFile({ name, bytes });
+    }
   }
 
   if (options.pdf) {
@@ -191,7 +263,7 @@ export async function buildExport(
       theme: palette,
     });
     if (!rendered.pdf) {
-      throw renderFailure("The render produced no PDF", rendered.diagnostics);
+      throw renderFailure("The render produced no PDF", rendered.diagnostics, source);
     }
 
     collect(rendered);
@@ -213,7 +285,7 @@ export async function buildExport(
       theme: palette,
     });
     if (!rendered.svg?.length) {
-      throw renderFailure("The render produced no SVG pages", rendered.diagnostics);
+      throw renderFailure("The render produced no SVG pages", rendered.diagnostics, source);
     }
 
     collect(rendered);
@@ -427,7 +499,7 @@ export function escapeHtml(value: string): string {
  * palette variables style headings, which Typst's HTML export leaves bare.
  */
 export function styleExportHtml(html: string, palette: ThemePaletteTokens): string {
-  const style = `<style>:root{${paletteCss(palette)}}html{background:var(--color-surface);color:var(--color-text)}img,svg{max-width:100%;height:auto}${typstHeadingCss()}</style>`;
+  const style = `<style>:root{${paletteCss(palette)}}html{background:var(--color-surface);color:var(--color-text)}img,svg{max-width:100%;height:auto}${typstHeadingCss()}${typstCalloutCss()}.callout{margin-block:1em}</style>`;
 
   return html.includes("</head>") ? html.replace("</head>", `${style}</head>`) : `${style}${html}`;
 }
@@ -477,6 +549,9 @@ function buildReadme(title: string, base: string, options: ExportOptions): strin
   ];
 
   lines.push(`- \`${base}.html\`, \`${base}.pdf\`, \`${base}*.svg\`: rendered artifacts`);
+  if (options.markdown) {
+    lines.push(`- \`${base}.md\` and \`attachments/\`: ${options.markdownDialect} markdown export`);
+  }
   if (options.project) {
     lines.push(
       `- \`${base}.typ\`: the note source with the workspace prelude inlined`,

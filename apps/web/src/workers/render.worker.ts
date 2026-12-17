@@ -6,7 +6,13 @@ import type { RenderWorkerRequest, RenderWorkerResponse } from "~/lib/renderWork
 
 import { themeColorsFromPalette } from "~/lib/rendererPalette";
 import { setTypstInputs } from "~/lib/typstInputs";
-import { initTypstState, installPayload, payloadKey, requestKey } from "~/workers/typstWorkerCore";
+import {
+  initTypstState,
+  installPayload,
+  MAX_REQUEST_PASSES,
+  payloadKey,
+  requestKey,
+} from "~/workers/typstWorkerCore";
 
 /**
  * The wasm asset URL arrives in a configure message. The main thread already
@@ -31,7 +37,11 @@ async function ensureState(): Promise<TypstState> {
 }
 
 let currentId = 0;
-let releaseAnswer: ((inserted: number) => void) | undefined;
+interface AnswerResult {
+  inserted: number;
+  error?: string;
+}
+let releaseAnswer: ((answer: AnswerResult) => void) | undefined;
 /**
  * Request keys already inserted for the current render. A pass that asks
  * only for these has made no progress and must not loop.
@@ -61,7 +71,10 @@ self.addEventListener(
     if (message.type === "answer") {
       const release = releaseAnswer;
       releaseAnswer = undefined;
-      release?.(message.inserted ?? 0);
+      release?.({
+        inserted: message.inserted ?? 0,
+        ...(message.error ? { error: message.error } : {}),
+      });
 
       return;
     }
@@ -102,6 +115,7 @@ self.addEventListener(
       // theme file it references) matches the caller prelude.
       if (theme) typstState.setTheme(file, themeColorsFromPalette(theme));
       typstState.setDocumentStyle(file, documentStyle ?? true);
+      const label = `${pagePath} (${wants})`;
 
       if (wants === "svg") {
         await runPasses(
@@ -114,6 +128,7 @@ self.addEventListener(
               svg: rendered.pages,
               diagnostics: rendered.diagnostics,
             }),
+          label,
         );
 
         return;
@@ -157,6 +172,7 @@ self.addEventListener(
               pdf: rendered.bytes ? new Uint8Array(rendered.bytes) : undefined,
               diagnostics: rendered.diagnostics,
             }),
+          label,
         );
 
         return;
@@ -172,6 +188,7 @@ self.addEventListener(
             html: rendered.document ?? undefined,
             diagnostics: rendered.diagnostics,
           }),
+        label,
       );
     } catch (error) {
       post({
@@ -188,53 +205,77 @@ interface RenderPass {
   requests: TypstRequest[];
 }
 
+interface RequestOutcome {
+  inserted: number;
+  error?: string;
+  requests: TypstRequest[];
+  repeated: boolean;
+}
+
 /**
  * Renders until requests stop coming, then hands the final pass to `settle`.
- * A pass that inserts nothing stops the loop with a readable error.
+ * A pass that inserts nothing stops the loop with the requested keys.
  */
 async function runPasses<T extends RenderPass>(
   render: () => T,
   settle: (rendered: T) => void,
+  label: string,
 ): Promise<void> {
-  for (let pass = 0; pass < 8; pass++) {
+  let lastRequests: TypstRequest[] = [];
+
+  for (let pass = 0; pass < MAX_REQUEST_PASSES; pass++) {
     const rendered = render();
-    if (!rendered.requests.length) {
+    lastRequests = rendered.requests;
+    if (!lastRequests.length) {
       settle(rendered);
 
       return;
     }
 
-    const inserted = await requestLoop(rendered.requests);
-    if (inserted === 0) {
-      const missing = rendered.requests.map(requestKey).join(", ");
+    const outcome = await requestLoop(lastRequests);
+    if (outcome.inserted === 0) {
+      const keys = outcome.requests.map(requestKey).join(", ");
+      const reason = outcome.repeated
+        ? "already-inserted files are still being requested"
+        : outcome.error
+          ? `request resolution failed: ${outcome.error}`
+          : "files or packages could not be resolved";
       post({
         id: currentId,
         type: "result",
         ok: false,
-        error: `Render needs files that could not be resolved: ${missing}`,
+        error: `Render for ${label} stopped after ${pass + 1} pass${pass === 0 ? "" : "es"}: ${reason}. Requests: ${keys}`,
       });
 
       return;
     }
   }
 
+  const keys = lastRequests.map(requestKey).join(", ") || "none";
   post({
     id: currentId,
     type: "result",
     ok: false,
-    error: "Render did not converge after 8 request passes.",
+    error: `Render for ${label} did not converge after ${MAX_REQUEST_PASSES} request passes. Still requesting: ${keys}`,
   });
 }
 
-async function requestLoop(requests: TypstRequest[]): Promise<number> {
+async function requestLoop(requests: TypstRequest[]): Promise<RequestOutcome> {
   const fresh = requests.filter((request) => !insertedKeys.has(requestKey(request)));
-  if (!fresh.length) return 0;
+  if (!fresh.length) return { inserted: 0, requests, repeated: true };
 
   postMessage({ id: currentId, type: "request", requests: fresh } satisfies RenderWorkerResponse);
 
-  return new Promise<number>((resolve) => {
+  const answer = await new Promise<AnswerResult>((resolve) => {
     releaseAnswer = resolve;
   });
+
+  return {
+    inserted: answer.inserted,
+    ...(answer.error ? { error: answer.error } : {}),
+    requests: fresh,
+    repeated: false,
+  };
 }
 
 function post(response: RenderWorkerResponse): void {

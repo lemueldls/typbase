@@ -230,9 +230,20 @@ function ensureWorker(): Worker {
 
 async function answerRequests(id: number, requests: TypstRequest[]): Promise<void> {
   const instance = worker;
-  if (!instance || !requestStore) return;
+  if (!instance) return;
+  if (!requestStore) {
+    instance.postMessage({
+      id,
+      type: "answer",
+      ok: true,
+      inserted: 0,
+      error: "Render request store is not configured",
+    } satisfies RenderWorkerResponse);
+    return;
+  }
 
   let inserted = 0;
+  let error: string | undefined;
   try {
     const entry = pending.get(id);
     const rawScope = entry?.scope;
@@ -254,6 +265,7 @@ async function answerRequests(id: number, requests: TypstRequest[]): Promise<voi
     }
     inserted = payloads.length;
   } catch (cause) {
+    error = cause instanceof Error ? cause.message : String(cause);
     console.error("[render] resolving requests failed:", cause);
   }
 
@@ -264,6 +276,7 @@ async function answerRequests(id: number, requests: TypstRequest[]): Promise<voi
     type: "answer",
     ok: true,
     inserted,
+    ...(error ? { error } : {}),
   } satisfies RenderWorkerResponse);
 }
 
@@ -318,7 +331,7 @@ async function renderOnce(input: {
       reject,
       payloads: [],
       timer: undefined as unknown as ReturnType<typeof setTimeout>,
-      scope: input.scope,
+      scope: input.scope ?? { currentPage: input.pageId ?? null },
     };
     pending.set(id, entry);
     keepAlive(entry, id);

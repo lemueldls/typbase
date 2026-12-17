@@ -6,15 +6,13 @@ import { extractPageTargets } from "~/lib/links";
 import { themeColorsFromPalette } from "~/lib/rendererPalette";
 import { setTypstInputs } from "~/lib/typstInputs";
 
-import { initTypstState, installPayload, payloadKey, requestKey } from "./typstWorkerCore";
-
-/**
- * Worker entry for dynamic link resolution. One warm `TypstState` compiles
- * the pages the index asks for: the rendered HTML has the anchors a query
- * loop produced, and `extractPageTargets` turns them into page ids. Requests
- * resolve through the main thread. A purge drops the cached query files when
- * workspace data moves.
- */
+import {
+  initTypstState,
+  installPayload,
+  MAX_REQUEST_PASSES,
+  payloadKey,
+  requestKey,
+} from "./typstWorkerCore";
 
 let wasmModuleUrl: string | undefined;
 let state: TypstState | undefined;
@@ -169,9 +167,11 @@ async function runPasses<T extends RequestPass>(
   run: () => T,
   settle: (result: T) => void,
 ): Promise<void> {
-  for (let pass = 0; pass < 8; pass++) {
+  let lastRequests: TypstRequest[] = [];
+  for (let pass = 0; pass < MAX_REQUEST_PASSES; pass++) {
     const result = run();
-    if (!result.requests.length) {
+    lastRequests = result.requests;
+    if (!lastRequests.length) {
       settle(result);
 
       return;
@@ -196,7 +196,7 @@ async function runPasses<T extends RequestPass>(
     id: currentId,
     type: "result",
     ok: false,
-    error: "Link resolution did not converge after 8 request passes.",
+    error: `Link resolution did not converge after ${MAX_REQUEST_PASSES} request passes. Still requesting: ${lastRequests.map(requestKey).join(", ") || "none"}`,
   });
 }
 
