@@ -15,7 +15,7 @@ async function copyCommand(): Promise<void> {
 
   try {
     await navigator.clipboard.writeText(command.value);
-    pushToast({ titleKey: "common.copied", duration: 1800 });
+    pushToast({ titleKey: "common.copied", variant: "ok", duration: 1800 });
   } catch (cause) {
     console.error("[updates] copy failed:", cause);
   }

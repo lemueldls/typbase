@@ -296,19 +296,19 @@ tightly. Use them for inner groups; the top-level spacing is the host's.
 
 ## Host actions
 
-| Action                                 | Capability                  | Effect                                                 |
-| -------------------------------------- | --------------------------- | ------------------------------------------------------ |
-| `app.open-page`                        | `pages.read`                | open a page by id                                      |
-| `app.create-page`                      | `pages.create`              | create a page and open it                              |
-| `app.create-daily`                     | `daily.write`               | create/open a daily note                               |
-| `app.page-append`                      | `pages.write`               | append text to a page (or daily date) and toast        |
-| `app.page-insert`                      | `pages.write`               | insert at the note caret, or the last caret, and toast |
-| `app.close`                            | -                           | close the calling surface and its pane                 |
-| `app.open-plugin`                      | -                           | open an instance: pane or window                       |
-| `app.link`                             | `pages.read`, `ui.external` | route `typbase://` and external links                  |
-| `app.toast`                            | -                           | show a toast (`message`, `tone`)                       |
-| `app.window-open` / `app.window-close` | -                           | show or hide the instance's window                     |
-| `ai.complete` / `ai.stream`            | `plugin.ai`                 | AI calls                                               |
+| Action                                 | Capability                  | Effect                                                                 |
+| -------------------------------------- | --------------------------- | ---------------------------------------------------------------------- |
+| `app.open-page`                        | `pages.read`                | open a page by id                                                      |
+| `app.create-page`                      | `pages.create`              | create a page and open it                                              |
+| `app.create-daily`                     | `daily.write`               | create/open a daily note                                               |
+| `app.page-append`                      | `pages.write`               | append text to a page (or daily date) and toast                        |
+| `app.page-insert`                      | `pages.write`               | insert at the note caret, or the last caret, and toast                 |
+| `app.close`                            | -                           | close the calling surface and its pane                                 |
+| `app.open-plugin`                      | -                           | open an instance: pane or window                                       |
+| `app.link`                             | `pages.read`, `ui.external` | route `typbase://` and external links                                  |
+| `app.toast`                            | -                           | show a toast (`message`, `tone`: `ok` / `warning` / `danger` / `info`) |
+| `app.window-open` / `app.window-close` | -                           | show or hide the instance's window                                     |
+| `ai.complete` / `ai.stream`            | `plugin.ai`                 | AI calls                                                               |
 
 `button(actions: ((name: "app.page-insert", args: (:)), (name: "app.close")))`
 runs several in order from one click. `app.page-insert` inserts through the

@@ -1,5 +1,7 @@
 import type { InstalledPackage } from "@typbase/typing";
 
+import { readResponseBytes } from "./readResponseBytes";
+
 /** Universe namespace the browser reads. Typst ships `preview`. */
 export const PACKAGE_NAMESPACE = "preview";
 
@@ -206,17 +208,27 @@ const PACKAGE_CACHE = "typbase-packages";
  * response never needs revalidation. Cache Storage is optional: private
  * windows and some webviews reject it, and a plain fetch still works.
  */
-export async function fetchPackageBytes(pkg: InstalledPackage): Promise<Uint8Array> {
+export async function fetchPackageBytes(
+  pkg: InstalledPackage,
+  onProgress?: (fraction: number) => void,
+): Promise<Uint8Array> {
   const url = tarballUrl(pkg);
   const cache = await openPackageCache();
   const cached = await cache?.match(url);
-  if (cached) return new Uint8Array(await cached.arrayBuffer());
+  if (cached) {
+    onProgress?.(1);
+
+    return new Uint8Array(await cached.arrayBuffer());
+  }
 
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${specString(pkg)}: HTTP ${response.status}`);
 
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  await cache?.put(url, new Response(bytes, { headers: { "content-type": "application/gzip" } }));
+  const bytes = await readResponseBytes(response, { onProgress });
+  await cache?.put(
+    url,
+    new Response(bytes as BodyInit, { headers: { "content-type": "application/gzip" } }),
+  );
 
   return bytes;
 }

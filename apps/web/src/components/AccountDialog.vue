@@ -481,7 +481,7 @@ async function deleteInstallRecord(): Promise<void> {
   installBusy.value = true;
   try {
     await atproto.value.deleteInstallRecord();
-    pushToast({ titleKey: "account.installDeleted", duration: 2500 });
+    pushToast({ titleKey: "account.installDeleted", variant: "ok", duration: 2500 });
   } catch (cause) {
     pushToast({
       title: cause instanceof Error ? cause.message : String(cause),

@@ -2,6 +2,8 @@ import { computed, ref } from "vue";
 
 import type { FontPayload } from "./customFonts";
 
+import { readResponseBytes } from "./readResponseBytes";
+
 /**
  * Downloadable fonts for scripts the bundled faces do not cover.
  *
@@ -290,7 +292,7 @@ export async function downloadFontPack(
     throw new FontPackError("download", `HTTP ${response.status}`);
   }
 
-  const bytes = await readBody(response, pack.bytes, onProgress);
+  const bytes = await readResponseBytes(response, { total: pack.bytes, onProgress });
   const digest = await sha256Hex(bytes);
   if (digest !== pack.sha256) {
     throw new FontPackError("integrity", `${pack.id} hash ${digest}`);
@@ -348,45 +350,6 @@ export async function fontPackPayloads(): Promise<FontPayload[]> {
   }
 
   return payloads;
-}
-
-async function readBody(
-  response: Response,
-  fallbackSize: number,
-  onProgress?: (fraction: number) => void,
-): Promise<Uint8Array> {
-  const total = Number(response.headers.get("content-length")) || fallbackSize;
-  const reader = response.body?.getReader();
-  if (!reader) {
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    onProgress?.(1);
-
-    return bytes;
-  }
-
-  const chunks: Uint8Array[] = [];
-  let received = 0;
-
-  for (;;) {
-    // oxlint-disable-next-line no-await-in-loop
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (!value) continue;
-
-    chunks.push(value);
-    received += value.byteLength;
-    if (total > 0) onProgress?.(Math.min(1, received / total));
-  }
-
-  const bytes = new Uint8Array(received);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  onProgress?.(1);
-
-  return bytes;
 }
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {

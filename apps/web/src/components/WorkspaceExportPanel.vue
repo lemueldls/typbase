@@ -152,7 +152,7 @@ async function run(): Promise<void> {
     );
     await saveExport(name, files);
     if (warnings.length) {
-      pushToast({ title: warnings.join(" "), duration: 10_000 });
+      pushToast({ title: warnings.join(" "), variant: "warning", duration: 10_000 });
     }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);

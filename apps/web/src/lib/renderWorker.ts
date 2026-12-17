@@ -209,7 +209,7 @@ function ensureWorker(): Worker {
       // clean, and say so, since the export just failed.
       if (isWasmTrap(error)) {
         console.warn("[render] worker engine trapped, restarting:", error.message);
-        pushToast({ titleKey: "engine.renderCrashed", duration: 6000 });
+        pushToast({ titleKey: "engine.renderCrashed", variant: "danger", duration: 6000 });
         stopWorker(error);
       }
     }

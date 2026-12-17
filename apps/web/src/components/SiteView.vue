@@ -334,6 +334,7 @@ async function onPublish(): Promise<void> {
       titleKey: "site.published",
       descriptionKey: "site.publishedUrl",
       params: { url: result.deploy.url },
+      variant: "ok",
       duration: 5000,
     });
   } catch (cause) {
@@ -355,7 +356,7 @@ function forkForCurrentAccount(): void {
   forkOpen.value = false;
   error.value = "";
   resultNote.value = "";
-  pushToast({ titleKey: "site.forked", duration: 3000 });
+  pushToast({ titleKey: "site.forked", variant: "ok", duration: 3000 });
 }
 
 async function onUnpublish(): Promise<void> {
@@ -365,7 +366,7 @@ async function onUnpublish(): Promise<void> {
   try {
     await unpublishSite(props.store, atproto.value, wispRequest);
     resultNote.value = "";
-    pushToast({ titleKey: "site.unpublished", duration: 3000 });
+    pushToast({ titleKey: "site.unpublished", variant: "ok", duration: 3000 });
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
   } finally {
@@ -571,7 +572,7 @@ async function claimSubdomain(): Promise<void> {
       lastDeploy: site.value.wisp.lastDeploy,
     });
     subdomainInput.value = "";
-    pushToast({ titleKey: "site.domainClaimed", duration: 3000 });
+    pushToast({ titleKey: "site.domainClaimed", variant: "ok", duration: 3000 });
   } catch (cause) {
     domainError.value = cause instanceof Error ? cause.message : String(cause);
   } finally {
@@ -653,7 +654,7 @@ async function checkExistingCustomDomain(): Promise<void> {
       domainError: status.lastError ?? "",
     });
     customDomainInput.value = "";
-    pushToast({ titleKey: "site.domainClaimed", duration: 3000 });
+    pushToast({ titleKey: "site.domainClaimed", variant: "ok", duration: 3000 });
   } catch (cause) {
     domainError.value = cause instanceof Error ? cause.message : String(cause);
   } finally {
@@ -727,7 +728,7 @@ async function releaseDomain(kind: "custom" | "subdomain"): Promise<void> {
 function copy(value: string): Promise<void> {
   if (!value) return Promise.resolve();
   return navigator.clipboard.writeText(value).then(() => {
-    pushToast({ titleKey: "common.copied", duration: 1800 });
+    pushToast({ titleKey: "common.copied", variant: "ok", duration: 1800 });
   });
 }
 </script>

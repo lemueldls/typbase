@@ -81,7 +81,8 @@
     "scriptThai": "Thailändische Schrift",
     "scriptBeng": "Bengalische Schrift",
     "scriptTaml": "Tamil-Schrift",
-    "scriptEmoji": "Emoji"
+    "scriptEmoji": "Emoji",
+    "downloadingTitle": "{font} wird heruntergeladen…"
   },
   "sidebar": {
     "daily": "Täglich",
@@ -702,7 +703,10 @@
     "updatedYesterday": "gestern aktualisiert",
     "updatedDays": "vor {count} Tagen aktualisiert",
     "updatedMonths": "vor {count} Monaten aktualisiert",
-    "updatedYears": "vor {count} Jahren aktualisiert"
+    "updatedYears": "vor {count} Jahren aktualisiert",
+    "downloading": "{spec} wird heruntergeladen…",
+    "installed": "{spec} installiert",
+    "installFailed": "{spec} konnte nicht installiert werden"
   },
   "profile": {
     "loading": "Lade…",

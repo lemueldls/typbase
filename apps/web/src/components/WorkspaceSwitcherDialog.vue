@@ -133,7 +133,7 @@ async function joinRemote(space: WorkspaceSpaceSummary): Promise<void> {
 async function copyWorkspaceId(info: WorkspaceInfo): Promise<void> {
   try {
     await navigator.clipboard.writeText(workspaceRouteId(info));
-    pushToast({ titleKey: "common.copied", duration: 1800 });
+    pushToast({ titleKey: "common.copied", variant: "ok", duration: 1800 });
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
   }
@@ -142,7 +142,7 @@ async function copyWorkspaceId(info: WorkspaceInfo): Promise<void> {
 async function copySpaceUri(space: WorkspaceSpaceSummary): Promise<void> {
   try {
     await navigator.clipboard.writeText(space.uri);
-    pushToast({ titleKey: "common.copied", duration: 1800 });
+    pushToast({ titleKey: "common.copied", variant: "ok", duration: 1800 });
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
   }

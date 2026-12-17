@@ -127,9 +127,9 @@ function copyReference(asset: Asset): void {
 
   navigator.clipboard
     .writeText(text)
-    .then(() => pushToast({ titleKey: "assets.copied", duration: 2500 }))
+    .then(() => pushToast({ titleKey: "assets.copied", variant: "ok", duration: 2500 }))
     // Clipboard access can be blocked. Show the text so it can be copied by hand.
-    .catch(() => pushToast({ title: text, duration: 8000 }));
+    .catch(() => pushToast({ title: text, variant: "warning", duration: 8000 }));
 }
 
 /** Saves the bytes through the native dialog, or an anchor download on the web. */

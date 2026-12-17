@@ -185,7 +185,7 @@ async function onOpenRemote(space: WorkspaceSpaceSummary): Promise<void> {
 async function copySpaceUri(space: WorkspaceSpaceSummary): Promise<void> {
   try {
     await navigator.clipboard.writeText(space.uri);
-    pushToast({ titleKey: "common.copied", duration: 1800 });
+    pushToast({ titleKey: "common.copied", variant: "ok", duration: 1800 });
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
   }

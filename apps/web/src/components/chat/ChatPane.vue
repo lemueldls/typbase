@@ -179,7 +179,7 @@ async function insertMessage(message: ChatMessage): Promise<void> {
   const store = workspace.value;
   const pageId = contextPageId.value ?? thread.value?.pageId ?? null;
   if (!store || !pageId || !store.getPage(pageId)) {
-    pushToast({ titleKey: "chat.needPage", duration: 4000 });
+    pushToast({ titleKey: "chat.needPage", variant: "warning", duration: 4000 });
 
     return;
   }
@@ -204,7 +204,7 @@ async function insertMessage(message: ChatMessage): Promise<void> {
       engineAvailable() ? toSections(sectionsOf(typstState, source), source) : null,
     );
   }
-  pushToast({ titleKey: "chat.inserted", duration: 2500 });
+  pushToast({ titleKey: "chat.inserted", variant: "ok", duration: 2500 });
 }
 
 async function createPageFrom(message: ChatMessage): Promise<void> {

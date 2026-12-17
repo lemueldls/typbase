@@ -71,7 +71,7 @@ export const useAppUpdates = createSharedComposable(() => {
         pending = null;
         info.value = null;
         status.value = "idle";
-        if (!silent) pushToast({ titleKey: "updates.upToDate", duration: 2500 });
+        if (!silent) pushToast({ titleKey: "updates.upToDate", variant: "info", duration: 2500 });
         return;
       }
 

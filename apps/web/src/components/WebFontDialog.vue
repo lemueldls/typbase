@@ -220,7 +220,7 @@ async function addSelected(): Promise<void> {
       return;
     }
 
-    pushToast({ titleKey: "settings.webFontsAdded", duration: 3500 });
+    pushToast({ titleKey: "settings.webFontsAdded", variant: "ok", duration: 3500 });
     emit("installed", family);
     open.value = false;
   } catch (cause) {

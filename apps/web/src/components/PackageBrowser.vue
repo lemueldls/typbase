@@ -3,6 +3,7 @@ import type { WorkspaceStore } from "@typbase/storage";
 import type { InstalledPackage } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
 
+import { pushToast } from "~/composables/toasts";
 import { engineAvailable } from "~/lib/engineHealth";
 import {
   PACKAGE_NAMESPACE,
@@ -178,13 +179,32 @@ async function install(spec: InstalledPackage) {
     return;
   }
 
-  busy.value = specString(spec);
+  const key = specString(spec);
+  busy.value = key;
   actionError.value = undefined;
 
+  const toastId = `package:${key}`;
+  let lastPercent = -1;
+  const report = (progress: number | null) => {
+    pushToast({
+      id: toastId,
+      titleKey: "packages.downloading",
+      params: { spec: key },
+      duration: 0,
+      progress,
+    });
+  };
+  report(null);
+
   try {
-    const bytes = await fetchPackageBytes(spec);
+    const bytes = await fetchPackageBytes(spec, (fraction) => {
+      const percent = Math.round(fraction * 100);
+      if (percent === lastPercent) return;
+      lastPercent = percent;
+      report(fraction);
+    });
     const typstState = await useTypst();
-    typstState.installPackage(specString(spec), bytes);
+    typstState.installPackage(key, bytes);
 
     if (!isInstalled(spec.name, spec.version)) {
       props.store.updateSettings({
@@ -195,8 +215,22 @@ async function install(spec: InstalledPackage) {
     // Open editors recompile on the revision bump, so a just-installed
     // package shows up without a manual edit.
     bumpRenderRevision();
+    pushToast({
+      id: toastId,
+      titleKey: "packages.installed",
+      params: { spec: key },
+      variant: "ok",
+      duration: 3000,
+    });
   } catch (cause) {
     actionError.value = cause instanceof Error ? cause.message : String(cause);
+    pushToast({
+      id: toastId,
+      titleKey: "packages.installFailed",
+      params: { spec: key },
+      variant: "danger",
+      duration: 5000,
+    });
   } finally {
     busy.value = undefined;
   }

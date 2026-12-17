@@ -18,7 +18,7 @@ function onKeydown(event: KeyboardEvent): void {
     .then((ok) => {
       pushToast(
         ok
-          ? { titleKey: "save.saved", duration: 2000 }
+          ? { titleKey: "save.saved", variant: "ok", duration: 2000 }
           : { titleKey: "save.failed", variant: "danger", duration: 4000 },
       );
     })

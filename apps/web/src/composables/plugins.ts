@@ -525,6 +525,7 @@ export function usePluginHost() {
       titleKey: "plugins.published",
       descriptionKey: "plugins.publishedHint",
       params: { uri: published.listingUri },
+      variant: "ok",
       duration: 4500,
     });
   }
@@ -1309,6 +1310,7 @@ export function usePluginHost() {
         pushToast({
           titleKey: "plugins.appended",
           params: { title: page.title },
+          variant: "ok",
           duration: 2200,
         });
         return { action: action.name, ok: true, data: { pageId: page.id } };
@@ -1365,6 +1367,7 @@ export function usePluginHost() {
         pushToast({
           titleKey: "plugins.inserted",
           params: { title: page.title },
+          variant: "ok",
           duration: 2200,
         });
         return { action: action.name, ok: true, data: { pageId: page.id } };
@@ -1395,9 +1398,14 @@ export function usePluginHost() {
       case "app.toast": {
         const message = String(action.args.message ?? action.fields?.message ?? "");
         if (!message) return { action: action.name, ok: false, message: "empty toast" };
+        const tone = action.args.tone;
+        const variant =
+          tone === "danger" || tone === "warning" || tone === "ok" || tone === "info"
+            ? tone
+            : "default";
         pushToast({
           title: message,
-          variant: action.args.tone === "danger" ? "danger" : "default",
+          variant,
           duration: 3000,
         });
         return { action: action.name, ok: true };

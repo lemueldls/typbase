@@ -38,7 +38,7 @@ const { t } = useI18n();
 async function copyId(): Promise<void> {
   try {
     await navigator.clipboard.writeText(props.page.id);
-    pushToast({ titleKey: "common.copied", duration: 1800 });
+    pushToast({ titleKey: "common.copied", variant: "ok", duration: 1800 });
   } catch (cause) {
     console.error("[sidebar] copy id failed:", cause);
   }

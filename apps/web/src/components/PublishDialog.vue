@@ -135,7 +135,7 @@ function saveDefaults(): void {
       includePdf: includePdf.value,
     },
   });
-  pushToast({ titleKey: "save.saved", duration: 1800 });
+  pushToast({ titleKey: "save.saved", variant: "ok", duration: 1800 });
 }
 
 watch(open, (value) => {

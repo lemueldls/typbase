@@ -81,7 +81,8 @@
     "scriptThai": "泰文",
     "scriptBeng": "孟加拉文",
     "scriptTaml": "泰米尔文",
-    "scriptEmoji": "表情符号"
+    "scriptEmoji": "表情符号",
+    "downloadingTitle": "正在下载 {font}…"
   },
   "sidebar": {
     "daily": "每日",
@@ -702,7 +703,10 @@
     "updatedYesterday": "昨天更新",
     "updatedDays": "{count} 天前更新",
     "updatedMonths": "{count} 个月前更新",
-    "updatedYears": "{count} 年前更新"
+    "updatedYears": "{count} 年前更新",
+    "downloading": "正在下载 {spec}…",
+    "installed": "已安装 {spec}",
+    "installFailed": "无法安装 {spec}"
   },
   "profile": {
     "loading": "加载中…",

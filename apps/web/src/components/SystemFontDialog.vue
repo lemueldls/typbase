@@ -86,7 +86,7 @@ async function addSelected(): Promise<void> {
       props.store.updateSettings({ customFonts: fonts });
     }
     if (added) {
-      pushToast({ titleKey: "settings.systemFontsAdded", duration: 3500 });
+      pushToast({ titleKey: "settings.systemFontsAdded", variant: "ok", duration: 3500 });
     }
     if (failed.length) {
       error.value = t("settings.systemFontsAddFailed", { names: [...new Set(failed)].join(", ") });

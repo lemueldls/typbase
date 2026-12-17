@@ -66,19 +66,44 @@ async function install(pack: FontPack): Promise<void> {
   progress.value = 0;
   error.value = "";
 
+  const toastId = `font-pack:${pack.id}`;
+  let lastPercent = 0;
+  const report = (fraction: number | null) => {
+    pushToast({
+      id: toastId,
+      titleKey: "fontPacks.downloadingTitle",
+      params: { font: pack.family },
+      duration: 0,
+      progress: fraction,
+    });
+  };
+  report(0);
+
   try {
     await downloadFontPack(pack, (fraction) => {
       progress.value = fraction;
+      const percent = Math.round(fraction * 100);
+      if (percent === lastPercent) return;
+      lastPercent = percent;
+      report(fraction);
     });
     const state = await useTypst();
     await installFontPacks(state);
     pushToast({
+      id: toastId,
       titleKey: "fontPacks.installedToast",
       params: { font: pack.family },
+      variant: "ok",
       duration: 3500,
     });
   } catch (cause) {
     error.value = packError(cause);
+    pushToast({
+      id: toastId,
+      titleKey: "fontPacks.downloadFailed",
+      variant: "danger",
+      duration: 5000,
+    });
   } finally {
     installing.value = null;
   }
@@ -104,6 +129,7 @@ async function remove(pack: FontPack): Promise<void> {
   pushToast({
     titleKey: "fontPacks.removedToast",
     params: { font: pack.family },
+    variant: "ok",
     duration: 3000,
   });
 }

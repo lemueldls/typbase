@@ -15,7 +15,7 @@ function onOpenChange(id: string, open: boolean) {
         v-for="toast in toasts"
         :key="toast.id"
         class="ui-toast"
-        :class="{ 'ui-toast--danger': toast.variant === 'danger' }"
+        :class="toast.variant ? `ui-toast--${toast.variant}` : undefined"
         :duration="toast.duration"
         @update:open="(open) => onOpenChange(toast.id, open)"
       >
@@ -26,6 +26,15 @@ function onOpenChange(id: string, open: boolean) {
           <ToastDescription v-if="toast.descriptionKey" class="ui-toast__description">
             {{ $t(toast.descriptionKey, toast.params ?? {}) }}
           </ToastDescription>
+          <div v-if="toast.progress !== undefined" class="ui-toast__progress">
+            <UiProgress
+              class="ui-toast__bar"
+              :value="toast.progress === null ? null : toast.progress * 100"
+            />
+            <span v-if="toast.progress !== null" class="ui-toast__percent">
+              {{ Math.round(toast.progress * 100) }}%
+            </span>
+          </div>
           <div v-if="toast.actions?.length" class="ui-toast__actions">
             <UiButton
               v-for="action in toast.actions"
@@ -53,10 +62,15 @@ function onOpenChange(id: string, open: boolean) {
 
 <style>
 .ui-toast {
+  --toast-max-height: min(
+    20rem,
+    calc(100dvh - var(--space-8) - var(--safe-top) - var(--safe-bottom))
+  );
   display: flex;
   align-items: center;
   gap: var(--space-2);
   width: min(22rem, calc(100vw - var(--space-8)));
+  max-height: var(--toast-max-height);
   padding: var(--space-3);
   color: var(--color-text);
   background: var(--color-surface);
@@ -65,8 +79,29 @@ function onOpenChange(id: string, open: boolean) {
   box-shadow: var(--shadow-2);
 }
 
+.ui-toast--ok {
+  --toast-tone: var(--color-ok);
+}
+
+.ui-toast--info {
+  --toast-tone: var(--color-info);
+}
+
+.ui-toast--warning {
+  --toast-tone: var(--color-warning);
+}
+
 .ui-toast--danger {
-  border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border));
+  --toast-tone: var(--color-danger);
+}
+
+.ui-toast:is(.ui-toast--ok, .ui-toast--info, .ui-toast--warning, .ui-toast--danger) {
+  border-color: color-mix(in srgb, var(--toast-tone) 45%, var(--color-border));
+}
+
+.ui-toast:is(.ui-toast--ok, .ui-toast--info, .ui-toast--warning, .ui-toast--danger)
+  .ui-toast__title {
+  color: var(--toast-tone);
 }
 
 .ui-toast__body {
@@ -75,6 +110,10 @@ function onOpenChange(id: string, open: boolean) {
   gap: var(--space-1);
   flex: 1;
   min-width: 0;
+  max-height: calc(var(--toast-max-height) - 2 * var(--space-3) - 2px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 }
 
 .ui-toast__title {
@@ -82,13 +121,30 @@ function onOpenChange(id: string, open: boolean) {
   font-weight: 600;
 }
 
-.ui-toast--danger .ui-toast__title {
-  color: var(--color-danger);
-}
-
 .ui-toast__description {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+}
+
+.ui-toast__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.ui-progress.ui-toast__bar {
+  flex: 1;
+  height: 3px;
+}
+
+.ui-toast__percent {
+  flex: none;
+  min-width: 3ch;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  text-align: right;
 }
 
 .ui-toast__actions {

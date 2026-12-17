@@ -61,6 +61,7 @@ export function beginRecovery(reason: EngineFailure): void {
   pushToast({
     id: ENGINE_TOAST_ID,
     titleKey: "engine.restarting",
+    variant: "info",
     duration: 0,
   });
 }
@@ -114,7 +115,12 @@ export function noteCompileSuccess(): void {
   health.value.consecutiveFailures = 0;
 
   if (recovered) {
-    pushToast({ id: ENGINE_TOAST_ID, titleKey: "engine.restarted", duration: 4000 });
+    pushToast({
+      id: ENGINE_TOAST_ID,
+      titleKey: "engine.restarted",
+      variant: "ok",
+      duration: 4000,
+    });
   }
 }
 

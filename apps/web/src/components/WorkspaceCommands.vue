@@ -53,7 +53,7 @@ async function copyWorkspaceId(): Promise<void> {
 
   try {
     await navigator.clipboard.writeText(id);
-    pushToast({ titleKey: "common.copied", duration: 1800 });
+    pushToast({ titleKey: "common.copied", variant: "ok", duration: 1800 });
   } catch (cause) {
     console.error("[workspace] copy id failed:", cause);
   }

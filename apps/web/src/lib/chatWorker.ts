@@ -147,7 +147,7 @@ function ensureWorker(): Worker {
       entry.reject(error);
       if (isWasmTrap(error)) {
         console.warn("[chat] worker engine trapped, restarting:", error.message);
-        pushToast({ titleKey: "engine.renderCrashed", duration: 6000 });
+        pushToast({ titleKey: "engine.renderCrashed", variant: "danger", duration: 6000 });
         stopChatWorker(error);
       }
     }

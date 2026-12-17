@@ -4,6 +4,8 @@ export interface ToastAction {
   onClick: () => void;
 }
 
+export type ToastVariant = "default" | "ok" | "info" | "warning" | "danger";
+
 export interface Toast {
   id: string;
   /** i18n key for the title. `title` wins when both are set. */
@@ -13,7 +15,9 @@ export interface Toast {
   descriptionKey?: string;
   /** Interpolation values for the i18n keys. */
   params?: Record<string, unknown>;
-  variant?: "default" | "danger";
+  variant?: ToastVariant;
+  /** Download fraction 0-1. `null` is indeterminate; undefined hides the bar. */
+  progress?: number | null;
   /** Milliseconds before auto-dismiss. 0 keeps it until dismissed. */
   duration: number;
   actions?: ToastAction[];
@@ -28,7 +32,15 @@ export function useToasts() {
 /** Adds a toast. A repeated id replaces the previous one in place. */
 export function pushToast(toast: Omit<Toast, "id"> & { id?: string }): string {
   const id = toast.id ?? `toast-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  toasts.value = [...toasts.value.filter((entry) => entry.id !== id), { ...toast, id }];
+  const next = { ...toast, id };
+  const index = toasts.value.findIndex((entry) => entry.id === id);
+  if (index < 0) {
+    toasts.value = [...toasts.value, next];
+  } else {
+    const copy = [...toasts.value];
+    copy[index] = next;
+    toasts.value = copy;
+  }
 
   return id;
 }

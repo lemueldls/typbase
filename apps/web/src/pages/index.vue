@@ -414,7 +414,7 @@ function applyRouteState(): void {
  */
 function rejectRouteWorkspace(): void {
   routeQueryGate = true;
-  pushToast({ titleKey: "boot.workspaceNotFound", duration: 4000 });
+  pushToast({ titleKey: "boot.workspaceNotFound", variant: "warning", duration: 4000 });
   void nextTick(() => {
     routeQueryGate = false;
     syncRoute("replace");
@@ -471,7 +471,7 @@ function handleRouteWorkspace(id: string): void {
     }
 
     if (id && id !== activeRoute) {
-      pushToast({ titleKey: "boot.workspaceNotFound", duration: 4000 });
+      pushToast({ titleKey: "boot.workspaceNotFound", variant: "warning", duration: 4000 });
     }
 
     return;

@@ -81,7 +81,7 @@ async function run(): Promise<void> {
     );
     await saveExport(base, files);
     if (warnings.length) {
-      pushToast({ title: warnings.join(" "), duration: 10_000 });
+      pushToast({ title: warnings.join(" "), variant: "warning", duration: 10_000 });
     }
     open.value = false;
   } catch (cause) {
