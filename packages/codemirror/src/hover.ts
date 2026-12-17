@@ -2,11 +2,14 @@ import type { FileId, TypstState } from "@typbase/engine";
 
 import { hoverTooltip } from "@codemirror/view";
 
+import { docsModifierHeld } from "./docs-links";
 import { parseBackticks } from "./highlight";
 
 export const typstHoverTooltip = (fileId: FileId, typstState: TypstState) =>
   hoverTooltip(
-    (_, pos, side) => {
+    (view, pos, side) => {
+      if (docsModifierHeld(view)) return null;
+
       let tooltip: ReturnType<TypstState["hover"]>;
       try {
         tooltip = typstState.hover(fileId, pos, side);

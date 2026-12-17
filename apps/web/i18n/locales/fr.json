@@ -652,6 +652,21 @@
   "externalLink": {
     "title": "Ouvrir le lien externe dans un nouvel onglet ?"
   },
+  "symbolDocs": {
+    "parameters": "Paramètres",
+    "required": "Requis",
+    "defaultValue": "Valeur par défaut : {value}",
+    "openExternal": "Ouvrir sur typst.app",
+    "summary": "Résumé",
+    "outline": "Sur cette page",
+    "definitions": "Définitions",
+    "preview": "Aperçu",
+    "searchPlaceholder": "Rechercher dans la documentation",
+    "searchNoMatches": "Aucune correspondance",
+    "searchCount": "{current} sur {total}",
+    "searchPrevious": "Correspondance précédente",
+    "searchNext": "Correspondance suivante"
+  },
   "newPage": {
     "title": "Nouvelle page",
     "description": "Les pages sont des sources Typst. Le chemin provient du titre.",

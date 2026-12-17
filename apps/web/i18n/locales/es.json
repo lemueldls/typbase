@@ -652,6 +652,21 @@
   "externalLink": {
     "title": "¿Abrir el enlace externo en una pestaña nueva?"
   },
+  "symbolDocs": {
+    "parameters": "Parámetros",
+    "required": "Obligatorio",
+    "defaultValue": "Predeterminado: {value}",
+    "openExternal": "Abrir en typst.app",
+    "summary": "Resumen",
+    "outline": "En esta página",
+    "definitions": "Definiciones",
+    "preview": "Vista previa",
+    "searchPlaceholder": "Buscar en la documentación",
+    "searchNoMatches": "Sin coincidencias",
+    "searchCount": "{current} de {total}",
+    "searchPrevious": "Coincidencia anterior",
+    "searchNext": "Coincidencia siguiente"
+  },
   "newPage": {
     "title": "Nueva página",
     "description": "Las páginas son fuentes Typst. La ruta se deriva del título.",

@@ -652,6 +652,21 @@
   "externalLink": {
     "title": "Externen Link in einem neuen Tab öffnen?"
   },
+  "symbolDocs": {
+    "parameters": "Parameter",
+    "required": "Erforderlich",
+    "defaultValue": "Standard: {value}",
+    "openExternal": "Auf typst.app öffnen",
+    "summary": "Zusammenfassung",
+    "outline": "Auf dieser Seite",
+    "definitions": "Definitionen",
+    "preview": "Vorschau",
+    "searchPlaceholder": "In der Doku suchen",
+    "searchNoMatches": "Keine Treffer",
+    "searchCount": "{current} von {total}",
+    "searchPrevious": "Vorheriger Treffer",
+    "searchNext": "Nächster Treffer"
+  },
   "newPage": {
     "title": "Neue Seite",
     "description": "Seiten sind Typst-Quellen. Der Pfad wird aus dem Titel abgeleitet.",

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NotebookOptions } from "@typbase/codemirror";
 import type { TypstRequest } from "@typbase/engine";
-import type { FileId, TypstState } from "@typbase/engine";
+import type { FileId, TypstDocs, TypstState } from "@typbase/engine";
 import type { PageTextChange, PageTextDelta } from "@typbase/storage";
 import type { EditorSettings, IgnoredSpellcheckLint, SpellcheckMode } from "@typbase/typing";
 
@@ -40,6 +40,7 @@ import {
   type TextRef,
   autocomplete,
   caretGlideEffect,
+  typstDocLinks,
   typstEditingExtensions,
   typstHoverTooltip,
   typstKeymap,
@@ -163,8 +164,29 @@ const ASSET_MIME = "application/x-typbase-asset";
 const container = useTemplateRef("container");
 const view = shallowRef<EditorView>();
 const openExternalLink = useExternalLink();
+const symbolDocs = ref<TypstDocs | null>(null);
+const symbolDocsOpen = ref(false);
 const dragActive = ref(false);
 const dropTop = ref(0);
+
+function openSymbolDocs(docs: TypstDocs): void {
+  symbolDocs.value = docs;
+  symbolDocsOpen.value = true;
+}
+
+function renderDocsExample(code: string): string | null {
+  const state = props.typstState;
+  const fileId = props.fileId;
+  if (!state || !fileId) return null;
+
+  try {
+    return state.renderExampleHtml(fileId, code) ?? null;
+  } catch (error) {
+    console.error("[typst] example render panicked:", error);
+
+    return null;
+  }
+}
 
 /** Vim's mode line, mirrored from the plugin's facade. `null` when vim is off. */
 const vimMode = ref<string | null>(null);
@@ -394,6 +416,7 @@ function rendererExtension(fileId: FileId, typstState: TypstState): Extension {
         props.onPagedCompile?.();
       },
       onExternalLink: openExternalLink,
+      onSymbolDocs: openSymbolDocs,
       onNavigate: props.onNavigate,
       onNavigatePlugin: props.onNavigatePlugin,
       notebook: props.notebook,
@@ -847,6 +870,7 @@ function createStateConfig(): EditorStateConfig {
       sourceColorField,
       typstSyntaxHighlighting(fileId, typstState),
       typstHoverTooltip(fileId, typstState),
+      typstDocLinks(fileId, typstState, openSymbolDocs),
       typstSourceSync(fileId, props.prelude, typstState, "svg", false),
       typstKeymap,
       typstLanguageData,
@@ -1029,6 +1053,12 @@ defineExpose({ view, recompile, revealRange, insertAt, replaceRange, applyTextDe
         {{ $t("pageView.lineColumn", { line: cursorLine, column: cursorColumn }) }}
       </span>
     </div>
+
+    <SymbolDocsDialog
+      v-model:open="symbolDocsOpen"
+      :docs="symbolDocs"
+      :render-example="renderDocsExample"
+    />
   </section>
 </template>
 

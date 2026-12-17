@@ -652,6 +652,21 @@
   "externalLink": {
     "title": "Open external link in a new tab?"
   },
+  "symbolDocs": {
+    "parameters": "Parameters",
+    "required": "Required",
+    "defaultValue": "Default: {value}",
+    "openExternal": "Open on typst.app",
+    "summary": "Summary",
+    "outline": "On this page",
+    "definitions": "Definitions",
+    "preview": "Preview",
+    "searchPlaceholder": "Search in docs",
+    "searchNoMatches": "No matches",
+    "searchCount": "{current} of {total}",
+    "searchPrevious": "Previous match",
+    "searchNext": "Next match"
+  },
   "newPage": {
     "title": "New page",
     "description": "Pages are Typst sources. The path comes from the title.",

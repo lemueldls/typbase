@@ -78,6 +78,7 @@ mod tests;
 
 mod alloc;
 mod complete;
+mod docs;
 mod utils;
 
 /// Records allocation failures so the app can tell OOM from a normal panic.

@@ -338,3 +338,47 @@ impl From<typst_ide::Completion> for TypstCompletion {
         }
     }
 }
+
+/// Documentation for a standard library item at a source position.
+#[derive(Tsify, Serialize, Deserialize, Debug, Clone)]
+pub struct TypstDocs {
+    pub start: usize,
+    pub end: usize,
+    pub name: String,
+    pub title: String,
+    pub docs: String,
+    /// Rendered HTML of `docs`, present only on the click-time query.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub html: Option<String>,
+    pub params: Box<[TypstDocsParam]>,
+    /// Associated definitions from the value's scope, present only on click.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub definitions: Option<Box<[TypstDocsDefinition]>>,
+    pub url: Option<String>,
+}
+
+/// One associated definition exposed through a built-in's scope.
+#[derive(Tsify, Serialize, Deserialize, Debug, Clone)]
+pub struct TypstDocsDefinition {
+    pub name: String,
+    pub title: String,
+    pub docs: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub html: Option<String>,
+    pub params: Box<[TypstDocsParam]>,
+}
+
+/// One parameter of a native standard library function.
+#[derive(Tsify, Serialize, Deserialize, Debug, Clone)]
+pub struct TypstDocsParam {
+    pub name: String,
+    pub docs: String,
+    /// Rendered HTML of `docs`, present only on the click-time query.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub html: Option<String>,
+    pub required: bool,
+    pub positional: bool,
+    pub named: bool,
+    pub variadic: bool,
+    pub default: Option<String>,
+}

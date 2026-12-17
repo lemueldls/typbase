@@ -75,14 +75,22 @@ fn callout_renders_in_paged_and_html_targets() {
         .chunks
         .iter()
         .flat_map(|chunk| &chunk.items)
-        .filter_map(|item| match &item.item {
-            FrameItem::Text(text) => Some(text.text.as_str()),
-            _ => None,
+        .filter_map(|item| {
+            match &item.item {
+                FrameItem::Text(text) => Some(text.text.as_str()),
+                _ => None,
+            }
         })
         .collect::<String>();
-    assert!(paged.contains("Careful"), "callout title missing: {paged:?}");
+    assert!(
+        paged.contains("Careful"),
+        "callout title missing: {paged:?}"
+    );
     assert!(paged.contains("Check"), "callout body missing: {paged:?}");
-    assert!(paged.contains("Custom"), "unknown callout kind missing: {paged:?}");
+    assert!(
+        paged.contains("Custom"),
+        "unknown callout kind missing: {paged:?}"
+    );
 
     let mut state = harness::state();
     state.set_inputs(None, None, "test".into(), "html".into());
@@ -106,7 +114,10 @@ fn callout_renders_in_paged_and_html_targets() {
         markup.contains("data-callout=\"warning\""),
         "callout data attribute missing: {markup}",
     );
-    assert!(markup.contains("callout-title"), "callout title missing: {markup}");
+    assert!(
+        markup.contains("callout-title"),
+        "callout title missing: {markup}"
+    );
     assert!(
         markup.contains("callout-custom"),
         "unknown callout class missing: {markup}",

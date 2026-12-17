@@ -738,3 +738,250 @@ fn query_filter_prefix_reopens_at_the_value() {
         "the prefix leaves a placeholder for the value: {options:?}",
     );
 }
+
+#[test]
+fn builtin_docs_resolve_strong() {
+    let text = "Before.\n\n#strong[text]\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "builtin_docs_strong");
+    let _ = harness::compile(&mut state, &id, text);
+
+    let start = text.find("strong").unwrap();
+    let cursor = utf16_offset(text, start + 2);
+    let docs = state
+        .builtin_docs_at(&id, cursor, 1)
+        .expect("strong docs missing");
+
+    assert_eq!(docs.name, "strong");
+    assert_eq!(docs.title, "Strong Emphasis");
+    assert!(
+        docs.docs.contains("Strongly emphasizes content"),
+        "docs body: {}",
+        docs.docs
+    );
+    assert_eq!(
+        docs.url.as_deref(),
+        Some("https://typst.app/docs/reference/model/strong/"),
+    );
+    let start = utf16_offset(text, start);
+    assert_eq!((docs.start, docs.end), (start, start + "strong".len()));
+
+    let delta = docs
+        .params
+        .iter()
+        .find(|param| param.name == "delta")
+        .expect("delta parameter missing");
+    assert!(!delta.docs.is_empty());
+    assert!(!delta.required);
+    assert!(delta.named);
+}
+
+#[test]
+fn builtin_docs_resolve_math_functions() {
+    let text = "$ frac(1, 2) $\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "builtin_docs_math");
+    let _ = harness::compile(&mut state, &id, text);
+
+    let start = text.find("frac").unwrap();
+    let cursor = utf16_offset(text, start + 1);
+    let docs = state
+        .builtin_docs_at(&id, cursor, 1)
+        .expect("frac docs missing");
+
+    assert_eq!(docs.name, "frac");
+    assert_eq!(
+        docs.url.as_deref(),
+        Some("https://typst.app/docs/reference/math/frac/"),
+    );
+}
+
+#[test]
+fn builtin_docs_ignore_local_bindings_and_unknowns() {
+    let text = "#let strong = 1\n\n#strong\n\n#unresolved\n\n#let frac = 1\n\n$ frac $\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "builtin_docs_shadowed");
+    let _ = harness::compile(&mut state, &id, text);
+
+    let local = text.rfind("strong").unwrap();
+    assert!(
+        state
+            .builtin_docs_at(&id, utf16_offset(text, local + 1), 1)
+            .is_none(),
+        "a local binding must not resolve as a builtin",
+    );
+
+    let unknown = text.find("unresolved").unwrap();
+    assert!(
+        state
+            .builtin_docs_at(&id, utf16_offset(text, unknown + 1), 1)
+            .is_none(),
+        "an unknown identifier must not resolve",
+    );
+
+    let math_local = text.rfind("frac").unwrap();
+    assert!(
+        state
+            .builtin_docs_at(&id, utf16_offset(text, math_local + 1), 1)
+            .is_none(),
+        "a local math binding must not resolve as a builtin",
+    );
+}
+
+#[test]
+fn builtin_docs_survive_other_compile_errors() {
+    let text = "#figure()\n\n$ frac(1, 2) $\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "builtin_docs_errors");
+    let _ = harness::compile(&mut state, &id, text);
+
+    let start = text.find("frac").unwrap();
+    let docs = state
+        .builtin_docs_at(&id, utf16_offset(text, start + 1), 1)
+        .expect("frac docs missing");
+
+    assert_eq!(docs.name, "frac");
+}
+
+#[test]
+fn builtin_docs_ranges_use_utf16_offsets() {
+    let text = "😀 #figure()\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "builtin_docs_utf16");
+    let _ = harness::compile(&mut state, &id, text);
+
+    let start = text.find("figure").unwrap();
+    let docs = state
+        .builtin_docs_at(&id, utf16_offset(text, start + 1), 1)
+        .expect("figure docs missing");
+
+    assert_eq!(docs.name, "figure");
+    let start = utf16_offset(text, start);
+    assert_eq!(docs.start, start);
+    assert_eq!(docs.end, start + "figure".len());
+}
+
+#[test]
+fn builtin_docs_resolve_types() {
+    let text = "#str(1)\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "builtin_docs_type");
+    let _ = harness::compile(&mut state, &id, text);
+
+    let start = text.find("str").unwrap();
+    let docs = state
+        .builtin_docs_at(&id, utf16_offset(text, start + 1), 1)
+        .expect("str docs missing");
+
+    assert_eq!(docs.name, "str");
+    assert!(!docs.title.is_empty());
+    assert!(!docs.docs.is_empty());
+    assert_eq!(
+        docs.url.as_deref(),
+        Some("https://typst.app/docs/reference/foundations/str/"),
+    );
+}
+
+#[test]
+fn builtin_docs_render_typst_markup_to_html() {
+    let cases = [
+        ("#strong[text]", "strong"),
+        ("#text[hello]", "text"),
+        ("#figure()", "figure"),
+        ("#str(1)", "str"),
+        ("#color.rgb()", "color"),
+        ("#raw(\"x\")", "raw"),
+        ("#footnote[hi]", "footnote"),
+        ("#ratio", "ratio"),
+    ];
+
+    for (source_text, symbol) in cases {
+        let text = format!("{source_text}\n");
+        let mut state = harness::state();
+        let id = harness::page(&mut state, &format!("docs_html_{symbol}"));
+        let _ = harness::compile(&mut state, &id, &text);
+
+        let start = text.find(symbol).unwrap();
+        let docs = state
+            .builtin_docs_html_at(&id, utf16_offset(&text, start + 1), 1)
+            .unwrap_or_else(|| panic!("{symbol} docs missing"));
+        let html = docs.html.unwrap_or_default();
+
+        assert!(!html.is_empty(), "{symbol} rendered empty HTML");
+        assert!(
+            !html.contains("unknown variable") && !html.contains("failed to"),
+            "{symbol} rendered an error: {html}"
+        );
+        if symbol == "raw" {
+            assert!(
+                html.contains("<a ") && html.contains("href="),
+                "raw docs should render #link as anchors: {html}"
+            );
+            let definitions = docs.definitions.expect("raw definitions missing");
+            let line = definitions
+                .iter()
+                .find(|definition| definition.name == "line")
+                .expect("raw.line definition missing");
+            assert_eq!(line.title, "Raw Text / Code Line");
+            let names: Vec<&str> = line
+                .params
+                .iter()
+                .map(|param| param.name.as_str())
+                .collect();
+            assert_eq!(names, ["number", "count", "text", "body"]);
+            assert!(line.html.as_deref().is_some_and(|html| !html.is_empty()));
+            assert!(
+                line.params
+                    .iter()
+                    .all(|param| param.html.as_deref().is_some_and(|html| !html.is_empty()))
+            );
+        }
+        if symbol == "ratio" {
+            assert!(
+                html.contains("<table"),
+                "ratio docs should render a table: {html}"
+            );
+        }
+        if symbol == "footnote" {
+            assert!(
+                html.contains("<em>"),
+                "footnote docs should render italics: {html}"
+            );
+        }
+        if symbol == "text" {
+            assert!(
+                html.contains("data-docs-example"),
+                "text docs should mark examples for previews: {html}"
+            );
+            assert!(
+                html.contains("<pre><code data-lang=\"typst\">"),
+                "text docs should render example code as highlighted blocks: {html}"
+            );
+            assert!(
+                html.contains("data-docs-code"),
+                "text docs should keep example compile code: {html}"
+            );
+        }
+    }
+}
+
+#[test]
+fn docs_examples_render_to_html_and_fail_gracefully() {
+    let text = "#strong[hello]\n";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "docs_example_render");
+    let _ = harness::compile(&mut state, &id, text);
+
+    let html = state
+        .render_example_html(&id, "= Example\n\n#strong[rendered]")
+        .expect("example did not render");
+    assert!(
+        html.contains("rendered") && html.contains("<strong>"),
+        "example output missing strong text: {html}"
+    );
+
+    assert!(
+        state.render_example_html(&id, "#does-not-exist(").is_none(),
+        "broken example should not produce a preview",
+    );
+}

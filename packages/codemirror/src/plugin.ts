@@ -1,6 +1,6 @@
 import type { IndentContext } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
-import type { FileId, TypstState } from "@typbase/engine";
+import type { FileId, TypstDocs, TypstState } from "@typbase/engine";
 
 import { autocompletion } from "@codemirror/autocomplete";
 import { indentService } from "@codemirror/language";
@@ -11,6 +11,7 @@ import type { TextRef } from "./types";
 import type { TypstRequestHandler } from "./types";
 
 import { caretGlide } from "./caret";
+import { typstDocLinks } from "./docs-links";
 import { typstSyntaxHighlighting } from "./highlight";
 import { typstHoverTooltip } from "./hover";
 import { typstKeymap } from "./keymap";
@@ -106,6 +107,8 @@ export interface TypstPluginOptions {
    * app dialog first.
    */
   onExternalLink?: (url: string) => void;
+  /** Opens standard library docs for a Mod+clicked built-in. */
+  onSymbolDocs?: (docs: TypstDocs) => void;
   /** Opens a `typbase://page/<id>` link clicked inside a frame. */
   onNavigate?: (pageId: string) => void;
   /** Opens a `typbase://plugin/<id>` link clicked inside a frame. */
@@ -162,6 +165,7 @@ export const typstPlugin = (
     ),
     typstSyntaxHighlighting(fileId, typstState),
     typstHoverTooltip(fileId, typstState),
+    typstDocLinks(fileId, typstState, options.onSymbolDocs),
 
     typstEditingExtensions,
   ];

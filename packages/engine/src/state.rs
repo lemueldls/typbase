@@ -25,7 +25,7 @@ use typst_syntax::{
 use wasm_bindgen::prelude::*;
 
 use crate::{
-    bindings::{TypstCompletion, TypstFileId, TypstHighlight, TypstJump},
+    bindings::{TypstCompletion, TypstDocs, TypstFileId, TypstHighlight, TypstJump},
     flatten::{CellSpan, CodeSpan, EquationSpan, FlattenedBlock, HeadingSpan, SectionSpan},
     links::LinkSpan,
     source::{
@@ -683,7 +683,11 @@ impl TypstState {
     /// needs a compilable main. Everywhere else the patched file is used: it
     /// is byte-identical to the pristine one outside the marks and it
     /// compiles, so tracing resolves property access.
-    fn ide_query_sources(&self, id: &TypstFileId, raw_cursor: usize) -> Option<(FileId, Source)> {
+    pub(crate) fn ide_query_sources(
+        &self,
+        id: &TypstFileId,
+        raw_cursor: usize,
+    ) -> Option<(FileId, Source)> {
         let context = self.source_context_map.get(id)?;
 
         let inside_marked = context
@@ -705,7 +709,7 @@ impl TypstState {
     /// contains. Returning `None` there cancels the IDE query, which reads as
     /// "no completion at the end of a block". Clamping keeps the query alive
     /// with the context from the previous keystroke.
-    fn raw_cursor_byte(source: &Source, cursor_utf16: usize) -> usize {
+    pub(crate) fn raw_cursor_byte(source: &Source, cursor_utf16: usize) -> usize {
         source
             .lines()
             .utf16_to_byte(cursor_utf16)
@@ -1120,6 +1124,37 @@ impl TypstState {
         self.world.main_id = Some(synth_id);
 
         result
+    }
+
+    #[wasm_bindgen(js_name = "builtinDocs")]
+    pub fn builtin_docs(
+        &mut self,
+        id: &TypstFileId,
+        raw_cursor_utf16: usize,
+        side: i8,
+    ) -> Result<Option<Ts<TypstDocs>>, JsError> {
+        Ok(self
+            .builtin_docs_at(id, raw_cursor_utf16, side)
+            .map(|docs| docs.into_ts())
+            .transpose()?)
+    }
+
+    #[wasm_bindgen(js_name = "builtinDocsHtml")]
+    pub fn builtin_docs_html(
+        &mut self,
+        id: &TypstFileId,
+        raw_cursor_utf16: usize,
+        side: i8,
+    ) -> Result<Option<Ts<TypstDocs>>, JsError> {
+        Ok(self
+            .builtin_docs_html_at(id, raw_cursor_utf16, side)
+            .map(|docs| docs.into_ts())
+            .transpose()?)
+    }
+
+    #[wasm_bindgen(js_name = "renderExampleHtml")]
+    pub fn render_example_html_js(&mut self, id: &TypstFileId, code: &str) -> Option<String> {
+        self.render_example_html(id, code)
     }
 
     #[wasm_bindgen]

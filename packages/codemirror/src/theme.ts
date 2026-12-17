@@ -426,6 +426,12 @@ export const typstTheme = EditorView.theme({
     overscrollBehavior: "contain",
   },
 
+  ".cm-typst-doc-link": {
+    cursor: "pointer",
+    textDecoration: "underline",
+    textUnderlineOffset: "2px",
+  },
+
   // Lint ranges and diagnostics.
   ".cm-lintRange": {
     paddingBottom: "0",

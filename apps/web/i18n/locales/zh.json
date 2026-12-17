@@ -652,6 +652,21 @@
   "externalLink": {
     "title": "在新标签页中打开外部链接？"
   },
+  "symbolDocs": {
+    "parameters": "参数",
+    "required": "必填",
+    "defaultValue": "默认值：{value}",
+    "openExternal": "在 typst.app 上打开",
+    "summary": "概述",
+    "outline": "本页内容",
+    "definitions": "定义",
+    "preview": "预览",
+    "searchPlaceholder": "在文档中搜索",
+    "searchNoMatches": "无匹配项",
+    "searchCount": "第 {current} 项，共 {total} 项",
+    "searchPrevious": "上一处匹配",
+    "searchNext": "下一处匹配"
+  },
   "newPage": {
     "title": "新建页面",
     "description": "页面是 Typst 源文件，路径由标题生成。",

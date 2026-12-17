@@ -3,6 +3,7 @@ export * from "./plugin";
 export * from "./sanitize";
 export * from "./commands";
 export * from "./diagnostics";
+export * from "./docs-links";
 export * from "./frames";
 export * from "./highlight";
 export * from "./hover";
