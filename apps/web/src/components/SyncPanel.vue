@@ -28,8 +28,15 @@ type Member = AtprotoStatus["members"][number];
  * in the shared account dialog so every surface uses one account flow.
  */
 const { t } = useI18n();
-const { atproto, atprotoStatus, atprotoReady, deleteAccountWorkspace, deleteWorkspace } =
-  useWorkspace();
+const {
+  atproto,
+  atprotoStatus,
+  atprotoReady,
+  atprotoError,
+  retryAtproto,
+  deleteAccountWorkspace,
+  deleteWorkspace,
+} = useWorkspace();
 const {
   spaces,
   spacesLoading,
@@ -871,7 +878,46 @@ onBeforeUnmount(() => {
       </template>
     </template>
 
-    <p v-else class="sync__hint">{{ $t("settings.syncRequiresServer") }}</p>
+    <template v-else-if="atprotoError">
+      <SettingsSection :title="$t('settings.tabSync')">
+        <div class="sync__body">
+          <div class="sync__state sync__state--error" role="alert">
+            <span class="sync__state-icon" aria-hidden="true">
+              <MsIcon name="error" :size="20" />
+            </span>
+            <div class="sync__state-copy">
+              <p class="sync__state-title">{{ $t("settings.syncLoadFailed") }}</p>
+              <p class="sync__hint">{{ atprotoError }}</p>
+            </div>
+          </div>
+          <div>
+            <UiButton variant="primary" icon="refresh" @click="retryAtproto">
+              {{ $t("settings.syncRetry") }}
+            </UiButton>
+          </div>
+        </div>
+      </SettingsSection>
+    </template>
+
+    <template v-else>
+      <SettingsSection :title="$t('settings.tabSync')">
+        <div class="sync__body">
+          <div class="sync__loading" role="status" aria-live="polite">
+            <div class="sync__loading-head">
+              <span class="sync__spinner" aria-hidden="true" />
+              <span>{{ $t("settings.syncLoading") }}</span>
+            </div>
+            <div class="sync__loading-card" aria-hidden="true">
+              <span class="sync__skeleton sync__skeleton--avatar" />
+              <span class="sync__loading-lines">
+                <span class="sync__skeleton sync__skeleton--name" />
+                <span class="sync__skeleton sync__skeleton--id" />
+              </span>
+            </div>
+          </div>
+        </div>
+      </SettingsSection>
+    </template>
   </div>
 </template>
 
@@ -948,6 +994,75 @@ onBeforeUnmount(() => {
 
 .sync__hint--error {
   color: var(--color-danger);
+}
+
+.sync__state {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.sync__state-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.sync__state-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  color: var(--color-text);
+}
+
+.sync__state--error .sync__state-title {
+  color: var(--color-danger);
+}
+
+.sync__state-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-radius: 50%;
+}
+
+.sync__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sync__loading-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  color: var(--color-text);
+}
+
+.sync__loading-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.sync__loading-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .sync__label {
@@ -1123,6 +1238,13 @@ onBeforeUnmount(() => {
   background: var(--color-surface-3);
   border-radius: var(--radius-xs);
   animation: sync-pulse 1.4s ease-in-out infinite;
+}
+
+.sync__skeleton--avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
 }
 
 .sync__skeleton--icon {

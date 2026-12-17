@@ -35,11 +35,10 @@ interface PendingAuth {
 const { t, locale } = useI18n();
 const { open, view, hide } = useAccountDialog();
 const settingsDialog = useSettingsDialog();
-const { atproto, atprotoStatus, atprotoReady } = useWorkspace();
+const { atproto, atprotoStatus, atprotoReady, atprotoError, retryAtproto } = useWorkspace();
 
 const identifier = ref("");
 const busy = ref(false);
-const busyLabel = ref("");
 const busyProvider = ref<AccountProviderId | null>(null);
 const error = ref("");
 const unknownHandle = ref(false);
@@ -105,6 +104,7 @@ const effectiveView = computed<AccountView>(() =>
 );
 const compactView = computed(
   () =>
+    !atprotoReady.value ||
     effectiveView.value === "signin" ||
     effectiveView.value === "create" ||
     effectiveView.value === "switch",
@@ -143,6 +143,9 @@ const titles: Record<AccountView, string> = {
   data: "account.titleData",
 };
 const dialogTitle = computed(() => {
+  if (!atprotoReady.value) {
+    return atprotoError.value ? t("account.initFailedTitle") : t("account.notReady");
+  }
   if (effectiveView.value === "signin" && atprotoStatus.value.signedIn) {
     return t("account.addAnother");
   }
@@ -162,27 +165,16 @@ const canDeleteInstall = computed(() => grantedGroups.value.includes("install"))
 
 const dialogBusy = computed(
   () =>
-    !atprotoReady.value ||
+    (!atprotoReady.value && !atprotoError.value) ||
     busy.value ||
     Boolean(switching.value) ||
     signingOut.value ||
     removing.value ||
     installBusy.value,
 );
-const loadingLabel = computed(() => {
-  if (!atprotoReady.value) return t("account.notReady");
-  if (signingOut.value) return t("account.signingOut");
-  if (switching.value) return t("account.switching");
-  if (removing.value) return t("account.removing");
-  if (busy.value) return busyLabel.value || t("common.working");
-  if (installBusy.value) return t("common.working");
-
-  return "";
-});
 
 function clearBusy(): void {
   busy.value = false;
-  busyLabel.value = "";
   busyProvider.value = null;
 }
 
@@ -348,7 +340,6 @@ async function createWithProvider(provider: AccountProvider): Promise<void> {
   if (!atprotoReady.value || busy.value || !atproto.value) return;
 
   busy.value = true;
-  busyLabel.value = t("account.authorizing");
   busyProvider.value = provider.id;
   error.value = "";
   resetBusy();
@@ -370,7 +361,6 @@ async function authorize(): Promise<void> {
 
   const scopes = scopesForGroups(selectedGroups.value);
   busy.value = true;
-  busyLabel.value = t("account.authorizing");
   busyProvider.value = null;
   error.value = "";
   unknownHandle.value = false;
@@ -522,13 +512,29 @@ function ago(timestamp: number): string {
     :title="dialogTitle"
     :aria-busy="dialogBusy || undefined"
   >
-    <div v-if="loadingLabel" class="account-dialog__loading" role="status" aria-live="polite">
-      <span class="account-dialog__spinner" aria-hidden="true" />
-      <span>{{ loadingLabel }}</span>
+    <div
+      v-if="!atprotoReady && !atprotoError"
+      class="account-dialog__state"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="account-dialog__spinner account-dialog__spinner--large" aria-hidden="true" />
+      <p class="account-dialog__state-hint">{{ $t("account.loadingHint") }}</p>
+    </div>
+
+    <div v-else-if="!atprotoReady" class="account-dialog__state" role="alert">
+      <span class="account-dialog__state-icon" aria-hidden="true">
+        <MsIcon name="error" :size="24" />
+      </span>
+      <p class="account-dialog__state-hint">{{ $t("account.initFailedHint") }}</p>
+      <p class="account-dialog__state-reason">{{ atprotoError }}</p>
+      <UiButton variant="primary" icon="refresh" @click="retryAtproto">
+        {{ $t("account.retry") }}
+      </UiButton>
     </div>
 
     <div
-      v-if="effectiveView === 'signin'"
+      v-else-if="effectiveView === 'signin'"
       ref="dialogBody"
       class="account-dialog__view account-dialog__view--auth"
     >
@@ -1015,34 +1021,47 @@ function ago(timestamp: number): string {
   text-align: center;
 }
 
-.account-dialog__loading {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+.account-dialog__state {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  padding: var(--space-2) var(--space-3) calc(var(--space-2) + 2px);
-  overflow: hidden;
-  font-size: var(--text-sm);
-  font-weight: 550;
-  line-height: var(--leading-snug);
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
-  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
-  border-radius: var(--radius-md);
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 11rem;
+  padding: var(--space-4) var(--space-2);
+  text-align: center;
 }
 
-.account-dialog__loading::after {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 40%;
-  height: 2px;
-  content: "";
-  background: var(--color-accent);
-  animation: account-dialog-progress 1.2s ease-in-out infinite;
+.account-dialog__state-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-radius: 50%;
+}
+
+.account-dialog__state-hint {
+  max-width: 22rem;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+.account-dialog__state-reason {
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
 .account-dialog__spinner {
@@ -1056,14 +1075,16 @@ function ago(timestamp: number): string {
   animation: account-dialog-spin 0.7s linear infinite;
 }
 
+.account-dialog__spinner--large {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-width: 2.5px;
+}
+
 .account-dialog__spinner--small {
   width: 0.85rem;
   height: 0.85rem;
   border-width: 1.5px;
-}
-
-.account-dialog__loading .account-dialog__spinner {
-  color: var(--color-accent);
 }
 
 .button .account-dialog__spinner {
@@ -1076,20 +1097,7 @@ function ago(timestamp: number): string {
   }
 }
 
-@keyframes account-dialog-progress {
-  from {
-    transform: translateX(-110%);
-  }
-  to {
-    transform: translateX(360%);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .account-dialog__loading::after {
-    display: none;
-  }
-
   .account-dialog__spinner {
     animation-duration: 1.8s;
   }

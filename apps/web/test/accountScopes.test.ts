@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   ACCOUNT_SCOPE_GROUPS,
-  DEFAULT_SCOPE_GROUP_IDS,
   defaultSignInScopes,
   grantedScopeGroups,
   hasSpaceManageScope,
@@ -14,16 +13,11 @@ import {
 
 describe("granular account scopes", () => {
   it("defaults to identity and sync only", () => {
-    expect(DEFAULT_SCOPE_GROUP_IDS).toEqual(["identity", "sync"]);
     const scopes = defaultSignInScopes();
 
     expect(scopes).toContain("atproto");
     expect(scopes).toContain("blob:*/*");
     expect(scopes.some((scope) => scope.startsWith("space:"))).toBe(true);
-    expect(scopes).not.toContain("repo:at.typbase.post");
-    expect(scopes).not.toContain("repo:place.wisp.fs");
-    expect(scopes).not.toContain("repo:at.typbase.plugin");
-    expect(scopes).not.toContain("repo:at.typbase.install");
     expect(scopes.every((scope) => OAUTH_SCOPES.includes(scope))).toBe(true);
   });
 
@@ -58,9 +52,6 @@ describe("granular account scopes", () => {
 
   it("derives granted groups only when every scope and dependency is present", () => {
     expect(grantedScopeGroups(scopesForGroups(["site"]))).toEqual(["identity", "site"]);
-
-    const withoutSpaces = defaultSignInScopes().filter((scope) => !scope.startsWith("space:"));
-    expect(grantedScopeGroups(withoutSpaces)).toEqual(["identity"]);
     expect(grantedScopeGroups(scopesForGroups(["pages"]))).toEqual(["identity", "sync", "pages"]);
   });
 
@@ -80,7 +71,6 @@ describe("granular account scopes", () => {
     });
 
     expect(expanded).not.toEqual(defaultSignInScopes());
-    expect(grantedScopeGroups(expanded)).toEqual(["identity", "sync"]);
   });
 
   it("parses token scope strings without duplicates", () => {

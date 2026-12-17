@@ -244,19 +244,28 @@ export class AtprotoService {
 
       return null;
     });
-    if (!session) return;
+    if (this.disposed || !session) return;
 
     this.sessionRef = session;
     this.statusDid = session.did;
     this.recordActiveAccount(session.did);
+    this.emit();
+    void this.refreshProfile();
+  }
+
+  /**
+   * Attaches the workspace space and starts sync. Split from init so slow PDS
+   * calls and the first pull never block the account UI.
+   */
+  async start(): Promise<void> {
+    if (this.disposed) return;
 
     try {
       await this.attach();
     } catch (error) {
-      this.setError(`Space setup failed: ${String(error)}`);
+      if (!this.disposed) this.setError(`Space setup failed: ${String(error)}`);
     }
     this.emit();
-    void this.refreshProfile();
   }
 
   /** Public app origin, used for stable links in public records. */

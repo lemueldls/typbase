@@ -81,6 +81,8 @@ class StorageSetupPending extends Error {
 
 export type BootStepId = "storage" | "workspace" | "engine";
 
+export type AtprotoPhase = "loading" | "ready" | "error";
+
 export interface BootStepState {
   id: BootStepId;
   label: string;
@@ -154,7 +156,9 @@ function useWorkspaceState() {
     scopes: [],
     accounts: [],
   });
-  const atprotoReady = ref(false);
+  const atprotoPhase = ref<AtprotoPhase>("loading");
+  const atprotoError = ref("");
+  const atprotoReady = computed(() => atprotoPhase.value === "ready");
   let ensurePromise: Promise<WorkspaceStore | null> | undefined;
   /**
    * Workspace named by the route before boot. Kept while storage setup holds
@@ -212,6 +216,7 @@ function useWorkspaceState() {
   let disposed = false;
   /** The picked browser folder, kept so permission can be re-requested. */
   let folderHandle: FileSystemDirectoryHandle | null = null;
+  let activeWorkspaceInfo: WorkspaceInfo | undefined;
 
   const storageSetup = shallowRef<StorageSetupState>();
   const storageLocation = shallowRef<StorageLocation>({
@@ -498,52 +503,86 @@ function useWorkspaceState() {
     info: WorkspaceInfo,
   ): Promise<void> {
     const token = ++openingSeq;
+    atprotoPhase.value = "loading";
+    atprotoError.value = "";
+
+    let service: AtprotoService;
     try {
       // AI keys are device-only state. Load once. Writes go through the
       // setter so settings UI and generators see the same object.
       const keys = (await local.get<AiKeyState>("aiKeys")) ?? {};
       initAiKeys(keys, (next) => void local.set("aiKeys", next));
 
-      const service = await withTimeout(
-        Atproto.init(store, local, {
-          appUrl: appUrl(String(runtimeConfig.public.appUrl ?? "")),
-          // Desktop shells sign in against the deployed metadata document even
-          // when the webview loads the dev server, so the configured origin is
-          // kept separate from the page origin.
-          oauthOrigin: String(runtimeConfig.public.appUrl ?? ""),
-          ...(runtimeConfig.public.proxyUrl
-            ? { proxyUrl: String(runtimeConfig.public.proxyUrl) }
-            : {}),
-          ...(runtimeConfig.public.pdsUrl
-            ? { handleResolver: String(runtimeConfig.public.pdsUrl) }
-            : {}),
-          ...(info.space ? { space: info.space } : {}),
-          ...(info.spaceRole ? { role: info.spaceRole } : {}),
-        }),
-        12_000,
-        "Atproto initialization",
-      );
-      if (disposed || token !== openingSeq) {
-        service.dispose();
-        return;
+      const init = Atproto.init(store, local, {
+        appUrl: appUrl(String(runtimeConfig.public.appUrl ?? "")),
+        // Desktop shells sign in against the deployed metadata document even
+        // when the webview loads the dev server, so the configured origin is
+        // kept separate from the page origin.
+        oauthOrigin: String(runtimeConfig.public.appUrl ?? ""),
+        ...(runtimeConfig.public.proxyUrl
+          ? { proxyUrl: String(runtimeConfig.public.proxyUrl) }
+          : {}),
+        ...(runtimeConfig.public.pdsUrl
+          ? { handleResolver: String(runtimeConfig.public.pdsUrl) }
+          : {}),
+        ...(info.space ? { space: info.space } : {}),
+        ...(info.spaceRole ? { role: info.spaceRole } : {}),
+      });
+      try {
+        service = await withTimeout(init, 12_000, "Atproto initialization");
+      } catch (cause) {
+        // A timed-out init can still resolve later. Dispose it so it cannot
+        // attach sync behind a retry or after the workspace changed.
+        void init.then((late) => late.dispose()).catch(() => {});
+        throw cause;
       }
-
-      function refresh() {
-        if (disposed || token !== openingSeq) return;
-        presence.value = service.presenceSnapshot();
-        atprotoStatus.value = { ...service.status };
-      }
-      service.onChange(refresh);
-      refresh();
-
-      window.addEventListener("pagehide", () => void local.flush());
-      atproto.value = service;
-      atprotoReady.value = true;
     } catch (cause) {
+      if (disposed || token !== openingSeq) return;
       console.warn("[atproto] disabled:", cause);
       const reason = cause instanceof Error ? cause.message : String(cause);
+      atprotoError.value = reason;
+      atprotoPhase.value = "error";
       bootNote.value = t("boot.syncUnavailable" as never, { reason });
+
+      return;
     }
+
+    if (disposed || token !== openingSeq) {
+      service.dispose();
+
+      return;
+    }
+
+    function refresh() {
+      if (disposed || token !== openingSeq) return;
+      presence.value = service.presenceSnapshot();
+      atprotoStatus.value = { ...service.status };
+    }
+    service.onChange(refresh);
+    refresh();
+
+    window.addEventListener("pagehide", () => void local.flush());
+    atproto.value = service;
+    atprotoPhase.value = "ready";
+    atprotoError.value = "";
+
+    // Space attach and the first pull can outlast the account UI. Source
+    // recovery still waits for them, but only up to a bounded window.
+    try {
+      await withTimeout(service.start(), 12_000, "Sync startup");
+    } catch (cause) {
+      if (!disposed && token === openingSeq) console.warn("[atproto] sync startup:", cause);
+    }
+  }
+
+  /** Retries account initialization after a failed restore. */
+  function retryAtproto(): void {
+    const store = workspace.value;
+    const activeBackend = backendRef.value;
+    const local = localState.value;
+    const info = activeWorkspaceInfo;
+    if (!store || !activeBackend || !local || !info || atprotoPhase.value !== "error") return;
+    void bootAtproto(store, activeBackend, local, info);
   }
 
   async function refreshWorkspaceList(): Promise<void> {
@@ -559,7 +598,9 @@ function useWorkspaceState() {
     unwatchSources = undefined;
     atproto.value?.dispose();
     atproto.value = undefined;
-    atprotoReady.value = false;
+    atprotoPhase.value = "loading";
+    atprotoError.value = "";
+    activeWorkspaceInfo = undefined;
     atprotoStatus.value = {
       signedIn: false,
       syncing: false,
@@ -599,6 +640,7 @@ function useWorkspaceState() {
       const reg = await ensureRegistry();
       const info = await reg.get(id);
       if (!info) throw new Error(`No workspace named ${id}`);
+      activeWorkspaceInfo = info;
 
       bootWorkspaceName.value = info.name;
       await reg.save({ ...info, lastOpenedAt: Date.now() });
@@ -1069,7 +1111,10 @@ function useWorkspaceState() {
     workspaceId,
     atproto,
     atprotoStatus,
+    atprotoPhase,
     atprotoReady,
+    atprotoError,
+    retryAtproto,
     presence,
     bootProgress,
     bootWorkspaceName,
