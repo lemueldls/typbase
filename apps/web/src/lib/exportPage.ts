@@ -40,6 +40,8 @@ export interface ExportOptions {
   /** "light" (default) normalizes colors for reading/printing. */
   theme: "light" | "workspace";
   pageSize: "a4" | "letter";
+  /** Apply the Typbase rules for headings, links, code, and quotes. */
+  documentStyle: boolean;
   /** Keep the editor's per-line block spacing in rendered artifacts. */
   preserveNewlines: boolean;
 }
@@ -140,21 +142,22 @@ export async function buildExport(
     pageSize: options.pageSize,
   } as const;
   const context = pageContextBinding(store, pageId);
-  const htmlPrelude = await publishPrelude(store.getSettings(), {
+  const documentStyle = options.documentStyle;
+  const exportSettings = { ...store.getSettings(), documentStyle };
+  const htmlPrelude = await publishPrelude(exportSettings, {
     ...themeOptions,
     paged: false,
     textScale: EXPORT_TEXT_SCALE,
     context,
   });
-  const pagedPrelude = await publishPrelude(store.getSettings(), {
+  const pagedPrelude = await publishPrelude(exportSettings, {
     ...themeOptions,
     paged: true,
     textScale: EXPORT_TEXT_SCALE,
     scaleMode: setsPageConfiguration(source) ? "text" : "document",
     context,
   });
-  const palette = publishThemePalette(store.getSettings(), themeOptions);
-  const documentStyle = store.getSettings().documentStyle;
+  const palette = publishThemePalette(exportSettings, themeOptions);
   const encoder = new TextEncoder();
   const files: ExportFile[] = [];
   const names = new Set<string>();
@@ -223,7 +226,9 @@ export async function buildExport(
       artifacts.html = `${base}.html`;
       addFile({
         name: artifacts.html,
-        bytes: encoder.encode(styleExportHtml(await inlineBlobs(rendered.html, store), palette)),
+        bytes: encoder.encode(
+          styleExportHtml(await inlineBlobs(rendered.html, store), palette, documentStyle),
+        ),
       });
     }
     if (options.markdown) {
@@ -496,10 +501,16 @@ export function escapeHtml(value: string): string {
  * Typst's HTML export has no page to apply the fill to, so the chosen palette's
  * surface and text colors are applied to the document root. Without this a
  * dark palette renders light text on the browser's white background. The same
- * palette variables style headings, which Typst's HTML export leaves bare.
+ * palette variables style headings, which Typst's HTML export leaves bare,
+ * unless documentStyle is off.
  */
-export function styleExportHtml(html: string, palette: ThemePaletteTokens): string {
-  const style = `<style>:root{${paletteCss(palette)}}html{background:var(--color-surface);color:var(--color-text)}img,svg{max-width:100%;height:auto}${typstHeadingCss()}${typstCalloutCss()}.callout{margin-block:1em}</style>`;
+export function styleExportHtml(
+  html: string,
+  palette: ThemePaletteTokens,
+  documentStyle = true,
+): string {
+  const headings = documentStyle ? typstHeadingCss() : "";
+  const style = `<style>:root{${paletteCss(palette)}}html{background:var(--color-surface);color:var(--color-text)}img,svg{max-width:100%;height:auto}${headings}${typstCalloutCss()}.callout{margin-block:1em}</style>`;
 
   return html.includes("</head>") ? html.replace("</head>", `${style}</head>`) : `${style}${html}`;
 }

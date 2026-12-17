@@ -35,6 +35,7 @@ const DEFAULTS: ExportOptions = {
   fonts: true,
   theme: "light",
   pageSize: "a4",
+  documentStyle: props.store.getSettings().documentStyle,
   preserveNewlines: false,
 };
 

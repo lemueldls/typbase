@@ -76,8 +76,9 @@ export async function buildWorkspaceExport(
     theme: options.theme,
     pageSize: options.pageSize,
   } as const;
-  const palette = publishThemePalette(store.getSettings(), themeOptions);
-  const documentStyle = store.getSettings().documentStyle;
+  const documentStyle = options.documentStyle;
+  const exportSettings = { ...store.getSettings(), documentStyle };
+  const palette = publishThemePalette(exportSettings, themeOptions);
   const encoder = new TextEncoder();
   const files: ExportFile[] = [];
   const names = new Set<string>();
@@ -156,13 +157,13 @@ export async function buildWorkspaceExport(
       pageId,
       title,
     } = input;
-    const htmlPrelude = await publishPrelude(store.getSettings(), {
+    const htmlPrelude = await publishPrelude(exportSettings, {
       ...themeOptions,
       paged: false,
       textScale: EXPORT_TEXT_SCALE,
       context,
     });
-    const pagedPrelude = await publishPrelude(store.getSettings(), {
+    const pagedPrelude = await publishPrelude(exportSettings, {
       ...themeOptions,
       paged: true,
       textScale: EXPORT_TEXT_SCALE,
@@ -196,7 +197,9 @@ export async function buildWorkspaceExport(
       if (options.html) {
         addFile({
           name: `${stem}.html`,
-          bytes: encoder.encode(styleExportHtml(await inlineBlobs(rendered.html, store), palette)),
+          bytes: encoder.encode(
+            styleExportHtml(await inlineBlobs(rendered.html, store), palette, documentStyle),
+          ),
         });
         if (title) index.push({ title, href: `${stem}.html` });
       }
@@ -301,13 +304,13 @@ export async function buildWorkspaceExport(
       sources.push(await store.loadPageText(page.id));
     }
 
-    const htmlPrelude = await publishPrelude(store.getSettings(), {
+    const htmlPrelude = await publishPrelude(exportSettings, {
       ...themeOptions,
       paged: false,
       textScale: EXPORT_TEXT_SCALE,
     });
     const scalePages = !sources.some(setsPageConfiguration);
-    const pagedPrelude = await publishPrelude(store.getSettings(), {
+    const pagedPrelude = await publishPrelude(exportSettings, {
       ...themeOptions,
       paged: true,
       textScale: EXPORT_TEXT_SCALE,
@@ -360,7 +363,9 @@ export async function buildWorkspaceExport(
       if (options.html) {
         addFile({
           name: `${stem}.html`,
-          bytes: encoder.encode(styleExportHtml(await inlineBlobs(rendered.html, store), palette)),
+          bytes: encoder.encode(
+            styleExportHtml(await inlineBlobs(rendered.html, store), palette, documentStyle),
+          ),
         });
         index.unshift({ title: name, href: `${stem}.html` });
       }

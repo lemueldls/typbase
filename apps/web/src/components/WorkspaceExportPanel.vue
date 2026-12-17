@@ -32,6 +32,7 @@ const DEFAULTS: WorkspaceExportOptions = {
   fonts: true,
   theme: "light",
   pageSize: "a4",
+  documentStyle: props.store.getSettings().documentStyle,
   preserveNewlines: false,
   separate: true,
   combined: false,

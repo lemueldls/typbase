@@ -131,6 +131,19 @@ function update<K extends keyof ExportOptions>(key: K, value: ExportOptions[K]):
 
         <div class="export-toggle">
           <UiSwitch
+            :model-value="options.documentStyle"
+            class="export-toggle__switch"
+            @update:model-value="(value) => update('documentStyle', value)"
+          >
+            <span class="export-toggle__copy">
+              <span class="export-field__label">{{ $t("settings.documentStyle") }}</span>
+              <span class="export-field__hint">{{ $t("settings.documentStyleHint") }}</span>
+            </span>
+          </UiSwitch>
+        </div>
+
+        <div class="export-toggle">
+          <UiSwitch
             :model-value="options.preserveNewlines"
             class="export-toggle__switch"
             @update:model-value="(value) => update('preserveNewlines', value)"

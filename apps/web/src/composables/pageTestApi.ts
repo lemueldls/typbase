@@ -112,6 +112,7 @@ export function bindPageTestApi(options: PageTestApiOptions): void {
       fonts: false,
       theme: "light",
       pageSize: "a4",
+      documentStyle: store.getSettings().documentStyle,
       preserveNewlines: false,
       ...(exportOptions as Partial<ExportOptions>),
     });
@@ -136,6 +137,7 @@ export function bindPageTestApi(options: PageTestApiOptions): void {
         fonts: false,
         theme: "light",
         pageSize: "a4",
+        documentStyle: store.getSettings().documentStyle,
         preserveNewlines: false,
         separate: true,
         combined: false,
