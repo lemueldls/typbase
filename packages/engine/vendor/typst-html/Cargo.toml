@@ -38,27 +38,27 @@ path = "src/lib.rs"
 version = "1.3.0"
 
 [dependencies.bumpalo]
-features = ["boxed", "collections"]
 version = "3.20.4"
+features = ["boxed", "collections"]
 
 [dependencies.comemo]
 version = "0.5.1"
 
 [dependencies.ecow]
-features = ["serde"]
 version = "0.2.6"
+features = ["serde"]
 
 [dependencies.palette]
-default-features = false
-features = ["approx", "libm"]
 version = "0.7.7"
+features = ["approx", "libm"]
+default-features = false
 
 [dependencies.rustc-hash]
 version = "2.1.5"
 
 [dependencies.time]
-features = ["formatting", "macros", "parsing"]
 version = "0.3.55"
+features = ["formatting", "macros", "parsing"]
 
 [dependencies.ttf-parser]
 version = "0.25.1"
