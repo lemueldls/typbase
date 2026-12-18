@@ -9,7 +9,6 @@ cargo:
   enabled: true
 
 minimumReleaseAgeExclude:
-  - "@nuxtjs/i18n-edge@10.8.0-29958372.5c21dfb"
   - vue-router@5.7.5
 
 allowBuilds:
