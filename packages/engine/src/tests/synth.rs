@@ -45,7 +45,7 @@ fn equations_are_recorded_with_dollar_bounds() {
     }
 }
 
-/// A keystroke parses same bytes up to four times: editor's highlight field, delimiter repair, repaired synth, pristine synth. They share one tree now. Cached tree keyed on its text must describe the text it was asked for, not earlier text.#[test]
+#[test]
 fn the_shared_parse_always_matches_its_text() {
     let fixture = fixtures::get("clean", "math_nested");
     let mut state = harness::state();
@@ -364,7 +364,7 @@ fn source_layout_renders_natural_paragraphs() {
     );
     let mut ctx = state.render_context(&id).unwrap();
     let (document, diagnostics) =
-        crate::renderer::html::document::render_html_ctx(&mut ctx, &result.blocks);
+        crate::renderer::html::document::render_html_ctx(&mut ctx, &result.blocks, false);
     let html = document.expect("source layout did not produce HTML");
 
     assert!(
@@ -421,7 +421,7 @@ fn html_quotes_keep_the_blockquote_element() {
     );
     let mut ctx = state.render_context(&id).unwrap();
     let (document, diagnostics) =
-        crate::renderer::html::document::render_html_ctx(&mut ctx, &result.blocks);
+        crate::renderer::html::document::render_html_ctx(&mut ctx, &result.blocks, false);
     let html = document.expect("quote did not produce HTML");
 
     assert!(

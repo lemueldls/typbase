@@ -277,7 +277,7 @@ fn package_context_error_recovers_html_document() {
     );
     let mut ctx = state.render_context(&id).unwrap();
     let (document, diagnostics) =
-        crate::renderer::html::document::render_html_ctx(&mut ctx, &synth.blocks);
+        crate::renderer::html::document::render_html_ctx(&mut ctx, &synth.blocks, false);
 
     assert!(document.is_some(), "{diagnostics:#?}");
 

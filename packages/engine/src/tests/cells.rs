@@ -75,8 +75,7 @@ fn a_name_is_carried_through() {
     assert_eq!(cells[0].kind, "hidden");
 }
 
-/// Marker makes a boundary even with unknown or half-typed fields. Cell reads
-/// as prose until kind is valid. Divider stays put while editing.#[test]
+#[test]
 fn an_unknown_kind_keeps_the_boundary_and_reads_as_prose() {
     let text = "//% kind=prose\nA.\n\n//% kind=nope\nB.\n\n//% kind=code\n#let x = 1\n";
 
