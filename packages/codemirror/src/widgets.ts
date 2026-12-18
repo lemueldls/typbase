@@ -1115,16 +1115,14 @@ export const typstViewPlugin = (
           text.value = docText;
         }
 
-        if (
-          !(
-            update.docChanged ||
-            update.selectionSet ||
-            focusChanged ||
-            lintChanged ||
-            forced ||
-            refresh
-          )
-        ) {
+        if (!(
+          update.docChanged ||
+          update.selectionSet ||
+          focusChanged ||
+          lintChanged ||
+          forced ||
+          refresh
+        )) {
           return;
         }
 
