@@ -8,9 +8,6 @@ packages:
 cargo:
   enabled: true
 
-minimumReleaseAgeExclude:
-  - vue-router@5.7.5
-
 allowBuilds:
   better-sqlite3: true
   core-js: true

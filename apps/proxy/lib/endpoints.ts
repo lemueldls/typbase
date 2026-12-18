@@ -221,6 +221,15 @@ export const endpoints: Endpoint[] = [
     }),
   },
   {
+    route: "/fontsource/v1/version/:id",
+    name: "fontsource-version",
+    maxAge: 6 * HOUR,
+    staleMaxAge: DAY,
+    resolve: (input) => ({
+      url: `https://api.fontsource.org/v1/version/${param(input, "id", FONT_ID, 128)}`,
+    }),
+  },
+  {
     route: "/google/v1/fonts",
     name: "google-fonts",
     maxAge: 6 * HOUR,
