@@ -24,10 +24,10 @@ import {
 } from "./app.mjs";
 
 /**
- * Records the hero video: one unbroken walk through the app, notebook pages
- * excluded on purpose. Playwright records the whole page session including
- * the seed and boot. ffmpeg trims from the first staged frame using the wall
- * clock captured when the page was created.
+ * Records the hero video: one unbroken walk through editing, math, wikilink
+ * completion, a notebook page, backlinks, and the graph. Playwright records
+ * the whole page session including the seed and boot. ffmpeg trims from the
+ * first staged frame using the wall clock captured when the page was created.
  *
  *   pnpm dev
  *   node scripts/demo/hero.mjs
@@ -50,7 +50,7 @@ async function clickSidebar(page, text) {
   await clickWithCursor(page, page.locator(".sidebar__row").filter({ hasText: text }).first());
   // Read mode hides the editor, so wait for the page shell instead.
   await page.waitForSelector(".page-view", { timeout: 60_000 });
-  await pause(page, 550);
+  await pause(page, 400);
 }
 
 /**
@@ -88,7 +88,7 @@ async function clickRenderedBlock(page, index, xRatio = 0.5, yRatio = 0.5) {
  * The block usually sits higher up the note than the text just typed, so the
  * helper scrolls it into view first.
  */
-async function showMathTooltip(page, index, xRatio = 0.5, yRatio = 0.5, wait = 1000) {
+async function showMathTooltip(page, index, xRatio = 0.5, yRatio = 0.5, wait = 750) {
   if (!(await clickRenderedBlock(page, index, xRatio, yRatio))) return;
 
   await page.waitForSelector(".typst-popup-render", { timeout: 6000 }).catch(() => {
@@ -163,9 +163,12 @@ async function main() {
   // Warm every workspace page in both editable modes before the take. The
   // page docs, engine fonts, and frame render caches stay in memory, and the
   // replace navigation leaves the back/forward state untouched. Trimmed out.
-  const pageIds = await page.evaluate(() =>
-    window.__typbase.store.listPages().map((entry) => entry.id),
+  const pages = await page.evaluate(() =>
+    window.__typbase.store.listPages().map((entry) => ({ id: entry.id, title: entry.title })),
   );
+  const readingListId = pages.find((entry) => entry.title === "Reading list")?.id;
+  if (!readingListId) throw new Error("seed missing Reading list page");
+  const pageIds = pages.map((entry) => entry.id);
   await preloadPages(
     page,
     [...pageIds.filter((id) => id !== ids.home), ids.home],
@@ -181,30 +184,30 @@ async function main() {
 
   try {
     // await titleCard(page);
-    await pause(page, 500);
+    await pause(page, 300);
     await clickMode(page, "Split");
-    await pause(page, 600);
+    await pause(page, 350);
 
     // Navigate by clicking a page in the sidebar.
     await clickSidebar(page, "Fibonacci");
-    await pause(page, 300);
+    await pause(page, 150);
 
     // Edit the example: count 8 to 12, table recomputes.
     const countLine = page.locator(".cm-line").filter({ hasText: "#let count = 8" }).first();
     await countLine.scrollIntoViewIfNeeded();
-    await pause(page, 200);
-    await clickWithCursor(page, countLine, { pause: 300 });
+    await pause(page, 120);
+    await clickWithCursor(page, countLine, { pause: 220 });
     await page.keyboard.press("End");
     await page.keyboard.press("Backspace");
     await page.keyboard.type("12", { delay: 140 });
-    await pause(page, 900);
+    await pause(page, 650);
 
-    await hoverToken(page, "#count", 800);
+    await hoverToken(page, "#count", 600);
 
     // Write mode: completion from the document. Add a sentence that uses the
     // function defined above, so the edit reads like part of the note.
     await clickMode(page, "Write");
-    await pause(page, 300);
+    await pause(page, 200);
     await page.evaluate(() => {
       const api = window.__typbase;
       const doc = api.view.state.doc.toString();
@@ -213,19 +216,19 @@ async function main() {
       api.view.focus();
     });
     await page.keyboard.press("Enter");
-    await page.keyboard.type("The tenth number is #fib", { delay: 100 });
-    await pause(page, 250);
+    await page.keyboard.type("The tenth number is #fib", { delay: 80 });
+    await pause(page, 180);
     await acceptCompletion(page, "fib");
-    await page.keyboard.type("(10).", { delay: 90 });
-    await pause(page, 600);
+    await page.keyboard.type("(10).", { delay: 70 });
+    await pause(page, 450);
     await page.keyboard.press("Escape");
-    await pause(page, 300);
+    await pause(page, 200);
     await page.keyboard.press("Enter");
-    await pause(page, 600);
+    await pause(page, 450);
 
     // Hover info: the computed bindings, not just function docs.
-    await hoverToken(page, "nums", 800);
-    await hoverToken(page, "fib", 800);
+    await hoverToken(page, "nums", 600);
+    await hoverToken(page, "fib", 600);
     // await page.evaluate(() => {
     //   const api = window.__typbase;
     //   const doc = api.view.state.doc.toString();
@@ -246,22 +249,25 @@ async function main() {
       .filter({ hasText: "#set heading(numbering" })
       .first();
     await numbering.scrollIntoViewIfNeeded();
-    await clickWithCursor(page, numbering, { pause: 240 });
-    await pause(page, 200);
+    await clickWithCursor(page, numbering, { pause: 180 });
+    await pause(page, 120);
     await page.keyboard.press("Home");
-    await pause(page, 400);
+    await pause(page, 250);
     await page.keyboard.press("Enter");
-    await pause(page, 400);
+    await pause(page, 250);
     await page.keyboard.press("ArrowUp");
-    await pause(page, 400);
-    await page.keyboard.type("#show heading: set text(fill: theme.", { delay: 55 });
+    await pause(page, 250);
+    await page.keyboard.type("#show heading: set text(fill: theme.", { delay: 50 });
     await pause(page, 500);
-    await page.keyboard.type("yellow)", { delay: 140 });
+    // Pass the typing debounce so the re-query filters the list before typing on.
+    await page.keyboard.type("y");
+    await pause(page, 400);
+    await page.keyboard.type("ellow)", { delay: 70 });
     // await page.keyboard.press("Enter");
-    await pause(page, 800);
+    await pause(page, 600);
 
     await clickRenderedBlock(page, 0);
-    await pause(page, 500);
+    await pause(page, 350);
 
     // Inline math at the end of the heading, so the rule just typed styles it.
     await page.evaluate(() => {
@@ -272,9 +278,9 @@ async function main() {
       api.view.dispatch({ selection: { anchor: doc.indexOf(heading) + heading.length } });
       api.view.focus();
     });
-    await pause(page, 250);
-    await page.keyboard.type(" $F_n$", { delay: 90 });
-    await pause(page, 800);
+    await pause(page, 180);
+    await page.keyboard.type(" $F_n$", { delay: 65 });
+    await pause(page, 600);
 
     // Broken math while typing: the document keeps rendering, then heals.
     // The sentence is about the sequence, so the edit stays in context.
@@ -286,16 +292,16 @@ async function main() {
       api.view.focus();
     });
     await page.keyboard.press("Enter");
-    await pause(page, 500);
+    await pause(page, 350);
     await page.keyboard.type("The ratio of consecutive terms approaches $phi.alt", {
-      delay: 80,
+      delay: 60,
     });
-    await pause(page, 1100);
-    await page.keyboard.type("$", { delay: 90 });
-    await pause(page, 800);
-    await page.keyboard.type(" as $n$ grows.", { delay: 90 });
+    await pause(page, 850);
+    await page.keyboard.type("$", { delay: 60 });
+    await pause(page, 600);
+    await page.keyboard.type(" as $n$ grows.", { delay: 60 });
     await page.keyboard.press("Enter");
-    await pause(page, 800);
+    await pause(page, 600);
 
     // // Plain source and read views.
     // await clickMode(page, "Source");
@@ -329,16 +335,46 @@ async function main() {
     // await page.keyboard.press("Escape");
     // await pause(page, 700);
 
-    // Backlinks: follow the daily note's Previous link, show the panel, then
-    // open the backlink graph.
-    await clickSidebar(page, "Today");
-    await pause(page, 500);
+    // Reading list: wikilink completion for an existing page and an alias,
+    // then follow the also-linked notebook.
+    await clickSidebar(page, "Reading list");
+    await page.evaluate(() => {
+      const api = window.__typbase;
+      const doc = api.view.state.doc.toString();
 
-    const pageLink = page.locator('a[href^="typbase://page/"]').first();
-    await pageLink.waitFor({ timeout: 30_000 });
-    await clickWithCursor(page, pageLink);
-    await page.waitForSelector(".page-view", { timeout: 60_000 });
-    await pause(page, 800);
+      api.view.dispatch({ selection: { anchor: doc.length } });
+      api.view.focus();
+    });
+    await pause(page, 150);
+    await page.keyboard.press("Enter");
+    await pause(page, 120);
+    await page.keyboard.type("See also: [[T", { delay: 70 });
+    await pause(page, 1100);
+    await page.keyboard.type("hin lens", { delay: 65 });
+    await pause(page, 450);
+    await page.keyboard.type("|lens notes", { delay: 65 });
+    await pause(page, 1000);
+    await page.keyboard.press("Enter");
+    await pause(page, 700);
+    // Leave the paragraph so it renders with the new links.
+    await page.keyboard.press("Enter");
+    await pause(page, 700);
+
+    const attentionLink = page
+      .locator('a[href^="typbase://page/"]')
+      .filter({ hasText: "Attention" })
+      .last();
+    await attentionLink.waitFor({ timeout: 30_000 });
+    await clickWithCursor(page, attentionLink);
+    await page.waitForFunction(
+      () => document.querySelector(".page-view__title")?.textContent?.trim() === "Attention",
+      null,
+      { timeout: 30_000 },
+    );
+    await page.waitForSelector(".tb-cell-output svg", { timeout: 30_000 }).catch(() => {});
+    await pause(page, 1100);
+    // await moveCursor(page, VIEWPORT.width - 90, VIEWPORT.height - 120, { duration: 260 });
+    // await pause(page, 300);
 
     await clickWithCursor(page, page.locator('[aria-label="More actions"]').first());
     await pause(page, 250);
