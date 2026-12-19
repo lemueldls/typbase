@@ -1,5 +1,62 @@
 # Changelog
 
+## [0.7.0] - 2026-12-19
+
+### New
+
+- Better public post functionality
+- Active text selection for find
+- Duplicate page handling and inspection
+- Show active daily notes
+- SVG tooltips for HTML renderer
+- Smoother caret glide effect
+- Positional HTML math rendering
+- Dynamic source styling rendering
+- Accessible math output in HTML rendering
+- Fuzzy search for settings
+- Granular scope permissions
+- Drag selection for rendered text
+- Better vim key handling and yank highlights
+- Local and remote workspace management
+- Initial markdown exporter
+- Pretty toast notifications
+- Documentation lookup for standard library items
+- Document style option in export settings
+- HTML enumeration rendering
+- Request activity progress tracking
+- Support for installed package specs in autocomplete
+- Initial wikilink completion
+
+### Fixed
+
+- Consistency text color and decoration
+- Strip mathml styles for website
+- Handle structural blocks in HTML renderer
+- Promote sync from alpha to beta
+- Byte mapping utf16 for HTML item frames
+- Surface unsupported mathml warnings
+- Content-free check for structural blocks
+- Indentation for empty and comment lines
+- Inline MathML and alignment in HTML rendering
+- Source recovery race condition
+- Confirm dialog pending race condition
+- Block math alignment for SVG fallback
+- Separate source styling with emphasis and color fields
+- Same word highlight load order
+- Date handling to use local calendar date
+- Better mobile interactions
+- Active workspace ID sync
+- Image block layout in HTML
+- Account synchronization flow
+- Maintain tooltip accent during pending queries
+
+### Improved
+
+- Faster HTML and SVG rendering with improved source synchronization
+- Frame widget optimize caching
+- Tooltip caching for both renders
+- Share mode source style
+
 ## [0.6.1] - 2026-12-06
 
 ### New
