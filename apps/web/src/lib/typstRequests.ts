@@ -9,6 +9,11 @@ import { getLinkIndex } from "~/lib/linkIndex";
 import { extractLinksFallback, workspaceBacklinks } from "~/lib/links";
 import { fetchPackageBytes, samePackage, specString } from "~/lib/packages";
 import { getPluginSource, pluginSlugs } from "~/lib/plugins/registry";
+import {
+  createActivityReporter,
+  describeRequest,
+  type RequestActivity,
+} from "~/lib/requestActivity";
 
 interface TypstRequestHandler {
   (requests: TypstRequest[], spaceId: string): Promise<boolean> | boolean;
@@ -62,15 +67,38 @@ export type RequestPayload =
   | { type: "file"; path: string; bytes: Uint8Array }
   | { type: "package"; spec: InstalledPackage; bytes: Uint8Array };
 
+export interface ResolveRequestOptions {
+  /** Reports the request being resolved. Null when this pass settles. */
+  onActivity?: (activity: RequestActivity | null) => void;
+}
+
 export async function resolveRequestPayloads(
   requests: TypstRequest[],
   store: WorkspaceStore,
   currentPage: string | null,
   scope?: RequestScope,
+  options: ResolveRequestOptions = {},
+): Promise<RequestPayload[]> {
+  try {
+    return await collectRequestPayloads(requests, store, currentPage, scope, options);
+  } finally {
+    options.onActivity?.(null);
+  }
+}
+
+async function collectRequestPayloads(
+  requests: TypstRequest[],
+  store: WorkspaceStore,
+  currentPage: string | null,
+  scope: RequestScope | undefined,
+  options: ResolveRequestOptions,
 ): Promise<RequestPayload[]> {
   const payloads: RequestPayload[] = [];
 
   for (const request of requests) {
+    const activity = describeRequest(request);
+    options.onActivity?.(activity);
+
     if (request.type === "package") {
       const spec: InstalledPackage = {
         namespace: request.value.namespace,
@@ -79,10 +107,16 @@ export async function resolveRequestPayloads(
       };
 
       try {
+        let lastPercent = -1;
         payloads.push({
           type: "package",
           spec,
-          bytes: await fetchPackageBytes(spec),
+          bytes: await fetchPackageBytes(spec, (fraction) => {
+            const percent = Math.round(fraction * 100);
+            if (percent === lastPercent) return;
+            lastPercent = percent;
+            options.onActivity?.({ ...activity, fraction });
+          }),
         });
       } catch (error) {
         console.warn(`[typbase] could not fetch ${specString(spec)}:`, error);
@@ -177,32 +211,41 @@ export function createTypstRequestService(
     installPackage(spec: string, bytes: Uint8Array): void;
   },
   store: WorkspaceStore,
+  onActivity?: (activity: RequestActivity | null) => void,
 ): TypstRequestService {
   const insertedFiles = new Set<string>();
   const insertedSources = new Set<string>();
   let currentPage: string | null = null;
+  const activityReporter = createActivityReporter((activity) => onActivity?.(activity));
 
   async function handle(requests: TypstRequest[]): Promise<boolean> {
-    const payloads = await resolveRequestPayloads(requests, store, currentPage);
-    let changed = false;
+    const reportActivity = activityReporter.begin();
+    try {
+      const payloads = await resolveRequestPayloads(requests, store, currentPage, undefined, {
+        onActivity: reportActivity,
+      });
+      let changed = false;
 
-    for (const payload of payloads) {
-      if (payload.type === "package") {
-        typstState.installPackage(specString(payload.spec), payload.bytes);
-        rememberPackage(store, payload.spec);
-        changed = true;
-      } else if (payload.type === "source") {
-        typstState.insertSource(typstState.createFileId(payload.path), payload.text);
-        insertedSources.add(payload.path);
-        changed = true;
-      } else {
-        typstState.insertFile(typstState.createFileId(payload.path), payload.bytes);
-        insertedFiles.add(payload.path);
-        changed = true;
+      for (const payload of payloads) {
+        if (payload.type === "package") {
+          typstState.installPackage(specString(payload.spec), payload.bytes);
+          rememberPackage(store, payload.spec);
+          changed = true;
+        } else if (payload.type === "source") {
+          typstState.insertSource(typstState.createFileId(payload.path), payload.text);
+          insertedSources.add(payload.path);
+          changed = true;
+        } else {
+          typstState.insertFile(typstState.createFileId(payload.path), payload.bytes);
+          insertedFiles.add(payload.path);
+          changed = true;
+        }
       }
-    }
 
-    return changed;
+      return changed;
+    } finally {
+      reportActivity(null);
+    }
   }
 
   function purge(): void {

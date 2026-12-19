@@ -24,9 +24,33 @@ const router = useRouter();
 const host = useTemplateRef<HTMLDivElement>("host");
 const height = ref(props.minHeight);
 const state = shallowRef<PluginSurfaceState>();
+const showLoading = ref(false);
+let loadingTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Plugin compiles are usually quick. Hold the placeholder back to avoid a flash. */
+const LOADING_DELAY_MS = 150;
 
 let handle: PluginSurfaceHandle | undefined;
 let unsubscribe: (() => void) | undefined;
+
+watch(
+  () => state.value?.status,
+  (status) => {
+    if (loadingTimer) clearTimeout(loadingTimer);
+    loadingTimer = undefined;
+
+    if (status !== "loading") {
+      showLoading.value = false;
+      return;
+    }
+    if (showLoading.value) return;
+
+    loadingTimer = setTimeout(() => {
+      loadingTimer = undefined;
+      if (state.value?.status === "loading") showLoading.value = true;
+    }, LOADING_DELAY_MS);
+  },
+);
 
 function openStudio(): void {
   const instance = plugins.instanceById(props.instanceId);
@@ -59,6 +83,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  if (loadingTimer) clearTimeout(loadingTimer);
+  loadingTimer = undefined;
   unsubscribe?.();
   handle?.destroy();
 });
@@ -86,11 +112,22 @@ onBeforeUnmount(() => {
       :style="autoHeight ? { height: `${height}px` } : undefined"
       :title="title"
     />
+
+    <div
+      v-if="state?.status === 'loading' && showLoading"
+      class="plugin-surface__loading"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="plugin-surface__spinner" aria-hidden="true" />
+      <span>{{ $t("plugins.loading") }}</span>
+    </div>
   </div>
 </template>
 
 <style>
 .plugin-surface-wrap {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -128,5 +165,41 @@ onBeforeUnmount(() => {
 .plugin-surface__error-text {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.plugin-surface__loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.plugin-surface__spinner {
+  flex: none;
+  width: calc(0.95rem * var(--ui-size));
+  height: calc(0.95rem * var(--ui-size));
+  border: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: plugin-surface-spin 0.7s linear infinite;
+}
+
+@keyframes plugin-surface-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plugin-surface__spinner {
+    animation-duration: 1.6s;
+  }
 }
 </style>

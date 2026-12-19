@@ -55,6 +55,14 @@
     "retry": "Reintentar",
     "reload": "Recargar la app"
   },
+  "typst": {
+    "resolvingPath": "Resolviendo ruta de Typst…",
+    "resolvingPage": "Cargando nota incrustada…",
+    "resolvingData": "Actualizando datos del espacio de trabajo…",
+    "resolvingPlugin": "Resolviendo módulo de plugin…",
+    "resolvingAsset": "Cargando archivo multimedia…",
+    "downloading": "Descargando {package}…"
+  },
   "fontPacks": {
     "title": "Fuentes de idioma",
     "hint": "Se descargan una vez, se guardan en este dispositivo y nunca se sincronizan ni se publican.",
@@ -944,6 +952,7 @@
     "instanceName": "Nombre de la instancia",
     "issues": "Problemas",
     "renderFailed": "Este plugin no se pudo mostrar.",
+    "loading": "Cargando plugin…",
     "openWindow": "Abrir en una ventana",
     "resize": "Redimensionar ventana",
     "appended": "Añadido a {title}",

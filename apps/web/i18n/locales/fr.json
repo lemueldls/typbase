@@ -55,6 +55,14 @@
     "retry": "Réessayer",
     "reload": "Recharger l'application"
   },
+  "typst": {
+    "resolvingPath": "Résolution du chemin Typst…",
+    "resolvingPage": "Chargement de la note intégrée…",
+    "resolvingData": "Mise à jour des données de l’espace de travail…",
+    "resolvingPlugin": "Résolution du module de plugin…",
+    "resolvingAsset": "Chargement du média…",
+    "downloading": "Téléchargement de {package}…"
+  },
   "fontPacks": {
     "title": "Polices de langue",
     "hint": "Téléchargées une fois, stockées sur cet appareil, jamais synchronisées ni publiées.",
@@ -944,6 +952,7 @@
     "instanceName": "Nom de l’instance",
     "issues": "Problèmes",
     "renderFailed": "Ce plugin n’a pas pu s’afficher.",
+    "loading": "Chargement du plugin…",
     "openWindow": "Ouvrir dans une fenêtre",
     "resize": "Redimensionner la fenêtre",
     "appended": "Ajouté à {title}",

@@ -71,9 +71,9 @@ export interface PluginLogEntry {
   message: string;
 }
 
-/** What a surface shows: sanitized HTML, plugin styles, or an error. */
+/** What a surface shows: sanitized HTML, plugin styles, a loading wait, or an error. */
 export interface PluginSurfaceState {
-  status: "ok" | "error";
+  status: "loading" | "ok" | "error";
   html: string;
   styles: string[];
   error?: string;
@@ -750,8 +750,12 @@ export function usePluginHost() {
     }
 
     const cached = renderStates.get(key);
-    if (cached !== undefined) listener(cached);
-    else void renderInstance(instanceId, kind);
+    if (cached !== undefined) {
+      listener(cached);
+    } else {
+      publish(key, { status: "loading", html: "", styles: [] });
+      void renderInstance(instanceId, kind);
+    }
 
     return () => {
       const current = listeners.get(key);
@@ -818,12 +822,14 @@ export function usePluginHost() {
     const entry = catalog.value.find((candidate) => candidate.manifest.id === instance.pluginId);
     const record = store.getPluginInstall(instance.pluginId);
     if (!entry || !record) {
+      const message = "plugin sources missing";
       pushError({
         instanceId,
         pluginId: instance.pluginId,
         surface: kind,
-        message: "plugin sources missing",
+        message,
       });
+      publish(keyOf(instanceId, kind), { status: "error", html: "", styles: [], error: message });
       return;
     }
 

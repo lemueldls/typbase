@@ -210,7 +210,6 @@ const renderedHtml = computed(() => htmlFrames.value.map(htmlForFrame));
  * before the next compile lands.
  */
 const framesText = ref("");
-const rendering = ref(false);
 /** Frame index with the find-bar flash, cleared after the animation. */
 const flashIndex = ref<number | null>(null);
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -230,87 +229,82 @@ const renderNow = async () => {
   // the frames lay out at the width they draw at.
   syncWidth();
 
-  rendering.value = true;
-  try {
-    if ((props.renderer ?? "svg") === "html") {
-      let html;
-      try {
-        html = props.typstState.compileHtmlItems(
-          props.fileId,
-          props.text.value,
-          props.prelude.value,
-          undefined,
-          false,
-          knownHtmlHashes(),
-          props.splitLines ?? true,
-        );
-      } catch (error) {
-        console.error("[typst] html compile panicked:", error);
-        props.onPanic?.();
-
-        return;
-      }
-
-      if (html.requests.length > 0 && props.onRequests) {
-        const updated = await props.onRequests(html.requests, props.spaceId);
-        if (updated) {
-          scheduleRender();
-          return;
-        }
-      }
-
-      if (!html.paged_fallback) {
-        hydrateHtmlFrames(html.frames);
-        installTypstHtmlStyles(html.styles);
-
-        usedRenderer.value = "html";
-        htmlFrames.value = html.frames;
-        frames.value = [];
-        framesText.value = props.text.value;
-        props.onCompile?.();
-        props.onPagedCompile?.();
-
-        return;
-      }
-    }
-
-    let result;
+  if ((props.renderer ?? "svg") === "html") {
+    let html;
     try {
-      result = props.typstState.compilePaged(
+      html = props.typstState.compileHtmlItems(
         props.fileId,
         props.text.value,
         props.prelude.value,
         undefined,
         false,
-        knownFrameHashes(),
+        knownHtmlHashes(),
+        props.splitLines ?? true,
       );
     } catch (error) {
-      console.error("[typst] paged compile panicked:", error);
+      console.error("[typst] html compile panicked:", error);
       props.onPanic?.();
 
       return;
     }
 
-    if (result.requests.length > 0 && props.onRequests) {
-      const updated = await props.onRequests(result.requests, props.spaceId);
+    if (html.requests.length > 0 && props.onRequests) {
+      const updated = await props.onRequests(html.requests, props.spaceId);
       if (updated) {
         scheduleRender();
         return;
       }
     }
 
-    installSharedDefs(result.defs);
-    hydrateFrameSvgs(result.frames);
+    if (!html.paged_fallback) {
+      hydrateHtmlFrames(html.frames);
+      installTypstHtmlStyles(html.styles);
 
-    usedRenderer.value = "svg";
-    frames.value = result.frames;
-    htmlFrames.value = [];
-    framesText.value = props.text.value;
-    props.onCompile?.();
-    props.onPagedCompile?.();
-  } finally {
-    rendering.value = false;
+      usedRenderer.value = "html";
+      htmlFrames.value = html.frames;
+      frames.value = [];
+      framesText.value = props.text.value;
+      props.onCompile?.();
+      props.onPagedCompile?.();
+
+      return;
+    }
   }
+
+  let result;
+  try {
+    result = props.typstState.compilePaged(
+      props.fileId,
+      props.text.value,
+      props.prelude.value,
+      undefined,
+      false,
+      knownFrameHashes(),
+    );
+  } catch (error) {
+    console.error("[typst] paged compile panicked:", error);
+    props.onPanic?.();
+
+    return;
+  }
+
+  if (result.requests.length > 0 && props.onRequests) {
+    const updated = await props.onRequests(result.requests, props.spaceId);
+    if (updated) {
+      scheduleRender();
+      return;
+    }
+  }
+
+  installSharedDefs(result.defs);
+  hydrateFrameSvgs(result.frames);
+
+  usedRenderer.value = "svg";
+  frames.value = result.frames;
+  htmlFrames.value = [];
+  framesText.value = props.text.value;
+  props.onCompile?.();
+  props.onPagedCompile?.();
 };
 
 const scheduleRender = useDebounceFn(renderNow, 160);
@@ -833,7 +827,6 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
     @pointerdown="onPreviewPointerDown"
     @click="onPreviewClick"
   >
-    <div v-if="rendering" class="paged-preview__status">rendering...</div>
     <div class="paged-preview__inner">
       <div
         v-if="usedRenderer === 'html'"
@@ -913,20 +906,6 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 
 .paged-preview a[href] {
   cursor: pointer;
-}
-
-.paged-preview__status {
-  position: sticky;
-  top: var(--space-2);
-  z-index: 1;
-  margin: var(--space-2);
-  padding: var(--space-1) var(--space-2-5);
-  width: fit-content;
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
 }
 
 .paged-preview__inner {

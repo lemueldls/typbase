@@ -111,7 +111,7 @@ function openInstance(instance: PluginInstance) {
           :disabled="!installUri.trim() || installingUri"
           @click="installFromUri"
         >
-          {{ $t("plugins.installUri") }}
+          {{ installingUri ? $t("common.working") : $t("plugins.installUri") }}
         </UiButton>
       </div>
       <p v-if="installUriError" class="plugin-manager__error" role="alert">{{ installUriError }}</p>

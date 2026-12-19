@@ -55,6 +55,14 @@
     "retry": "重试",
     "reload": "重新加载应用"
   },
+  "typst": {
+    "resolvingPath": "正在解析 Typst 路径…",
+    "resolvingPage": "正在加载嵌入的笔记…",
+    "resolvingData": "正在更新工作区数据…",
+    "resolvingPlugin": "正在解析插件模块…",
+    "resolvingAsset": "正在加载媒体…",
+    "downloading": "正在下载 {package}…"
+  },
   "fontPacks": {
     "title": "语言字体",
     "hint": "只需下载一次，保存在此设备上，不会同步或发布。",
@@ -944,6 +952,7 @@
     "instanceName": "实例名称",
     "issues": "问题",
     "renderFailed": "此插件渲染失败。",
+    "loading": "正在加载插件…",
     "openWindow": "在窗口中打开",
     "resize": "调整窗口大小",
     "appended": "已添加到 {title}",

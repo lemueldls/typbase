@@ -21,6 +21,8 @@ import {
 } from "@typbase/codemirror";
 import { blobReference, sniffMime } from "@typbase/storage";
 
+import type { RequestActivity } from "~/lib/requestActivity";
+
 import {
   beginRecovery,
   canAutoRebuild,
@@ -337,6 +339,34 @@ watch(
 );
 
 onBeforeUnmount(() => clearTimeout(editorLoadingTimer));
+
+const requestActivity = shallowRef<RequestActivity | null>(null);
+const showRequestActivity = ref(false);
+let requestActivityTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Hold the pill back so warm local requests do not flash. */
+const REQUEST_ACTIVITY_DELAY_MS = 150;
+
+function onRequestActivity(activity: RequestActivity | null): void {
+  requestActivity.value = activity;
+}
+
+watch(requestActivity, (activity) => {
+  if (activity) {
+    if (showRequestActivity.value || requestActivityTimer) return;
+    requestActivityTimer = setTimeout(() => {
+      requestActivityTimer = undefined;
+      if (requestActivity.value) showRequestActivity.value = true;
+    }, REQUEST_ACTIVITY_DELAY_MS);
+
+    return;
+  }
+
+  if (requestActivityTimer) clearTimeout(requestActivityTimer);
+  requestActivityTimer = undefined;
+  showRequestActivity.value = false;
+});
+
 let recovering = false;
 
 /**
@@ -373,7 +403,7 @@ async function handlePanic(options: { manual?: boolean } = {}) {
     const fresh = await recreateTypstState();
     typstState.value = fresh;
     // The current request service still points at the dead instance.
-    requestService = createTypstRequestService(fresh, store);
+    requestService = createTypstRequestService(fresh, store, onRequestActivity);
     await applyWorkspaceStyleToTypst(
       workspaceId.value,
       store,
@@ -625,6 +655,7 @@ async function setupPage() {
   pageError.value = undefined;
   ready.value = false;
   boundPageId = undefined;
+  requestActivity.value = null;
 
   // The previous page's listener must not write its text into this one while
   // the new page loads.
@@ -670,7 +701,7 @@ async function setupPage() {
   if (!typstState.value) {
     typstState.value = await useTypst();
     if (pageDisposed || token !== setupToken) return;
-    requestService = createTypstRequestService(typstState.value, store);
+    requestService = createTypstRequestService(typstState.value, store, onRequestActivity);
     // The space context survives later createSourceId calls (see state.rs).
     // this one call is what gives pages their fonts/theme.
     await applyWorkspaceStyleToTypst(
@@ -942,6 +973,9 @@ onBeforeUnmount(() => {
   testApi.crashEngine = null;
   if (heapTimer) clearInterval(heapTimer);
   cleanupScrollSync();
+  if (requestActivityTimer) clearTimeout(requestActivityTimer);
+  requestActivityTimer = undefined;
+  requestActivity.value = null;
   unsubscribePageText?.();
   unsubscribeStructure?.();
   unsubscribeFontScan?.();
@@ -2211,6 +2245,10 @@ function onModeKeydown(event: KeyboardEvent) {
         @navigate-plugin="emit('openPlugin', $event)"
         @jump="onPreviewJump"
       />
+
+      <div v-if="showRequestActivity && requestActivity" class="page-view__activity">
+        <TypstActivity :activity="requestActivity" />
+      </div>
     </div>
   </div>
 </template>
@@ -2221,8 +2259,6 @@ function onModeKeydown(event: KeyboardEvent) {
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  /* Toolbar layout queries the pane, not the viewport, so expanding the
-     sidebar collapses the toolbar the way a narrow window would. */
   container-type: inline-size;
   container-name: page-view;
 }
@@ -2237,8 +2273,6 @@ function onModeKeydown(event: KeyboardEvent) {
   background: var(--color-surface-2);
 }
 
-/* The outline popover has no surface of its own, like the other menu-shaped
-   popovers. */
 .menu.toc-popover {
   width: min(20rem, calc(100vw - var(--space-4)));
   padding: 0;
@@ -2299,8 +2333,6 @@ function onModeKeydown(event: KeyboardEvent) {
   cursor: pointer;
 }
 
-/* Full-width strip: the buttons ride inside it, left-aligned, scrolling
-   sideways when they do not fit. */
 .page-view__format {
   display: flex;
   align-items: center;
@@ -2442,13 +2474,23 @@ function onModeKeydown(event: KeyboardEvent) {
 }
 
 .page-view__body {
+  position: relative;
   flex: 1;
   min-height: 0;
   min-width: 0;
 }
 
-/* The same sliding bar the boot splash uses, so the two waits read as one
-   system. The keyframes live in `pages/index.vue`'s global style block. */
+.page-view__activity {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-3);
+  left: var(--space-2);
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
 .page-view__loading {
   display: flex;
   flex-direction: column;
@@ -2459,8 +2501,6 @@ function onModeKeydown(event: KeyboardEvent) {
   user-select: none;
 }
 
-/* Both states sit in the editor's cell so the placeholder can fade out under
-   the editor instead of pushing it into a second grid row. */
 .page-view__body > .page-view__loading,
 .page-view__body > .editable-pane {
   grid-area: 1 / 1;
