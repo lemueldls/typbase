@@ -972,6 +972,8 @@
     "collapse": "收起面板",
     "searchPages": "搜索页面",
     "noPages": "没有匹配的页面。",
+    "createPageCompletion": "创建“{title}”",
+    "createPageDetail": "新页面",
     "degraded": "Typst 引擎停止时无法使用出链和反向链接。",
     "resolving": "正在解析动态链接…还剩 {count}",
     "stale": "重新检查中…"

@@ -995,6 +995,8 @@
     "collapse": "Collapse panel",
     "searchPages": "Search pages",
     "noPages": "No pages match.",
+    "createPageCompletion": "Create “{title}”",
+    "createPageDetail": "New page",
     "degraded": "Outgoing links and backlinks are unavailable while the Typst engine is stopped.",
     "resolving": "Resolving dynamic links… {count} left",
     "stale": "Rechecking…"

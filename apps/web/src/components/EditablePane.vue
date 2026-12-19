@@ -5,7 +5,12 @@ import type { FileId, TypstDocs, TypstState } from "@typbase/engine";
 import type { PageTextChange, PageTextDelta } from "@typbase/storage";
 import type { EditorSettings, IgnoredSpellcheckLint, SpellcheckMode } from "@typbase/typing";
 
-import { autocompletion, closeBrackets, closeCompletion } from "@codemirror/autocomplete";
+import {
+  autocompletion,
+  closeBrackets,
+  closeCompletion,
+  completeAnyWord,
+} from "@codemirror/autocomplete";
 import { history } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -38,6 +43,7 @@ import {
 import { getCM } from "@replit/codemirror-vim";
 import {
   type TextRef,
+  type WikilinkOptions,
   autocomplete,
   caretGlideEffect,
   typstDocLinks,
@@ -55,6 +61,7 @@ import {
   typstSyntaxHighlighting,
   typstSourceSync,
   typstTheme,
+  wikilinkCompletion,
 } from "@typbase/codemirror";
 
 import type { FindRect } from "~/lib/pageFind";
@@ -124,6 +131,8 @@ const props = defineProps<{
   revision?: () => string | number | undefined;
   /** Extra CodeMirror extensions (presence cursors, AI menus, search scroll). */
   extensions?: Extension[];
+  /** `[[page]]` completion and optional page creation. */
+  wikilinks?: WikilinkOptions;
   /** Fired when the plugin's compile trapped. The parent rebuilds the wasm state. */
   onPanic?: () => void;
   /** Fired after a compile succeeds, so the parent resets engine health. */
@@ -421,6 +430,7 @@ function rendererExtension(fileId: FileId, typstState: TypstState): Extension {
       onNavigatePlugin: props.onNavigatePlugin,
       notebook: props.notebook,
       renderFrames: props.wysiwyg,
+      wikilinks: props.wikilinks,
     },
   );
 }
@@ -857,7 +867,12 @@ function createStateConfig(): EditorStateConfig {
       typstKeymap,
       typstLanguageData,
       typstEditingExtensions,
-      autocompletion({ defaultKeymap: false }),
+      autocompletion({
+        defaultKeymap: false,
+        override: [
+          (context) => wikilinkCompletion(context, props.wikilinks) ?? completeAnyWord(context),
+        ],
+      }),
     );
   } else if (props.wysiwyg || props.notebook) {
     extensions.push(rendererCompartment.of(rendererExtension(fileId, typstState)));
@@ -877,7 +892,7 @@ function createStateConfig(): EditorStateConfig {
       typstEditingExtensions,
       autocompletion({
         defaultKeymap: false,
-        override: [(context) => autocomplete(context, fileId, typstState)],
+        override: [(context) => autocomplete(context, fileId, typstState, props.wikilinks)],
       }),
     );
   }

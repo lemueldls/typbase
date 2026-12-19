@@ -653,3 +653,5 @@ export function parseQueryPath(path: string): ParsedQuery | null {
     filterValue: match[3] ?? null,
   };
 }
+
+export * from "./wikilinks";

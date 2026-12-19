@@ -492,6 +492,9 @@ importers:
       '@typbase/engine':
         specifier: workspace:^
         version: link:../engine/pkg
+      '@typbase/typing':
+        specifier: workspace:*
+        version: link:../typing
       lru-cache:
         specifier: ^11.6.0
         version: 11.6.0

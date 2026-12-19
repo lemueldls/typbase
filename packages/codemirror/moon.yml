@@ -3,12 +3,14 @@ stack: "frontend"
 layer: "library"
 dependsOn:
   - "engine"
+  - "typing"
 
 tasks:
   build:
     command: "pnpm build"
     deps:
       - "engine:build"
+      - "typing:build"
     inputs:
       - "src/**/*"
       - "tsconfig.json"
@@ -16,6 +18,7 @@ tasks:
       - "package.json"
       - "/pnpm-lock.yaml"
       - "project://engine"
+      - "project://typing"
     outputs:
       - "dist/**/*"
 
@@ -26,6 +29,7 @@ tasks:
       persistent: true
     deps:
       - "engine:build-dev"
+      - "typing:build"
     inputs:
       - "src/**/*"
       - "tsconfig.json"
@@ -33,5 +37,6 @@ tasks:
       - "package.json"
       - "/pnpm-lock.yaml"
       - "project://engine"
+      - "project://typing"
     outputs:
       - "dist/**/*"

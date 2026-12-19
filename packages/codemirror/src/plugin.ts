@@ -9,6 +9,7 @@ import { EditorView } from "@codemirror/view";
 import type { NotebookOptions } from "./notebook";
 import type { TextRef } from "./types";
 import type { TypstRequestHandler } from "./types";
+import type { WikilinkOptions } from "./wikilinks";
 
 import { caretGlide } from "./caret";
 import { typstDocLinks } from "./docs-links";
@@ -127,6 +128,8 @@ export interface TypstPluginOptions {
    * rendered, which is the only difference between its write and source modes.
    */
   renderFrames?: boolean;
+  /** `[[page]]` link completion and optional page creation. */
+  wikilinks?: WikilinkOptions;
 }
 
 export const typstPlugin = (
@@ -151,7 +154,7 @@ export const typstPlugin = (
     tooltipStateField,
 
     autocompletion({
-      override: [(context) => autocomplete(context, fileId, typstState)],
+      override: [(context) => autocomplete(context, fileId, typstState, options.wikilinks)],
     }),
 
     typstKeymap,

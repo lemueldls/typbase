@@ -972,6 +972,8 @@
     "collapse": "Panel einklappen",
     "searchPages": "Seiten suchen",
     "noPages": "Keine passenden Seiten.",
+    "createPageCompletion": "„{title}“ erstellen",
+    "createPageDetail": "Neue Seite",
     "degraded": "Ausgehende und eingehende Links sind nicht verfügbar, solange die Typst-Engine gestoppt ist.",
     "resolving": "Dynamische Links werden aufgelöst… noch {count}",
     "stale": "Wird geprüft…"

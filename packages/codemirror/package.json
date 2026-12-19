@@ -52,6 +52,7 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
+    "@typbase/typing": "workspace:*",
     "lru-cache": "^11.6.0"
   },
   "devDependencies": {

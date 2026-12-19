@@ -972,6 +972,8 @@
     "collapse": "Contraer panel",
     "searchPages": "Buscar páginas",
     "noPages": "Ninguna página coincide.",
+    "createPageCompletion": "Crear «{title}»",
+    "createPageDetail": "Página nueva",
     "degraded": "Los enlaces salientes y entrantes no están disponibles mientras el motor de Typst esté detenido.",
     "resolving": "Resolviendo enlaces dinámicos… quedan {count}",
     "stale": "Comprobando…"

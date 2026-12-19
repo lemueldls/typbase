@@ -14,14 +14,12 @@ export const typstEditorTheme = EditorView.theme({
   },
 
   // Autocomplete icons are Material Symbols ligatures, same font as MsIcon.
-  // The ::after content is the glyph name. The font turns it into a
-  // pictogram. CodeMirror's default glyphs (ƒ, ○) would win, so the mapping
-  // has to live in the theme.
   ".cm-completionIcon": {
     width: "1em",
     paddingRight: "0.5em",
     fontFamily: "var(--md-icon-font)",
     fontSize: "100%",
+    verticalAlign: "middle",
     color: "var(--color-text-secondary)",
     opacity: "0.8",
     fontVariationSettings: '"FILL" 0, "wght" var(--md-icon-weight)',
@@ -29,7 +27,7 @@ export const typstEditorTheme = EditorView.theme({
   ".cm-completionIcon-syntax:after": {
     content: "'code'",
   },
-  ".cm-completionIcon-function:after": {
+  ".cm-completionIcon-func:after": {
     content: "'function'",
   },
   ".cm-completionIcon-type:after": {
@@ -39,7 +37,7 @@ export const typstEditorTheme = EditorView.theme({
     content: "'settings'",
   },
   ".cm-completionIcon-constant:after": {
-    content: "'special_character'",
+    content: "'data_object'",
   },
   ".cm-completionIcon-path:after": {
     content: "'folder'",
@@ -55,5 +53,11 @@ export const typstEditorTheme = EditorView.theme({
   },
   ".cm-completionIcon-symbol:after": {
     content: "'tag'",
+  },
+  ".cm-completionIcon-page:after": {
+    content: "'description'",
+  },
+  ".cm-completionIcon-page-create:after": {
+    content: "'note_add'",
   },
 });

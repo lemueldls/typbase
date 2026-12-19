@@ -972,6 +972,8 @@
     "collapse": "Réduire le panneau",
     "searchPages": "Rechercher des pages",
     "noPages": "Aucune page correspondante.",
+    "createPageCompletion": "Créer « {title} »",
+    "createPageDetail": "Nouvelle page",
     "degraded": "Les liens sortants et entrants sont indisponibles tant que le moteur Typst est arrêté.",
     "resolving": "Résolution des liens dynamiques… {count} restants",
     "stale": "Vérification…"

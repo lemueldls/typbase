@@ -18,11 +18,13 @@ import {
   setCellType,
   splitCell,
   type NotebookLabels,
+  type WikilinkOptions,
 } from "@typbase/codemirror";
 import { blobReference, sniffMime } from "@typbase/storage";
 
 import type { RequestActivity } from "~/lib/requestActivity";
 
+import { pushToast } from "~/composables/toasts";
 import {
   beginRecovery,
   canAutoRebuild,
@@ -594,6 +596,39 @@ const aiEnabled = useWorkspaceValue(
   (value) => value.getAiSettings().enabled,
   false,
 );
+
+const canWriteWorkspace = computed(
+  () => !!workspace.value && !workspace.value.readOnly && !atprotoStatus.value.readOnly,
+);
+
+/** `[[page]]` completion in the editor. New pages are created in writable workspaces. */
+const wikilinks = computed<WikilinkOptions>(() => ({
+  pages: () =>
+    (workspace.value?.listPages() ?? []).map((page) => ({
+      id: page.id,
+      title: page.title,
+      path: page.path,
+    })),
+  createPage: async (title) => {
+    const current = workspace.value;
+    if (!current || current.readOnly || atprotoStatus.value.readOnly) return null;
+    const page = await current.createPage({ title });
+    return { id: page.id, title: page.title, path: page.path };
+  },
+  canCreatePage: () => canWriteWorkspace.value,
+  labels: {
+    createPage: (title) => t("links.createPageCompletion", { title }),
+    createPageDetail: t("links.createPageDetail"),
+  },
+  onError: (cause) => {
+    console.error("[typbase] could not create linked page:", cause);
+    pushToast({
+      title: cause instanceof Error ? cause.message : String(cause),
+      variant: "danger",
+      duration: 5000,
+    });
+  },
+}));
 
 const chat = useChat();
 const { confirm } = useConfirm();
@@ -2197,6 +2232,7 @@ function onModeKeydown(event: KeyboardEvent) {
           :on-requests="onRequests"
           :revision="editorRevision"
           :extensions="extraExtensions"
+          :wikilinks="wikilinks"
           :on-panic="() => handlePanic()"
           :on-compile="onEngineCompile"
           :on-paged-compile="onPagedCompile"
