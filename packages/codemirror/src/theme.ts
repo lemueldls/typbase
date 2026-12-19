@@ -373,13 +373,9 @@ export const typstTheme = EditorView.theme({
       lineHeight: "var(--typst-leading-tight)",
       borderRadius: "var(--typst-radius-sm)",
     },
-  ".cm-tooltip-autocomplete ul li[aria-selected]": {
+  ".cm-tooltip.cm-tooltip-autocomplete ul li[aria-selected]": {
     color: "var(--typst-color-text)",
     backgroundColor: "var(--typst-color-accent-soft)",
-  },
-  ".cm-tooltip-autocomplete-disabled ul li[aria-selected]": {
-    color: "var(--typst-color-text-secondary)",
-    backgroundColor: "var(--typst-color-surface-3)",
   },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > completion-section": {
     fontSize: "var(--typst-text-xs)",
