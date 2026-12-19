@@ -856,6 +856,8 @@ export interface TypstViewPluginOptions {
   /** Cell rendering, run effects, and cell commands for notebook mode. */
   notebook?: NotebookOptions;
   renderFrames?: boolean;
+  /** Takes over source paint from the view plugin. */
+  onSourceStyles?: (styles: readonly SourceStyleSpan[], doc: string) => void;
 }
 
 export const typstViewPlugin = (
@@ -1115,14 +1117,16 @@ export const typstViewPlugin = (
           text.value = docText;
         }
 
-        if (!(
-          update.docChanged ||
-          update.selectionSet ||
-          focusChanged ||
-          lintChanged ||
-          forced ||
-          refresh
-        )) {
+        if (
+          !(
+            update.docChanged ||
+            update.selectionSet ||
+            focusChanged ||
+            lintChanged ||
+            forced ||
+            refresh
+          )
+        ) {
           return;
         }
 
@@ -1194,7 +1198,9 @@ export const typstViewPlugin = (
               const hadStyles = lastSourceStyles !== undefined;
               const hasStyles = result.sourceStyles.length > 0;
               lastSourceStyles = result.sourceStyles;
-              if (hadStyles || hasStyles) {
+              if (options.onSourceStyles) {
+                options.onSourceStyles(result.sourceStyles, latest.state.doc.toString());
+              } else if (hadStyles || hasStyles) {
                 sourceStyleDecorations = buildSourceStyleDecorations(result.sourceStyles);
                 stateEffects.push(sourceStyleEffect.of(sourceStyleDecorations));
               }

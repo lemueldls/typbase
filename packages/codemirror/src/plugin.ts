@@ -1,6 +1,6 @@
 import type { IndentContext } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
-import type { FileId, TypstDocs, TypstState } from "@typbase/engine";
+import type { FileId, SourceStyleSpan, TypstDocs, TypstState } from "@typbase/engine";
 
 import { autocompletion } from "@codemirror/autocomplete";
 import { indentService } from "@codemirror/language";
@@ -128,6 +128,8 @@ export interface TypstPluginOptions {
    * rendered, which is the only difference between its write and source modes.
    */
   renderFrames?: boolean;
+  /** Takes over source paint from the view plugin. */
+  onSourceStyles?: (styles: readonly SourceStyleSpan[], doc: string) => void;
   /** `[[page]]` link completion and optional page creation. */
   wikilinks?: WikilinkOptions;
 }

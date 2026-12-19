@@ -8,7 +8,7 @@ import { forEachDiagnostic, linter } from "@codemirror/lint";
 import type { TextRef, TypstRequestHandler } from "./types";
 
 import { parseBackticks } from "./highlight";
-import { buildSourceStyleDecorations, sourceStyleEffect } from "./source-style";
+import { applySourceStyles } from "./source-style";
 
 interface CachedDiagnostics {
   path: string;
@@ -105,15 +105,8 @@ export interface TypstLinterOptions {
   onPanic?: (fileId: FileId) => void;
   /** Called after a diagnostics compile succeeds. */
   onCompile?: () => void;
-}
-
-/**
- * Applies styles from a diagnostics compile to the source view.
- */
-function applySourceStyles(view: EditorView, styles: SourceStyleSpan[]): void {
-  view.dispatch({
-    effects: sourceStyleEffect.of(buildSourceStyleDecorations(styles)),
-  });
+  /** Takes over source paint from a diagnostics compile. */
+  onSourceStyles?: (styles: readonly SourceStyleSpan[], doc: string) => void;
 }
 
 /**
@@ -151,7 +144,10 @@ export const typstLinter = (
 
       rememberDiagnostics(view, path, text, result.diagnostics);
       options.onCompile?.();
-      if (view.state.doc === doc) applySourceStyles(view, result.source_styles);
+      if (view.state.doc === doc) {
+        if (options.onSourceStyles) options.onSourceStyles(result.source_styles, text);
+        else applySourceStyles(view, result.source_styles);
+      }
 
       return toLintDiagnostics(result.diagnostics);
     },

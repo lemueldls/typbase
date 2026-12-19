@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FileId, FrameText, TypstState } from "@typbase/engine";
+import type { FileId, FrameText, SourceStyleSpan, TypstState } from "@typbase/engine";
 import type { PageTextChange, WorkspaceStore } from "@typbase/storage";
 import type { IgnoredSpellcheckLint, PageMeta, SplitScrollMode } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
@@ -1284,6 +1284,11 @@ function onPagedCompile(): void {
   adoptFindFrames(readFindFrames());
 }
 
+/** Feeds the preview's compiled paint to the editor so mode switches keep it. */
+function onPreviewSourceStyles(styles: readonly SourceStyleSpan[], doc: string): void {
+  editorPane.value?.reportSourceStyles(styles, doc);
+}
+
 /** Reuses the last paged index when it belongs to the live source and layout. */
 function syncFindFrames(): void {
   if (findFramesMatchLayout()) return;
@@ -2275,6 +2280,7 @@ function onModeKeydown(event: KeyboardEvent) {
         :on-panic="() => handlePanic()"
         :on-compile="onEngineCompile"
         :on-paged-compile="onPagedCompile"
+        :on-source-styles="onPreviewSourceStyles"
         :find-marks="findFrameMarks"
         :find-source-ranges="findSourceRanges"
         @navigate="emit('openPage', $event)"

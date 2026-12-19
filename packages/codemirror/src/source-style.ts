@@ -105,3 +105,10 @@ export function buildSourceStyleDecorations(
     emphasis: Decoration.set(emphasis, true),
   };
 }
+
+/** Applies resolved source paint to a view's source style fields. */
+export function applySourceStyles(view: EditorView, spans: readonly SourceStyleSpan[]): void {
+  view.dispatch({
+    effects: sourceStyleEffect.of(buildSourceStyleDecorations(spans)),
+  });
+}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HtmlItemFrame, TextRef } from "@typbase/codemirror";
-import type { FileId, SvgRangedFrame, TypstState } from "@typbase/engine";
+import type { FileId, SourceStyleSpan, SvgRangedFrame, TypstState } from "@typbase/engine";
 import type { EditorContentWidth } from "@typbase/typing";
 
 import {
@@ -46,6 +46,8 @@ const props = defineProps<{
   onCompile?: () => void;
   /** Fired after frames and their text index are ready for page search. */
   onPagedCompile?: () => void;
+  /** Resolved source paint from the compile that produced these frames. */
+  onSourceStyles?: (styles: readonly SourceStyleSpan[], doc: string) => void;
   /** Exact page-find rectangles, in frame points. */
   findMarks?: Array<{
     frameIndex: number;
@@ -228,14 +230,16 @@ const renderNow = async () => {
   // the scroller, which is all the observer watches. Sync before compiling so
   // the frames lay out at the width they draw at.
   syncWidth();
+  const source = props.text.value;
+  const prelude = props.prelude.value;
 
   if ((props.renderer ?? "svg") === "html") {
     let html;
     try {
       html = props.typstState.compileHtmlItems(
         props.fileId,
-        props.text.value,
-        props.prelude.value,
+        source,
+        prelude,
         undefined,
         false,
         knownHtmlHashes(),
@@ -263,7 +267,8 @@ const renderNow = async () => {
       usedRenderer.value = "html";
       htmlFrames.value = html.frames;
       frames.value = [];
-      framesText.value = props.text.value;
+      framesText.value = source;
+      props.onSourceStyles?.(html.source_styles, source);
       props.onCompile?.();
       props.onPagedCompile?.();
 
@@ -275,8 +280,8 @@ const renderNow = async () => {
   try {
     result = props.typstState.compilePaged(
       props.fileId,
-      props.text.value,
-      props.prelude.value,
+      source,
+      prelude,
       undefined,
       false,
       knownFrameHashes(),
@@ -302,7 +307,8 @@ const renderNow = async () => {
   usedRenderer.value = "svg";
   frames.value = result.frames;
   htmlFrames.value = [];
-  framesText.value = props.text.value;
+  framesText.value = source;
+  props.onSourceStyles?.(result.source_styles, source);
   props.onCompile?.();
   props.onPagedCompile?.();
 };

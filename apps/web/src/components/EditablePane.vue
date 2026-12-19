@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NotebookOptions } from "@typbase/codemirror";
 import type { TypstRequest } from "@typbase/engine";
-import type { FileId, TypstDocs, TypstState } from "@typbase/engine";
+import type { FileId, SourceStyleSpan, TypstDocs, TypstState } from "@typbase/engine";
 import type { PageTextChange, PageTextDelta } from "@typbase/storage";
 import type { EditorSettings, IgnoredSpellcheckLint, SpellcheckMode } from "@typbase/typing";
 
@@ -44,8 +44,10 @@ import { getCM } from "@replit/codemirror-vim";
 import {
   type TextRef,
   type WikilinkOptions,
+  applySourceStyles,
   autocomplete,
   caretGlideEffect,
+  sameSourceStyles,
   typstDocLinks,
   typstEditingExtensions,
   typstHoverTooltip,
@@ -203,6 +205,77 @@ const vimKeys = ref("");
 const cursorLine = ref(1);
 const cursorColumn = ref(1);
 let mirroredText: string | undefined;
+
+interface SourceStyleSnapshot {
+  doc: string;
+  revision: string;
+  prelude: string;
+  spans: readonly SourceStyleSpan[];
+}
+
+let primarySourceStyles: SourceStyleSnapshot | undefined;
+let fallbackSourceStyles: SourceStyleSnapshot | undefined;
+let appliedSourceStyles: SourceStyleSnapshot | undefined;
+
+function sourceStyleRevision(): string {
+  return String(props.revision?.() ?? "");
+}
+
+function matchesSourceDoc(snapshot: SourceStyleSnapshot | undefined, doc: string) {
+  return (
+    snapshot !== undefined &&
+    snapshot.doc === doc &&
+    snapshot.revision === sourceStyleRevision() &&
+    snapshot.prelude === props.prelude.value
+  );
+}
+
+function applyCurrentSourceStyles(): void {
+  const editor = view.value;
+  if (!editor) return;
+
+  const doc = editor.state.doc.toString();
+  const chosen =
+    (matchesSourceDoc(primarySourceStyles, doc) ? primarySourceStyles : undefined) ??
+    (matchesSourceDoc(fallbackSourceStyles, doc) ? fallbackSourceStyles : undefined);
+  if (!chosen) return;
+
+  if (
+    appliedSourceStyles &&
+    appliedSourceStyles.doc === chosen.doc &&
+    appliedSourceStyles.revision === chosen.revision &&
+    appliedSourceStyles.prelude === chosen.prelude &&
+    sameSourceStyles(appliedSourceStyles.spans, chosen.spans)
+  ) {
+    return;
+  }
+  if (editor.state.field(sourceColorField, false) === undefined) return;
+
+  applySourceStyles(editor, chosen.spans);
+  appliedSourceStyles = chosen;
+}
+
+/**
+ * Keeps compiled source paint across mode rebuilds. The active render wins
+ * over diagnostics, which only fill in when no render has compiled the source.
+ */
+function reportSourceStyles(
+  spans: readonly SourceStyleSpan[],
+  doc: string,
+  source: "primary" | "fallback" = "primary",
+): void {
+  if (doc !== props.text.value) return;
+
+  const snapshot = {
+    doc,
+    revision: sourceStyleRevision(),
+    prelude: props.prelude.value,
+    spans,
+  };
+  if (source === "primary") primarySourceStyles = snapshot;
+  else fallbackSourceStyles = snapshot;
+  applyCurrentSourceStyles();
+}
 
 interface VimInputState {
   prefixRepeat?: string[];
@@ -430,6 +503,7 @@ function rendererExtension(fileId: FileId, typstState: TypstState): Extension {
       onNavigatePlugin: props.onNavigatePlugin,
       notebook: props.notebook,
       renderFrames: props.wysiwyg,
+      onSourceStyles: (styles, doc) => reportSourceStyles(styles, doc, "primary"),
       wikilinks: props.wikilinks,
     },
   );
@@ -462,6 +536,8 @@ const createView = () => {
     parent: container.value!,
     state: EditorState.create(config),
   });
+  appliedSourceStyles = undefined;
+  applyCurrentSourceStyles();
 
   testApi.view = view.value;
   testApi.fileId = props.fileId ?? null;
@@ -905,6 +981,7 @@ function createStateConfig(): EditorStateConfig {
             onRequests: props.onRequests,
             onPanic: props.onPanic,
             onCompile: props.onCompile,
+            onSourceStyles: (styles, doc) => reportSourceStyles(styles, doc, "fallback"),
           }),
         ]),
     // Local edits go to the page doc as operations, not as a whole document
@@ -1043,7 +1120,15 @@ function applyTextDelta(delta: readonly PageTextDelta[]): void {
   }
 }
 
-defineExpose({ view, recompile, revealRange, insertAt, replaceRange, applyTextDelta });
+defineExpose({
+  view,
+  recompile,
+  revealRange,
+  insertAt,
+  replaceRange,
+  applyTextDelta,
+  reportSourceStyles,
+});
 </script>
 
 <template>
