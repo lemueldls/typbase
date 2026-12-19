@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use dashmap::DashSet;
+use ecow::EcoString;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use time::{OffsetDateTime, UtcOffset};
@@ -42,6 +43,13 @@ pub struct TypstWorld {
     pub requested_files: DashSet<VirtualPath>,
     /// Packages requested by Typst but not yet loaded.
     pub requested_packages: DashSet<PackageSpec>,
+
+    /// Workspace-installed package specs supplied by the host for completion.
+    installed_packages: Vec<PackageSpec>,
+    /// Packages whose files were installed into this world.
+    loaded_packages: Vec<PackageSpec>,
+    /// Package specs served to typst-ide import completion.
+    package_completions: Vec<(PackageSpec, Option<EcoString>)>,
 }
 
 impl Default for TypstWorld {
@@ -60,6 +68,9 @@ impl Default for TypstWorld {
             requested_sources: DashSet::default(),
             requested_files: DashSet::default(),
             requested_packages: DashSet::default(),
+            installed_packages: Vec::new(),
+            loaded_packages: Vec::new(),
+            package_completions: Vec::new(),
         }
     }
 }
@@ -133,6 +144,35 @@ impl TypstWorld {
         self.files.remove(id);
     }
 
+    /// Replaces the workspace's installed package specs for completion.
+    pub fn set_installed_packages(&mut self, specs: Vec<PackageSpec>) {
+        self.installed_packages = specs;
+        self.sync_package_completions();
+    }
+
+    /// Records a package whose files are now loaded into the world.
+    pub fn add_loaded_package(&mut self, spec: PackageSpec) {
+        if self.loaded_packages.contains(&spec) {
+            return;
+        }
+
+        self.loaded_packages.push(spec);
+        self.sync_package_completions();
+    }
+
+    fn sync_package_completions(&mut self) {
+        // Loaded packages stay listed so auto-fetched packages complete before
+        // the host settings list catches up.
+        let mut completions: Vec<(PackageSpec, Option<EcoString>)> = Vec::new();
+        for spec in self.installed_packages.iter().chain(&self.loaded_packages) {
+            if completions.iter().any(|(existing, _)| existing == spec) {
+                continue;
+            }
+            completions.push((spec.clone(), None));
+        }
+        self.package_completions = completions;
+    }
+
     /// Drops every file loaded under `spec`'s package root. Returns how many
     /// files were removed so the caller can skip a recompile when nothing
     /// changed.
@@ -144,6 +184,14 @@ impl TypstWorld {
                 VirtualRoot::Project => true,
             }
         });
+
+        let before_packages = self.installed_packages.len() + self.loaded_packages.len();
+        self.installed_packages
+            .retain(|candidate| candidate != spec);
+        self.loaded_packages.retain(|candidate| candidate != spec);
+        if self.installed_packages.len() + self.loaded_packages.len() != before_packages {
+            self.sync_package_completions();
+        }
 
         before - self.files.len()
     }
@@ -262,6 +310,10 @@ impl World for TypstWorld {
 impl IdeWorld for TypstWorld {
     fn upcast(&self) -> &dyn World {
         self
+    }
+
+    fn packages(&self) -> &[(PackageSpec, Option<EcoString>)] {
+        &self.package_completions
     }
 }
 

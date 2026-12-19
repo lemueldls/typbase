@@ -5,17 +5,6 @@
 //! takes page ids, query kinds, and filters as strings, so this pass supplies
 //! those values. It reads the raw source and returns raw byte offsets, the
 //! coordinates the editor already uses.
-//!
-//! Fixed values (query kinds, filter prefixes) live here. Values that belong
-//! to the workspace (page ids, categories, months, dates, plugin instances)
-//! arrive through [`crate::state::TypstState::set_completion_data`], so the
-//! engine does not need a copy of the workspace store.
-//!
-//! A native `query` could expose `kind` through `CastInfo::Value` and get
-//! completion from Typst's IDE, but the stdlib is a Typst module so exported
-//! projects compile with plain `typst`. A native copy would fork that
-//! implementation, and a parameter cast still cannot vary the filter prefixes
-//! by the `kind` value.
 
 use serde::Deserialize;
 use typst_syntax::{LinkedNode, Side, SyntaxKind, ast};
@@ -67,6 +56,8 @@ pub(crate) struct CompletionData {
     pub(crate) dates: Vec<CompletionItem>,
     #[serde(default)]
     pub(crate) plugins: Vec<CompletionItem>,
+    #[serde(default)]
+    pub(crate) packages: Vec<String>,
 }
 
 /// One host value: label shown in the list, text inserted into the source, and

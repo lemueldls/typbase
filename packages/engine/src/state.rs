@@ -37,9 +37,6 @@ use crate::{
 };
 
 /// Global state for Typst rendering and compilation in Typbase.
-///
-/// Contains the world, all open source and space contexts, and manages the mapping
-/// between user/editor state and Typst's compilation model.
 #[wasm_bindgen]
 #[derive(Default, Debug)]
 pub struct TypstState {
@@ -47,15 +44,11 @@ pub struct TypstState {
     pub(crate) world: TypstWorld,
     /// Mapping from space IDs to their context (fonts, theme, locale).
     pub(crate) space_context_map: FxHashMap<String, SpaceContext>,
-    /// Mapping from file IDs to their source context (main/raw sources, index
-    /// mapping, etc).
+    /// Mapping from file IDs to their source context.
     pub(crate) source_context_map: FxHashMap<TypstFileId, SourceContext>,
-    /// Bumped whenever fonts, theme, or font settings change. The editor keys
-    /// its compile cache on it, so installing system fonts mid-session makes
-    /// open documents re-render.
+    /// Bumped whenever fonts, theme, or font settings change.
     pub(crate) revision: u32,
-    /// Workspace values the host supplies for autocomplete. Replaced when the
-    /// page, category, daily, or plugin lists change, not on every query.
+    /// Workspace values the host supplies for autocomplete.
     pub(crate) completion_data: crate::complete::CompletionData,
 }
 
@@ -233,9 +226,7 @@ impl TypstState {
         }
     }
 
-    /// Replaces the workspace values autocomplete uses: page ids and titles,
-    /// categories, daily months and dates, and plugin instances. The host calls
-    /// this when one of those lists changes, not on every completion query.
+    /// Replaces the workspace values autocomplete uses.
     #[wasm_bindgen(js_name = "setCompletionData")]
     pub fn set_completion_data_js(&mut self, data: JsValue) -> Result<(), JsError> {
         let data = serde_wasm_bindgen::from_value(data)
@@ -245,9 +236,7 @@ impl TypstState {
         Ok(())
     }
 
-    /// The editor's line-height as a multiple of the text size. Frame crops
-    /// move their top to the editor's line box so the rendered text sits on
-    /// the same baseline as the source text.
+    /// The editor's line-height as a multiple of the text size.
     #[wasm_bindgen(js_name = "setLineHeightRatio")]
     pub fn set_line_height_ratio(&mut self, id: &TypstFileId, ratio: f64) {
         self.get_space_context_mut(id).line_height_ratio = ratio;
@@ -426,6 +415,7 @@ impl TypstState {
             }
         }
 
+        self.world.add_loaded_package(package_spec);
         self.bump_source_revisions();
 
         Ok(())
@@ -514,6 +504,12 @@ impl TypstState {
     /// Replaces the values completion reads. The wasm binding
     /// `setCompletionData` deserializes the host object into this.
     pub(crate) fn set_completion_data(&mut self, data: crate::complete::CompletionData) {
+        let packages = data
+            .packages
+            .iter()
+            .filter_map(|spec| PackageSpec::from_str(spec).ok())
+            .collect();
+        self.world.set_installed_packages(packages);
         self.completion_data = data;
     }
 

@@ -455,6 +455,7 @@ fn sample_completions() -> crate::complete::CompletionData {
             value: String::from("instance-calendar"),
             detail: Some(String::from("calendar")),
         }],
+        packages: vec![String::from("@preview/cetz:0.3.4")],
     }
 }
 

@@ -49,6 +49,95 @@ fn append(builder: &mut Builder<GzEncoder<Vec<u8>>>, path: &str, text: &str) {
         .unwrap();
 }
 
+/// Completions for `#import "@"` at the cursor after the `@`.
+fn package_completions(
+    state: &mut crate::state::TypstState,
+    id: &crate::bindings::TypstFileId,
+    source: &str,
+) -> Option<crate::state::Autocomplete> {
+    let cursor = source.find('@').expect("@ marker missing") + 1;
+    crate::source::sync_source_state(id, source, "", crate::source::RenderTarget::Svg, state);
+
+    state.autocomplete_at(id, cursor, true)
+}
+
+#[test]
+fn installed_package_completes_import_path() {
+    let mut state = harness::state();
+    state.install_package(SPEC, package_tarball()).unwrap();
+
+    let id = harness::page(&mut state, "package_completion_installed");
+    let source = "#import \"@\"\n";
+    let result = package_completions(&mut state, &id, source).expect("completion missing");
+    let completion = result
+        .completions
+        .iter()
+        .find(|completion| completion.label == "\"@preview/mylib:0.1.0\"")
+        .unwrap_or_else(|| {
+            let labels = result
+                .completions
+                .iter()
+                .map(|completion| completion.label.clone())
+                .collect::<Vec<_>>();
+            panic!("installed package did not complete: {labels:?}");
+        });
+
+    assert_eq!(
+        result.offset,
+        source.find('"').unwrap(),
+        "replacement starts at the opening quote"
+    );
+    assert_eq!(
+        completion.apply.as_deref(),
+        Some("\"@preview/mylib:0.1.0"),
+        "the existing closing quote is kept"
+    );
+}
+
+#[test]
+fn completion_packages_follow_host_list_and_removal() {
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "package_completion_host");
+    state.set_completion_data(crate::complete::CompletionData {
+        packages: vec![String::from("@preview/hosted:0.2.0")],
+        ..Default::default()
+    });
+
+    let source = "#import \"@\"\n";
+    let labels = package_completions(&mut state, &id, source)
+        .map(|result| {
+            result
+                .completions
+                .iter()
+                .map(|completion| completion.label.clone())
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    assert!(
+        labels
+            .iter()
+            .any(|label| label == "\"@preview/hosted:0.2.0\""),
+        "host-installed package did not complete: {labels:?}"
+    );
+
+    state.remove_package("@preview/hosted:0.2.0").unwrap();
+    let labels = package_completions(&mut state, &id, source)
+        .map(|result| {
+            result
+                .completions
+                .iter()
+                .map(|completion| completion.label.clone())
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    assert!(
+        !labels
+            .iter()
+            .any(|label| label == "\"@preview/hosted:0.2.0\""),
+        "removed package stayed in completion: {labels:?}"
+    );
+}
+
 fn package_files(state: &crate::state::TypstState) -> usize {
     state
         .world

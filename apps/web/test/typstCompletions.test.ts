@@ -1,4 +1,5 @@
 import type { WorkspaceStore } from "@typbase/storage";
+import type { InstalledPackage } from "@typbase/typing";
 
 import { describe, expect, it } from "vitest";
 
@@ -8,11 +9,13 @@ function storeWith(input: {
   pages: Array<{ id: string; path: string; title: string }>;
   categories?: Array<{ id: string; name: string }>;
   plugins?: Array<{ id: string; pluginId: string; title: string }>;
+  installedPackages?: InstalledPackage[];
 }): WorkspaceStore {
   return {
     listPages: () => input.pages,
     listCategories: () => input.categories ?? [],
     listPluginInstances: () => input.plugins ?? [],
+    getSettings: () => ({ installedPackages: input.installedPackages ?? [] }),
   } as unknown as WorkspaceStore;
 }
 
@@ -69,5 +72,19 @@ describe("workspace completion data", () => {
     expect(data.plugins).toEqual([
       { label: "Team calendar", value: "instance-calendar", detail: "calendar" },
     ]);
+  });
+
+  it("lists installed Typst package specs for import completion", () => {
+    const data = workspaceCompletionData(
+      storeWith({
+        pages: [],
+        installedPackages: [
+          { namespace: "preview", name: "cetz", version: "0.3.4" },
+          { namespace: "preview", name: "tablex", version: "0.0.7" },
+        ],
+      }),
+    );
+
+    expect(data.packages).toEqual(["@preview/cetz:0.3.4", "@preview/tablex:0.0.7"]);
   });
 });

@@ -1,6 +1,8 @@
 import type { TypstState } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 
+import { specString } from "~/lib/packages";
+
 /** One value the engine offers inside a `typbase` string argument. */
 interface CompletionValue {
   /** Text shown and matched in the completion list. */
@@ -23,6 +25,8 @@ interface CompletionData {
   /** Dates with a daily note, as `YYYY-MM-DD`. */
   dates: CompletionValue[];
   plugins: CompletionValue[];
+  /** Installed package specs (`@namespace/name:version`) for `#import`. */
+  packages: string[];
 }
 
 const DAILY_PATH = /^daily\/(\d{4}-\d{2}-\d{2})\.typ$/;
@@ -70,19 +74,19 @@ export function workspaceCompletionData(store: WorkspaceStore): CompletionData {
       value: instance.id,
       detail: instance.pluginId,
     })),
+    packages: store.getSettings().installedPackages.map((pkg) => specString(pkg)),
   };
 }
 
 /**
  * Replaces the values one wasm instance completes from. Call this when the
- * page, category, daily, or plugin lists change, not on every completion.
+ * page, category, daily, plugin, or installed package lists change, not on
+ * every completion.
  */
 export function applyCompletionData(state: TypstState, store: WorkspaceStore): void {
   try {
     state.setCompletionData(workspaceCompletionData(store));
   } catch (error) {
-    // Completion is optional. A bad payload must not stop the page from
-    // opening; the next compile reports a real engine failure.
     console.warn("[typst] completion data update failed:", error);
   }
 }
