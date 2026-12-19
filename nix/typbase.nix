@@ -54,17 +54,17 @@ rustPlatform.buildRustPackage (finalAttrs: {
     owner = "lemueldls";
     repo = "typbase";
     tag = "typbase-v${finalAttrs.version}";
-    hash = "sha256-Xs60RsUKsntJ/ShjQe76+8dzNjkEGGbaiAi4kzby3/s=";
+    hash = "sha256-CmcTLL4/nZ0pZAN4ytg/d2B4b7NlPCH+XLCX5MOEQLM=";
   };
 
-  cargoHash = "sha256-1ykgFg46jmvetp3pboQw3ALQiYLXeuCa7EeqJj/oKCQ=";
+  cargoHash = "sha256-ILm8ubJitMsAZXM6mQcJPheYdCvULSVsa+L5lQKufek=";
 
   buildAndTestSubdir = "apps/native";
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     fetcherVersion = 4;
-    hash = "sha256-SJqci8ejve5kyqDZGm16lSwWmY2ycdX5Tikg7MJeyGc=";
+    hash = "sha256-g4+7iJYO2MoQn4bdIVBaD2Y9Bw1/O/KoELlGt4hHn4g=";
     nativeBuildInputs = [ cargo ];
   };
 
