@@ -1,10 +1,11 @@
-//! Completions for the app stdlib's string arguments.
+//! Completions for app stdlib string arguments and asset paths.
 //!
 //! `typst_ide::autocomplete` completes expressions, field accesses, and
 //! parameter names, but never the contents of a string. The `typbase` stdlib
-//! takes page ids, query kinds, and filters as strings, so this pass supplies
-//! those values. It reads the raw source and returns raw byte offsets, the
-//! coordinates the editor already uses.
+//! takes page ids, query kinds, and filters as strings, and built-in `image`
+//! takes workspace blob paths. This pass supplies those values. It reads the
+//! raw source and returns raw byte offsets, the coordinates the editor already
+//! uses.
 
 use serde::Deserialize;
 use typst_syntax::{LinkedNode, Side, SyntaxKind, ast};
@@ -33,6 +34,18 @@ const KINDS: &[(&str, &str)] = &[
     ("plugin-data", "One plugin instance's stored collections."),
 ];
 
+/// Callout kinds from `TYPBASE_LIB`, with the summary shown in the list.
+const CALLOUTS: &[(&str, &str)] = &[
+    ("note", "Neutral note."),
+    ("info", "Informational callout."),
+    ("tip", "Helpful hint."),
+    ("success", "Completed or positive result."),
+    ("warning", "Caution."),
+    ("danger", "Critical warning."),
+    ("question", "Open question."),
+    ("quote", "Quotation."),
+];
+
 /// Filter prefixes `parseQueryPath` understands, and the kind each one
 /// belongs to. Kinds whose filter is a bare id (sections, content, backlinks,
 /// plugin-data) have no static prefix to offer.
@@ -57,6 +70,8 @@ pub(crate) struct CompletionData {
     #[serde(default)]
     pub(crate) plugins: Vec<CompletionItem>,
     #[serde(default)]
+    pub(crate) images: Vec<CompletionItem>,
+    #[serde(default)]
     pub(crate) packages: Vec<String>,
 }
 
@@ -70,12 +85,14 @@ pub(crate) struct CompletionItem {
     pub(crate) detail: Option<String>,
 }
 
-/// The `typbase` function whose arguments are being completed.
+/// The call whose arguments are being completed.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Function {
     Query,
     PageLink,
     Embed,
+    Callout,
+    Image,
 }
 
 /// Which argument of the call the cursor is in.
@@ -87,6 +104,10 @@ enum Slot {
     Filter,
     /// The first positional page id of `page-link` or `embed`.
     Page,
+    /// The `kind:` argument of `callout`.
+    CalloutKind,
+    /// The first positional path of built-in `image`.
+    Image,
 }
 
 /// How the selected value replaces the text at the cursor.
@@ -100,9 +121,9 @@ enum Insert {
     Bare,
 }
 
-/// Completions for a cursor inside `#typbase.query`, `page-link`, or `embed`,
-/// or `None` when the cursor is somewhere this pass does not own.
-pub(crate) fn typbase_completions(
+/// Completions for a cursor inside a supported string argument, or `None`
+/// when the cursor is somewhere this pass does not own.
+pub(crate) fn argument_completions(
     root: &typst_syntax::SyntaxNode,
     text: &str,
     cursor: usize,
@@ -121,11 +142,11 @@ pub(crate) fn typbase_completions(
     }
 
     let call = ancestor(&leaf, SyntaxKind::FuncCall)?;
-    let function = typbase_function(&call)?;
+    let function = call_function(&call)?;
     let args = ancestor(&leaf, SyntaxKind::Args)?;
     let kind = match function {
         Function::Query => query_kind(&args),
-        Function::PageLink | Function::Embed => None,
+        _ => None,
     };
 
     if let Some((start, closed)) = string_body(&leaf, cursor) {
@@ -137,18 +158,24 @@ pub(crate) fn typbase_completions(
 
     // Empty argument slots. The previous significant leaf decides which slot
     // the cursor opens: the call's `(` for the first positional argument, or
-    // a `filter:` colon for its value.
+    // a named argument colon for its value.
     let previous = previous_non_trivia(&leaf)?;
     let slot = if previous.kind() == SyntaxKind::LeftParen && previous.offset() == args.offset() {
         match function {
             Function::Query => Slot::Kind,
             Function::PageLink | Function::Embed => Slot::Page,
+            Function::Image => Slot::Image,
+            Function::Callout => return None,
         }
     } else if previous.kind() == SyntaxKind::Colon
-        && function == Function::Query
-        && is_filter_colon(&previous, &args)
+        && ((function == Function::Query && is_named_arg_colon(&previous, &args, "filter"))
+            || (function == Function::Callout && is_named_arg_colon(&previous, &args, "kind")))
     {
-        Slot::Filter
+        if function == Function::Query {
+            Slot::Filter
+        } else {
+            Slot::CalloutKind
+        }
     } else {
         return None;
     };
@@ -185,6 +212,8 @@ fn build(
         Slot::Kind => (start, kind_completions(insert)),
         Slot::Filter => filter_completions(start, cursor, text, kind, insert, data)?,
         Slot::Page => (start, page_completions(insert, data)),
+        Slot::CalloutKind => (start, callout_kind_completions(insert)),
+        Slot::Image => (start, item_completions(&data.images, insert)),
     };
 
     (!completions.is_empty()).then_some((from, completions))
@@ -192,6 +221,13 @@ fn build(
 
 fn kind_completions(insert: Insert) -> Vec<TypstCompletion> {
     KINDS
+        .iter()
+        .map(|(label, detail)| completion(label, detail, insert, false))
+        .collect()
+}
+
+fn callout_kind_completions(insert: Insert) -> Vec<TypstCompletion> {
+    CALLOUTS
         .iter()
         .map(|(label, detail)| completion(label, detail, insert, false))
         .collect()
@@ -336,13 +372,17 @@ fn ancestor<'a>(leaf: &LinkedNode<'a>, kind: SyntaxKind) -> Option<LinkedNode<'a
     None
 }
 
-/// The `filter:` named argument under `args`, if the leaf is inside one.
-fn filter_named<'a>(leaf: &LinkedNode<'a>, args: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
+/// The named argument `leaf` is under, when it belongs to `args`.
+fn named_arg<'a>(
+    leaf: &LinkedNode<'a>,
+    args: &LinkedNode<'a>,
+    name: &str,
+) -> Option<LinkedNode<'a>> {
     let mut node = Some(leaf.clone());
     while let Some(current) = node {
         if current.kind() == SyntaxKind::Named {
             let named = current.get().cast::<ast::Named>()?;
-            if named.name().as_str() != "filter" {
+            if named.name().as_str() != name {
                 return None;
             }
 
@@ -361,8 +401,8 @@ fn filter_named<'a>(leaf: &LinkedNode<'a>, args: &LinkedNode<'a>) -> Option<Link
     None
 }
 
-/// True when `colon` is the separator of the `filter:` argument under `args`.
-fn is_filter_colon(colon: &LinkedNode, args: &LinkedNode) -> bool {
+/// True when `colon` separates the named argument `name` under `args`.
+fn is_named_arg_colon(colon: &LinkedNode, args: &LinkedNode, name: &str) -> bool {
     let Some(named) = colon.parent().cloned() else {
         return false;
     };
@@ -376,7 +416,7 @@ fn is_filter_colon(colon: &LinkedNode, args: &LinkedNode) -> bool {
         return false;
     };
 
-    named.name().as_str() == "filter"
+    named.name().as_str() == name
         && parent.is_some_and(|parent| {
             parent.kind() == SyntaxKind::Args && parent.offset() == args.offset()
         })
@@ -437,31 +477,39 @@ fn query_kind(args: &LinkedNode) -> Option<String> {
     }
 }
 
-fn typbase_function(call: &LinkedNode) -> Option<Function> {
+fn call_function(call: &LinkedNode) -> Option<Function> {
     let call = call.get().cast::<ast::FuncCall>()?;
-    let ast::Expr::FieldAccess(access) = call.callee() else {
-        return None;
-    };
 
-    let ast::Expr::Ident(target) = access.target() else {
-        return None;
-    };
+    match call.callee() {
+        ast::Expr::Ident(ident) if ident.as_str() == "image" => Some(Function::Image),
+        ast::Expr::FieldAccess(access) => {
+            let ast::Expr::Ident(target) = access.target() else {
+                return None;
+            };
 
-    if target.as_str() != "typbase" {
-        return None;
-    }
+            if target.as_str() != "typbase" {
+                return None;
+            }
 
-    match access.field().as_str() {
-        "query" => Some(Function::Query),
-        "page-link" => Some(Function::PageLink),
-        "embed" => Some(Function::Embed),
+            match access.field().as_str() {
+                "query" => Some(Function::Query),
+                "page-link" => Some(Function::PageLink),
+                "embed" => Some(Function::Embed),
+                "callout" => Some(Function::Callout),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
 
 fn string_slot(leaf: &LinkedNode, args: &LinkedNode, function: Function) -> Option<Slot> {
-    if function == Function::Query && filter_named(leaf, args).is_some() {
+    if function == Function::Query && named_arg(leaf, args, "filter").is_some() {
         return Some(Slot::Filter);
+    }
+
+    if function == Function::Callout {
+        return named_arg(leaf, args, "kind").map(|_| Slot::CalloutKind);
     }
 
     if !first_positional(leaf, args) {
@@ -471,6 +519,8 @@ fn string_slot(leaf: &LinkedNode, args: &LinkedNode, function: Function) -> Opti
     match function {
         Function::Query => Some(Slot::Kind),
         Function::PageLink | Function::Embed => Some(Slot::Page),
+        Function::Image => Some(Slot::Image),
+        Function::Callout => None,
     }
 }
 

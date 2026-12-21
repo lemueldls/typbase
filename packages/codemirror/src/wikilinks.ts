@@ -3,7 +3,7 @@ import type { EditorView } from "@codemirror/view";
 import type { WikilinkPage } from "@typbase/typing";
 
 import { pickedCompletion } from "@codemirror/autocomplete";
-import { formatPageLink, matchWikilink, rankWikilinkPages } from "@typbase/typing";
+import { formatEmbed, formatPageLink, matchWikilink, rankWikilinkPages } from "@typbase/typing";
 
 export interface WikilinkOptions {
   pages: () => readonly WikilinkPage[];
@@ -17,7 +17,7 @@ export interface WikilinkOptions {
   onError?: (error: unknown) => void;
 }
 
-/** Completion for `[[page]]` and `[[page|alias]]` snippets. */
+/** Completion for `[[page]]`, `[[page|alias]]`, and `![[page]]` snippets. */
 export function wikilinkCompletion(
   context: CompletionContext,
   options?: WikilinkOptions,
@@ -36,10 +36,10 @@ export function wikilinkCompletion(
     detail: page.path,
     type: "page",
     apply(view: EditorView, completion: Completion, from: number, to: number) {
-      const link = formatPageLink(page.id, match.alias);
+      const insert = match.embed ? formatEmbed(page.id) : formatPageLink(page.id, match.alias);
       view.dispatch({
-        changes: { from, to, insert: link },
-        selection: { anchor: from + link.length },
+        changes: { from, to, insert },
+        selection: { anchor: from + insert.length },
         annotations: pickedCompletion.of(completion),
         userEvent: "input.complete",
       });
@@ -53,7 +53,7 @@ export function wikilinkCompletion(
       page.id.toLocaleLowerCase() === needle,
   );
   const create = options.createPage;
-  if (create && match.query && !exact && options.canCreatePage?.() !== false) {
+  if (!match.embed && create && match.query && !exact && options.canCreatePage?.() !== false) {
     const title = match.query;
     const label = options.labels?.createPage?.(title) ?? `Create “${title}”`;
     const detail = options.labels?.createPageDetail ?? "New page";

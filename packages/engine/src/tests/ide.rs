@@ -455,6 +455,11 @@ fn sample_completions() -> crate::complete::CompletionData {
             value: String::from("instance-calendar"),
             detail: Some(String::from("calendar")),
         }],
+        images: vec![CompletionItem {
+            label: String::from("a3f19c2b4d5e6f70.png"),
+            value: String::from("/typbase/blob/a3f19c2b4d5e6f70.png"),
+            detail: Some(String::from("image/png")),
+        }],
         packages: vec![String::from("@preview/cetz:0.3.4")],
     }
 }
@@ -617,6 +622,101 @@ fn embed_completions_use_host_pages() {
     assert!(
         options.contains(&(String::from("Welcome"), Some(String::from("page-welcome")))),
         "embed completes page ids: {options:?}",
+    );
+}
+
+#[test]
+fn callout_kind_completions_use_stdlib_kinds() {
+    let text = "Before.\n\n#typbase.callout(kind: \"\")[Body]";
+    let (offset, options) =
+        query_completion(text, "#typbase.callout(kind: \"").expect("completion missing");
+
+    let content = utf16_offset(text, text.find("kind: \"").unwrap() + "kind: \"".len());
+    assert_eq!(offset, content, "replacement starts inside the quote");
+    assert_eq!(options.len(), 8, "every callout kind is offered");
+    assert!(
+        options.contains(&(String::from("warning"), Some(String::from("warning")))),
+        "the closing quote is kept: {options:?}",
+    );
+    assert!(
+        options.contains(&(String::from("quote"), Some(String::from("quote")))),
+        "all kinds complete: {options:?}",
+    );
+}
+
+#[test]
+fn callout_kind_completions_at_an_empty_value() {
+    let text = "Before.\n\n#typbase.callout(kind: )[Body]";
+    let (_, options) =
+        query_completion(text, "#typbase.callout(kind: ").expect("completion missing");
+
+    assert!(
+        options.contains(&(String::from("note"), Some(String::from("\"note\"")))),
+        "an empty slot gets both quotes: {options:?}",
+    );
+}
+
+#[test]
+fn callout_title_does_not_complete_kinds() {
+    let text = "Before.\n\n#typbase.callout(title: \"da\", kind: \"note\")[Body]";
+    let result = query_completion(text, "#typbase.callout(title: \"da");
+
+    assert!(
+        result
+            .as_ref()
+            .is_none_or(|(_, options)| !options.iter().any(|(label, _)| label == "danger")),
+        "title is free text, not a callout kind: {result:?}",
+    );
+}
+
+#[test]
+fn image_completions_offer_host_images() {
+    let text = "Before.\n\n#image(\"\")";
+    let (offset, options) =
+        query_completion_data(text, "#image(\"", sample_completions()).expect("completion missing");
+
+    let content = utf16_offset(text, text.find("\"").unwrap() + 1);
+    assert_eq!(offset, content, "replacement starts inside the quote");
+    assert!(
+        options.contains(&(
+            String::from("a3f19c2b4d5e6f70.png"),
+            Some(String::from("/typbase/blob/a3f19c2b4d5e6f70.png"))
+        )),
+        "host image paths are inserted verbatim inside quotes: {options:?}",
+    );
+}
+
+#[test]
+fn image_completions_at_an_empty_argument() {
+    let text = "Before.\n\n#image()";
+    let (_, options) =
+        query_completion_data(text, "#image(", sample_completions()).expect("completion missing");
+
+    assert!(
+        options.contains(&(
+            String::from("a3f19c2b4d5e6f70.png"),
+            Some(String::from("\"/typbase/blob/a3f19c2b4d5e6f70.png\""))
+        )),
+        "an empty slot gets both quotes: {options:?}",
+    );
+}
+
+#[test]
+fn image_named_arguments_do_not_complete_paths() {
+    let text = "Before.\n\n#image(\"a3f19c2b4d5e6f70.png\", width: \"10\")";
+    let result = query_completion_data(
+        text,
+        "#image(\"a3f19c2b4d5e6f70.png\", width: \"10",
+        sample_completions(),
+    );
+
+    assert!(
+        result.as_ref().is_none_or(|(_, options)| {
+            !options
+                .iter()
+                .any(|(label, _)| label == "a3f19c2b4d5e6f70.png")
+        }),
+        "width is not an image path: {result:?}",
     );
 }
 

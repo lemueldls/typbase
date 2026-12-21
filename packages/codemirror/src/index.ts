@@ -17,5 +17,6 @@ export * from "./sync";
 export * from "./theme";
 export * from "./tooltip";
 export * from "./widgets";
+export * from "./callouts";
 export * from "./wikilinks";
 export * from "./types";

@@ -1,9 +1,13 @@
+import type { Completion } from "@codemirror/autocomplete";
+import type { EditorView } from "@codemirror/view";
+
 import { CompletionContext } from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
 import { wikilinkCompletion } from "../../../packages/codemirror/src/wikilinks";
 import {
+  formatEmbed,
   formatPageLink,
   matchWikilink,
   rankWikilinkPages,
@@ -14,6 +18,25 @@ const pages = [
   { id: "today", title: "Today", path: "daily/2026-12-18.typ" },
 ];
 
+type ApplySpec = {
+  changes: { from: number; to: number; insert: string };
+  selection: { anchor: number };
+};
+
+function applyOption(option: Completion, from: number, to: number): ApplySpec | undefined {
+  let spec: ApplySpec | undefined;
+  const apply = option.apply;
+  if (typeof apply !== "function") return undefined;
+  const view = {
+    dispatch(value: ApplySpec) {
+      spec = value;
+    },
+  } as unknown as EditorView;
+  apply(view, option, from, to);
+
+  return spec;
+}
+
 describe("wikilink snippets", () => {
   it("matches open, closed, and aliased snippets", () => {
     expect(matchWikilink("[[]]", 2)).toMatchObject({
@@ -22,6 +45,7 @@ describe("wikilink snippets", () => {
       query: "",
       alias: "",
       closed: true,
+      embed: false,
     });
     expect(matchWikilink("See [[Today|today's note", 24)).toMatchObject({
       from: 4,
@@ -29,12 +53,24 @@ describe("wikilink snippets", () => {
       query: "Today",
       alias: "today's note",
       closed: false,
+      embed: false,
     });
     expect(matchWikilink("See [[Today]] later", 8)).toMatchObject({
       from: 4,
       to: 13,
       query: "To",
       closed: true,
+      embed: false,
+    });
+  });
+
+  it("matches embeds with their leading bang", () => {
+    expect(matchWikilink("![[Home]]", 6)).toMatchObject({
+      from: 0,
+      to: 9,
+      query: "Hom",
+      closed: true,
+      embed: true,
     });
   });
 
@@ -45,6 +81,10 @@ describe("wikilink snippets", () => {
 
   it("formats a page link with an optional alias", () => {
     expect(formatPageLink("home", "Start here")).toBe('#typbase.page-link("home")[Start here]');
+  });
+
+  it("formats an embed", () => {
+    expect(formatEmbed("home")).toBe('#typbase.embed("home")');
   });
 
   it("offers existing pages and an optional create entry", async () => {
@@ -67,6 +107,32 @@ describe("wikilink snippets", () => {
     expect(createResult?.options.find((option) => option.label === "Create New page")?.type).toBe(
       "page-create",
     );
+  });
+
+  it("completes embeds without offering page creation", () => {
+    const state = EditorState.create({ doc: "![[]]" });
+    const context = new CompletionContext(state, 3, false);
+    const result = wikilinkCompletion(context, {
+      pages: () => pages,
+      createPage: () => ({ id: "new", title: "New page", path: "pages/new-page.typ" }),
+    });
+    expect(result).not.toBeNull();
+    if (!result) return;
+    expect(result.from).toBe(0);
+    expect(result.to).toBe(5);
+    expect(result.options.map((option) => option.label)).toEqual(["Home", "Today"]);
+
+    const first = result.options[0];
+    const spec = first ? applyOption(first, result.from, result.to ?? result.from) : undefined;
+    expect(spec?.changes.insert).toBe('#typbase.embed("home")');
+    expect(spec?.selection.anchor).toBe('#typbase.embed("home")'.length);
+
+    const typed = EditorState.create({ doc: "![[New page]]" });
+    const typedResult = wikilinkCompletion(new CompletionContext(typed, 11, false), {
+      pages: () => pages,
+      createPage: () => ({ id: "new", title: "New page", path: "pages/new-page.typ" }),
+    });
+    expect(typedResult).toBeNull();
   });
 
   it("hides create when an exact page title already matches", () => {

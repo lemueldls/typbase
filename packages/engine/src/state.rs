@@ -742,9 +742,9 @@ impl TypstState {
                 .get_mut(id)?
                 .parse_cached(raw_source.text());
 
-            // The stdlib's string arguments are not expressions Typst's IDE can
-            // resolve, so they get a dedicated pass first.
-            if let Some((raw_offset, completions)) = crate::complete::typbase_completions(
+            // String arguments are not expressions Typst's IDE can resolve, so
+            // they get a dedicated pass first.
+            if let Some((raw_offset, completions)) = crate::complete::argument_completions(
                 &raw_root,
                 raw_source.text(),
                 raw_cursor,

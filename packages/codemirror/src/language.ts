@@ -12,17 +12,67 @@ import { EditorState } from "@codemirror/state";
 
 import type { WikilinkOptions } from "./wikilinks";
 
+import { calloutCompletion } from "./callouts";
 import { wikilinkCompletion } from "./wikilinks";
+
+/** Resolves a blob reference to a URL a completion preview can load. */
+export type ImagePreviewResolver = (reference: string) => Promise<string | null> | string | null;
+
+const BLOB_REFERENCE = "/typbase/blob/";
+
+function displayImageName(label: string): string {
+  const dot = label.lastIndexOf(".");
+  if (dot <= 0) return label;
+
+  const hash = label.slice(0, dot);
+  const extension = label.slice(dot);
+
+  return hash.length > 12 ? `${hash.slice(0, 12)}…${extension}` : label;
+}
+
+function imageInfo(
+  reference: string,
+  detail: string | undefined,
+  preview: ImagePreviewResolver,
+): Completion["info"] {
+  return async () => {
+    let src: string | null = null;
+    try {
+      src = await preview(reference);
+    } catch {
+      src = null;
+    }
+    if (!src) return detail ? document.createTextNode(detail) : null;
+
+    const figure = document.createElement("figure");
+    figure.className = "cm-imagePreview";
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = "";
+    img.decoding = "async";
+    figure.append(img);
+    if (detail) {
+      const caption = document.createElement("figcaption");
+      caption.textContent = detail;
+      figure.append(caption);
+    }
+
+    return figure;
+  };
+}
 
 export async function autocomplete(
   context: CompletionContext,
   fileId: FileId,
   typstState: TypstState,
   wikilinks?: WikilinkOptions,
+  imagePreview?: ImagePreviewResolver,
 ): Promise<CompletionResult | null> {
-  const link = wikilinkCompletion(context, wikilinks, (text, pos) =>
-    isProseAt(text, pos, fileId, typstState),
-  );
+  const isProse = (text: string, pos: number) => isProseAt(text, pos, fileId, typstState);
+  const callout = calloutCompletion(context, isProse);
+  if (callout) return callout;
+
+  const link = wikilinkCompletion(context, wikilinks, isProse);
   if (link) return link;
 
   const { pos, explicit } = context;
@@ -43,12 +93,18 @@ export async function autocomplete(
     from: offset,
     options: completions.map((completion) => {
       const type = typeof completion.type === "object" ? "symbol" : completion.type;
+      const apply = completion.apply;
+      const blob = imagePreview && apply?.startsWith(BLOB_REFERENCE) ? apply : undefined;
       const complete: Completion = {
         type,
-        apply: completion.apply,
+        apply,
         label: completion.label,
-        info: completion.detail,
+        info:
+          blob && imagePreview
+            ? imageInfo(blob, completion.detail, imagePreview)
+            : completion.detail,
       };
+      if (blob) complete.displayLabel = displayImageName(completion.label);
 
       if (completion.apply?.includes("$")) {
         const tt =

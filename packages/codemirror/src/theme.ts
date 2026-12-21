@@ -402,6 +402,30 @@ export const typstTheme = EditorView.theme({
     overflow: "auto",
     overscrollBehavior: "contain",
   },
+  ".cm-tooltip.cm-completionInfo:has(> .cm-imagePreview)": {
+    padding: "var(--typst-space-1-5)",
+  },
+  ".cm-imagePreview": {
+    margin: "0",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: "var(--typst-space-1)",
+  },
+  ".cm-imagePreview img": {
+    display: "block",
+    maxWidth: "min(18rem, 40vw)",
+    maxHeight: "12rem",
+    objectFit: "contain",
+    border: "1px solid var(--typst-color-border)",
+    borderRadius: "var(--typst-radius-sm)",
+    backgroundColor: "var(--typst-color-surface-2)",
+  },
+  ".cm-imagePreview figcaption": {
+    fontFamily: "var(--typst-font-mono)",
+    fontSize: "var(--typst-text-xs)",
+    color: "var(--typst-color-text-secondary)",
+  },
   ".cm-snippetField": {
     borderRadius: "var(--typst-radius-xs)",
     backgroundColor: "color-mix(in srgb, var(--typst-color-accent) 22%, transparent)",

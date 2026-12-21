@@ -1,6 +1,6 @@
-/** A parsed `[[target]]` or `[[target|alias]]` page-link snippet. */
+/** A parsed `[[target]]`, `[[target|alias]]`, or `![[target]]` snippet. */
 export interface WikilinkMatch {
-  /** Offset of the first `[`. */
+  /** Offset of the leading `!` for embeds, or of the first `[`. */
   from: number;
   /** Offset after the closing `]]`, or the cursor when not closed yet. */
   to: number;
@@ -10,6 +10,8 @@ export interface WikilinkMatch {
   alias: string;
   /** True when a closing `]]` is present in the line. */
   closed: boolean;
+  /** True for `![[target]]` embeds. */
+  embed: boolean;
 }
 
 export interface WikilinkPage {
@@ -18,7 +20,7 @@ export interface WikilinkPage {
   path: string;
 }
 
-/** Finds an open or closed wikilink snippet around the cursor. */
+/** Finds an open or closed page-link or embed snippet around the cursor. */
 export function matchWikilink(text: string, pos: number): WikilinkMatch | null {
   const clamped = Math.max(0, Math.min(pos, text.length));
   const lineStart = text.lastIndexOf("\n", Math.max(0, clamped - 1)) + 1;
@@ -31,6 +33,7 @@ export function matchWikilink(text: string, pos: number): WikilinkMatch | null {
   const raw = before.slice(open + 2);
   if (raw.includes("]]")) return null;
 
+  const embed = open > 0 && before.charAt(open - 1) === "!";
   const after = text.slice(clamped, lineEnd);
   const close = after.startsWith("]]") ? 0 : after.indexOf("]]");
   const to = close >= 0 ? clamped + close + 2 : clamped;
@@ -39,20 +42,29 @@ export function matchWikilink(text: string, pos: number): WikilinkMatch | null {
   const alias = (pipe >= 0 ? raw.slice(pipe + 1) : "").trim();
 
   return {
-    from: lineStart + open,
+    from: lineStart + open - (embed ? 1 : 0),
     to,
     query,
     alias,
     closed: close >= 0,
+    embed,
   };
+}
+
+function typstString(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
 /** Typst source for a page link, with optional display text. */
 export function formatPageLink(pageId: string, alias = ""): string {
-  const escaped = pageId.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   const body = alias ? `[${alias}]` : "";
 
-  return `#typbase.page-link("${escaped}")${body}`;
+  return `#typbase.page-link("${typstString(pageId)}")${body}`;
+}
+
+/** Typst source for an embed of another page. */
+export function formatEmbed(pageId: string): string {
+  return `#typbase.embed("${typstString(pageId)}")`;
 }
 
 /** Ranks pages for a wikilink query. Empty query returns all pages by title. */

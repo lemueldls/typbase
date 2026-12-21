@@ -46,7 +46,9 @@ import {
   type WikilinkOptions,
   applySourceStyles,
   autocomplete,
+  calloutCompletion,
   caretGlideEffect,
+  type ImagePreviewResolver,
   sameSourceStyles,
   typstDocLinks,
   typstEditingExtensions,
@@ -133,8 +135,10 @@ const props = defineProps<{
   revision?: () => string | number | undefined;
   /** Extra CodeMirror extensions (presence cursors, AI menus, search scroll). */
   extensions?: Extension[];
-  /** `[[page]]` completion and optional page creation. */
+  /** `[[page]]` link and `![[page]]` embed completion plus optional page creation. */
   wikilinks?: WikilinkOptions;
+  /** Resolves image completion blob references to preview URLs. */
+  imagePreview?: ImagePreviewResolver;
   /** Fired when the plugin's compile trapped. The parent rebuilds the wasm state. */
   onPanic?: () => void;
   /** Fired after a compile succeeds, so the parent resets engine health. */
@@ -505,6 +509,7 @@ function rendererExtension(fileId: FileId, typstState: TypstState): Extension {
       renderFrames: props.wysiwyg,
       onSourceStyles: (styles, doc) => reportSourceStyles(styles, doc, "primary"),
       wikilinks: props.wikilinks,
+      imagePreview: props.imagePreview,
     },
   );
 }
@@ -946,7 +951,10 @@ function createStateConfig(): EditorStateConfig {
       autocompletion({
         defaultKeymap: false,
         override: [
-          (context) => wikilinkCompletion(context, props.wikilinks) ?? completeAnyWord(context),
+          (context) =>
+            calloutCompletion(context) ??
+            wikilinkCompletion(context, props.wikilinks) ??
+            completeAnyWord(context),
         ],
       }),
     );
@@ -968,7 +976,10 @@ function createStateConfig(): EditorStateConfig {
       typstEditingExtensions,
       autocompletion({
         defaultKeymap: false,
-        override: [(context) => autocomplete(context, fileId, typstState, props.wikilinks)],
+        override: [
+          (context) =>
+            autocomplete(context, fileId, typstState, props.wikilinks, props.imagePreview),
+        ],
       }),
     );
   }

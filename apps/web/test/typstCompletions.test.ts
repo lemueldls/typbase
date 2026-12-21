@@ -1,9 +1,12 @@
 import type { WorkspaceStore } from "@typbase/storage";
 import type { InstalledPackage } from "@typbase/typing";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { workspaceCompletionData } from "../src/lib/typstCompletions";
+import { imageCompletionData, workspaceCompletionData } from "../src/lib/typstCompletions";
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const TEXT = new TextEncoder().encode("hello");
 
 function storeWith(input: {
   pages: Array<{ id: string; path: string; title: string }>;
@@ -86,5 +89,52 @@ describe("workspace completion data", () => {
     );
 
     expect(data.packages).toEqual(["@preview/cetz:0.3.4", "@preview/tablex:0.0.7"]);
+  });
+
+  it("lists image blobs with cached sniffed MIME types", async () => {
+    let entries = [
+      { hash: "a3f19c2b4d5e6f70", size: PNG.length },
+      { hash: "bbbbbbbbbbbbbbbb", size: TEXT.length },
+    ];
+    const getBlob = vi.fn(async (hash: string) => (hash === "a3f19c2b4d5e6f70" ? PNG : TEXT));
+    const store = {
+      listBlobs: async () => entries,
+      getBlob,
+    } as unknown as WorkspaceStore;
+
+    expect(await imageCompletionData(store)).toEqual([
+      {
+        label: "a3f19c2b4d5e6f70.png",
+        value: "/typbase/blob/a3f19c2b4d5e6f70.png",
+        detail: "image/png · 8 B",
+      },
+    ]);
+    expect(getBlob).toHaveBeenCalledTimes(2);
+
+    expect(await imageCompletionData(store)).toEqual([
+      {
+        label: "a3f19c2b4d5e6f70.png",
+        value: "/typbase/blob/a3f19c2b4d5e6f70.png",
+        detail: "image/png · 8 B",
+      },
+    ]);
+    expect(getBlob).toHaveBeenCalledTimes(2);
+
+    entries = [];
+    expect(await imageCompletionData(store)).toEqual([]);
+    expect(getBlob).toHaveBeenCalledTimes(2);
+  });
+
+  it("passes image completion values to the engine payload", () => {
+    const images = [
+      {
+        label: "a3f19c2b4d5e6f70.png",
+        value: "/typbase/blob/a3f19c2b4d5e6f70.png",
+        detail: "image/png · 8 B",
+      },
+    ];
+    const data = workspaceCompletionData(storeWith({ pages: [] }), images);
+
+    expect(data.images).toEqual(images);
   });
 });

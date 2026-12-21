@@ -68,7 +68,11 @@ import { revealRequests } from "~/lib/reveal";
 import { setSaveHandler } from "~/lib/saveRequest";
 import { addDictionaryWord, addIgnoredLint } from "~/lib/spellcheckSettings";
 import { testApi } from "~/lib/testApi";
-import { applyCompletionData } from "~/lib/typstCompletions";
+import {
+  applyCompletionData,
+  imageCompletionData,
+  type CompletionValue,
+} from "~/lib/typstCompletions";
 import { setTypstInputs } from "~/lib/typstInputs";
 import { recreateTypstState, takeEngineFailure } from "~/lib/typstRecovery";
 import { createTypstRequestService, type TypstRequestService } from "~/lib/typstRequests";
@@ -524,8 +528,14 @@ let boundPageId: string | undefined;
 let requestService: TypstRequestService | undefined;
 let unsubscribePageText: (() => void) | undefined;
 let unsubscribeStructure: (() => void) | undefined;
+let unsubscribeCompletionBlobs: (() => void) | undefined;
 let unsubscribeFontScan: (() => void) | undefined;
 let detachScrollSync: (() => void) | undefined;
+let completionStore: WorkspaceStore | undefined;
+let completionImages: CompletionValue[] = [];
+let completionImagesSeq = 0;
+const imagePreviewUrls = new Map<string, string>();
+const imagePreviewPending = new Map<string, Promise<string | null>>();
 let pageDisposed = false;
 
 /** Editor spellcheck follows the workspace setting. */
@@ -601,7 +611,7 @@ const canWriteWorkspace = computed(
   () => !!workspace.value && !workspace.value.readOnly && !atprotoStatus.value.readOnly,
 );
 
-/** `[[page]]` completion in the editor. New pages are created in writable workspaces. */
+/** `[[page]]` links and `![[page]]` embeds in the editor. New pages are created in writable workspaces. */
 const wikilinks = computed<WikilinkOptions>(() => ({
   pages: () =>
     (workspace.value?.listPages() ?? []).map((page) => ({
@@ -656,6 +666,76 @@ async function askAi(): Promise<void> {
 
 /** Invalidates a setupPage run when the page changes mid-flight. */
 let setupToken = 0;
+
+/** Refreshes image blob completions. MIME sniffing is cached per hash. */
+async function refreshCompletionImages(): Promise<void> {
+  const current = store;
+  if (!current || pageDisposed) return;
+  const seq = ++completionImagesSeq;
+  try {
+    const images = await imageCompletionData(current);
+    if (pageDisposed || seq !== completionImagesSeq || store !== current) return;
+    completionImages = images;
+    pruneImagePreviews(images);
+    const state = typstState.value;
+    if (state) applyCompletionData(state, current, completionImages);
+  } catch (error) {
+    console.warn("[typst] image completion scan failed:", error);
+  }
+}
+
+function clearImagePreviews(): void {
+  for (const url of imagePreviewUrls.values()) URL.revokeObjectURL(url);
+  imagePreviewUrls.clear();
+}
+
+function pruneImagePreviews(images: readonly CompletionValue[]): void {
+  const live = new Set(images.map((image) => image.value));
+  for (const [reference, url] of imagePreviewUrls) {
+    if (live.has(reference)) continue;
+    URL.revokeObjectURL(url);
+    imagePreviewUrls.delete(reference);
+  }
+}
+
+/** Resolves an image completion reference to a cached object URL. */
+function imagePreview(reference: string): Promise<string | null> {
+  if (!reference.startsWith("/typbase/blob/")) return Promise.resolve(null);
+  const cached = imagePreviewUrls.get(reference);
+  if (cached) return Promise.resolve(cached);
+  const pending = imagePreviewPending.get(reference);
+  if (pending) return pending;
+
+  const current = store;
+  if (!current) return Promise.resolve(null);
+  const hash = reference.slice("/typbase/blob/".length).replace(/\.[^.]*$/, "");
+  const task = current
+    .getBlob(hash)
+    .then((bytes) => {
+      if (!bytes || pageDisposed || store !== current) return null;
+      const mime = sniffMime(bytes);
+      if (!mime.startsWith("image/")) return null;
+      const existing = imagePreviewUrls.get(reference);
+      if (existing) return existing;
+      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
+      imagePreviewUrls.set(reference, url);
+
+      return url;
+    })
+    .catch((error) => {
+      console.warn("[typst] image preview failed:", error);
+
+      return null;
+    })
+    .finally(() => {
+      imagePreviewPending.delete(reference);
+    });
+  imagePreviewPending.set(reference, task);
+
+  return task;
+}
+
+const refreshCompletionImagesDebounced = useDebounceFn(() => void refreshCompletionImages(), 250);
 
 /**
  * Flushes the store snapshot. Editor changes are already in the page doc as
@@ -712,6 +792,15 @@ async function setupPage() {
     return;
   }
 
+  if (completionStore !== store) {
+    completionStore = store;
+    completionImages = [];
+    clearImagePreviews();
+    unsubscribeCompletionBlobs?.();
+    unsubscribeCompletionBlobs = store.onBlobChange(refreshCompletionImagesDebounced);
+  }
+  void refreshCompletionImages();
+
   meta.value = page;
   personaCache.value = (await atproto.value?.ensurePersona()) ?? personaCache.value;
   if (pageDisposed || token !== setupToken) return;
@@ -755,7 +844,7 @@ async function setupPage() {
         if (engineHealth.value.status !== "ok") return;
 
         const state = typstState.value;
-        if (state) applyCompletionData(state, store);
+        if (state) applyCompletionData(state, store, completionImages);
 
         // A prelude edit must recompile with the new text. The page context
         // moved with it, so the daily neighbors stay current.
@@ -857,7 +946,7 @@ function bindPage(pageId: string, page: PageMeta, token: number): void {
   const state = typstState.value;
   if (!store || !state) return;
 
-  applyCompletionData(state, store);
+  applyCompletionData(state, store, completionImages);
   boundPageId = pageId;
   requestService?.setCurrentPage(pageId);
   fontNoticeDismissed.value = false;
@@ -1013,11 +1102,12 @@ onBeforeUnmount(() => {
   requestActivity.value = null;
   unsubscribePageText?.();
   unsubscribeStructure?.();
+  unsubscribeCompletionBlobs?.();
+  unsubscribeCompletionBlobs = undefined;
+  completionImagesSeq += 1;
+  clearImagePreviews();
   unsubscribeFontScan?.();
   scanSourceFonts.cancel();
-  // Query JSON and embedded sources live in the shared wasm world. Without
-  // this purge the next workspace can compile the previous workspace's
-  // `#typbase.query("pages")` file before the request channel sees it.
   requestService?.purge();
   requestService = undefined;
   void flushText();
@@ -2238,6 +2328,7 @@ function onModeKeydown(event: KeyboardEvent) {
           :revision="editorRevision"
           :extensions="extraExtensions"
           :wikilinks="wikilinks"
+          :image-preview="imagePreview"
           :on-panic="() => handlePanic()"
           :on-compile="onEngineCompile"
           :on-paged-compile="onPagedCompile"

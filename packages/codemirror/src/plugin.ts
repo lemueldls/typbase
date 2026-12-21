@@ -6,6 +6,7 @@ import { autocompletion } from "@codemirror/autocomplete";
 import { indentService } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 
+import type { ImagePreviewResolver } from "./language";
 import type { NotebookOptions } from "./notebook";
 import type { TextRef } from "./types";
 import type { TypstRequestHandler } from "./types";
@@ -130,8 +131,10 @@ export interface TypstPluginOptions {
   renderFrames?: boolean;
   /** Takes over source paint from the view plugin. */
   onSourceStyles?: (styles: readonly SourceStyleSpan[], doc: string) => void;
-  /** `[[page]]` link completion and optional page creation. */
+  /** `[[page]]` link and `![[page]]` embed completion plus optional page creation. */
   wikilinks?: WikilinkOptions;
+  /** Resolves image completion references to preview URLs. */
+  imagePreview?: ImagePreviewResolver;
 }
 
 export const typstPlugin = (
@@ -156,7 +159,10 @@ export const typstPlugin = (
     tooltipStateField,
 
     autocompletion({
-      override: [(context) => autocomplete(context, fileId, typstState, options.wikilinks)],
+      override: [
+        (context) =>
+          autocomplete(context, fileId, typstState, options.wikilinks, options.imagePreview),
+      ],
     }),
 
     typstKeymap,

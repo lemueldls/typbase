@@ -1,10 +1,12 @@
 import type { TypstState } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 
+import { blobReference, mimeExtension, sniffMime } from "@typbase/storage";
+
 import { specString } from "~/lib/packages";
 
-/** One value the engine offers inside a `typbase` string argument. */
-interface CompletionValue {
+/** One value the engine offers inside a string argument. */
+export interface CompletionValue {
   /** Text shown and matched in the completion list. */
   label: string;
   /** Text inserted into the source. */
@@ -25,18 +27,65 @@ interface CompletionData {
   /** Dates with a daily note, as `YYYY-MM-DD`. */
   dates: CompletionValue[];
   plugins: CompletionValue[];
+  /** Image blobs offered inside `#image("…")`. */
+  images: CompletionValue[];
   /** Installed package specs (`@namespace/name:version`) for `#import`. */
   packages: string[];
 }
 
 const DAILY_PATH = /^daily\/(\d{4}-\d{2}-\d{2})\.typ$/;
 
-/**
- * Builds the workspace values `#typbase.page-link`, `embed`, and `query`
- * complete from. Lists show titles and names, while insertion uses the id the
- * stdlib actually expects.
- */
-export function workspaceCompletionData(store: WorkspaceStore): CompletionData {
+/** Sniffed MIME per blob hash. Blob entries do not store a media type. */
+const imageMimeCache = new WeakMap<WorkspaceStore, Map<string, string>>();
+
+function sizeLabel(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Lists image blobs as `#image` path completions. */
+export async function imageCompletionData(store: WorkspaceStore): Promise<CompletionValue[]> {
+  const entries = await store.listBlobs();
+  let cache = imageMimeCache.get(store);
+  if (!cache) {
+    cache = new Map();
+    imageMimeCache.set(store, cache);
+  }
+
+  const seen = new Set<string>();
+  const images: CompletionValue[] = [];
+
+  for (const entry of entries) {
+    seen.add(entry.hash);
+    let mime = cache.get(entry.hash);
+    if (!mime) {
+      const bytes = await store.getBlob(entry.hash);
+      if (!bytes) continue;
+      mime = sniffMime(bytes);
+      cache.set(entry.hash, mime);
+    }
+    if (!mime.startsWith("image/")) continue;
+
+    const extension = mimeExtension(mime);
+    images.push({
+      label: `${entry.hash}.${extension}`,
+      value: blobReference(entry.hash, mime),
+      detail: `${mime} · ${sizeLabel(entry.size)}`,
+    });
+  }
+
+  for (const hash of cache.keys()) {
+    if (!seen.has(hash)) cache.delete(hash);
+  }
+
+  return images.sort((left, right) => left.value.localeCompare(right.value));
+}
+
+export function workspaceCompletionData(
+  store: WorkspaceStore,
+  images: readonly CompletionValue[] = [],
+): CompletionData {
   const pages = store.listPages();
   const categories = store.listCategories();
   const months = new Map<string, number>();
@@ -74,18 +123,18 @@ export function workspaceCompletionData(store: WorkspaceStore): CompletionData {
       value: instance.id,
       detail: instance.pluginId,
     })),
+    images: [...images],
     packages: store.getSettings().installedPackages.map((pkg) => specString(pkg)),
   };
 }
 
-/**
- * Replaces the values one wasm instance completes from. Call this when the
- * page, category, daily, plugin, or installed package lists change, not on
- * every completion.
- */
-export function applyCompletionData(state: TypstState, store: WorkspaceStore): void {
+export function applyCompletionData(
+  state: TypstState,
+  store: WorkspaceStore,
+  images: readonly CompletionValue[] = [],
+): void {
   try {
-    state.setCompletionData(workspaceCompletionData(store));
+    state.setCompletionData(workspaceCompletionData(store, images));
   } catch (error) {
     console.warn("[typst] completion data update failed:", error);
   }
