@@ -104,13 +104,17 @@ impl TypstState {
 
         let mut this = Self::default();
 
-        let id = FileId::new(RootedPath::new(
-            VirtualRoot::Project,
-            VirtualPath::new("typbase/lib.typ").expect("Invalid virtual path"),
-        ));
-        this.world
-            .insert_source(id, String::from(crate::prelude::TYPBASE_LIB));
-        this.insert_syntax_theme(&ThemeColors::default());
+        let defaults = SpaceContext::new();
+        let theme = defaults.theme;
+        let fonts = crate::prelude::FontFamilies::resolve(
+            &defaults.font,
+            defaults.math_font.as_deref(),
+            defaults.code_font.as_deref(),
+        );
+        let lib_path = crate::prelude::typbase_lib_path(&theme, &fonts);
+        this.insert_typbase_lib("typbase/lib.typ", &theme, &fonts);
+        this.insert_typbase_lib(&lib_path, &theme, &fonts);
+        this.insert_syntax_theme(&theme);
 
         this
     }
@@ -122,48 +126,64 @@ impl TypstState {
             return;
         }
 
-        // The code-block theme travels with the palette: a per-theme virtual
-        // file means switching themes can never serve the previous colors.
+        // The code-block theme and callout colors travel with the theme:
+        // hashed virtual files mean switching themes can never serve the
+        // previous colors.
         self.insert_syntax_theme(&theme);
-        let context = self.get_space_context_mut(id);
-        context.theme = theme;
-        context.invalidate_style();
+        {
+            let context = self.get_space_context_mut(id);
+            context.theme = theme;
+            context.invalidate_style();
+        }
+        self.insert_space_typbase_lib(id);
         self.revision += 1;
     }
 
     #[wasm_bindgen(js_name = "setFont")]
     pub fn set_font(&mut self, id: &TypstFileId, font: String) {
-        let context = self.get_space_context_mut(id);
-        if context.font == font {
-            return;
+        {
+            let context = self.get_space_context_mut(id);
+            if context.font == font {
+                return;
+            }
+
+            context.font = font;
+            context.invalidate_style();
         }
 
-        context.font = font;
-        context.invalidate_style();
+        self.insert_space_typbase_lib(id);
         self.revision += 1;
     }
 
     #[wasm_bindgen(js_name = "setMathFont")]
     pub fn set_math_font(&mut self, id: &TypstFileId, math_font: Option<String>) {
-        let context = self.get_space_context_mut(id);
-        if context.math_font == math_font {
-            return;
+        {
+            let context = self.get_space_context_mut(id);
+            if context.math_font == math_font {
+                return;
+            }
+
+            context.math_font = math_font;
+            context.invalidate_style();
         }
 
-        context.math_font = math_font;
-        context.invalidate_style();
+        self.insert_space_typbase_lib(id);
         self.revision += 1;
     }
 
     #[wasm_bindgen(js_name = "setCodeFont")]
     pub fn set_code_font(&mut self, id: &TypstFileId, code_font: Option<String>) {
-        let context = self.get_space_context_mut(id);
-        if context.code_font == code_font {
-            return;
+        {
+            let context = self.get_space_context_mut(id);
+            if context.code_font == code_font {
+                return;
+            }
+
+            context.code_font = code_font;
+            context.invalidate_style();
         }
 
-        context.code_font = code_font;
-        context.invalidate_style();
+        self.insert_space_typbase_lib(id);
         self.revision += 1;
     }
 
@@ -670,15 +690,8 @@ impl TypstState {
         .and_then(|jump| TypstJump::from_mapped(jump, context, &self.world))
     }
 
-    /// Picks the parse source and `World::main` for an IDE query at a raw
-    /// cursor.
-    ///
-    /// Inside a range error recovery marked, the token under the cursor only
-    /// exists in the pristine file (the patched trace file has a placeholder
-    /// there), so parse that and give up on trace-based resolution, which
-    /// needs a compilable main. Everywhere else the patched file is used: it
-    /// is byte-identical to the pristine one outside the marks and it
-    /// compiles, so tracing resolves property access.
+    /// Picks the parse source and `World::main` for an IDE query at a
+    /// raw cursor.
     pub(crate) fn ide_query_sources(
         &self,
         id: &TypstFileId,
@@ -742,8 +755,6 @@ impl TypstState {
                 .get_mut(id)?
                 .parse_cached(raw_source.text());
 
-            // String arguments are not expressions Typst's IDE can resolve, so
-            // they get a dedicated pass first.
             if let Some((raw_offset, completions)) = crate::complete::argument_completions(
                 &raw_root,
                 raw_source.text(),
@@ -1203,6 +1214,42 @@ impl TypstState {
 
         self.world
             .insert_file(file_id, Bytes::from_string(theme.tm_theme()));
+    }
+
+    /// Serves the generated Typst stdlib for a theme and fonts at `path`.
+    fn insert_typbase_lib(
+        &mut self,
+        path: &str,
+        theme: &ThemeColors,
+        fonts: &crate::prelude::FontFamilies,
+    ) {
+        let file_id = FileId::new(RootedPath::new(
+            VirtualRoot::Project,
+            VirtualPath::new(path).expect("Invalid virtual path"),
+        ));
+        if self.world.files.contains_key(&file_id) {
+            return;
+        }
+
+        self.world
+            .insert_source(file_id, crate::prelude::typbase_lib(theme, fonts));
+    }
+
+    /// Serves the stdlib module for this source's current theme and fonts.
+    fn insert_space_typbase_lib(&mut self, id: &TypstFileId) {
+        let (theme, fonts, path) = {
+            let context = self.get_space_context(id);
+            let fonts = crate::prelude::FontFamilies::resolve(
+                &context.font,
+                context.math_font.as_deref(),
+                context.code_font.as_deref(),
+            );
+            let path = crate::prelude::typbase_lib_path(&context.theme, &fonts);
+
+            (context.theme, fonts, path)
+        };
+
+        self.insert_typbase_lib(&path, &theme, &fonts);
     }
 
     pub fn get_source_context(&self, id: &TypstFileId) -> &SourceContext {

@@ -75,7 +75,7 @@ const QUERY_SHAPES = `## \`#typbase.query\` kinds and shapes
 
 \`#typbase.query(kind, filter: none)\` returns decoded JSON:
 
-- \`"config"\` -> \`{ name, homePageId, font }\`
+- \`"config"\` -> \`{ name, homePageId, textFont, codeFont, mathFont }\`
 - \`"pages"\` -> \`Array<{ id, path, title, kind, categoryId, tags, createdAt,
   updatedAt, pinned, publishedAt, publishUri }>\`; filter \`by-category/<id>\`
   or \`by-id/<id>\` returns a single page object for by-id.

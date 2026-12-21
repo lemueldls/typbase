@@ -2,6 +2,7 @@ import type { TypstRequest } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 import type { ThemePaletteTokens } from "@typbase/typing";
 
+import { themeColorsFromPalette } from "~/lib/rendererPalette";
 import { isWasmTrap } from "~/lib/typstRecovery";
 import { resolveRequestPayloads, type RequestPayload } from "~/lib/typstRequests";
 import { wasmBinaryUrl } from "~/lib/wasmUrl";
@@ -165,7 +166,21 @@ async function answerRequests(id: number, requests: TypstRequest[]): Promise<voi
 
   let inserted = 0;
   try {
-    const payloads = await resolveRequestPayloads(requests, store, jobPages.get(id) ?? null);
+    const payloads = await resolveRequestPayloads(
+      requests,
+      store,
+      jobPages.get(id) ?? null,
+      undefined,
+      {
+        typbaseLibPath: style
+          ? themeColorsFromPalette(style.palette).typbaseLibPath(
+              style.font,
+              style.mathFont,
+              style.codeFont,
+            )
+          : undefined,
+      },
+    );
     for (const payload of payloads) {
       instance.postMessage({ id, type: "insert", payload } satisfies LinkWorkerResponse);
     }

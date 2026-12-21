@@ -50,6 +50,10 @@ export function typstCalloutCss(scope = ""): string {
     ],
     [".callout-title", "font-weight:600;margin-block-end:.35rem;color:inherit"],
     [
+      ".callout-info",
+      "border-inline-start-color:var(--color-info);background:var(--color-info-soft)",
+    ],
+    [
       ".callout-warning",
       "border-inline-start-color:var(--color-warning);background:var(--color-warning-soft)",
     ],

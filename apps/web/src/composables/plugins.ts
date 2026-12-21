@@ -18,7 +18,7 @@ import { publishPlugin, resolvePlugin } from "@typbase/spaces";
 import type { PluginSurfacePackage } from "~/lib/plugins/protocol";
 
 import { useChat } from "~/composables/chat";
-import { resolveAppTheme } from "~/composables/theme";
+import { currentThemeColors, resolveAppTheme } from "~/composables/theme";
 import { pushToast } from "~/composables/toasts";
 import { useTypst } from "~/composables/typst";
 import { useWorkspace } from "~/composables/workspace";
@@ -901,6 +901,11 @@ export function usePluginHost() {
         ctx: plain(ctx),
         style,
       });
+      const typbaseLibPath = currentThemeColors(settings).typbaseLibPath(
+        settings.font,
+        settings.mathFont,
+        settings.codeFont,
+      );
 
       // Answer `#typbase.query`/`#typbase.embed` requests like notes do, then
       // recompile with the resolved sources and files.
@@ -913,6 +918,7 @@ export function usePluginHost() {
             pluginId: manifest.id,
             allowPages: canReadPages,
           },
+          { typbaseLibPath },
         );
         let added = false;
         for (const payload of payloads) {

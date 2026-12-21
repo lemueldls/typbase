@@ -24,6 +24,7 @@ import { blobReference, sniffMime } from "@typbase/storage";
 
 import type { RequestActivity } from "~/lib/requestActivity";
 
+import { currentThemeColors } from "~/composables/theme";
 import { pushToast } from "~/composables/toasts";
 import {
   beginRecovery,
@@ -409,7 +410,9 @@ async function handlePanic(options: { manual?: boolean } = {}) {
     const fresh = await recreateTypstState();
     typstState.value = fresh;
     // The current request service still points at the dead instance.
-    requestService = createTypstRequestService(fresh, store, onRequestActivity);
+    requestService = createTypstRequestService(fresh, store, onRequestActivity, {
+      typbaseLibPath: requestTypbaseLibPath,
+    });
     await applyWorkspaceStyleToTypst(
       workspaceId.value,
       store,
@@ -667,6 +670,17 @@ async function askAi(): Promise<void> {
 /** Invalidates a setupPage run when the page changes mid-flight. */
 let setupToken = 0;
 
+/** The current document's generated stdlib path for embedded pages. */
+function requestTypbaseLibPath(): string {
+  const settings = store.getSettings();
+
+  return currentThemeColors(settings).typbaseLibPath(
+    settings.font,
+    settings.mathFont,
+    settings.codeFont,
+  );
+}
+
 /** Refreshes image blob completions. MIME sniffing is cached per hash. */
 async function refreshCompletionImages(): Promise<void> {
   const current = store;
@@ -825,7 +839,9 @@ async function setupPage() {
   if (!typstState.value) {
     typstState.value = await useTypst();
     if (pageDisposed || token !== setupToken) return;
-    requestService = createTypstRequestService(typstState.value, store, onRequestActivity);
+    requestService = createTypstRequestService(typstState.value, store, onRequestActivity, {
+      typbaseLibPath: requestTypbaseLibPath,
+    });
     // The space context survives later createSourceId calls (see state.rs).
     // this one call is what gives pages their fonts/theme.
     await applyWorkspaceStyleToTypst(
@@ -2081,7 +2097,6 @@ function onModeKeydown(event: KeyboardEvent) {
           v-model:open="exportOpen"
           :page-id="pageId"
           :store="store"
-          :typst-state="typstState"
           :before-export="
             async () => {
               await flushText();

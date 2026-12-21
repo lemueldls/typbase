@@ -34,11 +34,13 @@ export interface RequestScope {
   site?: boolean;
 }
 
-// Included pages are raw sources: the `#import "/typbase/lib.typ" as typbase`
-// lives in the compiling doc's prelude, not in the page text. Without this
-// an embedded page that calls `typbase.query(...)` fails with
-// "unknown variable: typbase".
-const EMBED_PRELUDE = '#import "/typbase/lib.typ" as typbase\n';
+// Included pages are raw sources. Typst evaluates `include` as its own module,
+// so the file needs the stdlib import written into it. Without it an embedded
+// page that calls `typbase.query(...)` fails with "unknown variable: typbase".
+// The request resolver writes the path for the active theme palette.
+function embedPrelude(typbaseLibPath = "typbase/lib.typ"): string {
+  return `#import "/${typbaseLibPath}" as typbase\n`;
+}
 
 /**
  * Answers the Typst engine's requests with workspace data.
@@ -70,6 +72,8 @@ export type RequestPayload =
 export interface ResolveRequestOptions {
   /** Reports the request being resolved. Null when this pass settles. */
   onActivity?: (activity: RequestActivity | null) => void;
+  /** Theme-specific stdlib path for embedded page sources. */
+  typbaseLibPath?: string;
 }
 
 export async function resolveRequestPayloads(
@@ -94,6 +98,7 @@ async function collectRequestPayloads(
   options: ResolveRequestOptions,
 ): Promise<RequestPayload[]> {
   const payloads: RequestPayload[] = [];
+  const embeddedPrelude = embedPrelude(options.typbaseLibPath);
 
   for (const request of requests) {
     const activity = describeRequest(request);
@@ -149,7 +154,7 @@ async function collectRequestPayloads(
             : store.getPage(id)
               ? // Page docs load lazily. The embed must not depend on the
                 // editor having opened this page already.
-                EMBED_PRELUDE + (await store.loadPageText(id))
+                embeddedPrelude + (await store.loadPageText(id))
               : `// no page named ${JSON.stringify(id)}\n`;
 
         payloads.push({ type: "source", path, text });
@@ -202,6 +207,11 @@ async function collectRequestPayloads(
   return payloads;
 }
 
+export interface TypstRequestServiceOptions {
+  /** Theme-specific stdlib path for embedded page sources. */
+  typbaseLibPath?: () => string | undefined;
+}
+
 export function createTypstRequestService(
   typstState: {
     createFileId(path: string): unknown;
@@ -212,6 +222,7 @@ export function createTypstRequestService(
   },
   store: WorkspaceStore,
   onActivity?: (activity: RequestActivity | null) => void,
+  options: TypstRequestServiceOptions = {},
 ): TypstRequestService {
   const insertedFiles = new Set<string>();
   const insertedSources = new Set<string>();
@@ -223,6 +234,7 @@ export function createTypstRequestService(
     try {
       const payloads = await resolveRequestPayloads(requests, store, currentPage, undefined, {
         onActivity: reportActivity,
+        typbaseLibPath: options.typbaseLibPath?.(),
       });
       let changed = false;
 
@@ -311,9 +323,6 @@ export async function buildQueryJson(
       return JSON.stringify({
         name: settings.name,
         homePageId,
-        // `font` is the original text-font field. Keep it for documents that
-        // already read it, and expose the effective families separately.
-        font: settings.font,
         textFont: settings.font,
         codeFont: settings.codeFont ?? settings.font,
         mathFont: settings.mathFont ?? settings.font,

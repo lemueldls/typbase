@@ -4,7 +4,6 @@ import type { WorkspaceStore } from "@typbase/storage";
 import type { TabOption } from "~/components/ui/Tabs.vue";
 
 import { pushToast } from "~/composables/toasts";
-import { useTypst } from "~/composables/typst";
 import { engineAvailable } from "~/lib/engineHealth";
 import { saveExport, type ExportOptions } from "~/lib/exportPage";
 import { buildWorkspaceExport, type WorkspaceExportOptions } from "~/lib/exportWorkspace";
@@ -144,13 +143,9 @@ async function run(): Promise<void> {
       return;
     }
 
-    const typstState = await useTypst();
-    const { name, files, warnings } = await buildWorkspaceExport(
-      props.store,
-      [...selected.value],
-      { ...options.value },
-      typstState,
-    );
+    const { name, files, warnings } = await buildWorkspaceExport(props.store, [...selected.value], {
+      ...options.value,
+    });
     await saveExport(name, files);
     if (warnings.length) {
       pushToast({ title: warnings.join(" "), variant: "warning", duration: 10_000 });

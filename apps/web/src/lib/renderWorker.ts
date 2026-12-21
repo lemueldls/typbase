@@ -5,6 +5,7 @@ import type { ThemePaletteTokens } from "@typbase/typing";
 import { pushToast } from "~/composables/toasts";
 import { customFontPayloads, type FontPayload } from "~/lib/customFonts";
 import { fontPackPayloads } from "~/lib/fontPacks";
+import { themeColorsFromPalette } from "~/lib/rendererPalette";
 import { isWasmTrap } from "~/lib/typstRecovery";
 import {
   resolveRequestPayloads,
@@ -43,6 +44,10 @@ export interface RenderWorkerRequest {
   pageId?: string | null;
   /** Export palette. The worker installs it so the code-block theme exists. */
   theme?: ThemePaletteTokens;
+  /** Effective font families for the export document style. */
+  font?: string;
+  mathFont?: string | null;
+  codeFont?: string | null;
   /** Site builds: restrict resolved workspace data to the page allowlist. */
   scope?: RenderScope;
 }
@@ -136,6 +141,7 @@ interface PendingRender {
   payloads: RequestPayload[];
   timer: ReturnType<typeof setTimeout>;
   scope?: RenderScope;
+  theme?: ThemePaletteTokens;
 }
 
 const pending = new Map<number, PendingRender>();
@@ -258,6 +264,15 @@ async function answerRequests(id: number, requests: TypstRequest[]): Promise<voi
       requestStore,
       rawScope?.currentPage ?? null,
       scope,
+      {
+        typbaseLibPath: entry?.theme
+          ? themeColorsFromPalette(entry.theme).typbaseLibPath(
+              requestStore.getSettings().font,
+              requestStore.getSettings().mathFont,
+              requestStore.getSettings().codeFont,
+            )
+          : undefined,
+      },
     );
     for (const payload of payloads) {
       entry?.payloads.push(payload);
@@ -332,9 +347,22 @@ async function renderOnce(input: {
       payloads: [],
       timer: undefined as unknown as ReturnType<typeof setTimeout>,
       scope: input.scope ?? { currentPage: input.pageId ?? null },
+      theme: input.theme,
     };
     pending.set(id, entry);
     keepAlive(entry, id);
-    instance.postMessage({ id, type: "render", ...input } satisfies RenderWorkerRequest);
+    const settings = requestStore?.getSettings();
+    instance.postMessage({
+      id,
+      type: "render",
+      ...input,
+      ...(settings
+        ? {
+            font: settings.font,
+            mathFont: settings.mathFont,
+            codeFont: settings.codeFont,
+          }
+        : {}),
+    } satisfies RenderWorkerRequest);
   });
 }

@@ -5,6 +5,7 @@ import type { ThemePaletteTokens } from "@typbase/typing";
 import type { FontPayload } from "~/lib/customFonts";
 
 import { pushToast } from "~/composables/toasts";
+import { themeColorsFromPalette } from "~/lib/rendererPalette";
 import { isWasmTrap } from "~/lib/typstRecovery";
 import { resolveRequestPayloads, type RequestPayload } from "~/lib/typstRequests";
 import { wasmBinaryUrl } from "~/lib/wasmUrl";
@@ -171,7 +172,15 @@ async function answerRequests(id: number, requests: TypstRequest[]): Promise<voi
 
   let inserted = 0;
   try {
-    const payloads = await resolveRequestPayloads(requests, store, null);
+    const payloads = await resolveRequestPayloads(requests, store, null, undefined, {
+      typbaseLibPath: style
+        ? themeColorsFromPalette(style.palette).typbaseLibPath(
+            style.font,
+            style.mathFont,
+            style.codeFont,
+          )
+        : undefined,
+    });
     for (const payload of payloads) {
       instance.postMessage({ id, type: "insert", payload } satisfies ChatWorkerResponse);
     }

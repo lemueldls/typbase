@@ -3,7 +3,7 @@ import type { ThemePaletteTokens } from "@typbase/typing";
 import { THEME_PALETTE_TOKEN_KEYS } from "@typbase/typing";
 import { describe, expect, it } from "vitest";
 
-import { paletteCss, typstHeadingCss } from "../src/lib/typstHtmlStyle";
+import { paletteCss, typstCalloutCss, typstHeadingCss } from "../src/lib/typstHtmlStyle";
 
 function palette(): ThemePaletteTokens {
   return Object.fromEntries(
@@ -34,5 +34,19 @@ describe("HTML document styles", () => {
 
   it("scopes to the document root when no prefix is given", () => {
     expect(typstHeadingCss()).toContain("h2{font-size:2em;");
+  });
+
+  it("maps every callout kind to its palette tokens", () => {
+    const css = typstCalloutCss(".site-page");
+
+    expect(css).toContain(
+      ".site-page .callout-info{border-inline-start-color:var(--color-info);background:var(--color-info-soft)}",
+    );
+    expect(css).toContain(
+      ".site-page .callout-warning{border-inline-start-color:var(--color-warning);background:var(--color-warning-soft)}",
+    );
+    expect(css).toContain(
+      ".site-page .callout-quote{border-inline-start-color:var(--color-text-secondary);background:var(--color-surface-2)}",
+    );
   });
 });

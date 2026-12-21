@@ -553,7 +553,6 @@ function afterBoot(): void {
     writeFile: async (path, text) => {
       await useWorkspace().backend.value?.write(path, new TextEncoder().encode(text));
     },
-    typstState: () => useTypst(),
   });
 
   if (switchToRoute && routeEntry) {

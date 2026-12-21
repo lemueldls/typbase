@@ -95,6 +95,9 @@ self.addEventListener(
       spaceId,
       pageId,
       theme,
+      font,
+      mathFont,
+      codeFont,
     } = message;
 
     try {
@@ -111,9 +114,12 @@ self.addEventListener(
       const file = typstState.createSourceId(pagePath, spaceId);
       typstState.insertSource(file, source);
 
-      // Install the export palette so the engine's prelude (and the code-block
-      // theme file it references) matches the caller prelude.
+      // Install the export style so the engine's prelude, code-block theme, and
+      // generated stdlib path match the caller prelude.
       if (theme) typstState.setTheme(file, themeColorsFromPalette(theme));
+      if (font !== undefined) typstState.setFont(file, font);
+      if (mathFont !== undefined) typstState.setMathFont(file, mathFont);
+      if (codeFont !== undefined) typstState.setCodeFont(file, codeFont);
       typstState.setDocumentStyle(file, documentStyle ?? true);
       const label = `${pagePath} (${wants})`;
 

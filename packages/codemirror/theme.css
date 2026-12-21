@@ -38,8 +38,25 @@
     var(--typst-color-surface)
   );
   --typst-color-danger: #b3443e;
+  --typst-color-danger-soft: color-mix(
+    in srgb,
+    var(--typst-color-danger) 12%,
+    var(--typst-color-surface)
+  );
   --typst-color-warning: #85600e;
+  --typst-color-warning-soft: color-mix(
+    in srgb,
+    var(--typst-color-warning) 12%,
+    var(--typst-color-surface)
+  );
   --typst-color-ok: #3f704e;
+  --typst-color-ok-soft: color-mix(in srgb, var(--typst-color-ok) 12%, var(--typst-color-surface));
+  --typst-color-info: #2f6f9f;
+  --typst-color-info-soft: color-mix(
+    in srgb,
+    var(--typst-color-info) 12%,
+    var(--typst-color-surface)
+  );
   --typst-color-focus-ring: color-mix(in srgb, var(--typst-color-accent) 55%, transparent);
   --typst-color-red: #b3443e;
   --typst-color-yellow: #85600e;
@@ -275,7 +292,7 @@
   padding: 0.55em 0.75em;
   border-inline-start: 3px solid var(--typst-color-accent);
   border-radius: var(--typst-radius-sm);
-  background: var(--typst-color-surface-2);
+  background: var(--typst-color-accent-soft);
 }
 
 .typst-html--decorated :where(.callout-title) {
@@ -283,24 +300,34 @@
   margin-block-end: 0.25em;
 }
 
+.typst-html--decorated :where(.callout-info) {
+  border-inline-start-color: var(--typst-color-info);
+  background: var(--typst-color-info-soft);
+}
+
 .typst-html--decorated :where(.callout-warning) {
   border-inline-start-color: var(--typst-color-warning);
+  background: var(--typst-color-warning-soft);
 }
 
 .typst-html--decorated :where(.callout-danger) {
   border-inline-start-color: var(--typst-color-danger);
+  background: var(--typst-color-danger-soft);
 }
 
 .typst-html--decorated :where(.callout-tip, .callout-success) {
   border-inline-start-color: var(--typst-color-ok);
+  background: var(--typst-color-ok-soft);
 }
 
 .typst-html--decorated :where(.callout-question) {
   border-inline-start-color: var(--typst-color-violet);
+  background: var(--typst-color-surface-2);
 }
 
 .typst-html--decorated :where(.callout-quote) {
-  border-inline-start-color: var(--typst-color-border-strong);
+  border-inline-start-color: var(--typst-color-text-secondary);
+  background: var(--typst-color-surface-2);
 }
 
 .typst-html--decorated :where(a) {

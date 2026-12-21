@@ -122,6 +122,23 @@ export async function publishSyntaxTheme(
 }
 
 /**
+ * The Typst stdlib generated for an export style. Theme colors and fonts live
+ * in the module, so the exported prelude and project write the same hashed path.
+ */
+export async function publishTypbaseLib(
+  settings: WorkspaceSettings,
+  options: Pick<PublishPreludeOptions, "theme"> = {},
+): Promise<{ path: string; text: string }> {
+  await useTypst();
+  const colors = themeColorsFromPalette(publishThemePalette(settings, options));
+
+  return {
+    path: colors.typbaseLibPath(settings.font, settings.mathFont, settings.codeFont),
+    text: colors.typbaseLib(settings.font, settings.mathFont, settings.codeFont),
+  };
+}
+
+/**
  * The document prelude for exports, publishing, and the project mirror. The
  * style block (theme, text, headings, fonts, code-block theme) comes from the
  * wasm engine's `stylePrelude`, so it is byte-for-byte the prelude the app

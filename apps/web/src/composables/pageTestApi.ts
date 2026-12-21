@@ -1,4 +1,3 @@
-import type { TypstState } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 import type { ChatMessage, PluginSurfaceKind } from "@typbase/typing";
 
@@ -32,7 +31,6 @@ export interface PageTestApiOptions {
   openSite: () => void;
   siteDid: () => string | null;
   writeFile: (path: string, text: string) => Promise<void>;
-  typstState: () => Promise<TypstState>;
 }
 
 /**
@@ -120,31 +118,25 @@ export function bindPageTestApi(options: PageTestApiOptions): void {
     return { base, files: bundleTextFiles(files) };
   };
   testApi.exportWorkspace = async (pageIds, exportOptions) => {
-    const typstState = await options.typstState();
-    const { name, files } = await buildWorkspaceExport(
-      store,
-      pageIds,
-      {
-        html: false,
-        pdf: false,
-        svg: false,
-        svgMerged: true,
-        markdown: false,
-        markdownDialect: "obsidian",
-        markdownEmbedHtml: false,
-        project: false,
-        stripMarkers: false,
-        fonts: false,
-        theme: "light",
-        pageSize: "a4",
-        documentStyle: store.getSettings().documentStyle,
-        preserveNewlines: false,
-        separate: true,
-        combined: false,
-        ...(exportOptions as Partial<WorkspaceExportOptions>),
-      } as WorkspaceExportOptions,
-      typstState,
-    );
+    const { name, files } = await buildWorkspaceExport(store, pageIds, {
+      html: false,
+      pdf: false,
+      svg: false,
+      svgMerged: true,
+      markdown: false,
+      markdownDialect: "obsidian",
+      markdownEmbedHtml: false,
+      project: false,
+      stripMarkers: false,
+      fonts: false,
+      theme: "light",
+      pageSize: "a4",
+      documentStyle: store.getSettings().documentStyle,
+      preserveNewlines: false,
+      separate: true,
+      combined: false,
+      ...(exportOptions as Partial<WorkspaceExportOptions>),
+    } as WorkspaceExportOptions);
 
     const readable = new Map(bundleTextFiles(files).map((file) => [file.name, file.text]));
 

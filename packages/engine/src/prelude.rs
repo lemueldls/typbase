@@ -1,43 +1,63 @@
 //! The document prelude: the app's Typst stdlib module and the style block
 //! every compile prepends.
-//!
-//! `TYPBASE_LIB` is inserted into the world once at construction and imported
-//! by the generated prelude as `typbase`. It exports `query`, `page-link`,
-//! `embed`, `callout`, and `section`. The prelude also binds `theme`, `note`,
-//! and the host values under `sys.inputs`. `style_prelude` builds the canonical
-//! document style (theme, body text, headings, links, strokes, math and raw
-//! fonts, code-block theme). The same text is exposed to JS through
-//! `stylePrelude` so exports and the project mirror cannot drift from the
-//! engine.
 
 use indoc::formatdoc;
 use wasm_bindgen::prelude::*;
 
 use crate::{bindings::TypstFileId, source::RenderTarget, state::TypstState, theme::ThemeColors};
 
-// The stdlib module, inserted into the world once at TypstState::new and
-// imported by the generated prelude as `typbase`. Its functions are documented
-// inside the Typst source: that text is what note authors and models write
-// against, and `typbaseLib()` ships it to the AI dialect card and to exported
-// projects unchanged.
-//
-// `query` loads JSON the JS side synthesizes on demand (file request
-// `/typbase/query/<kind>.json`). `embed` includes another page's source
-// (source request `/typbase/src/<id>.typ`). Filters ride in the path because
-// the request channel only passes paths, so keep filter values slug-safe.
-//
-// The prelude around this module defines `theme` (the resolved palette),
-// `note` (the compiling page's own data), and the host values under
-// `sys.inputs` (`page`, `workspace`, `reason`, `target`). An included file sees none of
-// them: Typst evaluates `include` as its own module, so an embedded page that
-// uses `theme` or `note` fails unless it defines them itself.
+/// Effective font families for one document style.
+#[derive(Clone, Debug)]
+pub(crate) struct FontFamilies {
+    pub(crate) text: String,
+    pub(crate) math: String,
+    pub(crate) code: String,
+}
+
+impl FontFamilies {
+    pub(crate) fn resolve(text: &str, math: Option<&str>, code: Option<&str>) -> Self {
+        Self {
+            text: text.to_owned(),
+            math: math.unwrap_or(text).to_owned(),
+            code: code.unwrap_or(text).to_owned(),
+        }
+    }
+}
+
+const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
+
+fn feed_font_hash(mut hash: u64, value: &str) -> u64 {
+    hash ^= 0xff;
+    hash = hash.wrapping_mul(FNV_PRIME);
+    for byte in value.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(FNV_PRIME);
+    }
+    hash
+}
+
+/// Virtual path of the generated stdlib module for one style.
+pub(crate) fn typbase_lib_path(theme: &ThemeColors, fonts: &FontFamilies) -> String {
+    let mut hash = theme.hash();
+    for value in [&fonts.text, &fonts.math, &fonts.code] {
+        hash = feed_font_hash(hash, value);
+    }
+
+    format!("typbase/lib-{hash:016x}.typ")
+}
+
+fn typst_string(value: &str) -> String {
+    format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+// The stdlib module body, generated with a theme's colors as `theme` and the
+// effective families as `fonts`. The per-style file is inserted into the world
+// and imported by the generated prelude as `typbase`, which also imports
+// `theme` and `fonts` from it.
 //
 // Paths are root-absolute so the same source compiles both in the wasm world
 // and in a plain Typst project rooted at the workspace (see `typbase/`).
-//
-// It is a module rather than a dict of closures: Typst cannot call dict
-// values with dot syntax (`typbase.query(...)`), but module functions can.
-pub const TYPBASE_LIB: &str = r#"
+const TYPBASE_LIB_BODY: &str = r#"
 // Workspace data as decoded JSON.
 #let query(
   /// The workspace data to load. One of `config`, `pages`, `categories`,
@@ -108,26 +128,27 @@ pub const TYPBASE_LIB: &str = r#"
       content,
     )
   } else {
-    let accents = (
-      note: rgb(47, 111, 159),
-      info: rgb(47, 111, 159),
-      tip: rgb(63, 112, 78),
-      success: rgb(63, 112, 78),
-      warning: rgb(133, 96, 14),
-      danger: rgb(179, 68, 62),
-      question: rgb(107, 83, 143),
-      quote: rgb(102, 113, 111),
+    let kind-colors = (
+      note: (accent: theme.accent, soft: theme.accent-soft),
+      info: (accent: theme.info, soft: theme.info-soft),
+      tip: (accent: theme.ok, soft: theme.ok-soft),
+      success: (accent: theme.ok, soft: theme.ok-soft),
+      warning: (accent: theme.warning, soft: theme.warning-soft),
+      danger: (accent: theme.danger, soft: theme.danger-soft),
+      question: (accent: theme.violet, soft: theme.surface-2),
+      quote: (accent: theme.text-secondary, soft: theme.surface-2),
     )
-    let accent = accents.at(kind, default: rgb(47, 111, 159))
+    let colors = kind-colors.at(kind, default: kind-colors.note)
     block(
       width: 100%,
-      stroke: (left: 2.5pt + accent),
+      fill: colors.soft,
+      stroke: (left: 2.5pt + colors.accent),
       inset: (left: 0.8em, right: 0.6em, top: 0.5em, bottom: 0.5em),
       above: 1em,
       below: 1em,
       {
         if title != none {
-          text(weight: 700, fill: accent, title)
+          text(weight: 700, fill: colors.accent, title)
           v(0.35em, weak: true)
         }
         body
@@ -145,12 +166,15 @@ pub const TYPBASE_LIB: &str = r#"
 ) = body
 "#;
 
-// The import and the request paths are root-absolute: pages compile from their
-// workspace path (`daily/2026-09-27.typ`), so a relative import would resolve
-// next to the page instead of at the workspace root.
-const TYPBASE_PRELUDE: &str = r#"
-    #import "/typbase/lib.typ" as typbase
-"#;
+/// Typst source for the stdlib module with this style's theme and fonts.
+pub(crate) fn typbase_lib(theme: &ThemeColors, fonts: &FontFamilies) -> String {
+    format!(
+        "#let theme = {theme}\n#let fonts = (text: {}, math: {}, code: {})\n{TYPBASE_LIB_BODY}",
+        typst_string(&fonts.text),
+        typst_string(&fonts.math),
+        typst_string(&fonts.code),
+    )
+}
 
 /// The canonical document style: theme, body text, fonts, and the code-block
 /// theme. `styled` adds the Typbase rules for headings, links, quotes, shapes,
@@ -160,9 +184,7 @@ const TYPBASE_PRELUDE: &str = r#"
 fn style_prelude(
     theme: &ThemeColors,
     text_size: f64,
-    font: &str,
-    math_font: &str,
-    code_font: &str,
+    fonts: &FontFamilies,
     locale: &str,
     ligatures: bool,
     kerning: bool,
@@ -248,20 +270,19 @@ fn style_prelude(
 
     formatdoc!(
         r#"
-            #let theme={theme}
+            #import "/{typbase_lib}" as typbase
+            #import typbase: theme, fonts
 
-            #set text(fill:theme.text,size:{text_size}pt,lang:"{locale}",font:"{font}",ligatures:{ligatures},kerning:{kerning})
+            #set text(fill:theme.text,size:{text_size}pt,lang:"{locale}",font:fonts.text,ligatures:{ligatures},kerning:{kerning})
 
-            #show math.equation:set text(font:"{math_font}")
+            #show math.equation:set text(font:fonts.math)
 
             #set raw(lang:"typst",theme:"/{syntax_theme}")
-            #show raw:set text(font:"{code_font}")
+            #show raw:set text(font:fonts.code)
 
             {decorations}
-
-            {typbase_prelude}
         "#,
-        typbase_prelude = TYPBASE_PRELUDE,
+        typbase_lib = typbase_lib_path(theme, fonts),
         syntax_theme = theme.syntax_theme_path(),
     )
 }
@@ -309,12 +330,15 @@ impl TypstState {
 
         let cached = { space_ctx.style_cache.borrow().clone() };
         let style = cached.unwrap_or_else(|| {
+            let fonts = FontFamilies::resolve(
+                &space_ctx.font,
+                space_ctx.math_font.as_deref(),
+                space_ctx.code_font.as_deref(),
+            );
             let style = style_prelude(
                 &space_ctx.theme,
                 space_ctx.text_size,
-                &space_ctx.font,
-                space_ctx.math_font.as_ref().unwrap_or(&space_ctx.font),
-                space_ctx.code_font.as_ref().unwrap_or(&space_ctx.font),
+                &fonts,
                 &space_ctx.locale,
                 space_ctx.ligatures,
                 space_ctx.kerning,
@@ -336,11 +360,19 @@ impl TypstState {
 
 #[wasm_bindgen]
 impl TypstState {
-    /// The stdlib source as shipped, for writing a compilable project to disk.
+    /// The stdlib source for the default theme and fonts, for writing a
+    /// compilable project to disk without a theme context.
     #[wasm_bindgen(js_name = "typbaseLib")]
     #[must_use]
     pub fn typbase_lib(&self) -> String {
-        TYPBASE_LIB.to_string()
+        let defaults = crate::source::SpaceContext::new();
+        let fonts = crate::prelude::FontFamilies::resolve(
+            &defaults.font,
+            defaults.math_font.as_deref(),
+            defaults.code_font.as_deref(),
+        );
+
+        crate::prelude::typbase_lib(&ThemeColors::default(), &fonts)
     }
 
     /// The style block alone, for exports and the project mirror: the same
@@ -358,16 +390,10 @@ impl TypstState {
         kerning: bool,
         styled: bool,
     ) -> String {
+        let fonts = FontFamilies::resolve(&font, math_font.as_deref(), code_font.as_deref());
+
         style_prelude(
-            &theme,
-            text_size,
-            &font,
-            math_font.as_deref().unwrap_or(&font),
-            code_font.as_deref().unwrap_or(&font),
-            &locale,
-            ligatures,
-            kerning,
-            styled,
+            &theme, text_size, &fonts, &locale, ligatures, kerning, styled,
         )
     }
 }

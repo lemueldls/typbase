@@ -190,6 +190,42 @@ impl ThemeColors {
     pub fn tm_theme_path_js(&self) -> String {
         self.syntax_theme_path()
     }
+
+    /// Generated Typst library for this theme and the effective fonts.
+    #[must_use]
+    #[wasm_bindgen(js_name = "typbaseLib")]
+    pub fn typbase_lib_js(
+        &self,
+        font: String,
+        math_font: Option<String>,
+        code_font: Option<String>,
+    ) -> String {
+        let fonts = crate::prelude::FontFamilies::resolve(
+            &font,
+            math_font.as_deref(),
+            code_font.as_deref(),
+        );
+
+        crate::prelude::typbase_lib(self, &fonts)
+    }
+
+    /// Virtual path of the generated Typst library, with no leading slash.
+    #[must_use]
+    #[wasm_bindgen(js_name = "typbaseLibPath")]
+    pub fn typbase_lib_path_js(
+        &self,
+        font: String,
+        math_font: Option<String>,
+        code_font: Option<String>,
+    ) -> String {
+        let fonts = crate::prelude::FontFamilies::resolve(
+            &font,
+            math_font.as_deref(),
+            code_font.as_deref(),
+        );
+
+        crate::prelude::typbase_lib_path(self, &fonts)
+    }
 }
 
 impl fmt::Display for ThemeColors {

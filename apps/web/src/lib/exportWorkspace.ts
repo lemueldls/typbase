@@ -1,4 +1,3 @@
-import type { TypstState } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 import type { PageMeta } from "@typbase/typing";
 
@@ -25,6 +24,7 @@ import {
   publishPrelude,
   publishSyntaxTheme,
   publishThemePalette,
+  publishTypbaseLib,
 } from "~/lib/publishPrelude";
 import { renderInWorker, setPublishRequestStore, type RenderOutcome } from "~/lib/renderWorker";
 
@@ -47,7 +47,6 @@ export async function buildWorkspaceExport(
   store: WorkspaceStore,
   pageIds: string[],
   options: WorkspaceExportOptions,
-  typstState?: TypstState,
 ): Promise<{ name: string; files: ExportFile[]; warnings: string[] }> {
   const pages = pageIds
     .map((id) => store.getPage(id))
@@ -445,12 +444,9 @@ export async function buildWorkspaceExport(
   }
 
   if (options.project) {
-    if (typstState) {
-      addFile({
-        name: "typbase/lib.typ",
-        bytes: encoder.encode(typstState.typbaseLib()),
-      });
-    }
+    const lib = await publishTypbaseLib(exportSettings, themeOptions);
+    addFile({ name: "typbase/lib.typ", bytes: encoder.encode(lib.text) });
+    addFile({ name: lib.path, bytes: encoder.encode(lib.text) });
     const syntax = await publishSyntaxTheme(store.getSettings(), themeOptions);
     addFile({ name: syntax.path, bytes: encoder.encode(syntax.text) });
     for (const payload of payloads.values()) addSupportFile(payload);
@@ -517,9 +513,10 @@ ${items}
 
 /**
  * Editor config so the bundle behaves the same in an external editor as it does
- * here. The one that matters is Tinymist's project root: every source imports
- * `/typbase/lib.typ`, and a root-absolute import only resolves against a root,
- * so without it every file opens with a wall of unresolved imports.
+ * here. The one that matters is Tinymist's project root: the generated prelude
+ * imports its library from `typbase/`, and a root-absolute import only resolves
+ * against a root, so without it every file opens with a wall of unresolved
+ * imports.
  *
  * Only written for a project export. A bundle of rendered artifacts is not
  * something anyone opens in an editor.
@@ -594,7 +591,7 @@ function buildWorkspaceReadme(pageCount: number, options: WorkspaceExportOptions
     lines.push(
       "## Compiling the Typst source",
       "",
-      "Compile from the extracted bundle root; the prelude imports `/typbase/lib.typ`:",
+      "Compile from the extracted bundle root; the prelude imports its generated library from `typbase/`:",
       "",
       "```sh",
       `typst compile --root .${options.fonts ? " --font-path typbase/fonts" : ""} pages/<page.path>`,

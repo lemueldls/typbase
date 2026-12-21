@@ -47,9 +47,19 @@ export function compileSurface(
   input: PluginSurfaceInput,
 ): PluginSurfaceResult {
   applyStyle(typstState, input);
+  const libPath = `/${themeColorsFromPalette(input.style.palette).typbaseLibPath(
+    input.style.font,
+    input.style.mathFont,
+    input.style.codeFont,
+  )}`;
 
   for (const source of input.sources) {
-    typstState.insertSource(typstState.createFileId(source.path), source.text);
+    typstState.insertSource(
+      typstState.createFileId(source.path),
+      source.text.includes('"/typbase/lib.typ"')
+        ? source.text.replaceAll('"/typbase/lib.typ"', `"${libPath}"`)
+        : source.text,
+    );
   }
   for (const file of input.files ?? []) {
     typstState.insertFile(typstState.createFileId(file.path), file.bytes);

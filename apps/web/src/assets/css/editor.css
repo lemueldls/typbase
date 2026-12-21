@@ -22,8 +22,13 @@
   --typst-color-accent: var(--color-accent);
   --typst-color-accent-soft: var(--color-accent-soft);
   --typst-color-danger: var(--color-danger);
+  --typst-color-danger-soft: var(--color-danger-soft);
   --typst-color-warning: var(--color-warning);
+  --typst-color-warning-soft: var(--color-warning-soft);
   --typst-color-ok: var(--color-ok);
+  --typst-color-ok-soft: var(--color-ok-soft);
+  --typst-color-info: var(--color-info);
+  --typst-color-info-soft: var(--color-info-soft);
   --typst-color-focus-ring: var(--color-focus-ring);
   --typst-color-red: var(--color-red);
   --typst-color-yellow: var(--color-yellow);

@@ -2,7 +2,11 @@
 
 use typst::layout::FrameItem;
 
-use crate::tests::harness;
+use crate::{
+    source::RenderTarget,
+    tests::harness,
+    theme::{Rgb, ThemeColors},
+};
 
 /// A page link takes its text as a trailing content block or named body, falling back to the target page's title when neither is given.
 #[test]
@@ -122,4 +126,149 @@ fn callout_renders_in_paged_and_html_targets() {
         markup.contains("callout-custom"),
         "unknown callout class missing: {markup}",
     );
+}
+
+fn warning_theme() -> ThemeColors {
+    let base = Rgb::new(10, 20, 30);
+    ThemeColors::new(
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        Rgb::new(1, 2, 3),
+        Rgb::new(4, 5, 6),
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+        base,
+    )
+}
+
+/// Paged callout colors come from the space theme, and the generated prelude
+/// imports the themed stdlib module and takes `theme` from it.
+#[test]
+fn callout_paged_colors_follow_the_theme() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "callout_theme");
+    let theme = warning_theme();
+    state.set_theme(&id, theme);
+
+    let prelude = state.prelude(&id, RenderTarget::Svg);
+    let defaults = crate::source::SpaceContext::new();
+    let fonts = crate::prelude::FontFamilies::resolve(
+        &defaults.font,
+        defaults.math_font.as_deref(),
+        defaults.code_font.as_deref(),
+    );
+    assert!(
+        prelude.contains(&format!(
+            "#import \"/{}\" as typbase",
+            crate::prelude::typbase_lib_path(&theme, &fonts)
+        )),
+        "prelude did not import the styled library: {prelude}",
+    );
+    assert!(
+        prelude.contains("#import typbase: theme, fonts"),
+        "prelude did not take theme and fonts from the library: {prelude}",
+    );
+
+    let render = harness::compile(
+        &mut state,
+        &id,
+        concat!(
+            "#assert(theme.warning == typbase.theme.warning)\n",
+            "#assert(fonts.text == typbase.fonts.text)\n",
+            "#typbase.callout(kind: \"warning\", title: \"Careful\")[Body]\n",
+        ),
+    );
+    assert!(
+        render.diagnostics.is_empty(),
+        "unexpected diagnostics: {:#?}",
+        render.diagnostics,
+    );
+    let title_fill = render
+        .chunks
+        .iter()
+        .flat_map(|chunk| &chunk.items)
+        .find_map(|item| {
+            match &item.item {
+                FrameItem::Text(text) if text.text.contains("Careful") => {
+                    Some(text.fill.unwrap_solid().to_hex())
+                }
+                _ => None,
+            }
+        })
+        .expect("callout title text missing");
+    assert_eq!(
+        title_fill.as_str(),
+        "#010203",
+        "callout title did not use the theme warning color",
+    );
+}
+
+/// Font settings live in the stdlib module, optional math/code families fall
+/// back to the text family, and changing a font selects a new module file.
+#[test]
+fn fonts_follow_settings_and_fall_back_to_text() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "fonts_theme");
+    let before = state.prelude(&id, RenderTarget::Svg);
+
+    let initial = harness::compile(
+        &mut state,
+        &id,
+        concat!(
+            "#assert(fonts.text == \"Iosevka Concrete Text\")\n",
+            "#assert(fonts.math == \"Concrete Math\")\n",
+            "#assert(fonts.code == \"Iosevka Concrete Code\")\n",
+            "OK\n",
+        ),
+    );
+    assert!(initial.diagnostics.is_empty(), "{:#?}", initial.diagnostics);
+
+    state.set_font(&id, String::from("Iosevka Concrete Code"));
+    state.set_math_font(&id, None);
+    state.set_code_font(&id, None);
+    let after = state.prelude(&id, RenderTarget::Svg);
+    assert_ne!(before, after, "font changes kept the old prelude");
+
+    let updated = harness::compile(
+        &mut state,
+        &id,
+        concat!(
+            "#assert(fonts.text == \"Iosevka Concrete Code\")\n",
+            "#assert(fonts.math == fonts.text)\n",
+            "#assert(fonts.code == fonts.text)\n",
+            "#assert(typbase.fonts.math == fonts.math)\n",
+            "OK\n",
+        ),
+    );
+    assert!(updated.diagnostics.is_empty(), "{:#?}", updated.diagnostics);
 }

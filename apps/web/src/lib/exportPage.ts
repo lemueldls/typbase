@@ -1,4 +1,3 @@
-import type { TypstState } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 import type { ThemePaletteTokens } from "@typbase/typing";
 
@@ -15,6 +14,7 @@ import {
   publishPrelude,
   publishSyntaxTheme,
   publishThemePalette,
+  publishTypbaseLib,
 } from "~/lib/publishPrelude";
 import { renderInWorker, setPublishRequestStore, type RenderOutcome } from "~/lib/renderWorker";
 import { paletteCss, typstCalloutCss, typstHeadingCss } from "~/lib/typstHtmlStyle";
@@ -130,7 +130,6 @@ export async function buildExport(
   store: WorkspaceStore,
   pageId: string,
   options: ExportOptions,
-  typstState?: TypstState,
 ): Promise<{ base: string; files: ExportFile[]; warnings: string[] }> {
   const page = store.getPage(pageId);
   if (!page) throw new Error(`No page named ${pageId}`);
@@ -308,12 +307,9 @@ export async function buildExport(
       name: `${base}.typ`,
       bytes: encoder.encode(`${pagedPrelude}\n${projectSource}`),
     });
-    if (typstState) {
-      addFile({
-        name: "typbase/lib.typ",
-        bytes: encoder.encode(typstState.typbaseLib()),
-      });
-    }
+    const lib = await publishTypbaseLib(exportSettings, themeOptions);
+    addFile({ name: "typbase/lib.typ", bytes: encoder.encode(lib.text) });
+    addFile({ name: lib.path, bytes: encoder.encode(lib.text) });
     const syntax = await publishSyntaxTheme(store.getSettings(), themeOptions);
     addFile({ name: syntax.path, bytes: encoder.encode(syntax.text) });
     for (const payload of payloads.values()) addSupportFile(payload);
@@ -577,7 +573,7 @@ function buildReadme(title: string, base: string, options: ExportOptions): strin
     lines.push(
       "## Compiling the Typst source",
       "",
-      "The project imports `/typbase/lib.typ`, so compile it from the extracted bundle root:",
+      "The prelude imports its generated library under `typbase/`, so compile from the extracted bundle root:",
       "",
       "```sh",
       `typst compile --root .${options.fonts ? " --font-path typbase/fonts" : ""} ${base}.typ`,

@@ -12,8 +12,8 @@ use typst_syntax::{LinkedNode, Side, SyntaxKind, ast};
 
 use crate::bindings::{TypstCompletion, TypstCompletionKind};
 
-/// Query kinds from `TYPBASE_LIB`, with the summary shown in the completion
-/// list. Keep in step with `parseQueryPath` in `@typbase/typing`.
+/// Query kinds from the stdlib module, with the summary shown in the
+/// completion list. Keep in step with `parseQueryPath` in `@typbase/typing`.
 const KINDS: &[(&str, &str)] = &[
     (
         "config",
@@ -34,7 +34,7 @@ const KINDS: &[(&str, &str)] = &[
     ("plugin-data", "One plugin instance's stored collections."),
 ];
 
-/// Callout kinds from `TYPBASE_LIB`, with the summary shown in the list.
+/// Callout kinds from the stdlib module, with the summary shown in the list.
 const CALLOUTS: &[(&str, &str)] = &[
     ("note", "Neutral note."),
     ("info", "Informational callout."),

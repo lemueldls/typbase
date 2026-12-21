@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { TypstState } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 
 import { pushToast } from "~/composables/toasts";
@@ -9,8 +8,6 @@ import { buildExport, saveExport, type ExportOptions } from "~/lib/exportPage";
 const props = defineProps<{
   pageId: string;
   store: WorkspaceStore;
-  /** Live engine, used for the stdlib source in the project export. */
-  typstState?: TypstState;
   /** Flushes pending editor text so the export sees the latest source. */
   beforeExport?: () => Promise<void> | void;
 }>();
@@ -74,12 +71,9 @@ async function run(): Promise<void> {
     }
 
     await props.beforeExport?.();
-    const { base, files, warnings } = await buildExport(
-      props.store,
-      props.pageId,
-      { ...options.value },
-      props.typstState,
-    );
+    const { base, files, warnings } = await buildExport(props.store, props.pageId, {
+      ...options.value,
+    });
     await saveExport(base, files);
     if (warnings.length) {
       pushToast({ title: warnings.join(" "), variant: "warning", duration: 10_000 });
