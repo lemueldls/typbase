@@ -4,8 +4,11 @@ import type { MaterialSymbol } from "material-symbols";
 
 import { renamePagePathFor, type WorkspaceStore } from "@typbase/storage";
 
+import type { PresenceViewer } from "~/lib/presence";
+
 import { dailyDate, recentDailyNotes } from "~/lib/dailyNav";
 import { todayISO } from "~/lib/format";
+import { viewersByPage } from "~/lib/presence";
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
 
 const props = defineProps<{
@@ -38,8 +41,16 @@ const emit = defineEmits<{
   (e: "collapseRequest"): void;
 }>();
 
-const { workspaces, activeWorkspaceId } = useWorkspace();
+const { workspaces, activeWorkspaceId, presence } = useWorkspace();
 const { t, locale } = useI18n();
+
+const pagePresence = computed(() => viewersByPage(presence.value));
+const pagePeers = (pageId: string | null | undefined): PresenceViewer[] =>
+  pageId ? (pagePresence.value.get(pageId) ?? []) : [];
+const presenceTitle = (peers: readonly PresenceViewer[]): string =>
+  peers.length
+    ? t("presence.namesOnPage", { names: peers.map((peer) => peer.name).join(", ") })
+    : "";
 
 const workspaceIcon = computed<MaterialSymbol>(() => {
   const info = workspaces.value.find((entry) => entry.id === activeWorkspaceId.value);
@@ -373,6 +384,7 @@ function onCreated(page: PageMeta) {
                 :dragging="draggingPage === page.id"
                 :site-visibility="siteVisibility(page)"
                 :read-only="store.readOnly"
+                :presence="pagePeers(page.id)"
                 @select="selectPage(page)"
                 @rename="askRename(page)"
                 @set-home="setHome(page)"
@@ -434,6 +446,7 @@ function onCreated(page: PageMeta) {
                   :dragging="draggingPage === page.id"
                   :site-visibility="siteVisibility(page)"
                   :read-only="store.readOnly"
+                  :presence="pagePeers(page.id)"
                   @select="selectPage(page)"
                   @rename="askRename(page)"
                   @set-home="setHome(page)"
@@ -494,6 +507,23 @@ function onCreated(page: PageMeta) {
             >
               <MsIcon name="calendar_today" :size="20" />
               {{ $t("sidebar.today") }}
+              <span
+                v-if="todayPage && pagePeers(todayPage.id).length"
+                class="sidebar__row-presence"
+                :title="presenceTitle(pagePeers(todayPage.id))"
+              >
+                <PresenceAvatar
+                  v-for="viewer in pagePeers(todayPage.id).slice(0, 2)"
+                  :key="viewer.peer"
+                  :name="viewer.name"
+                  :color="viewer.color"
+                  :avatar="viewer.avatar"
+                  size="xs"
+                />
+                <span v-if="pagePeers(todayPage.id).length > 2" class="sidebar__row-presence-more">
+                  +{{ pagePeers(todayPage.id).length - 2 }}
+                </span>
+              </span>
             </button>
             <UiMenu v-if="todayPage">
               <template #trigger>
@@ -527,6 +557,23 @@ function onCreated(page: PageMeta) {
             >
               <MsIcon name="event_note" :size="20" />
               <UiTruncatedText class="sidebar__day-label" :text="dayLabel(day)" />
+              <span
+                v-if="pagePeers(day.id).length"
+                class="sidebar__row-presence"
+                :title="presenceTitle(pagePeers(day.id))"
+              >
+                <PresenceAvatar
+                  v-for="viewer in pagePeers(day.id).slice(0, 2)"
+                  :key="viewer.peer"
+                  :name="viewer.name"
+                  :color="viewer.color"
+                  :avatar="viewer.avatar"
+                  size="xs"
+                />
+                <span v-if="pagePeers(day.id).length > 2" class="sidebar__row-presence-more">
+                  +{{ pagePeers(day.id).length - 2 }}
+                </span>
+              </span>
             </button>
             <UiMenu>
               <template #trigger>
@@ -801,7 +848,7 @@ function onCreated(page: PageMeta) {
   flex: 1;
   width: 100%;
   min-width: 0;
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-1-5) var(--space-2) var(--space-2);
   font-size: var(--text-md);
   text-align: left;
   font-family: inherit;
@@ -857,6 +904,35 @@ function onCreated(page: PageMeta) {
 
 .sidebar__row-home {
   color: var(--color-text-secondary);
+}
+
+.sidebar__row-presence {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+
+.sidebar__row-presence .presence-avatar + .presence-avatar,
+.sidebar__row-presence .presence-avatar + .sidebar__row-presence-more {
+  margin-left: -0.3rem;
+}
+
+.sidebar__row-presence-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 var(--space-0-5);
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-3);
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 1.5px var(--color-surface);
 }
 
 .sidebar__group-title {

@@ -149,6 +149,21 @@
     "accountSignedInAs": "Sesión iniciada como {name}",
     "sourceCode": "Código fuente"
   },
+  "presence": {
+    "hereOne": "1 colaborador aquí",
+    "hereOther": "{count} colaboradores aquí",
+    "workspaceOne": "1 colaborador en línea",
+    "workspaceOther": "{count} colaboradores en línea",
+    "onThisPage": "En esta página",
+    "inWorkspace": "Colaboradores del espacio de trabajo",
+    "editing": "Editando",
+    "viewing": "Viendo",
+    "editingPage": "Editando {title}",
+    "viewingPage": "Viendo {title}",
+    "noPage": "Ninguna página abierta",
+    "namesOnPage": "{names} en esta página",
+    "jumpTo": "Ir a {name}"
+  },
   "pageView": {
     "write": "Escribir",
     "split": "Dividido",

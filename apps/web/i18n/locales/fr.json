@@ -149,6 +149,21 @@
     "accountSignedInAs": "Connecté en tant que {name}",
     "sourceCode": "Code source"
   },
+  "presence": {
+    "hereOne": "1 collaborateur ici",
+    "hereOther": "{count} collaborateurs ici",
+    "workspaceOne": "1 collaborateur en ligne",
+    "workspaceOther": "{count} collaborateurs en ligne",
+    "onThisPage": "Sur cette page",
+    "inWorkspace": "Collaborateurs de l’espace de travail",
+    "editing": "Modification",
+    "viewing": "Lecture",
+    "editingPage": "Modification de {title}",
+    "viewingPage": "Lecture de {title}",
+    "noPage": "Aucune page ouverte",
+    "namesOnPage": "{names} sur cette page",
+    "jumpTo": "Aller à {name}"
+  },
   "pageView": {
     "write": "Écrire",
     "split": "Divisé",

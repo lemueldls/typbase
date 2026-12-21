@@ -89,11 +89,7 @@ export interface BootStepState {
   status: "pending" | "active" | "done" | "error";
 }
 
-interface CursorLike {
-  docId: string;
-  from: number;
-  to: number;
-}
+import type { PresenceData } from "~/lib/presence";
 
 function initialBootSteps(t: (key: string) => string): BootStepState[] {
   return [
@@ -178,10 +174,8 @@ function useWorkspaceState() {
   /** Bumped when files under `plugins/` change on disk (studio reload). */
   const pluginFilesRevision = ref(0);
 
-  /** Presence state: peer -> { persona, cursor }. Filled by the relay. */
-  const presence = shallowRef(
-    new Map<string, { persona: { name: string; color: string }; cursor: CursorLike | null }>(),
-  );
+  /** Presence state: peer -> { persona, pageId, cursor }. Filled by the relay. */
+  const presence = shallowRef(new Map<string, PresenceData>());
 
   const { t } = useI18n();
   const runtimeConfig = useRuntimeConfig();

@@ -31,6 +31,7 @@ import { NATIVE_OAUTH_METADATA_PATH } from "@typbase/typing";
 
 import type { PublicProfile } from "~/lib/actor";
 import type { AtprotoAccount } from "~/lib/atprotoAccounts";
+import type { LocalPresence, Persona, PresenceData } from "~/lib/presence";
 
 import { grantedScopeGroups, hasSpaceManageScope, scopesForGroups } from "~/lib/accountScopes";
 import { fetchPublicProfile } from "~/lib/actor";
@@ -44,6 +45,7 @@ import {
   issuePassportLogin,
   takePassportCallback,
 } from "~/lib/passportAuth";
+import { parsePresence } from "~/lib/presence";
 import { createSyncHost } from "~/lib/syncHost";
 import { withTimeout } from "~/lib/timeout";
 
@@ -73,21 +75,7 @@ function setInstallRecordOptedOut(did: string): void {
   }
 }
 
-export interface Persona {
-  name: string;
-  color: string;
-}
-
-export interface CursorState {
-  docId: string;
-  from: number;
-  to: number;
-}
-
-type PresenceData = {
-  persona: Persona;
-  cursor: CursorState | null;
-};
+export type { CursorState, Persona, PresenceData } from "~/lib/presence";
 
 export interface AtprotoStatus {
   signedIn: boolean;
@@ -141,8 +129,9 @@ export class AtprotoService {
   private relay: RelayClient | null = null;
   private relayKey: string | null = null;
   private commitUnsubscribe: (() => void) | undefined;
-  private persona: Persona = { name: "Guest", color: "#7c7ce0" };
+  private localPresence: (LocalPresence & { persona: Persona }) | null = null;
   private presence = new Map<string, PresenceData>();
+  private presenceCache: Map<string, PresenceData> | null = null;
   private listeners = new Set<() => void>();
   private relayVersions = new Map<string, string>();
   private statusDid: string | null = null;
@@ -878,30 +867,74 @@ export class AtprotoService {
     this.relay = null;
     this.relayKey = relayKey;
     this.relayVersions.clear();
+    this.presence.clear();
+    this.presenceCache = null;
 
     const skey = this.opts.space?.skey ?? this.store.workspaceId;
     const ownerDid = this.opts.space?.ownerDid ?? this.statusDid ?? "";
     const room = `${ownerDid}:${skey}:${relayKey}`;
     const url = `${base}/relay?workspace=${encodeURIComponent(room)}`;
-    this.relay = new RelayClient(url, room, {
-      onOpen: () => this.emit(),
-      onClose: () => this.emit(),
+    const relay = new RelayClient(url, room, {
+      onOpen: () => {
+        if (this.relay !== relay) return;
+        this.sendPresence();
+        this.emit();
+      },
+      onClose: () => {
+        if (this.relay !== relay) return;
+        this.presence.clear();
+        this.presenceCache = null;
+        this.emit();
+      },
       onUpdate: (docId, b64) => {
+        if (this.relay !== relay) return;
         void this.store
           .importDocBytes(docId, b64decode(b64))
           .then(() => this.sync?.poke())
           .catch(() => {});
       },
       onAwareness: (peer, data) => {
-        const presence = data as PresenceData | undefined;
-        if (!presence?.persona) return;
+        if (this.relay !== relay) return;
+        const presence = parsePresence(data);
+        if (!presence) return;
+
+        const previous = this.presence.get(peer);
+        if (
+          previous &&
+          previous.pageId === presence.pageId &&
+          previous.editing === presence.editing &&
+          previous.cursor?.docId === presence.cursor?.docId &&
+          previous.cursor?.from === presence.cursor?.from &&
+          previous.cursor?.to === presence.cursor?.to &&
+          previous.persona.name === presence.persona.name &&
+          previous.persona.color === presence.persona.color &&
+          (previous.persona.avatar ?? null) === (presence.persona.avatar ?? null)
+        ) {
+          return;
+        }
 
         this.presence.set(peer, presence);
+        this.presenceCache = null;
         this.emit();
       },
-      onPeers: () => this.emit(),
+      onPeers: (peers) => {
+        if (this.relay !== relay) return;
+        const live = new Set(peers);
+        let changed = false;
+        for (const peer of [...this.presence.keys()]) {
+          if (!live.has(peer)) {
+            this.presence.delete(peer);
+            changed = true;
+          }
+        }
+        if (changed) this.presenceCache = null;
+        // A new peer only knows what others broadcast after it joined.
+        this.sendPresence();
+        this.emit();
+      },
     });
-    this.relay.connect();
+    this.relay = relay;
+    relay.connect();
   }
 
   /** The workspace's airspace client. Throws when signed out. */
@@ -1259,35 +1292,82 @@ export class AtprotoService {
   /** Stable per-device persona: name + color for remote cursors. */
   async ensurePersona(): Promise<Persona> {
     const stored = await this.local.get<Persona>("persona");
-    if (stored) {
-      this.persona = stored;
+    const identity = this.presenceIdentity();
+    const colors = ["#e8555f", "#e8a13f", "#57c08c", "#4f9ddb", "#8d6fd8", "#d85fb4"];
+    const colorFor = (seed: string) => {
+      const hash = [...seed].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+      return colors[hash % colors.length] ?? "#7c7ce0";
+    };
 
-      return stored;
+    if (stored) {
+      const next: Persona = { ...stored };
+      let changed = false;
+      if (identity?.name && /^Device\s/i.test(next.name)) {
+        next.name = identity.name;
+        changed = true;
+      }
+      const avatar = identity?.avatar ?? null;
+      if ((next.avatar ?? null) !== avatar) {
+        next.avatar = avatar;
+        changed = true;
+      }
+      if (!next.color) {
+        next.color = colorFor(this.statusDid ?? next.name);
+        changed = true;
+      }
+      if (changed) await this.local.set("persona", next);
+
+      return next;
     }
 
-    const colors = ["#e8555f", "#e8a13f", "#57c08c", "#4f9ddb", "#8d6fd8", "#d85fb4"];
-    const name = `Device ${Math.random().toString(36).slice(2, 5)}`;
-    const hash = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+    const name = identity?.name ?? `Device ${Math.random().toString(36).slice(2, 5)}`;
     const persona: Persona = {
       name,
-      color: colors[hash % colors.length] ?? "#7c7ce0",
+      color: colorFor(this.statusDid ?? name),
+      avatar: identity?.avatar ?? null,
     };
     await this.local.set("persona", persona);
-    this.persona = persona;
 
     return persona;
   }
 
-  /** Presence: broadcast our cursor and remember others'. */
-  setPresence(persona: Persona, cursor: CursorState | null): void {
-    this.persona = persona;
-    if (this.relay?.connected) {
-      this.relay.sendAwareness({ persona, cursor });
-    }
+  private presenceIdentity(): { name: string | null; avatar: string | null } | null {
+    const did = this.statusDid;
+    if (!did) return null;
+    const profile = this.statusProfile?.did === did ? this.statusProfile : null;
+    const account = this.accounts.find((entry) => entry.did === did);
+    const name =
+      profile?.displayName?.trim() ||
+      profile?.handle?.trim() ||
+      account?.displayName?.trim() ||
+      account?.handle?.trim() ||
+      null;
+    const avatar = profile?.avatar ?? account?.avatar ?? null;
+    if (!name && !avatar) return null;
+
+    return { name, avatar };
+  }
+
+  private sendPresence(): void {
+    if (!this.localPresence || !this.relay?.connected) return;
+    this.relay.sendAwareness(this.localPresence);
+  }
+
+  /** Presence: broadcast our page and editor cursor, and remember others'. */
+  setPresence(persona: Persona, state: LocalPresence): void {
+    this.localPresence = {
+      persona,
+      pageId: state.pageId,
+      cursor: state.cursor,
+      editing: state.editing,
+    };
+    this.sendPresence();
   }
 
   presenceSnapshot(): Map<string, PresenceData> {
-    return this.presence;
+    this.presenceCache ??= new Map(this.presence);
+
+    return this.presenceCache;
   }
 
   /** Wakes the pull loop (visibilitychange, focus, relay poke). */
@@ -1333,7 +1413,9 @@ export class AtprotoService {
     this.spaceUriValue = null;
     this.members = [];
     this.grantedScopes = [];
+    this.localPresence = null;
     this.presence.clear();
+    this.presenceCache = null;
     this.relayVersions.clear();
   }
 

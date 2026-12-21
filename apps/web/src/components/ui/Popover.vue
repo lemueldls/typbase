@@ -12,7 +12,7 @@ withDefaults(
     side?: "top" | "right" | "bottom" | "left";
     sideOffset?: number;
   }>(),
-  { align: "end", side: "bottom", sideOffset: 4 },
+  { align: "center", side: "bottom", sideOffset: 4 },
 );
 
 /** Optional so popovers that close themselves on select can be controlled too. */

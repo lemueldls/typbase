@@ -16,7 +16,7 @@ function peers(cursor: PresencePeer["cursor"]): Map<string, PresencePeer> {
 }
 
 describe("presenceCursors", () => {
-  it("renders a collapsed peer selection as a cursor widget", () => {
+  it("renders a collapsed peer selection as a zero-height cursor widget", () => {
     const state = EditorState.create({ doc: "Hello" });
     const decorations = buildPresenceDecorations(
       state,
@@ -25,6 +25,9 @@ describe("presenceCursors", () => {
     );
 
     expect(decorations.size).toBe(1);
+    decorations.between(0, state.doc.length, (_from, _to, value) => {
+      expect(value.spec.widget.estimatedHeight).toBe(0);
+    });
   });
 
   it("renders a non-empty peer selection as a mark and a cursor widget", () => {
@@ -38,7 +41,7 @@ describe("presenceCursors", () => {
     expect(decorations.size).toBe(2);
   });
 
-  it("anchors a cursor inside a replaced frame at the frame start", () => {
+  it("leaves a cursor inside a replaced frame to the frame overlay", () => {
     const state = EditorState.create({ doc: "Hello" });
     const decorations = buildPresenceDecorations(
       state,
@@ -46,11 +49,31 @@ describe("presenceCursors", () => {
       peers({ docId: "doc", from: 3, to: 3 }),
       [{ from: 0, to: 5, block: true }],
     );
-    const ranges: Array<{ from: number; to: number }> = [];
-    decorations.between(0, 5, (from, to) => {
-      ranges.push({ from, to });
+
+    expect(decorations.size).toBe(0);
+  });
+
+  it("keeps only the source part of a selection crossing a replaced frame", () => {
+    const state = EditorState.create({ doc: "Hello world" });
+    const decorations = buildPresenceDecorations(
+      state,
+      "doc",
+      peers({ docId: "doc", from: 5, to: 11 }),
+      [{ from: 2, to: 8, block: false }],
+    );
+    const ranges: Array<{ from: number; to: number; mark: boolean; widget: boolean }> = [];
+    decorations.between(0, state.doc.length, (from, to, value) => {
+      ranges.push({
+        from,
+        to,
+        mark: value.spec.class === "typbase-remote-cursor",
+        widget: Boolean(value.spec.widget),
+      });
     });
 
-    expect(ranges).toEqual([{ from: 0, to: 0 }]);
+    expect(ranges).toEqual([
+      { from: 8, to: 11, mark: true, widget: false },
+      { from: 11, to: 11, mark: false, widget: true },
+    ]);
   });
 });

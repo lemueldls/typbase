@@ -5,7 +5,7 @@ import type { IgnoredSpellcheckLint, PageMeta, SplitScrollMode } from "@typbase/
 import type { MaterialSymbol } from "material-symbols";
 
 import { EditorSelection } from "@codemirror/state";
-import { EditorView, ViewUpdate } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 import {
   currentCell,
   deleteCell,
@@ -64,6 +64,7 @@ import {
 } from "~/lib/pageFind";
 import { rememberPageCaret, setPageInsertHandler } from "~/lib/pageInsert";
 import { pluginsRevision } from "~/lib/plugins/registry";
+import { pageViewers, type CursorState, type Persona, type PresenceViewer } from "~/lib/presence";
 import { presenceCursors, refreshPresence, type PresencePeer } from "~/lib/presenceCursor";
 import { revealRequests } from "~/lib/reveal";
 import { setSaveHandler } from "~/lib/saveRequest";
@@ -492,30 +493,184 @@ function reloadApp() {
   window.location.reload();
 }
 
+// Remote presence: the page stays visible while the editor is unfocused, and
+// the cursor only reports while the editor owns focus.
+const personaCache = ref<Persona>({ name: "Me", color: "#4f9ddb", avatar: null });
+const pagePresence = computed(() => pageViewers(presence.value, props.pageId));
+const CURSOR_THROTTLE_MS = 300;
+let presenceCursor: CursorState | null = null;
+let presenceEditing = false;
+let presenceCursorTimer: ReturnType<typeof setTimeout> | undefined;
+let lastCursorSentAt = 0;
+let sentPresence: {
+  pageId: string | null;
+  cursor: CursorState | null;
+  editing: boolean;
+} | null = null;
+
+function sameCursor(left: CursorState | null, right: CursorState | null): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return left.docId === right.docId && left.from === right.from && left.to === right.to;
+}
+
+function sendPresence(
+  pageId: string | null,
+  cursor: CursorState | null,
+  editing: boolean = presenceEditing,
+): void {
+  const service = atproto.value;
+  if (!service) return;
+  sentPresence = { pageId, cursor, editing };
+  service.setPresence(personaCache.value, { pageId, cursor, editing });
+}
+
+function clearPresenceTimer(): void {
+  if (presenceCursorTimer === undefined) return;
+  clearTimeout(presenceCursorTimer);
+  presenceCursorTimer = undefined;
+}
+
+function flushCursorPresence(): void {
+  const pageId = props.pageId || null;
+  if (
+    sentPresence?.pageId === pageId &&
+    sentPresence.editing === presenceEditing &&
+    sameCursor(sentPresence.cursor, presenceCursor)
+  ) {
+    return;
+  }
+  sendPresence(pageId, presenceCursor, presenceEditing);
+  lastCursorSentAt = Date.now();
+}
+
+function queueCursorPresence(cursor: CursorState | null): void {
+  presenceCursor = cursor;
+  presenceEditing = true;
+  if (presenceCursorTimer !== undefined) return;
+
+  const elapsed = Date.now() - lastCursorSentAt;
+  if (elapsed >= CURSOR_THROTTLE_MS) {
+    flushCursorPresence();
+    presenceCursorTimer = setTimeout(() => {
+      presenceCursorTimer = undefined;
+      flushCursorPresence();
+    }, CURSOR_THROTTLE_MS);
+    return;
+  }
+
+  presenceCursorTimer = setTimeout(() => {
+    presenceCursorTimer = undefined;
+    flushCursorPresence();
+  }, CURSOR_THROTTLE_MS - elapsed);
+}
+
+function stopEditingPresence(): void {
+  clearPresenceTimer();
+  presenceEditing = false;
+  const pageId = props.pageId || null;
+  if (
+    sentPresence?.pageId === pageId &&
+    sentPresence.editing === false &&
+    sameCursor(sentPresence.cursor, presenceCursor)
+  ) {
+    return;
+  }
+  sendPresence(pageId, presenceCursor, false);
+  lastCursorSentAt = Date.now();
+}
+
+function announcePagePresence(): void {
+  clearPresenceTimer();
+  presenceCursor = null;
+  presenceEditing = false;
+  lastCursorSentAt = 0;
+  sendPresence(props.pageId || null, null, false);
+}
+
+function clearLocalPresence(): void {
+  clearPresenceTimer();
+  presenceCursor = null;
+  presenceEditing = false;
+  lastCursorSentAt = 0;
+  sendPresence(null, null, false);
+}
+
+function reportFocusedCursor(view: EditorView): void {
+  if (!view.hasFocus) return;
+  const { from, to } = view.state.selection.main;
+  queueCursorPresence({ docId: props.pageId, from, to });
+}
+
+function selectPresencePeer(peer: PresenceViewer): void {
+  const cursor = peer.cursor;
+  if (!cursor || cursor.docId !== props.pageId) return;
+  if (props.modelValue === "read") {
+    emit("update:modelValue", "split");
+    void nextTick(() => editorPane.value?.revealRange(cursor.from, cursor.to, false));
+    return;
+  }
+  editorPane.value?.revealRange(cursor.from, cursor.to, false);
+}
+
 // Remote cursor rendering + reporting. Extra CM extensions ride the same
 // list. The EditablePane remounts per page id so the closure stays honest.
 const extraExtensions = computed(() => {
   if (!fileId.value) return [];
 
   return [
-    presenceCursors(props.pageId, () => presence.value as Map<string, PresencePeer>),
+    presenceCursors(props.pageId, () => presence.value as Map<string, PresencePeer>, {
+      getFrameText: () => {
+        const frames = findFrames.value;
+        if (!frames) return null;
+        return frames.source_hash === sourceTextHash.value ? frames : null;
+      },
+    }),
     EditorView.updateListener.of((update) => {
-      if (!update.selectionSet && !update.docChanged) return;
+      if (update.selectionSet || update.docChanged) {
+        rememberPageCaret(props.pageId, update.state.selection.main.head);
+      }
 
-      rememberPageCaret(props.pageId, update.state.selection.main.head);
-      reportCursor(update);
+      if (update.focusChanged) {
+        if (update.view.hasFocus) reportFocusedCursor(update.view);
+        else stopEditingPresence();
+        return;
+      }
+
+      if (!update.selectionSet && !update.docChanged) return;
+      if (update.view.hasFocus) reportFocusedCursor(update.view);
     }),
   ];
 });
 
-const personaCache = ref({ name: "Me", color: "#4f9ddb" });
-const reportCursor = useThrottleFn((update: ViewUpdate) => {
-  const service = atproto.value;
-  if (!service || !update.view.hasFocus) return;
+watch(
+  () => atprotoStatus.value.profile,
+  async () => {
+    const service = atproto.value;
+    if (!service || pageDisposed) return;
+    const persona = await service.ensurePersona();
+    if (pageDisposed) return;
+    const changed =
+      persona.name !== personaCache.value.name ||
+      persona.color !== personaCache.value.color ||
+      (persona.avatar ?? null) !== (personaCache.value.avatar ?? null);
+    if (!changed) return;
 
-  const { from, to } = update.state.selection.main;
-  service.setPresence(personaCache.value, { docId: props.pageId, from, to });
-}, 300);
+    personaCache.value = persona;
+    sendPresence(props.pageId || null, presenceCursor, presenceEditing);
+  },
+);
+
+watch(
+  () => [atproto.value, atprotoStatus.value.did] as const,
+  async ([service]) => {
+    if (!service || pageDisposed || !meta.value) return;
+    const persona = await service.ensurePersona();
+    if (pageDisposed || atproto.value !== service) return;
+    personaCache.value = persona;
+    sendPresence(props.pageId || null, presenceCursor, presenceEditing);
+  },
+);
 
 watch(
   presence,
@@ -818,6 +973,7 @@ async function setupPage() {
   meta.value = page;
   personaCache.value = (await atproto.value?.ensurePersona()) ?? personaCache.value;
   if (pageDisposed || token !== setupToken) return;
+  announcePagePresence();
 
   text.value = await store.loadPageText(pageId);
   if (pageDisposed || token !== setupToken) return;
@@ -1101,6 +1257,7 @@ onBeforeUnmount(() => {
   pageDisposed = true;
   setupToken += 1;
   boundPageId = undefined;
+  clearLocalPresence();
   setFindText(false);
   setEngineRetryHandler(undefined);
   setSaveHandler(undefined);
@@ -1131,9 +1288,26 @@ onBeforeUnmount(() => {
 
 // Tab close or app switch: push the latest keystrokes and the snapshot now
 // instead of waiting out the throttle and the store debounce.
-useEventListener("pagehide", () => void flushText());
+useEventListener("pagehide", () => {
+  void flushText();
+  clearLocalPresence();
+});
+useEventListener("pageshow", () => {
+  if (meta.value) announcePagePresence();
+});
 useEventListener(document, "visibilitychange", () => {
-  if (document.hidden) void flushText();
+  if (document.hidden) {
+    void flushText();
+    stopEditingPresence();
+    return;
+  }
+  const editor = editorPane.value?.view;
+  if (editor?.hasFocus) reportFocusedCursor(editor);
+});
+useEventListener(window, "blur", () => stopEditingPresence());
+useEventListener(window, "focus", () => {
+  const editor = editorPane.value?.view;
+  if (editor && editor.dom.contains(document.activeElement)) reportFocusedCursor(editor);
 });
 // A font or image arrived from the space. The settings did not change, so
 // nothing else would drop the cached fallback and recompile the page.
@@ -1296,9 +1470,16 @@ let findRenderPending = false;
 const emptyPreparedPage = prepareFrameText(null);
 const emptyPreparedSource = prepareSourceText("");
 
-const currentFindHash = computed(() =>
-  findOpen.value ? sourceHash(sharedState.value.text.value) : 0,
-);
+const sourceTextHash = computed(() => sourceHash(sharedState.value.text.value));
+const presenceFrameTextNeeded = computed(() => {
+  if (pageRenderer.value !== "svg" || props.modelValue !== "write") return false;
+  for (const peer of presence.value.values()) {
+    if (peer.cursor?.docId === props.pageId) return true;
+  }
+  return false;
+});
+const frameTextNeeded = computed(() => findOpen.value || presenceFrameTextNeeded.value);
+const currentFindHash = computed(() => (findOpen.value ? sourceTextHash.value : 0));
 const preparedSource = computed(() =>
   findOpen.value ? prepareSourceText(sharedState.value.text.value) : emptyPreparedSource,
 );
@@ -1370,7 +1551,7 @@ function adoptFindFrames(frames: FrameText | null): void {
 /** True when the cached index matches the live source and the last layout. */
 function findFramesMatchLayout(): boolean {
   const cached = findFrames.value;
-  if (!cached || cached.source_hash !== currentFindHash.value) return false;
+  if (!cached || cached.source_hash !== sourceTextHash.value) return false;
 
   if (!typstState.value || !fileId.value) return false;
 
@@ -1385,7 +1566,7 @@ function findFramesMatchLayout(): boolean {
 
 /** Called after a paged compile, so the index matches the frames on screen. */
 function onPagedCompile(): void {
-  if (!findOpen.value || findFramesMatchLayout()) return;
+  if (!frameTextNeeded.value || findFramesMatchLayout()) return;
 
   adoptFindFrames(readFindFrames());
 }
@@ -1400,7 +1581,7 @@ function syncFindFrames(): void {
   if (findFramesMatchLayout()) return;
 
   const frames = readFindFrames();
-  adoptFindFrames(frames?.source_hash === currentFindHash.value ? frames : null);
+  adoptFindFrames(frames?.source_hash === sourceTextHash.value ? frames : null);
 }
 
 function setFindText(enabled: boolean): void {
@@ -1414,7 +1595,7 @@ function setFindText(enabled: boolean): void {
 }
 
 /** Makes the frame index current, rendering one when the mode has none. */
-function activatePageFind(): void {
+function activateFrameText(): void {
   if (degraded.value) {
     findFrames.value = null;
     return;
@@ -1422,20 +1603,20 @@ function activatePageFind(): void {
 
   setFindText(true);
   syncFindFrames();
-  if (!findFrames.value) void ensureFindFrames();
+  if (!findFrames.value) void ensureFrameText();
 }
 
 /**
- * Rendered search needs the layout's text index. Read, write, and split
- * compile paged frames and refresh it. Source mode has no paged preview, so a
- * find that wants rendered text renders one here.
+ * Rendered search and presence need the layout's text index. Read, write, and
+ * split compile paged frames and refresh it. Source mode has no paged preview,
+ * so a find that wants rendered text renders one here.
  */
-async function ensureFindFrames(): Promise<void> {
+async function ensureFrameText(): Promise<void> {
   if (findRenderPending || !typstState.value || !fileId.value || !ready.value || degraded.value) {
     return;
   }
 
-  if (findFrames.value?.source_hash === currentFindHash.value) return;
+  if (findFrames.value?.source_hash === sourceTextHash.value) return;
 
   const state = typstState.value;
   const id = boundFileId.value;
@@ -1467,9 +1648,9 @@ async function ensureFindFrames(): Promise<void> {
       }
     }
 
-    adoptFindFrames(findOpen.value ? readFindFrames() : null);
+    adoptFindFrames(frameTextNeeded.value ? readFindFrames() : null);
   } catch (error) {
-    console.error("[typst] find render failed:", error);
+    console.error("[typst] frame text render failed:", error);
     adoptFindFrames(null);
     void handlePanic();
   } finally {
@@ -1477,8 +1658,8 @@ async function ensureFindFrames(): Promise<void> {
   }
 }
 
-const refreshFindDebounced = useDebounceFn(() => {
-  if (findOpen.value) void ensureFindFrames();
+const refreshFrameTextDebounced = useDebounceFn(() => {
+  if (frameTextNeeded.value) void ensureFrameText();
 }, 250);
 
 function selectedTextForFind(): string {
@@ -1501,7 +1682,7 @@ function openFind(): void {
     findOpen.value = true;
   }
 
-  activatePageFind();
+  activateFrameText();
   void nextTick(() => findBar.value?.focus());
 }
 
@@ -1515,9 +1696,14 @@ function closeFind(): void {
   findOpen.value = false;
   findQuery.value = "";
   findActive.value = 0;
-  findFrames.value = null;
   pendingFindMark.value = null;
-  setFindText(false);
+  if (!presenceFrameTextNeeded.value) {
+    findFrames.value = null;
+    setFindText(false);
+  } else {
+    setFindText(true);
+    syncFindFrames();
+  }
 
   if (props.modelValue === "read") previewPane.value?.scroller?.focus();
   else editorPane.value?.view?.focus();
@@ -1686,7 +1872,24 @@ watch(degraded, (isDegraded) => {
     return;
   }
 
-  if (findOpen.value) activatePageFind();
+  if (frameTextNeeded.value) activateFrameText();
+});
+
+watch(findFrames, () => {
+  const view = editorPane.value?.view;
+  if (view) refreshPresence(view);
+});
+
+watch(presenceFrameTextNeeded, (needed) => {
+  if (degraded.value) return;
+  if (needed) {
+    activateFrameText();
+    return;
+  }
+  if (!findOpen.value) {
+    findFrames.value = null;
+    setFindText(false);
+  }
 });
 
 watch(findMatches, (matches) => {
@@ -1703,13 +1906,13 @@ watch(findMatches, (matches) => {
 });
 
 watch(findOpen, (open) => {
-  if (open) activatePageFind();
+  if (open) activateFrameText();
 });
 
 watch(
   () => sharedState.value.text.value,
   () => {
-    if (findOpen.value) void refreshFindDebounced();
+    if (frameTextNeeded.value) void refreshFrameTextDebounced();
   },
 );
 
@@ -1721,7 +1924,7 @@ watch(
     if (!findOpen.value) return;
 
     pendingFindMark.value = null;
-    activatePageFind();
+    activateFrameText();
     revealActiveMatch();
   },
 );
@@ -1736,13 +1939,13 @@ watch(
 );
 
 watch(ready, (isReady) => {
-  if (isReady && findOpen.value) activatePageFind();
+  if (isReady && frameTextNeeded.value) activateFrameText();
 });
 
-// A rebuilt engine starts with the find index off. Turn it back on for the
-// open bar.
+// A rebuilt engine starts with the find index off. Turn it back on when the
+// open bar or a rendered peer cursor needs it.
 watch(typstState, () => {
-  if (findOpen.value) activatePageFind();
+  if (frameTextNeeded.value) activateFrameText();
 });
 
 // System fonts or a language pack were installed, so the typeface set changed
@@ -2023,6 +2226,9 @@ function onModeKeydown(event: KeyboardEvent) {
           <slot name="nav-toggle" />
           <slot name="scope" />
           <UiTruncatedText class="page-view__title" :text="meta?.title ?? pageId" />
+          <span v-if="pagePresence.length" class="page-view__presence">
+            <PresenceAvatars :peers="pagePresence" mode="page" @select-peer="selectPresencePeer" />
+          </span>
         </div>
 
         <AssetPicker
@@ -2059,7 +2265,7 @@ function onModeKeydown(event: KeyboardEvent) {
         /> -->
 
         <!-- <UiPopover
-          v-if="store && boundFileId"
+          v-if="!compact && store && boundFileId"
           v-model:open="tocOpen"
           align="end"
           class="menu toc-popover"
@@ -2076,6 +2282,7 @@ function onModeKeydown(event: KeyboardEvent) {
         </UiPopover> -->
 
         <UiIconButton
+          v-if="!compact"
           class="page-view__toggle page-view__find-toggle"
           icon="manage_search"
           :label="$t('pageView.find')"
@@ -2181,8 +2388,12 @@ function onModeKeydown(event: KeyboardEvent) {
             <UiIconButton icon="more_vert" :label="$t('pageView.moreActions')" :disabled="!ready" />
           </template>
 
-          <UiMenuItem v-if="store && aiEnabled" icon="forum" :disabled="!ready" @select="askAi">
-            {{ $t("chat.ask") }}
+          <UiMenuItem
+            v-if="compact && modelValue !== 'read'"
+            icon="photo_library"
+            @select="assetsOpen = true"
+          >
+            {{ $t("assets.title") }}
           </UiMenuItem>
 
           <UiMenuItem
@@ -2194,12 +2405,13 @@ function onModeKeydown(event: KeyboardEvent) {
             <MsIcon v-if="formatOpen" name="check" :size="20" class="page-view__menu-check" />
           </UiMenuItem>
 
-          <UiMenuItem
-            v-if="compact && modelValue !== 'read'"
-            icon="photo_library"
-            @select="assetsOpen = true"
-          >
-            {{ $t("assets.title") }}
+          <UiMenuItem v-if="compact" icon="manage_search" @select="toggleFind">
+            {{ $t("pageView.find") }}
+            <MsIcon v-if="findOpen" name="check" :size="20" class="page-view__menu-check" />
+          </UiMenuItem>
+
+          <UiMenuItem v-if="store && aiEnabled" icon="forum" :disabled="!ready" @select="askAi">
+            {{ $t("chat.ask") }}
           </UiMenuItem>
 
           <UiMenuSeparator />
@@ -2336,6 +2548,7 @@ function onModeKeydown(event: KeyboardEvent) {
           :spellcheck-ignore-ids="spellcheckIgnoreIds"
           :spellcheck-ignored-lints="spellcheckIgnoredLints"
           :editor="editorDisplay"
+          :presence-peers="pagePresence"
           :on-add-spellcheck-word="addSpellcheckWord"
           :on-ignore-spellcheck-lint="ignoreSpellcheckLint"
           :typst-state="boundState"
@@ -2447,6 +2660,13 @@ function onModeKeydown(event: KeyboardEvent) {
   min-width: 0;
   font-size: var(--text-xl);
   font-weight: 600;
+}
+
+.page-view__presence {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: var(--space-1);
 }
 
 /* With no crumb or toggle before it, keep the title's original inset. */

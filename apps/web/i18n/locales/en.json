@@ -149,6 +149,21 @@
     "accountSignedInAs": "Signed in as {name}",
     "sourceCode": "Source code"
   },
+  "presence": {
+    "hereOne": "1 collaborator here",
+    "hereOther": "{count} collaborators here",
+    "workspaceOne": "1 collaborator online",
+    "workspaceOther": "{count} collaborators online",
+    "onThisPage": "On this page",
+    "inWorkspace": "Workspace collaborators",
+    "editing": "Editing",
+    "viewing": "Viewing",
+    "editingPage": "Editing {title}",
+    "viewingPage": "Viewing {title}",
+    "noPage": "No page open",
+    "namesOnPage": "{names} on this page",
+    "jumpTo": "Scroll to {name}"
+  },
   "pageView": {
     "write": "Write",
     "split": "Split",

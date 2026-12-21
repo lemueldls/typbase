@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Category, PageMeta, SiteVisibility } from "@typbase/typing";
 
+import type { PresenceViewer } from "~/lib/presence";
+
 import { pushToast } from "~/composables/toasts";
 import { PAGE_KIND_ICONS } from "~/lib/view";
 
@@ -18,6 +20,8 @@ const props = defineProps<{
   siteVisibility: SiteVisibility;
   /** A shared workspace without write access. */
   readOnly?: boolean;
+  /** Other participants whose main pane is showing this page. */
+  presence?: readonly PresenceViewer[];
 }>();
 
 const emit = defineEmits<{
@@ -33,6 +37,14 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+const presenceTitle = computed(() =>
+  props.presence?.length
+    ? t("presence.namesOnPage", {
+        names: props.presence.map((viewer) => viewer.name).join(", "),
+      })
+    : "",
+);
 
 /** The page id is opaque, so the row menu is where a user gets at it. */
 async function copyId(): Promise<void> {
@@ -65,6 +77,7 @@ async function copyId(): Promise<void> {
           <MsIcon name="home" :size="18" />
         </span>
       </UiTooltip>
+      <PresenceAvatars v-if="presence?.length" :peers="presence" mode="page" compact />
     </button>
 
     <UiMenu>

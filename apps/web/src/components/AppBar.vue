@@ -5,6 +5,7 @@ import type { ThemeMode } from "@typbase/typing";
 import { todayISO } from "~/lib/format";
 import { shortcutLabel } from "~/lib/keybindings";
 import { openExternal } from "~/lib/openExternal";
+import { presenceViewers } from "~/lib/presence";
 import { PROJECT_URL } from "~/lib/projectLinks";
 import { resolveTheme } from "~/lib/themes";
 
@@ -30,11 +31,18 @@ const emit = defineEmits<{
 
 const nav = useNavHistory();
 const { show: showSearch } = useSearchPalette();
+const { presence, dataRevision } = useWorkspace();
 const shortcuts = useShortcutsDialog();
 const settings = useSettingsDialog();
 const workspaceSwitcher = useWorkspaceSwitcher();
 const workspaceCreate = useWorkspaceCreateDialog();
 const appUpdates = useAppUpdates();
+
+const workspacePresence = computed(() => presenceViewers(presence.value));
+const pageTitles = computed(() => {
+  void dataRevision.value;
+  return new Map(props.store.listPages().map((page) => [page.id, page.title]));
+});
 
 /** reka's menubar root stores the value of whichever menu is open. */
 const openMenu = ref("");
@@ -201,6 +209,15 @@ async function openToday(): Promise<void> {
         {{ $t("nav.updateReady") }}
       </UiButton>
 
+      <span v-if="workspacePresence.length" class="app-bar__presence">
+        <PresenceAvatars
+          :peers="workspacePresence"
+          mode="workspace"
+          :page-titles="pageTitles"
+          @select-page="emit('openPage', $event)"
+        />
+      </span>
+
       <AppBarEngine />
       <UiMenu align="end">
         <template #trigger>
@@ -281,6 +298,12 @@ async function openToday(): Promise<void> {
 
 .app-bar__side--end {
   justify-content: flex-end;
+}
+
+.app-bar__presence {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
 }
 
 .app-bar__center {

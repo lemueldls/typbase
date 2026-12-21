@@ -149,6 +149,21 @@
     "accountSignedInAs": "已登录为 {name}",
     "sourceCode": "源代码"
   },
+  "presence": {
+    "hereOne": "1 位协作者在此",
+    "hereOther": "{count} 位协作者在此",
+    "workspaceOne": "1 位协作者在线",
+    "workspaceOther": "{count} 位协作者在线",
+    "onThisPage": "在此页面",
+    "inWorkspace": "工作区协作者",
+    "editing": "正在编辑",
+    "viewing": "正在查看",
+    "editingPage": "正在编辑 {title}",
+    "viewingPage": "正在查看 {title}",
+    "noPage": "未打开页面",
+    "namesOnPage": "{names} 在此页面",
+    "jumpTo": "滚动到 {name}"
+  },
   "pageView": {
     "write": "写作",
     "split": "分屏",

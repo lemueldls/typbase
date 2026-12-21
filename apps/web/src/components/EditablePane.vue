@@ -69,6 +69,7 @@ import {
 } from "@typbase/codemirror";
 
 import type { FindRect } from "~/lib/pageFind";
+import type { PresenceViewer } from "~/lib/presence";
 
 import { typstEditorTheme } from "~/lib/cmTheme";
 import { editorDisplayCompartment, editorDisplayExtension } from "~/lib/editorDisplay";
@@ -135,6 +136,8 @@ const props = defineProps<{
   revision?: () => string | number | undefined;
   /** Extra CodeMirror extensions (presence cursors, AI menus, search scroll). */
   extensions?: Extension[];
+  /** Other peers viewing this page; their off-viewport cursors get edge cues. */
+  presencePeers?: readonly PresenceViewer[];
   /** `[[page]]` link and `![[page]]` embed completion plus optional page creation. */
   wikilinks?: WikilinkOptions;
   /** Resolves image completion blob references to preview URLs. */
@@ -183,6 +186,101 @@ const symbolDocs = ref<TypstDocs | null>(null);
 const symbolDocsOpen = ref(false);
 const dragActive = ref(false);
 const dropTop = ref(0);
+
+interface PresenceEdgeCue {
+  peer: string;
+  name: string;
+  color: string;
+  avatar: string | null;
+  direction: "above" | "below";
+  position: number;
+}
+
+const presenceEdgeCues = ref<PresenceEdgeCue[]>([]);
+const aboveEdgeCues = computed(() =>
+  presenceEdgeCues.value.filter((cue) => cue.direction === "above"),
+);
+const belowEdgeCues = computed(() =>
+  presenceEdgeCues.value.filter((cue) => cue.direction === "below"),
+);
+let presenceEdgeFrame: number | undefined;
+let presenceScrollTarget: HTMLElement | undefined;
+
+function updatePresenceEdgeCues(): void {
+  const editor = view.value;
+  const peers = props.presencePeers ?? [];
+  if (!editor || !peers.length || editor.scrollDOM.clientHeight <= 0) {
+    presenceEdgeCues.value = [];
+    return;
+  }
+
+  const scroller = editor.scrollDOM;
+  const viewTop = scroller.scrollTop;
+  const viewBottom = viewTop + scroller.clientHeight;
+  const docLength = editor.state.doc.length;
+  const cues: PresenceEdgeCue[] = [];
+
+  for (const peer of peers) {
+    const cursor = peer.cursor;
+    if (!cursor) continue;
+    const position = Math.max(0, Math.min(docLength, cursor.to));
+    const block = editor.lineBlockAt(position);
+    let direction: "above" | "below" | null = null;
+    if (block.bottom < viewTop + 8) direction = "above";
+    else if (block.top > viewBottom - 8) direction = "below";
+    if (!direction) continue;
+
+    cues.push({
+      peer: peer.peer,
+      name: peer.name,
+      color: peer.color,
+      avatar: peer.avatar,
+      direction,
+      position,
+    });
+  }
+
+  presenceEdgeCues.value = cues;
+}
+
+function schedulePresenceEdgeCues(): void {
+  if (presenceEdgeFrame !== undefined) return;
+  presenceEdgeFrame = requestAnimationFrame(() => {
+    presenceEdgeFrame = undefined;
+    updatePresenceEdgeCues();
+  });
+}
+
+function clearPresenceEdgeCues(): void {
+  if (presenceEdgeFrame !== undefined) cancelAnimationFrame(presenceEdgeFrame);
+  presenceEdgeFrame = undefined;
+  presenceEdgeCues.value = [];
+}
+
+function detachPresenceScroll(): void {
+  presenceScrollTarget?.removeEventListener("scroll", schedulePresenceEdgeCues);
+  presenceScrollTarget = undefined;
+}
+
+function attachPresenceScroll(editor: EditorView): void {
+  detachPresenceScroll();
+  presenceScrollTarget = editor.scrollDOM;
+  presenceScrollTarget.addEventListener("scroll", schedulePresenceEdgeCues, {
+    passive: true,
+  });
+}
+
+function jumpToPresence(position: number): void {
+  const editor = view.value;
+  if (!editor) return;
+  editor.dispatch({ effects: EditorView.scrollIntoView(position, { y: "center" }) });
+}
+
+watch(
+  () => props.presencePeers,
+  () => schedulePresenceEdgeCues(),
+  { deep: false },
+);
 
 function openSymbolDocs(docs: TypstDocs): void {
   symbolDocs.value = docs;
@@ -546,6 +644,8 @@ const createView = () => {
 
   testApi.view = view.value;
   testApi.fileId = props.fileId ?? null;
+  attachPresenceScroll(view.value);
+  schedulePresenceEdgeCues();
   updateCursorPosition(view.value.state);
   attachVim();
 };
@@ -597,6 +697,8 @@ onBeforeUnmount(() => {
   element?.removeEventListener("dragleave", onDragLeave, true);
   element?.removeEventListener("drop", onDrop, true);
   detachVim();
+  detachPresenceScroll();
+  clearPresenceEdgeCues();
   view.value?.destroy();
   testApi.view = null;
   testApi.fileId = null;
@@ -608,6 +710,8 @@ onBeforeUnmount(() => {
 watch(
   () => `${props.wysiwyg}:${Boolean(props.notebook)}:${Boolean(props.degraded)}`,
   () => {
+    detachPresenceScroll();
+    clearPresenceEdgeCues();
     view.value?.destroy();
     createView();
   },
@@ -1031,6 +1135,9 @@ function createStateConfig(): EditorStateConfig {
       if (update.docChanged || update.focusChanged || update.viewportChanged) {
         scheduleFrameMarks();
       }
+      if (update.docChanged || update.geometryChanged || update.viewportChanged) {
+        schedulePresenceEdgeCues();
+      }
     }),
     dropCursor(),
     EditorState.allowMultipleSelections.of(true),
@@ -1148,6 +1255,46 @@ defineExpose({
     class="editable-pane"
     :class="{ 'editable-pane--dragging': dragActive, 'editable-pane--measure': measureColumn }"
   >
+    <div
+      v-if="aboveEdgeCues.length"
+      class="editable-pane__presence-edges editable-pane__presence-edges--above"
+    >
+      <UiTooltip
+        v-for="cue in aboveEdgeCues"
+        :key="`${cue.peer}:above`"
+        :text="$t('presence.jumpTo', { name: cue.name })"
+      >
+        <button
+          type="button"
+          class="presence-edge-cue"
+          :style="{ '--peer-color': cue.color }"
+          @click="jumpToPresence(cue.position)"
+        >
+          <MsIcon name="arrow_upward" :size="14" />
+          <PresenceAvatar :name="cue.name" :color="cue.color" :avatar="cue.avatar" size="xs" />
+          <span class="presence-edge-cue__name">{{ cue.name }}</span>
+        </button>
+      </UiTooltip>
+    </div>
+    <div
+      v-if="belowEdgeCues.length"
+      class="editable-pane__presence-edges editable-pane__presence-edges--below"
+    >
+      <button
+        v-for="cue in belowEdgeCues"
+        :key="`${cue.peer}:below`"
+        type="button"
+        class="presence-edge-cue"
+        :style="{ '--peer-color': cue.color }"
+        :title="$t('presence.jumpTo', { name: cue.name })"
+        :aria-label="$t('presence.jumpTo', { name: cue.name })"
+        @click="jumpToPresence(cue.position)"
+      >
+        <PresenceAvatar :name="cue.name" :color="cue.color" :avatar="cue.avatar" size="xs" />
+        <span class="presence-edge-cue__name">{{ cue.name }}</span>
+        <MsIcon name="arrow_downward" :size="14" />
+      </button>
+    </div>
     <div v-if="dragActive" class="editable-pane__drop" aria-hidden="true">
       <span class="editable-pane__drop-line" :style="{ top: `${dropTop}px` }">
         <span class="editable-pane__drop-label">
@@ -1180,6 +1327,67 @@ defineExpose({
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+.editable-pane__presence-edges {
+  position: absolute;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: calc(100% - var(--space-4));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.editable-pane__presence-edges--above {
+  top: var(--space-2);
+}
+
+.editable-pane__presence-edges--below {
+  bottom: var(--space-2);
+}
+
+.presence-edge-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  max-width: 100%;
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  /* border-left: 3px solid var(--peer-color); */
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.presence-edge-cue:hover,
+.presence-edge-cue:focus-visible {
+  background: var(--color-surface-2);
+  border-color: var(--peer-color);
+}
+
+.presence-edge-cue .ms-icon {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.presence-edge-cue__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .editable-pane .cm-editor {
@@ -1400,26 +1608,54 @@ body .cm-editor:not(.cm-focused) .cm-fat-cursor {
   border-bottom: 2px solid var(--cursor-color);
 }
 
+.typbase-remote-cursor-rect {
+  position: absolute;
+  box-sizing: border-box;
+  background-color: color-mix(in srgb, var(--cursor-color) 25%, transparent);
+  border-bottom: 2px solid var(--cursor-color);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.typbase-remote-presence-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Zero-size anchor: presence must not change the line box or caret height. */
 .typbase-remote-cursor-anchor {
   display: inline-block;
   position: relative;
   width: 0;
-  height: 1em;
-  height: 1lh;
+  height: 0;
   vertical-align: baseline;
   pointer-events: none;
 }
 
-/* A peer inside a replaced frame has no source text to point at. The flag
-   anchors at the frame start instead of the hidden source end. */
-.typbase-remote-cursor-anchor--block {
-  vertical-align: top;
+.typbase-remote-cursor-point {
+  position: absolute;
+  width: 0;
+  pointer-events: none;
 }
 
-.typbase-remote-cursor-anchor--block .typbase-remote-cursor-flag {
-  bottom: auto;
+.typbase-remote-cursor-anchor > .typbase-remote-cursor-point {
+  left: 0;
+  bottom: -0.28em;
+  height: 1.35em;
+}
+
+.typbase-remote-cursor-caret {
+  position: absolute;
   top: 0;
-  z-index: 3;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background-color: var(--cursor-color);
+  pointer-events: none;
 }
 
 .typbase-remote-cursor-flag {

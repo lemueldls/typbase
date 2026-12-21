@@ -149,6 +149,21 @@
     "accountSignedInAs": "Angemeldet als {name}",
     "sourceCode": "Quellcode"
   },
+  "presence": {
+    "hereOne": "1 Person hier",
+    "hereOther": "{count} Personen hier",
+    "workspaceOne": "1 Person online",
+    "workspaceOther": "{count} Personen online",
+    "onThisPage": "Auf dieser Seite",
+    "inWorkspace": "Mitwirkende im Workspace",
+    "editing": "Bearbeitet",
+    "viewing": "Liest",
+    "editingPage": "Bearbeitet {title}",
+    "viewingPage": "Liest {title}",
+    "noPage": "Keine Seite geöffnet",
+    "namesOnPage": "{names} auf dieser Seite",
+    "jumpTo": "Zu {name} springen"
+  },
   "pageView": {
     "write": "Schreiben",
     "split": "Geteilt",
