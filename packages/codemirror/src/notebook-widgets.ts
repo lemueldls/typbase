@@ -587,11 +587,7 @@ export interface NotebookDecorateArgs {
   typstState: TypstState;
   locked: boolean;
   readOnly: boolean;
-  /**
-   * Draw the frames. Source mode keeps the cells, the rails, and the attribute
-   * lines but shows the text unrendered, which is what makes it different from
-   * write mode for a notebook.
-   */
+  /** Draw rendered frames and cell outputs. */
   renderFrames: boolean;
   /** The cell the reader is in, which gets an accent rule down its side. */
   activeIndex: number | null;
@@ -691,18 +687,13 @@ export function decorateNotebook(args: NotebookDecorateArgs): Range<Decoration>[
 
     const contentStart = cell.content_start;
     const contentEnd = cell.content_end;
-    const hideSource = (own.collapsed ?? false) || hidesSource(cell.kind);
+    // Kind hiding is a write-mode presentation rule. Collapse stays explicit in split.
+    const hideSource = (own.collapsed ?? false) || (renderFrames && hidesSource(cell.kind));
     if (hideSource && contentEnd > contentStart) {
       decorations.push(Decoration.replace({}).range(contentStart, contentEnd));
     }
 
-    if (!renderFrames) {
-      // Source and split editing still get the cell's diagnostics under it,
-      // because there is no lint gutter in a notebook.
-      pushDiagnostics(decorations, state, cell, diagnostics);
-
-      return;
-    }
+    if (!renderFrames) return;
 
     if (hideSource) {
       pushDiagnostics(decorations, state, cell, diagnostics);

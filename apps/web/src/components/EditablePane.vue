@@ -90,7 +90,7 @@ const props = defineProps<{
   prelude: TextRef;
   /**
    * Render the frames, or show plain source. Write mode renders inline previews
-   * and source mode does not, for a document and for a notebook alike.
+   * and source and split do not, for a document and for a notebook alike.
    */
   wysiwyg: boolean;
   /** Inline renderer: paged SVG or HTML flow items. Defaults to SVG. */
@@ -99,11 +99,7 @@ const props = defineProps<{
   splitLines?: boolean;
   /** Apply the workspace's document chrome to HTML previews. */
   documentStyle?: boolean;
-  /**
-   * Notebook cell rendering. Set for a notebook page in every editable mode, so
-   * it is not a mode switch on its own: `wysiwyg` still decides whether the
-   * frames are drawn.
-   */
+  /** Notebook cell rendering. */
   notebook?: NotebookOptions;
   /**
    * Engine failed: install only engine-free extensions so the user keeps
@@ -704,9 +700,7 @@ onBeforeUnmount(() => {
   testApi.fileId = null;
 });
 
-// Write, notebook, and source mode need different extension sets. Rebuild on
-// switch. The notebook prop's identity is stable per page, so only the mode
-// flag matters. Degraded drops the engine-backed set entirely.
+// Write, notebook, and source mode need different extension sets.
 watch(
   () => `${props.wysiwyg}:${Boolean(props.notebook)}:${Boolean(props.degraded)}`,
   () => {

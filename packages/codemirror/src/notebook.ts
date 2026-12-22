@@ -15,7 +15,7 @@ export function rendersInPlace(kind: NotebookCellType): boolean {
   return kind === "prose";
 }
 
-/** True when the cell's source is not part of what the reader sees. */
+/** True when write mode hides the cell's source in favor of rendered output. */
 export function hidesSource(kind: NotebookCellType): boolean {
   return kind === "log" || kind === "hidden";
 }

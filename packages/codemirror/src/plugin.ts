@@ -80,11 +80,7 @@ export const typstEditingExtensions: Extension = [
 ];
 
 export interface TypstPluginOptions {
-  /**
-   * Called when Typst needs a source, file, or package that is not loaded
-   * yet. Return true when the request caused the world to change, so the
-   * editor recompiles.
-   */
+  /** Called when Typst needs a source, file, or package that is not loaded. */
   onRequests?: TypstRequestHandler;
   /** Which renderer to use. HTML uses flow items and positioned math. */
   renderer?: "svg" | "html";
@@ -92,22 +88,11 @@ export interface TypstPluginOptions {
   splitLines?: boolean;
   /** The revision of the document. */
   revision?: () => string | number | undefined;
-  /**
-   * Called when a compile into the wasm instance threw. On wasm32 a panic
-   * aborts the instance, so the host must recreate `typstState` and remount
-   * the editor. The plugin drops the decorations for the failed pass.
-   */
+  /** Called when a compile into the wasm instance threw. */
   onPanic?: (fileId: FileId) => void;
-  /**
-   * Called after a compile pass succeeds. The host resets its health and
-   * heap watchdog on it.
-   */
+  /** Called after a compile pass succeeds. */
   onCompile?: () => void;
-  /**
-   * Opens a link clicked inside a rendered frame. Defaults to a new browser
-   * tab. The app passes its Tauri-aware opener, which confirms through the
-   * app dialog first.
-   */
+  /** Opens a link clicked inside a rendered frame. */
   onExternalLink?: (url: string) => void;
   /** Opens standard library docs for a Mod+clicked built-in. */
   onSymbolDocs?: (docs: TypstDocs) => void;
@@ -117,17 +102,9 @@ export interface TypstPluginOptions {
   onNavigatePlugin?: (instanceId: string) => void;
   /** Apply the app's document chrome. Defaults to true. */
   documentStyle?: boolean;
-  /**
-   * Cell rendering and cell commands. When set, the editor behaves like a
-   * notebook: prose cells render inline, code cells render below, and the
-   * notebook keymap takes precedence over the line editing bindings.
-   */
+  /** Cell rendering and cell commands. */
   notebook?: NotebookOptions;
-  /**
-   * Draw the frames, or show plain source. Defaults to true. A notebook page in
-   * source mode passes false: the cells and their rails stay, but nothing is
-   * rendered, which is the only difference between its write and source modes.
-   */
+  /** Draw the frames, or show plain source. */
   renderFrames?: boolean;
   /** Takes over source paint from the view plugin. */
   onSourceStyles?: (styles: readonly SourceStyleSpan[], doc: string) => void;

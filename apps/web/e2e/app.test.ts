@@ -1509,6 +1509,9 @@ describe("typbase app", async () => {
         "#let n = 6 * 7",
         "#n",
         "",
+        "//% kind=log",
+        "logged line",
+        "",
       ].join("\n"),
     });
     await showPage(page, id, "write");
@@ -1519,32 +1522,45 @@ describe("typbase app", async () => {
 
       return page.evaluate(() => ({
         rails: document.querySelectorAll(".tb-cell-rail").length,
+        separators: document.querySelectorAll(".tb-cell-separator").length,
+        toolbar: document.querySelectorAll(".notebook-toolbar").length,
         editorFrames: document.querySelectorAll(".typst-render").length,
         previewFrames: document.querySelectorAll(".paged-preview svg").length,
+        source: (document.querySelector(".cm-content") as HTMLElement | null)?.innerText ?? "",
       }));
     };
 
     // Write mode renders into the editor, inline for prose and below for code.
     const write = await counts();
-    expect(write.rails).toBe(3);
+    expect(write.rails).toBe(4);
     expect(write.editorFrames).toBeGreaterThan(0);
     expect(write.previewFrames).toBe(0);
+    expect(write.source).not.toContain("#set document");
+    expect(write.source).not.toContain("logged line");
 
-    // Source mode keeps the cells and the rails but renders nothing, which is the
-    // only thing that separates it from write mode. It used to be byte for byte
-    // identical, because the pane attached the notebook plugin on `notebook`
-    // alone and never asked the mode.
+    // Source mode is plain source: no cell chrome, and hidden/log cells stay
+    // editable instead of being replaced.
     await page.evaluate(() => window.__typbase.setMode("source"));
     const source = await counts();
-    expect(source.rails).toBe(3);
+    expect(source.rails).toBe(0);
+    expect(source.separators).toBe(0);
+    expect(source.toolbar).toBe(0);
     expect(source.editorFrames).toBe(0);
+    expect(source.previewFrames).toBe(0);
+    expect(source.source).toContain("#set document");
+    expect(source.source).toContain("logged line");
 
-    // Split mode leaves the frames to the preview pane.
+    // Split mode keeps the cell chrome and full source in the editor, and
+    // leaves rendered output to the preview pane.
     await page.evaluate(() => window.__typbase.setMode("split"));
     const split = await counts();
-    expect(split.rails).toBe(3);
+    expect(split.rails).toBe(4);
+    expect(split.separators).toBe(3);
+    expect(split.toolbar).toBe(1);
     expect(split.editorFrames).toBe(0);
     expect(split.previewFrames).toBeGreaterThan(0);
+    expect(split.source).toContain("#set document");
+    expect(split.source).toContain("logged line");
 
     await page.close();
   });
@@ -1831,9 +1847,9 @@ describe("typbase app", async () => {
         );
 
         return {
-          gutter: document.querySelectorAll(".cm-gutter-lint").length,
-          markers: document.querySelectorAll(".cm-lint-marker").length,
-          markerTop: top(document.querySelector(".cm-lint-marker-error")),
+          gutter: document.querySelectorAll(".typst-lint-gutter").length,
+          markers: document.querySelectorAll(".typst-lint-gutter .cm-lint-marker").length,
+          markerTop: top(document.querySelector(".typst-lint-gutter .cm-lint-marker-error")),
           errorTop: top(errorLine ?? null),
           messages: [...document.querySelectorAll(".tb-cell-diagnostic")].map((el) =>
             el.textContent?.trim(),
@@ -1852,7 +1868,7 @@ describe("typbase app", async () => {
 
     // The gutter marker is a severity bar again, not a dot.
     const bar = await page.evaluate(() => {
-      const marker = document.querySelector(".cm-lint-marker-error");
+      const marker = document.querySelector(".typst-lint-gutter .cm-lint-marker-error");
       if (!marker) return null;
       const style = getComputedStyle(marker, "::after");
 
@@ -1860,30 +1876,23 @@ describe("typbase app", async () => {
     });
     expect(bar).toEqual({ width: "2px", radius: "0px" });
 
-    // Hovering the marker opens the gutter tooltip, which is the list itself
-    // rather than a hover section. It still needs the same inset.
-    await page.locator(".cm-lint-marker-error").hover();
-    await page.waitForSelector(".cm-tooltip-lint", { timeout: 10_000 });
-    const tooltipPadding = await page
-      .locator(".cm-tooltip-lint")
-      .evaluate((el) => getComputedStyle(el).padding);
-    expect(tooltipPadding).toBe("8px 10px");
+    // The visible gutter marker carries the diagnostic message.
+    expect(
+      await page.locator(".typst-lint-gutter .cm-lint-marker-error").getAttribute("aria-label"),
+    ).toContain("unknown variable");
 
     await page.evaluate(() => window.__typbase.setMode("source"));
-    await expect
-      .poll(
-        async () => {
-          const state = await check();
-
-          return state.messages.some((message) => message?.includes("unknown variable"));
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(true);
+    await expect.poll(async () => (await check()).markers, { timeout: 30_000 }).toBe(1);
     const source = await check();
     expect(source.gutter).toBe(1);
     expect(source.markers).toBe(1);
     expect(source.markerTop).toBe(source.errorTop);
+    // Plain source mode drops the inline cell widgets. The gutter marker is
+    // still the diagnostic.
+    expect(source.messages).toEqual([]);
+    expect(
+      await page.locator(".typst-lint-gutter .cm-lint-marker-error").getAttribute("aria-label"),
+    ).toContain("unknown variable");
 
     await page.close();
   });

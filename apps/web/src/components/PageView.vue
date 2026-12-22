@@ -191,6 +191,12 @@ useEventListener("keydown", onFindKeydown, { capture: true });
 const notebookSession = createNotebookSession();
 const notebookController = shallowRef<NotebookController>();
 
+const notebookEditing = computed(
+  () =>
+    meta.value?.kind === "notebook" &&
+    (props.modelValue === "write" || props.modelValue === "split"),
+);
+
 const notebookLabels = computed<NotebookLabels>(() => ({
   code: t("notebook.code"),
   prose: t("notebook.prose"),
@@ -2490,7 +2496,7 @@ function onModeKeydown(event: KeyboardEvent) {
     </div>
 
     <NotebookToolbar
-      v-if="store && meta?.kind === 'notebook' && modelValue !== 'read'"
+      v-if="store && notebookEditing"
       :session="notebookSession"
       :disabled="!ready || degraded || store.readOnly || atprotoStatus.readOnly"
       @add-cell="addNotebookCell"
@@ -2540,7 +2546,7 @@ function onModeKeydown(event: KeyboardEvent) {
           :renderer="pageRenderer"
           :split-lines="splitLines"
           :document-style="documentStyle"
-          :notebook="meta?.kind === 'notebook' ? notebookController?.options : undefined"
+          :notebook="notebookEditing ? notebookController?.options : undefined"
           :degraded="degraded"
           :read-only="store?.readOnly || atprotoStatus.readOnly"
           :spellcheck="spellcheckMode"
