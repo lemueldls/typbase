@@ -78,10 +78,10 @@ fn code_highlight_html_tags_functions_and_strings() {
 fn code_highlight_html_keeps_module_reprs_as_text() {
     assert_eq!(
         crate::state::highlight_code_html("<module>"),
-        "<code>&lt;module&gt;</code>",
+        "<code><span class=\"typ-mod\">&lt;module&gt;</span></code>",
     );
     assert_eq!(
         crate::state::highlight_code_html("<module global>"),
-        "<code>&lt;module global&gt;</code>",
+        "<code><span class=\"typ-mod\">&lt;module global&gt;</span></code>",
     );
 }

@@ -73,7 +73,7 @@ impl HighlightClass {
 /// Highlight a Typst code snippet to HTML with `typ-*` classes.
 pub(crate) fn highlight_code_html(code: &str) -> String {
     // Module reprs look like `<module name>` labels but are values, not code.
-    if code.starts_with("<module ") && code.ends_with('>') {
+    if code.starts_with("<module") && code.ends_with('>') {
         let mut escaped = String::with_capacity(code.len());
         for ch in code.chars() {
             match ch {
@@ -86,7 +86,7 @@ pub(crate) fn highlight_code_html(code: &str) -> String {
             }
         }
 
-        return format!("<code><span class=\"typ-module\">{escaped}</span></code>");
+        return format!("<code><span class=\"typ-mod\">{escaped}</span></code>");
     }
 
     typst_syntax::highlight_html(&typst_syntax::parse_code(code))
