@@ -166,18 +166,12 @@ async function main() {
   const pages = await page.evaluate(() =>
     window.__typbase.store.listPages().map((entry) => ({ id: entry.id, title: entry.title })),
   );
-  const readingListId = pages.find((entry) => entry.title === "Reading list")?.id;
-  if (!readingListId) throw new Error("seed missing Reading list page");
+  const readingsId = pages.find((entry) => entry.title === "Finished reading")?.id;
+  if (!readingsId) throw new Error("seed missing Finished reading page");
   const pageIds = pages.map((entry) => entry.id);
-  await preloadPages(
-    page,
-    [...pageIds.filter((id) => id !== ids.home), ids.home],
-    ["write", "split"],
-  );
-  await preloadPages(page, [ids.home], ["write"]);
-  // Stage the opening frame and let the final preload mode switch land before
-  // the trim starts. Otherwise the pre-roll can catch the previous split view.
-  await show(page, ids.home, "write");
+  await preloadPages(page, [...pageIds.filter((id) => id !== ids.home), ids.home], ["write"]);
+  // await preloadPages(page, [ids.home], ["split"]);
+  await show(page, ids.home, "split");
   await pause(page, 400);
 
   const start = Date.now();
@@ -185,7 +179,7 @@ async function main() {
   try {
     // await titleCard(page);
     await pause(page, 300);
-    await clickMode(page, "Split");
+    await clickMode(page, "Write");
     await pause(page, 350);
 
     // Navigate by clicking a page in the sidebar.
@@ -198,15 +192,15 @@ async function main() {
     await pause(page, 120);
     await clickWithCursor(page, countLine, { pause: 220 });
     await page.keyboard.press("End");
-    await page.keyboard.press("Backspace");
+    await pause(page, 180);
+    await page.keyboard.press("Shift+ArrowLeft");
+    await pause(page, 180);
     await page.keyboard.type("12", { delay: 140 });
     await pause(page, 650);
 
     await hoverToken(page, "#count", 600);
 
-    // Write mode: completion from the document. Add a sentence that uses the
-    // function defined above, so the edit reads like part of the note.
-    await clickMode(page, "Write");
+    // await clickMode(page, "Write");
     await pause(page, 200);
     await page.evaluate(() => {
       const api = window.__typbase;
@@ -227,8 +221,8 @@ async function main() {
     await pause(page, 450);
 
     // Hover info: the computed bindings, not just function docs.
-    await hoverToken(page, "nums", 600);
-    await hoverToken(page, "fib", 600);
+    // await hoverToken(page, "nums", 600);
+    // await hoverToken(page, "fib", 600);
     // await page.evaluate(() => {
     //   const api = window.__typbase;
     //   const doc = api.view.state.doc.toString();
@@ -250,7 +244,7 @@ async function main() {
       .first();
     await numbering.scrollIntoViewIfNeeded();
     await clickWithCursor(page, numbering, { pause: 180 });
-    await pause(page, 120);
+    await pause(page, 250);
     await page.keyboard.press("Home");
     await pause(page, 250);
     await page.keyboard.press("Enter");
@@ -298,7 +292,7 @@ async function main() {
     });
     await pause(page, 850);
     await page.keyboard.type("$", { delay: 60 });
-    await pause(page, 600);
+    await pause(page, 350);
     await page.keyboard.type(" as $n$ grows.", { delay: 60 });
     await page.keyboard.press("Enter");
     await pause(page, 600);
@@ -335,9 +329,14 @@ async function main() {
     // await page.keyboard.press("Escape");
     // await pause(page, 700);
 
-    // Reading list: wikilink completion for an existing page and an alias,
-    // then follow the also-linked notebook.
-    await clickSidebar(page, "Reading list");
+    await clickSidebar(page, "Finished reading");
+
+    await clickWithCursor(page, page.locator('[aria-label="More actions"]').first());
+    await pause(page, 250);
+    await clickWithCursor(page, page.getByRole("menuitem", { name: "Backlinks" }));
+    await page.waitForSelector(".links", { timeout: 15_000 }).catch(() => {});
+    await pause(page, 1200);
+
     await page.evaluate(() => {
       const api = window.__typbase;
       const doc = api.view.state.doc.toString();
@@ -346,17 +345,19 @@ async function main() {
       api.view.focus();
     });
     await pause(page, 150);
-    await page.keyboard.press("Enter");
-    await pause(page, 120);
-    await page.keyboard.type("See also: [[T", { delay: 70 });
+    // await page.keyboard.press("Enter");
+    // await pause(page, 120);
+    // await page.keyboard.type("See also: [[T", { delay: 70 });
+    // await pause(page, 1100);
+    // await page.keyboard.type("hin lens", { delay: 65 });
+    // await pause(page, 450);
+    // await page.keyboard.type("|lens notes", { delay: 65 });
+    await page.keyboard.type("- [[At", { delay: 65 });
     await pause(page, 1100);
-    await page.keyboard.type("hin lens", { delay: 65 });
-    await pause(page, 450);
-    await page.keyboard.type("|lens notes", { delay: 65 });
-    await pause(page, 1000);
+    await page.keyboard.type("tention", { delay: 140 });
+    // await pause(page, 1000);
     await page.keyboard.press("Enter");
-    await pause(page, 700);
-    // Leave the paragraph so it renders with the new links.
+    await pause(page, 450);
     await page.keyboard.press("Enter");
     await pause(page, 700);
 
@@ -375,12 +376,6 @@ async function main() {
     await pause(page, 1100);
     // await moveCursor(page, VIEWPORT.width - 90, VIEWPORT.height - 120, { duration: 260 });
     // await pause(page, 300);
-
-    await clickWithCursor(page, page.locator('[aria-label="More actions"]').first());
-    await pause(page, 250);
-    await clickWithCursor(page, page.getByRole("menuitem", { name: "Backlinks" }));
-    await page.waitForSelector(".links", { timeout: 15_000 }).catch(() => {});
-    await pause(page, 1200);
 
     // The panel's hub button opens the graph rooted at the open page, which
     // flips local mode on. Uncheck it so the clip ends on the whole workspace.

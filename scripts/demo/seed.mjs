@@ -93,7 +93,7 @@ function isoDay(offset) {
 
 const DAILY_LINES = [
   "Read the attention paper and wrote up the notebook.",
-  "Added the reading list and linked the notes.",
+  "Logged the completed notebooks and linked the notes.",
   "Cleaned up the daily note template.",
   "",
 ];
@@ -137,22 +137,24 @@ export async function seedWorkspace(page, { workspaceId }) {
         content: attention,
       });
 
-      const readingList = [
-        "= Reading list",
+      const lensPage = await store.createPage({ title: "Thin lens", content: lens });
+
+      const completedReadings = [
+        "= Finished reading",
         "",
-        "Papers to work through, one notebook each.",
+        "Completed reading so far.",
         "",
-        `- #typbase.page-link("${attentionPage.id}")`,
+        // `- #typbase.page-link("${attentionPage.id}")`,
+        `- #typbase.page-link("${lensPage.id}")`,
         "",
       ].join("\n");
 
       const homePage = await store.createPage({ title: "Home", content: home });
       const fibonacciPage = await store.createPage({ title: "Fibonacci", content: fibonacci });
-      const lensPage = await store.createPage({ title: "Thin lens", content: lens });
       await store.createPage({
-        title: "Reading list",
+        title: "Finished reading",
         categoryId: category.id,
-        content: readingList,
+        content: completedReadings,
       });
 
       for (const [date, prose] of daily) {
