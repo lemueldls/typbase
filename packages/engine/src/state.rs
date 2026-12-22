@@ -70,6 +70,28 @@ impl HighlightClass {
     }
 }
 
+/// Highlight a Typst code snippet to HTML with `typ-*` classes.
+pub(crate) fn highlight_code_html(code: &str) -> String {
+    // Module reprs look like `<module name>` labels but are values, not code.
+    if code.starts_with("<module ") && code.ends_with('>') {
+        let mut escaped = String::with_capacity(code.len());
+        for ch in code.chars() {
+            match ch {
+                '&' => escaped.push_str("&amp;"),
+                '<' => escaped.push_str("&lt;"),
+                '>' => escaped.push_str("&gt;"),
+                '\'' => escaped.push_str("&#39;"),
+                '"' => escaped.push_str("&quot;"),
+                _ => escaped.push(ch),
+            }
+        }
+
+        return format!("<code><span class=\"typ-module\">{escaped}</span></code>");
+    }
+
+    typst_syntax::highlight_html(&typst_syntax::parse_code(code))
+}
+
 /// Highlight class for one syntax node.
 pub(crate) fn highlight_class(node: &LinkedNode) -> Option<HighlightClass> {
     if let Some(tag) = typst_syntax::highlight(node) {
@@ -959,6 +981,12 @@ impl TypstState {
         true
     }
 
+    /// Highlight a Typst code snippet, such as a completion detail, to HTML.
+    #[wasm_bindgen(js_name = "highlightCodeHtml")]
+    pub fn highlight_code_html(&self, code: &str) -> String {
+        highlight_code_html(code)
+    }
+
     #[wasm_bindgen]
     pub fn highlight(
         &mut self,
@@ -1117,13 +1145,7 @@ impl TypstState {
             tooltip.map(|tooltip| {
                 match tooltip {
                     Tooltip::Text(text) => text.to_string(),
-                    Tooltip::Code(code) => {
-                        if code.starts_with('<') && code.ends_with('>') {
-                            code.to_string()
-                        } else {
-                            typst_syntax::highlight_html(&typst_syntax::parse_code(&code))
-                        }
-                    }
+                    Tooltip::Code(code) => highlight_code_html(&code),
                 }
             })
         })();

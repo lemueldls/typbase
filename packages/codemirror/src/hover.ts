@@ -26,13 +26,9 @@ export const typstHoverTooltip = (fileId: FileId, typstState: TypstState) =>
             const div = document.createElement("div");
 
             if (tooltip.startsWith("<code>")) {
-              div.innerHTML =
-                "<pre>" +
-                tooltip.replace(
-                  /span data-tag=(\w+)/g,
-                  (_match, tag) => `span class="${"typ-" + tag}"`,
-                ) +
-                "</pre>";
+              const pre = document.createElement("pre");
+              pre.innerHTML = tooltip;
+              div.appendChild(pre);
             } else parseBackticks(tooltip, div);
 
             return { dom: div };

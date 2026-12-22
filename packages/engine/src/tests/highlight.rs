@@ -65,3 +65,23 @@ fn math_operators_and_brackets_stay_untagged() {
 fn multi_letter_math_names_keep_their_tag() {
     assert!(has(&classes("$sin x$"), "sin", "typ-pol"));
 }
+
+#[test]
+fn code_highlight_html_tags_functions_and_strings() {
+    let html = crate::state::highlight_code_html("rgb(\"#ff4136\")");
+
+    assert!(html.contains("class=\"typ-func\">rgb</span>"));
+    assert!(html.contains("class=\"typ-str\">&quot;#ff4136&quot;</span>"));
+}
+
+#[test]
+fn code_highlight_html_keeps_module_reprs_as_text() {
+    assert_eq!(
+        crate::state::highlight_code_html("<module>"),
+        "<code>&lt;module&gt;</code>",
+    );
+    assert_eq!(
+        crate::state::highlight_code_html("<module global>"),
+        "<code>&lt;module global&gt;</code>",
+    );
+}

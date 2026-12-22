@@ -30,6 +30,23 @@ function displayImageName(label: string): string {
   return hash.length > 12 ? `${hash.slice(0, 12)}…${extension}` : label;
 }
 
+function codeInfo(detail: string, typstState: TypstState): Completion["info"] {
+  return () => {
+    try {
+      const html = typstState.highlightCodeHtml(detail);
+
+      const codeBlock = document.createElement("pre");
+      codeBlock.innerHTML = html;
+
+      return codeBlock;
+    } catch (error) {
+      console.error("[typst] completion highlight panicked:", error);
+
+      return document.createTextNode(detail);
+    }
+  };
+}
+
 function imageInfo(
   reference: string,
   detail: string | undefined,
@@ -94,15 +111,19 @@ export async function autocomplete(
     options: completions.map((completion) => {
       const type = typeof completion.type === "object" ? "symbol" : completion.type;
       const apply = completion.apply;
-      const blob = imagePreview && apply?.startsWith(BLOB_REFERENCE) ? apply : undefined;
+      const blobReference = apply?.startsWith(BLOB_REFERENCE) === true;
+      const blob = imagePreview && blobReference ? apply : undefined;
+      const detail = completion.detail;
       const complete: Completion = {
         type,
         apply,
         label: completion.label,
         info:
           blob && imagePreview
-            ? imageInfo(blob, completion.detail, imagePreview)
-            : completion.detail,
+            ? imageInfo(blob, detail, imagePreview)
+            : detail && type === "constant" && !blobReference
+              ? codeInfo(detail, typstState)
+              : detail,
       };
       if (blob) complete.displayLabel = displayImageName(completion.label);
 
