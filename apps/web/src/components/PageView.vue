@@ -150,6 +150,7 @@ const linksOpen = computed({
 const assetsOpen = ref(false);
 const exportOpen = ref(false);
 const publishOpen = ref(false);
+const detailsOpen = ref(false);
 
 // The toolbar drops its action buttons into the overflow menu when the pane is
 // narrow. Observed on the pane, not a viewport media query: expanding the
@@ -782,6 +783,7 @@ const wikilinks = computed<WikilinkOptions>(() => ({
       id: page.id,
       title: page.title,
       path: page.path,
+      aliases: page.aliases ?? [],
     })),
   createPage: async (title) => {
     const current = workspace.value;
@@ -2298,6 +2300,12 @@ function onModeKeydown(event: KeyboardEvent) {
         />
 
         <PublishDialog v-if="store" v-model:open="publishOpen" :page-id="pageId" :store="store" />
+        <PageDetailsDialog
+          v-if="store"
+          v-model:open="detailsOpen"
+          :page-id="pageId"
+          :store="store"
+        />
 
         <FontPackDialog
           v-model:open="fontPackDialogOpen"
@@ -2430,6 +2438,15 @@ function onModeKeydown(event: KeyboardEvent) {
           </UiMenuItem>
 
           <UiMenuSeparator />
+
+          <UiMenuItem
+            v-if="store"
+            icon="edit_note"
+            :disabled="atprotoStatus.readOnly || store.readOnly"
+            @select="detailsOpen = true"
+          >
+            {{ $t("pageView.details") }}
+          </UiMenuItem>
 
           <UiMenuItem
             v-if="store && atprotoStatus.signedIn"

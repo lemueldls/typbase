@@ -23,6 +23,14 @@ export interface PageMeta {
   kind: PageKind;
   categoryId: string | null;
   tags: string[];
+  /** Alternate titles that resolve to this page. */
+  aliases?: string[];
+  /** Short summary for sites, previews, and records. */
+  description?: string;
+  /** BCP-47 language tag. Empty inherits the workspace locale. */
+  lang?: string | null;
+  /** Cover image URL for social cards and exports. */
+  cover?: string | null;
   createdAt: number;
   updatedAt: number;
   /**

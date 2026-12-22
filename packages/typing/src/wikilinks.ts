@@ -18,6 +18,8 @@ export interface WikilinkPage {
   id: string;
   title: string;
   path: string;
+  /** Other titles that should match this page. */
+  aliases?: readonly string[];
 }
 
 /** Finds an open or closed page-link or embed snippet around the cursor. */
@@ -79,13 +81,19 @@ export function rankWikilinkPages<T extends WikilinkPage>(pages: readonly T[], q
     }
     const title = (page.title || page.path).toLocaleLowerCase();
     const path = page.path.toLocaleLowerCase();
+    const id = page.id.toLocaleLowerCase();
+    const aliases = (page.aliases ?? []).map((alias) => alias.toLocaleLowerCase());
     let score = 0;
-    if (title === needle || page.id.toLocaleLowerCase() === needle) score = 0;
+    if (title === needle || id === needle || aliases.includes(needle)) score = 0;
     else if (title.startsWith(needle)) score = 10 + title.length - needle.length;
-    else if (title.includes(needle)) score = 20 + title.indexOf(needle);
-    else if (path.includes(needle)) score = 30 + path.indexOf(needle);
-    else if (page.id.toLocaleLowerCase().includes(needle)) score = 40;
-    else continue;
+    else {
+      const alias = bestAliasScore(aliases, needle);
+      if (alias !== null) score = alias;
+      else if (title.includes(needle)) score = 20 + title.indexOf(needle);
+      else if (path.includes(needle)) score = 30 + path.indexOf(needle);
+      else if (id.includes(needle)) score = 40;
+      else continue;
+    }
     scored.push({ page, score });
   }
 
@@ -96,4 +104,17 @@ export function rankWikilinkPages<T extends WikilinkPage>(pages: readonly T[], q
         (left.page.title || left.page.path).localeCompare(right.page.title || right.page.path),
     )
     .map((entry) => entry.page);
+}
+
+function bestAliasScore(aliases: readonly string[], needle: string): number | null {
+  let best: number | null = null;
+  for (const alias of aliases) {
+    let score: number | null = null;
+    if (alias.startsWith(needle)) score = 15 + alias.length - needle.length;
+    else if (alias.includes(needle)) score = 25 + alias.indexOf(needle);
+    if (score === null) continue;
+    if (best === null || score < best) best = score;
+  }
+
+  return best;
 }

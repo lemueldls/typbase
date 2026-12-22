@@ -14,7 +14,7 @@ import {
 } from "../../../packages/typing/src/wikilinks";
 
 const pages = [
-  { id: "home", title: "Home", path: "pages/home.typ" },
+  { id: "home", title: "Home", path: "pages/home.typ", aliases: ["Start", "Old Home"] },
   { id: "today", title: "Today", path: "daily/2026-12-18.typ" },
 ];
 
@@ -77,6 +77,8 @@ describe("wikilink snippets", () => {
   it("ranks exact and prefix page matches before the rest", () => {
     expect(rankWikilinkPages(pages, "home").map((page) => page.id)).toEqual(["home"]);
     expect(rankWikilinkPages(pages, "to").map((page) => page.id)).toEqual(["today"]);
+    expect(rankWikilinkPages(pages, "start").map((page) => page.id)).toEqual(["home"]);
+    expect(rankWikilinkPages(pages, "old").map((page) => page.id)).toEqual(["home"]);
   });
 
   it("formats a page link with an optional alias", () => {
@@ -135,7 +137,7 @@ describe("wikilink snippets", () => {
     expect(typedResult).toBeNull();
   });
 
-  it("hides create when an exact page title already matches", () => {
+  it("hides create when an exact page title or alias already matches", () => {
     const state = EditorState.create({ doc: "[[Home]]" });
     const context = new CompletionContext(state, 6, false);
     const result = wikilinkCompletion(context, {
@@ -143,6 +145,25 @@ describe("wikilink snippets", () => {
       createPage: () => pages[0]!,
     });
     expect(result?.options.map((option) => option.label)).toEqual(["Home"]);
+
+    const aliasState = EditorState.create({ doc: "[[Start]]" });
+    const aliasContext = new CompletionContext(aliasState, 7, false);
+    const aliasResult = wikilinkCompletion(aliasContext, {
+      pages: () => pages,
+      createPage: () => pages[1]!,
+    });
+    expect(aliasResult?.options.map((option) => option.label)).toEqual(["Home"]);
+  });
+
+  it("matches aliases and shows them in the detail", () => {
+    const state = EditorState.create({ doc: "[[Old]]" });
+    const context = new CompletionContext(state, 5, false);
+    const result = wikilinkCompletion(context, {
+      pages: () => pages,
+      createPage: () => pages[0]!,
+    });
+    expect(result?.options[0]?.label).toBe("Home");
+    expect(result?.options[0]?.detail).toContain("Old Home");
   });
 
   it("skips completion outside prose when a prose check rejects the position", () => {

@@ -4,7 +4,7 @@ import type { SiteSettings } from "@typbase/typing";
 import type { SiteBuildNavigationGroup } from "~/lib/site/build";
 
 import { PROJECT_URL } from "~/lib/projectLinks";
-import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogLocale } from "~/lib/site/social";
+import { ogLocale } from "~/lib/site/social";
 import { absoluteUrl, relativeUrl } from "~/lib/site/urls";
 
 export interface SiteTocEntry {
@@ -34,6 +34,9 @@ const props = defineProps<{
   updatedAt?: number;
   ogImage?: string;
   ogImageAlt?: string;
+  ogImageType?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   ogType?: "article" | "website";
   noindex?: boolean;
 }>();
@@ -70,8 +73,6 @@ const publishedIso = computed(() =>
 );
 const updatedIso = computed(() => (props.updatedAt ? new Date(props.updatedAt).toISOString() : ""));
 const imageAlt = computed(() => props.ogImageAlt || `${props.title} · ${props.name}`);
-const imageWidth = String(OG_IMAGE_WIDTH);
-const imageHeight = String(OG_IMAGE_HEIGHT);
 const locale = computed(() => ogLocale(props.lang));
 const themeStorageKey = computed(() => `typbase:site-theme:${props.themeKey}`);
 const themeLabel = computed(() => (props.defaultTheme === "dark" ? "Light" : "Dark"));
@@ -98,9 +99,17 @@ const themeInitScript = computed(
       <meta property="og:site_name" :content="name" />
       <meta property="og:locale" :content="locale" />
       <meta v-if="ogImage" property="og:image" :content="ogImage" />
-      <meta v-if="ogImage" property="og:image:type" content="image/png" />
-      <meta v-if="ogImage" property="og:image:width" :content="imageWidth" />
-      <meta v-if="ogImage" property="og:image:height" :content="imageHeight" />
+      <meta v-if="ogImage && ogImageType" property="og:image:type" :content="ogImageType" />
+      <meta
+        v-if="ogImage && ogImageWidth"
+        property="og:image:width"
+        :content="String(ogImageWidth)"
+      />
+      <meta
+        v-if="ogImage && ogImageHeight"
+        property="og:image:height"
+        :content="String(ogImageHeight)"
+      />
       <meta v-if="ogImage" property="og:image:alt" :content="imageAlt" />
       <meta v-if="publishedIso" property="article:published_time" :content="publishedIso" />
       <meta v-if="updatedIso" property="article:modified_time" :content="updatedIso" />

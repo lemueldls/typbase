@@ -27,6 +27,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: "select"): void;
   (e: "rename"): void;
+  (e: "editDetails"): void;
   (e: "setHome"): void;
   (e: "setCategory", categoryId: string | null): void;
   (e: "setSiteVisibility", visibility: SiteVisibility): void;
@@ -93,6 +94,9 @@ async function copyId(): Promise<void> {
 
       <UiMenuItem icon="edit" :disabled="readOnly" @select="emit('rename')">
         {{ $t("common.rename") }}
+      </UiMenuItem>
+      <UiMenuItem icon="edit_note" :disabled="readOnly" @select="emit('editDetails')">
+        {{ $t("pageView.details") }}
       </UiMenuItem>
       <UiMenuItem icon="content_copy" @select="copyId">{{ $t("common.copyId") }}</UiMenuItem>
       <UiMenuItem

@@ -30,27 +30,38 @@ export function wikilinkCompletion(
   if (isProse && !isProse(text, context.pos)) return null;
 
   const pages = options.pages();
-  const matches = rankWikilinkPages(pages, match.query);
-  const completions: Completion[] = matches.map((page) => ({
-    label: page.title || page.path,
-    detail: page.path,
-    type: "page",
-    apply(view: EditorView, completion: Completion, from: number, to: number) {
-      const insert = match.embed ? formatEmbed(page.id) : formatPageLink(page.id, match.alias);
-      view.dispatch({
-        changes: { from, to, insert },
-        selection: { anchor: from + insert.length },
-        annotations: pickedCompletion.of(completion),
-        userEvent: "input.complete",
-      });
-    },
-  }));
-
   const needle = match.query.toLocaleLowerCase();
+  const matches = rankWikilinkPages(pages, match.query);
+  const completions: Completion[] = matches.map((page) => {
+    const alias = needle
+      ? (page.aliases ?? []).find(
+          (entry) =>
+            entry.toLocaleLowerCase() === needle || entry.toLocaleLowerCase().includes(needle),
+        )
+      : undefined;
+
+    return {
+      label: page.title || page.path,
+      detail: alias,
+      info: page.path,
+      type: "page",
+      apply(view: EditorView, completion: Completion, from: number, to: number) {
+        const insert = match.embed ? formatEmbed(page.id) : formatPageLink(page.id, match.alias);
+        view.dispatch({
+          changes: { from, to, insert },
+          selection: { anchor: from + insert.length },
+          annotations: pickedCompletion.of(completion),
+          userEvent: "input.complete",
+        });
+      },
+    };
+  });
+
   const exact = matches.some(
     (page) =>
       (page.title || page.path).toLocaleLowerCase() === needle ||
-      page.id.toLocaleLowerCase() === needle,
+      page.id.toLocaleLowerCase() === needle ||
+      (page.aliases ?? []).some((alias) => alias.toLocaleLowerCase() === needle),
   );
   const create = options.createPage;
   if (!match.embed && create && match.query && !exact && options.canCreatePage?.() !== false) {

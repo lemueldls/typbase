@@ -327,6 +327,59 @@ export interface CreatePageInput {
   kind?: PageKind;
   /** Typst source. Defaults to a `= Title` heading (or the notebook template). */
   content?: string;
+  tags?: string[];
+  aliases?: string[];
+  description?: string;
+  lang?: string | null;
+  cover?: string | null;
+}
+
+/** Page fields that are not identity or ordering. */
+export interface PageDetailsPatch {
+  tags?: string[];
+  aliases?: string[];
+  description?: string;
+  lang?: string | null;
+  cover?: string | null;
+}
+
+function normalizeList(values: readonly string[], maxLength: number): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const entry = value.trim().replace(/\s+/g, " ").slice(0, maxLength);
+    if (!entry) continue;
+    const key = entry.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(entry);
+  }
+
+  return out;
+}
+
+function normalizeAliases(values: readonly string[]): string[] {
+  return normalizeList(values, 200);
+}
+
+function normalizeTags(values: readonly string[]): string[] {
+  return normalizeList(values, 100);
+}
+
+function normalizeDescription(value: string | undefined): string {
+  return (value ?? "").trim().slice(0, 2000);
+}
+
+function normalizeLang(value: string | null | undefined): string | null {
+  const lang = (value ?? "").trim().slice(0, 64);
+
+  return lang || null;
+}
+
+function normalizeCover(value: string | null | undefined): string | null {
+  const cover = (value ?? "").trim().slice(0, 2048);
+
+  return cover || null;
 }
 
 /**
@@ -929,6 +982,10 @@ export class WorkspaceStore {
     return {
       ...meta,
       kind: meta.kind === "notebook" ? "notebook" : "document",
+      aliases: normalizeAliases(meta.aliases ?? []),
+      description: normalizeDescription(meta.description),
+      lang: normalizeLang(meta.lang),
+      cover: normalizeCover(meta.cover),
     };
   }
 
@@ -940,11 +997,24 @@ export class WorkspaceStore {
     for (let i = tags.length - 1; i >= 0; i--) tags.delete(i, 1);
     for (const tag of meta.tags) tags.push(tag);
 
+    const aliases = map.ensureMergeableList("aliases");
+    for (let i = aliases.length - 1; i >= 0; i--) aliases.delete(i, 1);
+    for (const alias of meta.aliases ?? []) aliases.push(alias);
+
     map.set("id", meta.id);
     map.set("path", meta.path);
     map.set("title", meta.title);
     map.set("kind", meta.kind);
     map.set("categoryId", meta.categoryId);
+    const description = normalizeDescription(meta.description);
+    if (description) map.set("description", description);
+    else map.delete("description");
+    const lang = normalizeLang(meta.lang);
+    if (lang) map.set("lang", lang);
+    else map.delete("lang");
+    const cover = normalizeCover(meta.cover);
+    if (cover) map.set("cover", cover);
+    else map.delete("cover");
     map.set("createdAt", meta.createdAt);
     map.set("updatedAt", meta.updatedAt);
     if (meta.order === undefined) map.delete("order");
@@ -972,7 +1042,11 @@ export class WorkspaceStore {
       title: input.title.trim() || "Untitled",
       kind,
       categoryId: input.categoryId ?? null,
-      tags: [],
+      tags: normalizeTags(input.tags ?? []),
+      aliases: normalizeAliases(input.aliases ?? []),
+      description: normalizeDescription(input.description),
+      lang: normalizeLang(input.lang),
+      cover: normalizeCover(input.cover),
       createdAt: now,
       updatedAt: now,
       order: orders.length ? Math.max(...orders) + 1 : undefined,
@@ -1069,6 +1143,39 @@ export class WorkspaceStore {
     if (meta.categoryId === next) return;
 
     meta.categoryId = next;
+    meta.updatedAt = Date.now();
+    this.writePageMeta(meta);
+  }
+
+  /** Updates tags, aliases, summary, language, and cover. */
+  async updatePageDetails(id: string, patch: PageDetailsPatch): Promise<void> {
+    this.assertWritable();
+    const meta = this.getPage(id);
+    if (!meta) return;
+
+    const nextTags = patch.tags === undefined ? meta.tags : normalizeTags(patch.tags);
+    const nextAliases =
+      patch.aliases === undefined ? (meta.aliases ?? []) : normalizeAliases(patch.aliases);
+    const nextDescription =
+      patch.description === undefined
+        ? (meta.description ?? "")
+        : normalizeDescription(patch.description);
+    const nextLang = patch.lang === undefined ? (meta.lang ?? null) : normalizeLang(patch.lang);
+    const nextCover =
+      patch.cover === undefined ? (meta.cover ?? null) : normalizeCover(patch.cover);
+    const changed =
+      JSON.stringify(nextTags) !== JSON.stringify(meta.tags) ||
+      JSON.stringify(nextAliases) !== JSON.stringify(meta.aliases ?? []) ||
+      nextDescription !== (meta.description ?? "") ||
+      nextLang !== (meta.lang ?? null) ||
+      nextCover !== (meta.cover ?? null);
+    if (!changed) return;
+
+    meta.tags = nextTags;
+    meta.aliases = nextAliases;
+    meta.description = nextDescription;
+    meta.lang = nextLang;
+    meta.cover = nextCover;
     meta.updatedAt = Date.now();
     this.writePageMeta(meta);
   }

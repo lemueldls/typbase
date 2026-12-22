@@ -13,7 +13,7 @@ import { isSiteEmbedAllowed } from "./embeds";
 import { buildSiteNavigation, type SiteNavigationGroup } from "./navigation";
 import { renderSiteSocialImage, type SiteSocialFont } from "./ogImage";
 import { siteRkey, siteSlug } from "./slug";
-import { socialImageAlt, socialImagePath } from "./social";
+import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, socialImageAlt, socialImagePath } from "./social";
 import { absoluteUrl } from "./urls";
 
 export { siteRkey, siteSlug } from "./slug";
@@ -232,10 +232,10 @@ export async function buildSite(
     pageId: string,
     title: string,
     description: string,
-  ): Promise<{ url?: string; alt?: string }> => {
+  ): Promise<{ url?: string; alt?: string; generated?: boolean }> => {
     if (!baseUrl || socialMode === "off") return {};
     if (socialMode === "site") {
-      return siteOgUrl ? { url: siteOgUrl, alt: siteOgAlt } : {};
+      return siteOgUrl ? { url: siteOgUrl, alt: siteOgAlt, generated: true } : {};
     }
 
     const imageDescription = description;
@@ -255,7 +255,7 @@ export async function buildSite(
       // Fall back to the site card when this page cannot be drawn.
     }
     if (!bytes) {
-      return siteOgUrl ? { url: siteOgUrl, alt: siteOgAlt } : {};
+      return siteOgUrl ? { url: siteOgUrl, alt: siteOgAlt, generated: true } : {};
     }
 
     const path = socialImagePath(pageId, title, imageDescription, name, palette);
@@ -264,6 +264,7 @@ export async function buildSite(
     return {
       url: absoluteUrl(baseUrl, `/${path}`),
       alt: socialImageAlt(title, name),
+      generated: true,
     };
   };
 
@@ -353,9 +354,12 @@ export async function buildSite(
     const links = rewriteLinks(body, pageUrls, root, warnings);
     const withAssets = await extractImages(links, root, imageFiles);
     const title = pageTitle(config, page);
-    const description = pageDescription(config);
+    const description = pageDescription(config, page);
     const tags = config.tags ?? page.tags;
-    const social = await pageSocial(page.id, title, description);
+    const cover = pageCoverUrl(page.cover);
+    const social = cover
+      ? { url: cover, alt: title, generated: false }
+      : await pageSocial(page.id, title, description);
     const html = await renderShell({
       site,
       settings,
@@ -370,10 +374,18 @@ export async function buildSite(
       navigation: siteNavigation(included, site, pageUrls, categories),
       currentPageId: page.id,
       defaultTheme: themes.defaultTheme,
+      lang: page.lang ?? undefined,
       createdAt: page.createdAt,
       updatedAt: page.updatedAt,
       ogImage: social.url,
       ogImageAlt: social.alt,
+      ...(social.generated
+        ? {
+            ogImageType: "image/png",
+            ogImageWidth: OG_IMAGE_WIDTH,
+            ogImageHeight: OG_IMAGE_HEIGHT,
+          }
+        : {}),
       ogType: "article",
       noindex: visibility === "unlisted",
       standalone: options.inline,
@@ -427,6 +439,13 @@ export async function buildSite(
       defaultTheme: themes.defaultTheme,
       ogImage: siteOgUrl || undefined,
       ogImageAlt: siteOgAlt || undefined,
+      ...(siteOgUrl
+        ? {
+            ogImageType: "image/png",
+            ogImageWidth: OG_IMAGE_WIDTH,
+            ogImageHeight: OG_IMAGE_HEIGHT,
+          }
+        : {}),
       standalone: options.inline,
     });
     files.push({
@@ -715,8 +734,21 @@ function pageTitle(config: SitePageSettings, page: PageMeta): string {
   return config.title?.trim() || page.title;
 }
 
-function pageDescription(config: SitePageSettings): string {
-  return config.description?.trim() ?? "";
+function pageDescription(config: SitePageSettings, page: PageMeta): string {
+  return config.description?.trim() || page.description?.trim() || "";
+}
+
+function pageCoverUrl(cover: string | null | undefined): string | null {
+  const value = cover?.trim();
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 function preflightSource(

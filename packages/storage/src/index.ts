@@ -36,6 +36,7 @@ export {
 export type {
   CreatePageInput,
   LoroPath,
+  PageDetailsPatch,
   PageTextChange,
   PageTextDelta,
   PageTextEvent,

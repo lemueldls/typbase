@@ -134,6 +134,8 @@ async function openToday() {
 const renameTarget = ref<PageMeta>();
 const renameTitle = ref("");
 const renameFile = ref(true);
+const detailsTarget = ref<PageMeta>();
+const detailsOpen = ref(false);
 
 /**
  * Where the rename would put the page's file, or null when it keeps the name it
@@ -295,6 +297,11 @@ function askRename(page: PageMeta): void {
   renameFile.value = true;
 }
 
+function askDetails(page: PageMeta): void {
+  detailsTarget.value = page;
+  detailsOpen.value = true;
+}
+
 function onCreated(page: PageMeta) {
   emit("select", page.id);
 }
@@ -387,6 +394,7 @@ function onCreated(page: PageMeta) {
                 :presence="pagePeers(page.id)"
                 @select="selectPage(page)"
                 @rename="askRename(page)"
+                @edit-details="askDetails(page)"
                 @set-home="setHome(page)"
                 @set-category="(id) => setCategory(page, id)"
                 @set-site-visibility="(value) => setSiteVisibility(page, value)"
@@ -449,6 +457,7 @@ function onCreated(page: PageMeta) {
                   :presence="pagePeers(page.id)"
                   @select="selectPage(page)"
                   @rename="askRename(page)"
+                  @edit-details="askDetails(page)"
                   @set-home="setHome(page)"
                   @set-category="(id) => setCategory(page, id)"
                   @set-site-visibility="(value) => setSiteVisibility(page, value)"
@@ -650,6 +659,13 @@ function onCreated(page: PageMeta) {
       :description="$t('sidebar.deleteConfirm', { title: pendingDelete?.title ?? '' })"
       @update:open="(value) => !value && (confirmOpen = false)"
       @confirm="confirmRemove"
+    />
+
+    <PageDetailsDialog
+      v-if="detailsTarget"
+      v-model:open="detailsOpen"
+      :page-id="detailsTarget.id"
+      :store="store"
     />
   </aside>
 </template>

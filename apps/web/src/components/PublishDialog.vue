@@ -37,11 +37,12 @@ const langs = ref<string[]>([]);
 const tags = ref<string[]>([]);
 const includePdf = ref(false);
 
-/** Options start from the workspace defaults each time the dialog opens. */
+/** Options start from the page metadata, then workspace defaults. */
 function syncOptions(): void {
   const defaults = props.store.getPublishSettings();
-  langs.value = [...defaults.langs];
-  tags.value = [...defaults.tags];
+  const page = props.store.getPage(props.pageId);
+  langs.value = page?.lang ? [page.lang] : [...defaults.langs];
+  tags.value = page?.tags.length ? [...page.tags] : [...defaults.tags];
   includePdf.value = defaults.includePdf;
 }
 
@@ -177,7 +178,7 @@ watch(
 
     <div class="publish__options">
       <p class="publish__section-title">{{ t("pageView.publishOptions") }}</p>
-      <label class="publish__field">
+      <div class="publish__field">
         <span>{{ t("settings.langs") }}</span>
         <UiTagsInput
           v-model="langs"
@@ -185,8 +186,8 @@ watch(
           placeholder="en, de"
           :disabled="busy"
         />
-      </label>
-      <label class="publish__field">
+      </div>
+      <div class="publish__field">
         <span>{{ t("settings.tags") }}</span>
         <UiTagsInput
           v-model="tags"
@@ -194,7 +195,7 @@ watch(
           :placeholder="t('settings.tags')"
           :disabled="busy"
         />
-      </label>
+      </div>
       <div class="publish__options-footer">
         <UiCheckbox
           :model-value="includePdf"

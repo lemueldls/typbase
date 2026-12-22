@@ -58,7 +58,7 @@ fn typst_string(value: &str) -> String {
 // Paths are root-absolute so the same source compiles both in the wasm world
 // and in a plain Typst project rooted at the workspace (see `typbase/`).
 const TYPBASE_LIB_BODY: &str = r#"
-// Workspace data as decoded JSON.
+// Queries the workspace for data.
 #let query(
   /// The workspace data to load. One of `config`, `pages`, `categories`,
   /// `daily`, `backlinks`, `sections`, `content`, or `plugin-data`.
@@ -169,7 +169,7 @@ const TYPBASE_LIB_BODY: &str = r#"
 /// Typst source for the stdlib module with this style's theme and fonts.
 pub(crate) fn typbase_lib(theme: &ThemeColors, fonts: &FontFamilies) -> String {
     format!(
-        "#let theme = {theme}\n#let fonts = (text: {}, math: {}, code: {})\n{TYPBASE_LIB_BODY}",
+        "// Active workspace theme colors.\n#let theme = {theme}\n// Active workspace fonts.\n#let fonts = (text: {}, math: {}, code: {})\n{TYPBASE_LIB_BODY}",
         typst_string(&fonts.text),
         typst_string(&fonts.math),
         typst_string(&fonts.code),

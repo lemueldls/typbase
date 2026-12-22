@@ -32,10 +32,15 @@ interface ShellInput {
   currentPageId: string;
   /** Palette the site opens with before a reader toggles it. */
   defaultTheme: "light" | "dark";
+  /** Page language. Defaults to the workspace locale. */
+  lang?: string;
   createdAt?: number;
   updatedAt?: number;
   ogImage?: string;
   ogImageAlt?: string;
+  ogImageType?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   ogType?: "article" | "website";
   noindex?: boolean;
   standalone?: boolean;
@@ -50,7 +55,7 @@ export async function renderShell(input: ShellInput): Promise<string> {
   const { body, toc } = decorateHeadings(input.body);
   const app = createSSRApp(SiteDocument, {
     site: input.site,
-    lang: input.settings.locale === "auto" ? "en" : input.settings.locale,
+    lang: input.lang || (input.settings.locale === "auto" ? "en" : input.settings.locale),
     name: input.name,
     title: input.title,
     description: input.description,
@@ -69,6 +74,9 @@ export async function renderShell(input: ShellInput): Promise<string> {
     updatedAt: input.updatedAt,
     ogImage: input.ogImage,
     ogImageAlt: input.ogImageAlt,
+    ogImageType: input.ogImageType,
+    ogImageWidth: input.ogImageWidth,
+    ogImageHeight: input.ogImageHeight,
     ogType: input.ogType,
     noindex: input.noindex,
   });
@@ -94,6 +102,9 @@ export async function renderHomeIndex(input: {
   defaultTheme: "light" | "dark";
   ogImage?: string;
   ogImageAlt?: string;
+  ogImageType?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   standalone?: boolean;
 }): Promise<string> {
   const { name, navigation, pages, site } = input;
@@ -130,6 +141,9 @@ ${groups || `<p>${pages.length} page${pages.length === 1 ? "" : "s"} published.<
     defaultTheme: input.defaultTheme,
     ogImage: input.ogImage,
     ogImageAlt: input.ogImageAlt,
+    ogImageType: input.ogImageType,
+    ogImageWidth: input.ogImageWidth,
+    ogImageHeight: input.ogImageHeight,
     ogType: "website",
     standalone: input.standalone,
   });

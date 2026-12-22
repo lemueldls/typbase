@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import type { LinkRecord } from "../src/lib/links";
 
-import { extractPageTargets, resolveDynamicRecords, toLinkRecords } from "../src/lib/links";
+import {
+  extractPageTargets,
+  linkTargets,
+  resolveDynamicRecords,
+  toLinkRecords,
+} from "../src/lib/links";
 
 /** A record as the extractor leaves a dynamic call: span only, no target. */
 function dynamicSpan(from: number, to: number): LinkRecord {
@@ -67,6 +72,29 @@ describe("extractPageTargets", () => {
 });
 
 describe("toLinkRecords", () => {
+  it("resolves page aliases", () => {
+    const targets = linkTargets([
+      {
+        id: "page-a",
+        path: "pages/a.typ",
+        title: "A",
+        kind: "document",
+        categoryId: null,
+        tags: [],
+        aliases: ["Old Name"],
+        createdAt: 0,
+        updatedAt: 0,
+        pinned: false,
+        publishedAt: null,
+        publishUri: null,
+      },
+    ]);
+
+    expect(targets.get("page-a")).toBe("page-a");
+    expect(targets.get("pages/a.typ")).toBe("page-a");
+    expect(targets.get("Old Name")).toBe("page-a");
+  });
+
   it("keeps a dynamic call with a null target and its call snippet", () => {
     const source = "#typbase.page-link(page.id)\n";
     const records = toLinkRecords(

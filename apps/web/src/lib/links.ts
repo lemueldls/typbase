@@ -85,6 +85,9 @@ export function linkTargets(pages: PageMeta[]): Map<string, string> {
     targets.set(page.id, page.id);
     targets.set(page.path, page.id);
     if (page.path.endsWith(".typ")) targets.set(page.path.slice(0, -4), page.id);
+    for (const alias of page.aliases ?? []) {
+      if (alias.trim()) targets.set(alias.trim(), page.id);
+    }
   }
 
   return targets;

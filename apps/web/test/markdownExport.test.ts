@@ -234,6 +234,26 @@ describe("markdown export", () => {
     expect(result.warnings.some((warning) => warning.includes("framed block"))).toBe(true);
   });
 
+  it("writes page metadata into frontmatter", async () => {
+    const result = await htmlToMarkdown(html(`<p>Body</p>`), {
+      dialect: "obsidian",
+      page: {
+        ...page,
+        description: "A short summary",
+        aliases: ["Old Name", "Another"],
+        lang: "en-GB",
+        cover: "https://example.com/cover.png",
+      },
+      pages,
+      store,
+    });
+
+    expect(result.markdown).toContain('description: "A short summary"');
+    expect(result.markdown).toContain('aliases: ["Old Name","Another"]');
+    expect(result.markdown).toContain('lang: "en-GB"');
+    expect(result.markdown).toContain('cover: "https://example.com/cover.png"');
+  });
+
   it("allocates stable unique stems", () => {
     const stems = allocateMarkdownStems(
       [

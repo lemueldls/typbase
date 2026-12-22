@@ -41,8 +41,8 @@ export async function publishPage(
 
   const settings = store.getPublishSettings();
   const effective: Required<PublishSettings> = {
-    langs: options.langs ?? settings.langs ?? [],
-    tags: options.tags ?? settings.tags ?? [],
+    langs: options.langs ?? (page.lang ? [page.lang] : (settings.langs ?? [])),
+    tags: options.tags ?? (page.tags.length ? page.tags : (settings.tags ?? [])),
     includePdf: options.includePdf ?? settings.includePdf ?? false,
   };
 
@@ -109,7 +109,7 @@ export async function publishPage(
 
   await airspace.workspace.post.put(pageId, {
     title: page.title,
-    summary: summarize(source),
+    summary: page.description?.trim() || summarize(source),
     html: html.blob,
     ...(pdf ? { pdf: pdf.blob } : {}),
     source,

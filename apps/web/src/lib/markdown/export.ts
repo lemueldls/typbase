@@ -23,7 +23,10 @@ export interface MarkdownPageRef {
 
 export interface MarkdownExportOptions {
   dialect: MarkdownDialect;
-  page: Pick<PageMeta, "id" | "title" | "path" | "tags">;
+  page: Pick<
+    PageMeta,
+    "id" | "title" | "path" | "tags" | "aliases" | "description" | "lang" | "cover"
+  >;
   pages: readonly MarkdownPageRef[];
   store: Pick<WorkspaceStore, "getBlob">;
   /** Write a YAML frontmatter block. Defaults to true outside GFM. */
@@ -454,9 +457,18 @@ function addFrontmatter(markdown: string, options: MarkdownExportOptions): strin
   if (!enabled) return markdown;
 
   const fields = [`title: ${JSON.stringify(options.page.title)}`];
+  const description = options.page.description?.trim();
+  if (description) fields.push(`description: ${JSON.stringify(description)}`);
   if (options.page.tags.length) {
     fields.push(`tags: ${JSON.stringify(options.page.tags)}`);
   }
+  if (options.page.aliases?.length) {
+    fields.push(`aliases: ${JSON.stringify(options.page.aliases)}`);
+  }
+  const lang = options.page.lang?.trim();
+  if (lang) fields.push(`lang: ${JSON.stringify(lang)}`);
+  const cover = options.page.cover?.trim();
+  if (cover) fields.push(`cover: ${JSON.stringify(cover)}`);
 
   return `---\n${fields.join("\n")}\n---\n\n${markdown}`;
 }

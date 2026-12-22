@@ -138,7 +138,10 @@ export async function buildWorkspaceExport(
     /** Markdown file stem, without `.md`. */
     markdownStem?: string;
     /** Page metadata for markdown frontmatter and title handling. */
-    markdownPage?: Pick<PageMeta, "id" | "title" | "path" | "tags">;
+    markdownPage?: Pick<
+      PageMeta,
+      "id" | "title" | "path" | "tags" | "aliases" | "description" | "lang" | "cover"
+    >;
     /** The page's `note` binding. Empty for the combined document. */
     context: string;
     /** Page id for `sys.inputs`. Null for the combined document. */

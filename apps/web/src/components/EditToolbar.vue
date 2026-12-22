@@ -99,7 +99,8 @@ const pages = computed(() => {
       (page) =>
         !needle ||
         page.title.toLowerCase().includes(needle) ||
-        page.path.toLowerCase().includes(needle),
+        page.path.toLowerCase().includes(needle) ||
+        (page.aliases ?? []).some((alias) => alias.toLowerCase().includes(needle)),
     )
     .slice(0, 50);
 });
@@ -109,7 +110,7 @@ const pageOptions = computed(() =>
   pages.value.map((page) => ({
     value: page.id,
     label: page.title,
-    description: page.path,
+    description: page.aliases?.length ? `${page.path} · ${page.aliases.join(", ")}` : page.path,
   })),
 );
 

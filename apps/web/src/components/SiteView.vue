@@ -980,6 +980,7 @@ function copy(value: string): Promise<void> {
                         <span>{{ $t("site.description") }}</span>
                         <UiTextField
                           :value="pageSettings(page).description ?? ''"
+                          :placeholder="page.description ?? ''"
                           @change="
                             updatePage(page, {
                               description: ($event.target as HTMLInputElement).value,
@@ -997,14 +998,14 @@ function copy(value: string): Promise<void> {
                           "
                         />
                       </label>
-                      <label class="site-view__field">
+                      <div class="site-view__field">
                         <span>{{ $t("site.pageTags") }}</span>
                         <UiTagsInput
                           :model-value="pageSettings(page).tags ?? page.tags"
                           :label="$t('site.pageTags')"
                           @update:model-value="updatePage(page, { tags: $event })"
                         />
-                      </label>
+                      </div>
                     </div>
                     <div class="site-page__checks">
                       <UiCheckbox
