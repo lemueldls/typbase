@@ -11,8 +11,10 @@ withDefaults(
     align?: "start" | "center" | "end";
     side?: "top" | "right" | "bottom" | "left";
     sideOffset?: number;
+    /** Trap focus and block outside pointer events until dismissed. */
+    modal?: boolean;
   }>(),
-  { align: "center", side: "bottom", sideOffset: 4 },
+  { align: "center", side: "bottom", sideOffset: 4, modal: false },
 );
 
 /** Optional so popovers that close themselves on select can be controlled too. */
@@ -23,7 +25,7 @@ useBackLayer(open);
 </script>
 
 <template>
-  <PopoverRoot v-model:open="open">
+  <PopoverRoot v-model:open="open" :modal="modal">
     <PopoverTrigger as-child>
       <slot name="trigger" />
     </PopoverTrigger>

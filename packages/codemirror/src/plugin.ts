@@ -97,9 +97,11 @@ export interface TypstPluginOptions {
   /** Opens standard library docs for a Mod+clicked built-in. */
   onSymbolDocs?: (docs: TypstDocs) => void;
   /** Opens a `typbase://page/<id>` link clicked inside a frame. */
-  onNavigate?: (pageId: string) => void;
+  onNavigate?: (pageId: string, anchor?: string) => void;
   /** Opens a `typbase://plugin/<id>` link clicked inside a frame. */
   onNavigatePlugin?: (instanceId: string) => void;
+  /** Reveals a same-document `#anchor` link clicked inside a frame. */
+  onAnchor?: (anchor: string) => void;
   /** Apply the app's document chrome. Defaults to true. */
   documentStyle?: boolean;
   /** Cell rendering and cell commands. */

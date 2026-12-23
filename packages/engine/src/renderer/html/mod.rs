@@ -12,8 +12,9 @@ use wasm_bindgen::prelude::*;
 
 use crate::{
     bindings::{CompileHTMLResult, TypstDiagnostic, TypstFileId, map_synth_span},
-    renderer::recovery::{
-        PROBE_BUDGET, blamed_raw_range, remove_unmappable_block, split_unmappable,
+    renderer::{
+        html::items::apply_anchor_ids,
+        recovery::{PROBE_BUDGET, blamed_raw_range, remove_unmappable_block, split_unmappable},
     },
     source::{RenderTarget, SegmentKind, Side, SynthResult, sync_source_state},
     state::TypstState,
@@ -54,7 +55,8 @@ pub fn render(
         // crate::log!("[DOING A THING]");
 
         frames = match compiled.output {
-            Ok(document) => {
+            Ok(mut document) => {
+                apply_anchor_ids(&mut document, context, &state.world);
                 let element = typst_html::html(&document, &HtmlOptions::default())
                     .expect("HTML rendering failed");
 

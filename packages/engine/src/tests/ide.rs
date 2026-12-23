@@ -420,7 +420,7 @@ fn query_completion(text: &str, marker: &str) -> Option<(usize, Vec<(String, Opt
 }
 
 fn sample_completions() -> crate::complete::CompletionData {
-    use crate::complete::{CompletionData, CompletionItem};
+    use crate::complete::{CompletionAnchor, CompletionData, CompletionItem};
 
     CompletionData {
         pages: vec![
@@ -461,6 +461,20 @@ fn sample_completions() -> crate::complete::CompletionData {
             detail: Some(String::from("image/png")),
         }],
         packages: vec![String::from("@preview/cetz:0.3.4")],
+        anchors: vec![
+            CompletionAnchor {
+                page_id: String::from("page-welcome"),
+                label: String::from("Intro"),
+                value: String::from("intro"),
+                kind: Some(String::from("heading")),
+            },
+            CompletionAnchor {
+                page_id: String::from("page-welcome"),
+                label: String::from("Details"),
+                value: String::from("details"),
+                kind: Some(String::from("heading")),
+            },
+        ],
     }
 }
 
@@ -610,6 +624,73 @@ fn page_link_completions_replace_a_typed_string() {
     assert!(
         !options.iter().any(|(label, _)| label == "none"),
         "none is a value, not a string: {options:?}",
+    );
+}
+
+#[test]
+fn page_link_anchor_completions_follow_page_id() {
+    let text = "Before.\n\n#typbase.page-link(\"page-welcome#\")";
+    let marker = "#typbase.page-link(\"page-welcome#";
+    let (offset, options) =
+        query_completion_data(text, marker, sample_completions()).expect("completion missing");
+
+    let content = utf16_offset(
+        text,
+        text.find("\"page-welcome#").unwrap() + "\"page-welcome#".len(),
+    );
+    assert_eq!(offset, content, "replacement starts after the hash");
+    assert!(
+        options.contains(&(String::from("Intro"), Some(String::from("intro")))),
+        "anchors for the selected page complete without quotes: {options:?}"
+    );
+    assert!(
+        options.contains(&(String::from("Details"), Some(String::from("details")))),
+        "every anchor on the page completes: {options:?}"
+    );
+    assert!(
+        !options.iter().any(|(label, _)| label == "Welcome"),
+        "page ids do not complete after the hash: {options:?}"
+    );
+    let (_, completions) =
+        query_result_data(text, marker, sample_completions()).expect("completion missing");
+    let intro = completions
+        .iter()
+        .find(|completion| completion.label == "Intro")
+        .expect("Intro completion missing");
+    assert!(matches!(
+        intro.kind,
+        crate::bindings::TypstCompletionKind::Heading
+    ));
+    assert!(intro.detail.is_none());
+}
+
+#[test]
+fn html_mode_label_completions_use_the_compiled_html_document() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = "= Section <sec>\n\nSee @";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "html_label_completion");
+    state.insert_source(&id, text.to_string());
+    let _ = crate::renderer::html::items::chunk_by_html_items(
+        &id, text, "", None, false, None, &mut state,
+    );
+
+    let cursor = utf16_offset(text, text.len());
+    let result = state
+        .autocomplete_at(&id, cursor, true)
+        .expect("completion missing");
+    let labels: Vec<String> = result
+        .completions
+        .iter()
+        .map(|completion| completion.label.clone())
+        .collect();
+    assert!(
+        labels.iter().any(|label| label == "sec"),
+        "label did not complete from the HTML document: {labels:?}"
     );
 }
 

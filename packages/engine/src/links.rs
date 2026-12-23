@@ -27,6 +27,9 @@ pub struct LinkSpan {
     /// The page reference: the id argument for `page-link` and `embed`, or the
     /// id part of a `typbase://page/<id>` URL. Empty for a dynamic call.
     pub target: String,
+    /// Fragment after `#` in the target, when present.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<String>,
     /// UTF-16 range of the whole call.
     pub from: usize,
     pub to: usize,
@@ -43,6 +46,7 @@ pub struct LinkSpan {
 struct RawLink {
     kind: &'static str,
     target: String,
+    anchor: Option<String>,
     dynamic: bool,
     full: Range<usize>,
     target_range: Range<usize>,
@@ -88,12 +92,16 @@ fn link_call(node: &LinkedNode, call: &FuncCall) -> Option<RawLink> {
     };
 
     let argument = first_positional(node)?;
-    let (target_range, target, dynamic) = match argument.get().cast::<Str>() {
+    let (target_range, target, anchor, dynamic) = match argument.get().cast::<Str>() {
         Some(text) => {
             let value = text.get().to_string();
-            let target = match kind {
+            let raw = match kind {
                 "url" => value.strip_prefix("typbase://page/")?.to_string(),
                 _ => value,
+            };
+            let (target, anchor) = match kind {
+                "page-link" | "url" => split_anchor(raw),
+                _ => (raw, None),
             };
             if target.is_empty() {
                 return None;
@@ -101,9 +109,9 @@ fn link_call(node: &LinkedNode, call: &FuncCall) -> Option<RawLink> {
 
             // The node covers the quotes. Two bytes is the shortest string.
             let range = argument.range();
-            (range.start + 1..range.end - 1, target, false)
+            (range.start + 1..range.end - 1, target, anchor, false)
         }
-        None => (argument.range(), String::new(), true),
+        None => (argument.range(), String::new(), None, true),
     };
 
     // The FuncCall node starts after the `#`. Include the hash so the whole
@@ -118,10 +126,21 @@ fn link_call(node: &LinkedNode, call: &FuncCall) -> Option<RawLink> {
     Some(RawLink {
         kind,
         target,
+        anchor,
         dynamic,
         full,
         target_range,
     })
+}
+
+fn split_anchor(raw: String) -> (String, Option<String>) {
+    match raw.split_once('#') {
+        Some((target, anchor)) => (
+            target.to_string(),
+            (!anchor.is_empty()).then(|| anchor.to_string()),
+        ),
+        None => (raw, None),
+    }
 }
 
 /// The first positional argument node. Named and spread arguments, the
@@ -178,6 +197,7 @@ fn to_spans(text: &str, links: Vec<RawLink>) -> Vec<LinkSpan> {
             LinkSpan {
                 kind: link.kind.to_string(),
                 target: link.target,
+                anchor: link.anchor,
                 from: utf16[index * 4],
                 to: utf16[index * 4 + 3],
                 target_from: utf16[index * 4 + 1],
@@ -207,6 +227,21 @@ mod tests {
         assert_eq!(links[1].target, "page-b");
         assert_eq!(links[2].kind, "url");
         assert_eq!(links[2].target, "page-c");
+    }
+
+    #[test]
+    fn extracts_page_anchors() {
+        let text = concat!(
+            "#typbase.page-link(\"page-a#intro\")\n\n",
+            "#link(\"typbase://page/page-b#details\")[see]\n",
+        );
+        let links = extract_links(text);
+        assert_eq!(links[0].target, "page-a");
+        assert_eq!(links[0].anchor.as_deref(), Some("intro"));
+        assert_eq!(links[1].target, "page-b");
+        assert_eq!(links[1].anchor.as_deref(), Some("details"));
+        assert_eq!(links[0].target_from, text.find("page-a").unwrap());
+        assert_eq!(links[0].target_to - links[0].target_from, "page-a#intro".len());
     }
 
     #[test]

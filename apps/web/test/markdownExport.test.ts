@@ -95,6 +95,20 @@ describe("markdown export", () => {
     expect(result.warnings.some((warning) => warning.includes("Not Exported"))).toBe(true);
   });
 
+  it("keeps anchor fragments in exported page links", async () => {
+    const gfm = await htmlToMarkdown(
+      html('<h2 id="intro">Intro</h2><p><a href="typbase://page/page-b#intro">Intro</a></p>'),
+      { dialect: "gfm", page, pages, store },
+    );
+    expect(gfm.markdown).toContain("[Intro](<other-page.md#intro>)");
+
+    const obsidian = await htmlToMarkdown(
+      html('<h2 id="intro">Intro</h2><p><a href="typbase://page/page-b#intro">Other Page</a></p>'),
+      { dialect: "obsidian", page, pages, store },
+    );
+    expect(obsidian.markdown).toContain("[[other-page#Intro]]");
+  });
+
   it("extracts blob images into attachments", async () => {
     const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const hash = (await hashBytes(bytes)).slice(0, 16);

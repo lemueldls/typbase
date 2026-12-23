@@ -73,6 +73,19 @@ pub(crate) struct CompletionData {
     pub(crate) images: Vec<CompletionItem>,
     #[serde(default)]
     pub(crate) packages: Vec<String>,
+    #[serde(default)]
+    pub(crate) anchors: Vec<CompletionAnchor>,
+}
+
+/// One anchor on a host page, offered after `#` in a `page-link` target.
+#[derive(Debug, Clone, Deserialize)]
+pub(crate) struct CompletionAnchor {
+    #[serde(rename = "pageId")]
+    pub(crate) page_id: String,
+    pub(crate) label: String,
+    pub(crate) value: String,
+    #[serde(default)]
+    pub(crate) kind: Option<String>,
 }
 
 /// One host value: label shown in the list, text inserted into the source, and
@@ -152,6 +165,34 @@ pub(crate) fn argument_completions(
     if let Some((start, closed)) = string_body(&leaf, cursor) {
         let slot = string_slot(&leaf, &args, function)?;
         let insert = if closed { Insert::Closed } else { Insert::Open };
+
+        if function == Function::PageLink && slot == Slot::Page {
+            let body = text.get(start..cursor).unwrap_or("");
+            if let Some((page_id, _)) = body.split_once('#')
+                && !page_id.is_empty()
+            {
+                let from = start + page_id.len() + 1;
+                let completions = data
+                    .anchors
+                    .iter()
+                    .filter(|anchor| anchor.page_id == page_id)
+                    .map(|anchor| {
+                        TypstCompletion {
+                            kind: if anchor.kind.as_deref() == Some("heading") {
+                                TypstCompletionKind::Heading
+                            } else {
+                                TypstCompletionKind::Label
+                            },
+                            label: anchor.label.clone(),
+                            apply: Some(anchor.value.clone()),
+                            detail: None,
+                        }
+                    })
+                    .collect();
+
+                return Some((from, completions));
+            }
+        }
 
         return build(slot, start, cursor, text, kind.as_deref(), insert, data);
     }
@@ -240,7 +281,7 @@ fn page_completions(insert: Insert, data: &CompletionData) -> Vec<TypstCompletio
     // Inside a quote it would complete to the page id `"none"`.
     if insert == Insert::Bare {
         completions.insert(0, TypstCompletion {
-            kind: TypstCompletionKind::Constant,
+            kind: TypstCompletionKind::Page,
             label: String::from("none"),
             apply: Some(String::from("none")),
             detail: Some(String::from("No page.")),
@@ -331,7 +372,7 @@ fn item_completions(items: &[CompletionItem], insert: Insert) -> Vec<TypstComple
         .iter()
         .map(|item| {
             TypstCompletion {
-                kind: TypstCompletionKind::Constant,
+                kind: TypstCompletionKind::Symbol,
                 label: item.label.clone(),
                 apply: Some(match insert {
                     Insert::Closed => item.value.clone(),
@@ -348,7 +389,7 @@ fn completion(label: &str, detail: &str, insert: Insert, snippet: bool) -> Typst
     let placeholder = if snippet { "${}" } else { "" };
 
     TypstCompletion {
-        kind: TypstCompletionKind::Constant,
+        kind: TypstCompletionKind::Symbol,
         label: label.to_string(),
         apply: Some(match insert {
             Insert::Closed => format!("{label}{placeholder}"),

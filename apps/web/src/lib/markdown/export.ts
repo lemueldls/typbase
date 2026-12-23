@@ -2,6 +2,7 @@ import type { WorkspaceStore } from "@typbase/storage";
 import type { PageMeta } from "@typbase/typing";
 
 import { hashBytes, mimeExtension, sniffMime } from "@typbase/storage";
+import { splitPageTarget } from "@typbase/typing";
 import TurndownService from "turndown";
 import { gfm } from "turndown-plugin-gfm";
 
@@ -123,7 +124,15 @@ export async function htmlToMarkdown(
   if (options.dialect !== "gfm") body = stripTitleHeading(body, options.page.title);
 
   const prepared = await rewriteAssets(body, options.store, warnings);
-  const service = await createConverter(body, pages, options.dialect, warnings, embedHtml);
+  const headingTitles = headingTitlesByAnchor(body);
+  const service = await createConverter(
+    body,
+    pages,
+    options.dialect,
+    warnings,
+    embedHtml,
+    headingTitles,
+  );
   const markdown = service.turndown(prepared.html);
   const withTitle = addTitle(markdown, options);
   const withFrontmatter = addFrontmatter(withTitle, options);
@@ -141,6 +150,7 @@ async function createConverter(
   dialect: MarkdownDialect,
   warnings: Set<string>,
   embedHtml: boolean,
+  headingTitles: ReadonlyMap<string, string>,
 ): Promise<TurndownService> {
   let convertMath: ((mathml: string) => string) | undefined;
   if (/<math\b/i.test(html)) {
@@ -222,7 +232,8 @@ async function createConverter(
       node.nodeName === "A" && (node.getAttribute("href") ?? "").startsWith("typbase://page/"),
     replacement: (content, node) => {
       const href = node.getAttribute("href") ?? "";
-      const id = href.slice("typbase://page/".length).split(/[?#]/, 1)[0] ?? "";
+      const parsed = splitPageTarget(href.slice("typbase://page/".length));
+      const id = parsed.pageId;
       const target = pages.get(id);
       const text = (node.textContent ?? "").trim() || target?.title || id;
       if (!target) {
@@ -240,13 +251,16 @@ async function createConverter(
           return content || text;
         }
 
-        return `[${escapeLinkText(text)}](<${target.stem}.md>)`;
+        const fragment = parsed.anchor ? `#${parsed.anchor}` : "";
+        return `[${escapeLinkText(text)}](<${target.stem}.md${fragment}>)`;
       }
 
+      const heading = parsed.anchor ? (headingTitles.get(parsed.anchor) ?? parsed.anchor) : "";
+      const fragment = heading ? `#${heading}` : "";
       const alias =
         normalizeText(text) === normalizeText(target.title) ? "" : `|${wikilinkAlias(text)}`;
 
-      return `[[${target.stem}${alias}]]`;
+      return `[[${target.stem}${fragment}${alias}]]`;
     },
   });
 
@@ -405,7 +419,8 @@ function rewriteEmbeddedLinks(
     }
     if (!href.startsWith("typbase://page/")) continue;
 
-    const id = href.slice("typbase://page/".length).split(/[?#]/, 1)[0] ?? "";
+    const parsed = splitPageTarget(href.slice("typbase://page/".length));
+    const id = parsed.pageId;
     const target = pages.get(id);
     if (!target || (dialect === "gfm" && !target.exported)) {
       warnings.add(
@@ -417,8 +432,28 @@ function rewriteEmbeddedLinks(
       continue;
     }
 
-    anchor.setAttribute("href", `${target.stem}.md`);
+    const fragment = parsed.anchor ? `#${parsed.anchor}` : "";
+    anchor.setAttribute("href", `${target.stem}.md${fragment}`);
   }
+}
+
+function headingTitlesByAnchor(html: string): Map<string, string> {
+  const titles = new Map<string, string>();
+  for (const match of html.matchAll(/<h[1-6]\b([^>]*)>([\s\S]*?)<\/h[1-6]>/gi)) {
+    const id = /\bid=["']([^"']+)["']/i.exec(match[1] ?? "")?.[1];
+    const title = (match[2] ?? "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (id && title && !titles.has(id)) titles.set(id, title);
+  }
+
+  return titles;
 }
 
 function extractBody(html: string): string {

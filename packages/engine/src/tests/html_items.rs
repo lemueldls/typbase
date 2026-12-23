@@ -512,6 +512,46 @@ fn document_html_frames_unsupported_blocks() {
 }
 
 #[test]
+fn rendered_html_emits_heading_and_label_anchor_ids() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "html_anchor_ids");
+    let text =
+        "= Intro\n\n= Intro\n\n$x$ <plot>\n\n= Custom <custom>\n\nSee #link(<custom>)[it].\n";
+    state.insert_source(&id, text.to_string());
+
+    let result = crate::source::sync_source_state_with_layout(
+        &id,
+        text,
+        "",
+        crate::source::RenderTarget::Html,
+        crate::source::SynthLayout::Source,
+        &mut state,
+    );
+    let mut ctx = state.render_context(&id).unwrap();
+    let (document, diagnostics) =
+        crate::renderer::html::document::render_html_ctx(&mut ctx, &result.blocks, false);
+    let html = document.expect("document did not produce HTML");
+    assert!(diagnostics.is_empty(), "{diagnostics:#?}");
+    for id in ["intro", "intro-2", "plot", "custom"] {
+        let needle = format!("id=\"{id}\"");
+        assert!(
+            html.contains(&needle),
+            "anchor {id} missing from rendered document: {html}"
+        );
+        assert_eq!(
+            html.matches(&needle).count(),
+            1,
+            "anchor {id} appears more than once: {html}"
+        );
+    }
+}
+
+#[test]
 fn unknown_math_identifier_keeps_the_equation() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");

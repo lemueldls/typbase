@@ -227,7 +227,10 @@
     "title": "Contents",
     "count": "{count} headings",
     "empty": "No headings in this note.",
-    "unavailable": "The outline is unavailable while the engine is down."
+    "unavailable": "The outline is unavailable while the engine is down.",
+    "search": "Filter headings",
+    "clearSearch": "Clear filter",
+    "noMatches": "No headings match this filter."
   },
   "zen": {
     "enter": "Focus mode",

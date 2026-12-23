@@ -227,7 +227,10 @@
     "title": "Contenido",
     "count": "{count} encabezados",
     "empty": "Esta nota no tiene encabezados.",
-    "unavailable": "El índice no está disponible mientras el motor esté detenido."
+    "unavailable": "El índice no está disponible mientras el motor esté detenido.",
+    "search": "Filtrar encabezados",
+    "clearSearch": "Borrar filtro",
+    "noMatches": "Ningún encabezado coincide con este filtro."
   },
   "zen": {
     "enter": "Modo concentración",

@@ -137,4 +137,14 @@ describe("workspace completion data", () => {
 
     expect(data.images).toEqual(images);
   });
+
+  it("passes page anchors to the engine payload", () => {
+    const anchors = [
+      { pageId: "home", label: "Intro", value: "intro", kind: "heading" },
+      { pageId: "home", label: "plot", value: "plot", kind: "label" },
+    ];
+    const data = workspaceCompletionData(storeWith({ pages: [] }), [], anchors);
+
+    expect(data.anchors).toEqual(anchors);
+  });
 });

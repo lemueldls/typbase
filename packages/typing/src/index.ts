@@ -662,4 +662,5 @@ export function parseQueryPath(path: string): ParsedQuery | null {
 }
 
 export * from "./callouts";
+export * from "./pageLinks";
 export * from "./wikilinks";

@@ -54,6 +54,35 @@ fn page_link_accepts_a_trailing_body() {
     assert!(text.contains("Target"), "title fallback missing: {text:?}");
 }
 
+#[test]
+fn page_link_keeps_anchor_in_rendered_url() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "page_link_anchor");
+    let query = state.create_file_id("/typbase/query/pages/by-id/target.json");
+    state.insert_file(&query, br#"{"title":"Target"}"#.to_vec());
+
+    let text = "#typbase.page-link(\"target#intro\")[Go]\n";
+    state.insert_source(&id, text.to_string());
+    let html = crate::renderer::html::items::chunk_by_html_items(
+        &id, text, "", None, false, None, &mut state,
+    );
+    let markup = html
+        .frames
+        .iter()
+        .map(|frame| frame.render.html.as_str())
+        .collect::<String>();
+    assert!(html.diagnostics.is_empty(), "{:#?}", html.diagnostics);
+    assert!(
+        markup.contains("href=\"typbase://page/target#intro\""),
+        "anchor missing from page link: {markup}"
+    );
+}
+
 /// A callout renders as a paged block and as an Obsidian-compatible HTML aside.
 #[test]
 fn callout_renders_in_paged_and_html_targets() {

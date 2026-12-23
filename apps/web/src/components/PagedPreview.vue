@@ -14,6 +14,7 @@ import {
   knownFrameHashes,
   knownHtmlHashes,
 } from "@typbase/codemirror";
+import { parsePageHref } from "@typbase/typing";
 
 import type { FindRect } from "~/lib/pageFind";
 
@@ -60,8 +61,9 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: "navigate", pageId: string): void;
+  (e: "navigate", pageId: string, anchor?: string): void;
   (e: "navigatePlugin", instanceId: string): void;
+  (e: "anchor", anchorId: string): void;
   (e: "jump", range: { from: number; to: number }): void;
 }>();
 
@@ -113,10 +115,16 @@ function onPreviewClick(event: MouseEvent) {
   if (usedRenderer.value === "html") {
     const href = linkAt(event, frameEl);
     if (href !== null && !event.altKey) {
-      if (href.startsWith("typbase://page/")) {
+      if (href.startsWith("#")) {
         event.preventDefault();
-        const pageId = href.slice("typbase://page/".length);
-        if (pageId) emit("navigate", pageId);
+        const anchorId = href.slice(1);
+        if (anchorId) emit("anchor", anchorId);
+        return;
+      }
+      const page = parsePageHref(href);
+      if (page) {
+        event.preventDefault();
+        emit("navigate", page.pageId, page.anchor);
         return;
       }
       if (href.startsWith("typbase://plugin/")) {
@@ -159,10 +167,16 @@ function onPreviewClick(event: MouseEvent) {
 
   const href = linkAt(event, frameEl);
   if (href !== null && !event.altKey) {
-    if (href.startsWith("typbase://page/")) {
+    if (href.startsWith("#")) {
       event.preventDefault();
-      const pageId = href.slice("typbase://page/".length);
-      if (pageId) emit("navigate", pageId);
+      const anchorId = href.slice(1);
+      if (anchorId) emit("anchor", anchorId);
+      return;
+    }
+    const page = parsePageHref(href);
+    if (page) {
+      event.preventDefault();
+      emit("navigate", page.pageId, page.anchor);
       return;
     }
 

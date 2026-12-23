@@ -181,8 +181,9 @@ interface BuildDecorationsArgs {
   documentStyle: boolean;
   lints: readonly Diagnostic[];
   openExternal?: ExternalLinkOpener;
-  onNavigate?: (pageId: string) => void;
+  onNavigate?: (pageId: string, anchor?: string) => void;
   onNavigatePlugin?: (instanceId: string) => void;
+  onAnchor?: (anchor: string) => void;
   /** Measured source heights for all active frames, keyed by line start. */
   lineHeights?: Map<number, number>;
   /** State before this update, to tell active frames that were already source. */
@@ -212,6 +213,7 @@ function buildDecorations({
   openExternal,
   onNavigate,
   onNavigatePlugin,
+  onAnchor,
   lineHeights,
   previousState,
   focusChanged = false,
@@ -267,6 +269,7 @@ function buildDecorations({
             documentStyle,
             lints,
             path,
+            onAnchor,
           );
 
           return block
@@ -380,9 +383,11 @@ interface DecorateArgs {
   /** Opens a link clicked inside a rendered frame. See ExternalLinkOpener. */
   onExternalLink?: ExternalLinkOpener;
   /** Opens a `typbase://page/<id>` link. */
-  onNavigate?: (pageId: string) => void;
+  onNavigate?: (pageId: string, anchor?: string) => void;
   /** Opens a `typbase://plugin/<id>` link. */
   onNavigatePlugin?: (instanceId: string) => void;
+  /** Reveals a same-document `#anchor` link. */
+  onAnchor?: (anchor: string) => void;
   /** Apply the app's document chrome (headings, code blocks, quotes). */
   documentStyle?: boolean;
   notebook?: NotebookOptions;
@@ -427,6 +432,7 @@ function decorate({
   onExternalLink,
   onNavigate,
   onNavigatePlugin,
+  onAnchor,
   documentStyle = true,
   notebook,
   renderFrames = true,
@@ -742,6 +748,7 @@ function decorate({
     openExternal: onExternalLink,
     onNavigate,
     onNavigatePlugin,
+    onAnchor,
     previousState: update.startState,
     focusChanged,
     reuseInactive: sameContext ? cache.result?.inactive : undefined,
@@ -848,9 +855,11 @@ export interface TypstViewPluginOptions {
   /** See TypstPluginOptions#onExternalLink. */
   onExternalLink?: ExternalLinkOpener;
   /** See TypstPluginOptions#onNavigate. */
-  onNavigate?: (pageId: string) => void;
+  onNavigate?: (pageId: string, anchor?: string) => void;
   /** See TypstPluginOptions#onNavigatePlugin. */
   onNavigatePlugin?: (instanceId: string) => void;
+  /** See TypstPluginOptions#onAnchor. */
+  onAnchor?: (anchor: string) => void;
   /** See TypstPluginOptions#documentStyle. */
   documentStyle?: boolean;
   /** Cell rendering, run effects, and cell commands for notebook mode. */
@@ -1022,6 +1031,7 @@ export const typstViewPlugin = (
                 openExternal: options.onExternalLink,
                 onNavigate: options.onNavigate,
                 onNavigatePlugin: options.onNavigatePlugin,
+                onAnchor: options.onAnchor,
                 lineHeights: heights,
               });
               decorations = built.decorations;
@@ -1173,6 +1183,7 @@ export const typstViewPlugin = (
               onExternalLink: options.onExternalLink,
               onNavigate: options.onNavigate,
               onNavigatePlugin: options.onNavigatePlugin,
+              onAnchor: options.onAnchor,
               documentStyle: options.documentStyle,
               notebook: options.notebook,
               renderFrames,

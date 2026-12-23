@@ -1,5 +1,6 @@
 import type { NotebookCell } from "@typbase/codemirror";
 import type {
+  AnchorSpan,
   FileId,
   FlattenedBlock,
   HeadingSpan,
@@ -18,6 +19,10 @@ export function headingsOf(state: TypstState, fileId: FileId, text: string): Hea
 
 export function sectionsOf(state: TypstState, text: string): SectionSpan[] {
   return state.extractSections(undefined, text);
+}
+
+export function anchorsOf(state: TypstState, text: string): AnchorSpan[] {
+  return state.extractAnchors(text);
 }
 
 export function blocksOf(state: TypstState, text: string): FlattenedBlock[] {

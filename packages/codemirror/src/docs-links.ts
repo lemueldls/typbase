@@ -183,9 +183,9 @@ export const typstDocLinks = (
       const wasHeld = docsModifierHeld(view);
       modifierByView.set(view, modifier);
 
-      if (modifier && !wasHeld) {
-        dismissHoverTooltips();
-      }
+      // if (modifier && !wasHeld) {
+      //   dismissHoverTooltips();
+      // }
 
       if (!modifier || !lastPointer) {
         pendingClick = null;

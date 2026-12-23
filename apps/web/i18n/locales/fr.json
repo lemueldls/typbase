@@ -227,7 +227,10 @@
     "title": "Sommaire",
     "count": "{count} titres",
     "empty": "Aucun titre dans cette note.",
-    "unavailable": "Le sommaire est indisponible tant que le moteur est arrêté."
+    "unavailable": "Le sommaire est indisponible tant que le moteur est arrêté.",
+    "search": "Filtrer les titres",
+    "clearSearch": "Effacer le filtre",
+    "noMatches": "Aucun titre ne correspond à ce filtre."
   },
   "zen": {
     "enter": "Mode concentration",

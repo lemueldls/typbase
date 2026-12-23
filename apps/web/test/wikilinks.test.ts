@@ -74,6 +74,20 @@ describe("wikilink snippets", () => {
     });
   });
 
+  it("splits page, anchor, and alias", () => {
+    expect(matchWikilink("See [[Home#Intro|start]] now", 22)).toMatchObject({
+      query: "Home",
+      anchor: "Intro",
+      hasAnchor: true,
+      alias: "start",
+    });
+    expect(matchWikilink("[[#Intro]]", 8)).toMatchObject({
+      query: "",
+      anchor: "Intro",
+      hasAnchor: true,
+    });
+  });
+
   it("ranks exact and prefix page matches before the rest", () => {
     expect(rankWikilinkPages(pages, "home").map((page) => page.id)).toEqual(["home"]);
     expect(rankWikilinkPages(pages, "to").map((page) => page.id)).toEqual(["today"]);
@@ -83,6 +97,7 @@ describe("wikilink snippets", () => {
 
   it("formats a page link with an optional alias", () => {
     expect(formatPageLink("home", "Start here")).toBe('#typbase.page-link("home")[Start here]');
+    expect(formatPageLink("home", "", "intro")).toBe('#typbase.page-link("home#intro")');
   });
 
   it("formats an embed", () => {
@@ -164,6 +179,61 @@ describe("wikilink snippets", () => {
     });
     expect(result?.options[0]?.label).toBe("Home");
     expect(result?.options[0]?.detail).toContain("Old Home");
+  });
+
+  it("completes headings after a hash and inserts an anchor link", () => {
+    const state = EditorState.create({ doc: "[[Home#In]]" });
+    const context = new CompletionContext(state, 9, false);
+    const result = wikilinkCompletion(context, {
+      pages: () => pages,
+      anchors: () => [
+        { id: "intro", title: "Introduction", kind: "heading", level: 1 },
+        { id: "details", title: "Details", kind: "heading", level: 2 },
+      ],
+    });
+    expect(result?.options.map((option) => option.label)).toEqual(["Introduction"]);
+    expect(result?.options[0]?.type).toBe("heading");
+    expect(result?.options[0]?.detail).toBeUndefined();
+    const option = result?.options[0];
+    const spec = option ? applyOption(option, result.from, result.to ?? result.from) : undefined;
+    expect(spec?.changes.insert).toBe('#typbase.page-link("home#intro")[Introduction]');
+  });
+
+  it("completes anchors for the current page and keeps an explicit alias", () => {
+    const state = EditorState.create({ doc: "[[#De|read this]]" });
+    const context = new CompletionContext(state, 15, false);
+    const result = wikilinkCompletion(context, {
+      pages: () => pages,
+      currentPageId: () => "today",
+      anchors: (pageId) =>
+        pageId === "today" ? [{ id: "details", title: "Details", kind: "heading", level: 2 }] : [],
+    });
+    expect(result?.options[0]?.type).toBe("heading");
+    const option = result?.options[0];
+    const spec = option ? applyOption(option, result.from, result.to ?? result.from) : undefined;
+    expect(spec?.changes.insert).toBe('#typbase.page-link("today#details")[read this]');
+  });
+
+  it("uses a label icon type for explicit label anchors", () => {
+    const state = EditorState.create({ doc: "[[Home#pl]]" });
+    const context = new CompletionContext(state, 9, false);
+    const result = wikilinkCompletion(context, {
+      pages: () => pages,
+      anchors: () => [{ id: "plot", title: "plot", kind: "label" }],
+    });
+    expect(result?.options[0]?.type).toBe("label");
+    expect(result?.options[0]?.detail).toBeUndefined();
+  });
+
+  it("does not complete anchors on embeds", () => {
+    const state = EditorState.create({ doc: "![[Home#In]]" });
+    const context = new CompletionContext(state, 11, false);
+    expect(
+      wikilinkCompletion(context, {
+        pages: () => pages,
+        anchors: () => [{ id: "intro", title: "Introduction", kind: "heading" }],
+      }),
+    ).toBeNull();
   });
 
   it("skips completion outside prose when a prose check rejects the position", () => {

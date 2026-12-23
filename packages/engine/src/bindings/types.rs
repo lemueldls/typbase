@@ -303,7 +303,9 @@ pub enum TypstCompletionKind {
     Constant,
     Path,
     Package,
+    Heading,
     Label,
+    Page,
     Font,
     Symbol,
 }

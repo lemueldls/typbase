@@ -15,6 +15,14 @@ export interface CompletionValue {
   detail?: string;
 }
 
+/** One page anchor offered after `#` in a page-link target. */
+export interface CompletionAnchor {
+  pageId: string;
+  label: string;
+  value: string;
+  kind?: string;
+}
+
 /**
  * Workspace lists the engine's completion pass reads. Keys match
  * `CompletionData` in `packages/engine/src/complete.rs`.
@@ -31,6 +39,8 @@ interface CompletionData {
   images: CompletionValue[];
   /** Installed package specs (`@namespace/name:version`) for `#import`. */
   packages: string[];
+  /** Heading and label anchors for page-link targets. */
+  anchors: CompletionAnchor[];
 }
 
 const DAILY_PATH = /^daily\/(\d{4}-\d{2}-\d{2})\.typ$/;
@@ -85,6 +95,7 @@ export async function imageCompletionData(store: WorkspaceStore): Promise<Comple
 export function workspaceCompletionData(
   store: WorkspaceStore,
   images: readonly CompletionValue[] = [],
+  anchors: readonly CompletionAnchor[] = [],
 ): CompletionData {
   const pages = store.listPages();
   const categories = store.listCategories();
@@ -125,6 +136,7 @@ export function workspaceCompletionData(
     })),
     images: [...images],
     packages: store.getSettings().installedPackages.map((pkg) => specString(pkg)),
+    anchors: [...anchors],
   };
 }
 
@@ -132,9 +144,10 @@ export function applyCompletionData(
   state: TypstState,
   store: WorkspaceStore,
   images: readonly CompletionValue[] = [],
+  anchors: readonly CompletionAnchor[] = [],
 ): void {
   try {
-    state.setCompletionData(workspaceCompletionData(store, images));
+    state.setCompletionData(workspaceCompletionData(store, images, anchors));
   } catch (error) {
     console.warn("[typst] completion data update failed:", error);
   }

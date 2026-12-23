@@ -23,8 +23,8 @@ use crate::{
         html::{
             RenderHtmlResult,
             items::{
-                apply_frames, block_ranges, block_targets, is_mathml_unsupported_warning,
-                is_unsupported_warning,
+                apply_anchor_ids, apply_frames, block_ranges, block_targets,
+                is_mathml_unsupported_warning, is_unsupported_warning,
             },
         },
         recovery::{
@@ -134,7 +134,7 @@ pub(crate) fn render_html_ctx(
         compiled_warnings = Some(warnings);
 
         document = match compiled.output {
-            Ok(document) => {
+            Ok(mut document) => {
                 if frame_unsupported && frame_round < 6 {
                     // HTML export drops shapes, layouts, and other constructs
                     // it cannot represent. Frame the smallest source block that
@@ -173,6 +173,7 @@ pub(crate) fn render_html_ctx(
                     }
                 }
 
+                apply_anchor_ids(&mut document, ctx.note, ctx.world);
                 let html = typst_html::html(&document, &HtmlOptions::default());
 
                 match html {

@@ -14,6 +14,7 @@ import type {
 
 import { createPluginBundle, parsePluginBundle } from "@typbase/plugin-sdk";
 import { publishPlugin, resolvePlugin } from "@typbase/spaces";
+import { parsePageHref } from "@typbase/typing";
 
 import type { PluginSurfacePackage } from "~/lib/plugins/protocol";
 
@@ -23,6 +24,7 @@ import { pushToast } from "~/composables/toasts";
 import { useTypst } from "~/composables/typst";
 import { useWorkspace } from "~/composables/workspace";
 import { completeForPlugin } from "~/lib/ai/engine";
+import { getAnchorIndex } from "~/lib/anchorIndex";
 import { engineAvailable } from "~/lib/engineHealth";
 import { sectionsOf } from "~/lib/engineSyntax";
 import { todayISO } from "~/lib/format";
@@ -1260,10 +1262,18 @@ export function usePluginHost() {
 
       case "app.link": {
         const href = String(action.args.href ?? "");
-        if (href.startsWith("typbase://page/")) {
+        const page = parsePageHref(href);
+        if (page) {
           if (!capabilityOf(instanceId, "pages.read"))
             return deny(instanceId, action, "pages.read");
-          navigation.openPage(href.slice("typbase://page/".length));
+          navigation.openPage(page.pageId);
+          if (page.anchor) {
+            void getAnchorIndex(store)
+              .resolve(page.pageId, page.anchor)
+              .then((target) => {
+                if (target) requestReveal(page.pageId, target.from, target.to);
+              });
+          }
           return { action: action.name, ok: true };
         }
         if (href.startsWith("typbase://plugin/")) {

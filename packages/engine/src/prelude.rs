@@ -57,7 +57,7 @@ fn typst_string(value: &str) -> String {
 //
 // Paths are root-absolute so the same source compiles both in the wasm world
 // and in a plain Typst project rooted at the workspace (see `typbase/`).
-const TYPBASE_LIB_BODY: &str = r#"
+const TYPBASE_LIB_BODY: &str = r##"
 // Queries the workspace for data.
 #let query(
   /// The workspace data to load. One of `config`, `pages`, `categories`,
@@ -75,9 +75,10 @@ const TYPBASE_LIB_BODY: &str = r#"
   json(target)
 }
 
-// A link to another page.
+// A link to another page. Supports heading or label anchor.
 #let page-link(
-  /// The target page id, or `none` for an empty link.
+  /// The target page id, optionally followed by `#anchor`, or `none` for an
+  /// empty link.
   page-id,
   /// Link text. Defaults to the target page's title.
   body: none,
@@ -85,12 +86,15 @@ const TYPBASE_LIB_BODY: &str = r#"
   ..rest,
 ) = {
   let body = rest.pos().at(0, default: body)
-  let id = if page-id == none { "none" } else { str(page-id) }
+  let target = if page-id == none { "none" } else { str(page-id) }
+  let parts = target.split("#")
+  let id = parts.at(0, default: target)
+  let anchor = parts.at(1, default: none)
   let meta = json("/typbase/query/pages/by-id/" + id + ".json")
   if meta == none {
     if body == none [none] else [#body]
   } else {
-    let url = "typbase://page/" + id
+    let url = "typbase://page/" + id + if anchor == none or anchor == "" { "" } else { "#" + anchor }
     if body == none [#link(url)[#meta.title]] else [#link(url)[#body]]
   }
 }
@@ -164,7 +168,7 @@ const TYPBASE_LIB_BODY: &str = r#"
   /// The section body.
   body,
 ) = body
-"#;
+"##;
 
 /// Typst source for the stdlib module with this style's theme and fonts.
 pub(crate) fn typbase_lib(theme: &ThemeColors, fonts: &FontFamilies) -> String {

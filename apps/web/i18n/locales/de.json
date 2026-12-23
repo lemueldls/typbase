@@ -227,7 +227,10 @@
     "title": "Inhalt",
     "count": "{count} Überschriften",
     "empty": "Keine Überschriften in dieser Notiz.",
-    "unavailable": "Die Gliederung ist nicht verfügbar, solange die Engine nicht läuft."
+    "unavailable": "Die Gliederung ist nicht verfügbar, solange die Engine nicht läuft.",
+    "search": "Überschriften filtern",
+    "clearSearch": "Filter löschen",
+    "noMatches": "Keine Überschriften passen zu diesem Filter."
   },
   "zen": {
     "enter": "Fokusmodus",

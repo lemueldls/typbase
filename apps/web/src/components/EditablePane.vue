@@ -67,6 +67,7 @@ import {
   typstTheme,
   wikilinkCompletion,
 } from "@typbase/codemirror";
+import { parsePageHref } from "@typbase/typing";
 
 import type { FindRect } from "~/lib/pageFind";
 import type { PresenceViewer } from "~/lib/presence";
@@ -154,7 +155,9 @@ const props = defineProps<{
     active: boolean;
   }>;
   /** Fired when a Typbase link inside a rendered widget is clicked. */
-  onNavigate?: (pageId: string) => void;
+  onNavigate?: (pageId: string, anchor?: string) => void;
+  /** Reveals a same-document `#anchor` link clicked in a widget. */
+  onAnchor?: (anchor: string) => void;
   /** Fired when a plugin link inside a rendered widget is clicked. */
   onNavigatePlugin?: (instanceId: string) => void;
   /** Dropped media: an OS file to store, or a known blob from another pane. */
@@ -599,6 +602,7 @@ function rendererExtension(fileId: FileId, typstState: TypstState): Extension {
       onSymbolDocs: openSymbolDocs,
       onNavigate: props.onNavigate,
       onNavigatePlugin: props.onNavigatePlugin,
+      onAnchor: props.onAnchor,
       notebook: props.notebook,
       renderFrames: props.wysiwyg,
       onSourceStyles: (styles, doc) => reportSourceStyles(styles, doc, "primary"),
@@ -650,14 +654,22 @@ const createView = () => {
 // the widget SVG. The widget does not claim anchor clicks, so route them.
 function onWidgetClick(event: MouseEvent) {
   const target = event.target as Element | null;
-  const anchor = target?.closest?.('a[href^="typbase://"]') as HTMLAnchorElement | null;
+  const anchor = target?.closest?.(
+    'a[href^="typbase://"], a[href^="#"]',
+  ) as HTMLAnchorElement | null;
   if (!anchor) return;
 
   const href = anchor.getAttribute("href") ?? "";
-  if (href.startsWith("typbase://page/")) {
+  if (href.startsWith("#")) {
     event.preventDefault();
-    const pageId = href.slice("typbase://page/".length);
-    if (pageId) props.onNavigate?.(pageId);
+    const fragment = href.slice(1);
+    if (fragment) props.onAnchor?.(fragment);
+    return;
+  }
+  const page = parsePageHref(href);
+  if (page) {
+    event.preventDefault();
+    props.onNavigate?.(page.pageId, page.anchor);
     return;
   }
   if (href.startsWith("typbase://plugin/")) {

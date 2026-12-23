@@ -1,7 +1,7 @@
 //! Page outline reads top-level headings only. Heading inside raw, code, or
 //! content block is text, not structure.
 
-use crate::flatten::extract_headings;
+use crate::flatten::{extract_anchors, extract_headings};
 
 fn outline(text: &str) -> Vec<(u8, String)> {
     extract_headings(text)
@@ -46,6 +46,39 @@ fn ignores_nested_and_escaped_headings() {
 #[test]
 fn skips_a_heading_with_no_text() {
     assert!(outline("=\n\n==\n").is_empty());
+}
+
+#[test]
+fn extracts_heading_and_label_anchors() {
+    let text = "\
+= Intro
+
+== Intro
+
+#figure(rect())[Caption] <plot>
+
+= Custom <chosen>
+";
+    let anchors = extract_anchors(text);
+    let summary: Vec<(&str, &str, Option<u8>)> = anchors
+        .iter()
+        .map(|anchor| (anchor.id.as_str(), anchor.kind.as_str(), anchor.level))
+        .collect();
+    assert_eq!(summary, vec![
+        ("intro", "heading", Some(1)),
+        ("intro-2", "heading", Some(2)),
+        ("plot", "label", None),
+        ("chosen", "heading", Some(1)),
+    ]);
+    assert_eq!(anchors[0].title, "Intro");
+    assert_eq!(anchors[3].title, "Custom");
+}
+
+#[test]
+fn slugifies_unicode_and_punctuation() {
+    let text = "= Hello, World!\n\n= 日本語\n";
+    let ids: Vec<String> = extract_anchors(text).into_iter().map(|anchor| anchor.id).collect();
+    assert_eq!(ids, vec![String::from("hello-world"), String::from("日本語")]);
 }
 
 #[test]

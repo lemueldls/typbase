@@ -50,6 +50,23 @@ pub struct HeadingSpan {
     pub to: usize,
 }
 
+/// One linkable location in a page: a heading anchor or an explicit Typst
+/// label. Ranges are UTF-16 offsets into the raw source.
+#[derive(Tsify, Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct AnchorSpan {
+    /// Fragment value used by `#typbase.page-link("id#anchor")`.
+    pub id: String,
+    /// Heading text or label name for the completion list.
+    pub title: String,
+    /// `"heading"` or `"label"`.
+    pub kind: String,
+    /// Heading level, absent for non-heading labels.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<u8>,
+    pub from: usize,
+    pub to: usize,
+}
+
 /// One math equation, in UTF-16 offsets into the raw source.
 #[derive(Tsify, Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct EquationSpan {
@@ -263,10 +280,136 @@ pub fn extract_headings(text: &str) -> Vec<HeadingSpan> {
 
 /// `extract_headings` over a tree the caller already has.
 pub fn extract_headings_root(root: &typst_syntax::SyntaxNode, text: &str) -> Vec<HeadingSpan> {
-    let linked = LinkedNode::new(root);
-    let mut found: Vec<(u8, String, std::ops::Range<usize>)> = Vec::new();
+    let found = heading_data(root, text);
 
-    for node in linked.children() {
+    let bytes: Vec<usize> = found
+        .iter()
+        .flat_map(|heading| [heading.range.start, heading.range.end])
+        .collect();
+    let utf16 = utf16_offsets(text, &bytes);
+
+    found
+        .into_iter()
+        .enumerate()
+        .map(|(index, heading)| HeadingSpan {
+            level: heading.level,
+            title: heading.title,
+            from: utf16[index * 2],
+            to: utf16[index * 2 + 1],
+        })
+        .collect()
+}
+
+/// Finds heading anchors and explicit Typst labels in source order.
+/// Explicit heading labels replace the generated slug. Duplicate ids get a
+/// `-2`, `-3`, ... suffix.
+pub fn extract_anchors(text: &str) -> Vec<AnchorSpan> {
+    let root = typst_syntax::parse(text);
+    extract_anchors_root(&root, text)
+}
+
+/// `extract_anchors` over a tree the caller already has.
+pub fn extract_anchors_root(root: &typst_syntax::SyntaxNode, text: &str) -> Vec<AnchorSpan> {
+    let linked = LinkedNode::new(root);
+    let mut candidates: Vec<(usize, usize, String, String, Option<u8>, bool)> = Vec::new();
+    let headings = heading_data(root, text);
+    let heading_labels: std::collections::HashSet<(usize, usize)> = headings
+        .iter()
+        .filter_map(|heading| {
+            heading
+                .label_range
+                .as_ref()
+                .map(|range| (range.start, range.end))
+        })
+        .collect();
+
+    for heading in headings {
+        let explicit = heading
+            .label
+            .filter(|label| !label.is_empty())
+            .unwrap_or_else(|| slugify(&heading.title));
+        let base = if explicit.is_empty() {
+            String::from("section")
+        } else {
+            explicit
+        };
+        candidates.push((
+            heading.range.start,
+            heading.range.end,
+            base,
+            heading.title,
+            Some(heading.level),
+            true,
+        ));
+    }
+
+    let mut stack = vec![(linked, false)];
+    while let Some((node, in_heading)) = stack.pop() {
+        let heading = in_heading || node.kind() == SyntaxKind::Heading;
+        if node.kind() == SyntaxKind::Label && !heading {
+            let range = node.range();
+            if heading_labels.contains(&(range.start, range.end)) {
+                continue;
+            }
+            if let Some(label) = label_text(&node, text) {
+                candidates.push((
+                    range.start,
+                    range.end,
+                    label.clone(),
+                    label,
+                    None,
+                    false,
+                ));
+            }
+            continue;
+        }
+
+        let children: Vec<_> = node.children().collect();
+        for child in children.into_iter().rev() {
+            stack.push((child, heading));
+        }
+    }
+
+    candidates.sort_by_key(|candidate| candidate.0);
+
+    let bytes: Vec<usize> = candidates
+        .iter()
+        .flat_map(|(start, end, ..)| [*start, *end])
+        .collect();
+    let utf16 = utf16_offsets(text, &bytes);
+
+    let mut used = std::collections::HashSet::new();
+    candidates
+        .into_iter()
+        .enumerate()
+        .map(|(index, (_, _, base, title, level, is_heading))| {
+            let id = unique_anchor_id(&base, &mut used);
+            AnchorSpan {
+                id,
+                title,
+                kind: if is_heading { "heading" } else { "label" }.to_string(),
+                level,
+                from: utf16[index * 2],
+                to: utf16[index * 2 + 1],
+            }
+        })
+        .collect()
+}
+
+struct HeadingData {
+    level: u8,
+    title: String,
+    range: std::ops::Range<usize>,
+    label: Option<String>,
+    label_range: Option<std::ops::Range<usize>>,
+}
+
+fn heading_data(root: &typst_syntax::SyntaxNode, text: &str) -> Vec<HeadingData> {
+    let linked = LinkedNode::new(root);
+    let mut found = Vec::new();
+    let children: Vec<_> = linked.children().collect();
+
+    for (index, node) in children.iter().enumerate() {
         if node.kind() != SyntaxKind::Heading {
             continue;
         }
@@ -280,12 +423,31 @@ pub fn extract_headings_root(root: &typst_syntax::SyntaxNode, text: &str) -> Vec
 
         let mut plain = String::new();
         let mut map = Vec::new();
+        let mut label = None;
+        let mut label_range = None;
         for child in node.children() {
             // `<label>` is not part of the heading text.
             if child.kind() == SyntaxKind::Label {
+                label = label_text(&child, text);
+                label_range = Some(child.range());
                 continue;
             }
             flatten_node(&child, text, &mut plain, &mut map);
+        }
+
+        // The parser stops a heading before a trailing `<label>`, so it lands
+        // as a sibling after a space even though it attaches to the heading.
+        if label.is_none() {
+            for next in &children[index + 1..] {
+                if next.kind() == SyntaxKind::Space {
+                    continue;
+                }
+                if next.kind() == SyntaxKind::Label {
+                    label = label_text(next, text);
+                    label_range = Some(next.range());
+                }
+                break;
+            }
         }
 
         let title = plain.trim().to_string();
@@ -293,27 +455,59 @@ pub fn extract_headings_root(root: &typst_syntax::SyntaxNode, text: &str) -> Vec
             continue;
         }
 
-        found.push((level, title, range));
+        found.push(HeadingData {
+            level,
+            title,
+            range,
+            label,
+            label_range,
+        });
     }
 
-    let bytes: Vec<usize> = found
-        .iter()
-        .flat_map(|(_, _, range)| [range.start, range.end])
-        .collect();
-    let utf16 = utf16_offsets(text, &bytes);
-
     found
-        .into_iter()
-        .enumerate()
-        .map(|(index, (level, title, _))| {
-            HeadingSpan {
-                level,
-                title,
-                from: utf16[index * 2],
-                to: utf16[index * 2 + 1],
+}
+
+fn label_text(node: &LinkedNode, text: &str) -> Option<String> {
+    let range = node.range();
+    let raw = text.get(range)?;
+    let inner = raw.strip_prefix('<')?.strip_suffix('>')?;
+    (!inner.is_empty()).then(|| inner.to_string())
+}
+
+fn slugify(text: &str) -> String {
+    let mut out = String::new();
+    let mut separator = false;
+
+    for ch in text.chars() {
+        if ch.is_alphanumeric() || ch == '_' {
+            if separator && !out.is_empty() {
+                out.push('-');
             }
-        })
-        .collect()
+            separator = false;
+            for lower in ch.to_lowercase() {
+                out.push(lower);
+            }
+        } else {
+            separator = !out.is_empty();
+        }
+    }
+
+    out
+}
+
+fn unique_anchor_id(base: &str, used: &mut std::collections::HashSet<String>) -> String {
+    if used.insert(base.to_string()) {
+        return base.to_string();
+    }
+
+    let mut suffix = 2;
+    loop {
+        let candidate = format!("{base}-{suffix}");
+        if used.insert(candidate.clone()) {
+            return candidate;
+        }
+        suffix += 1;
+    }
 }
 
 fn is_section_call(call: &FuncCall) -> bool {

@@ -48,6 +48,9 @@ export const typstEditorTheme = EditorView.theme({
   ".cm-completionIcon-label:after": {
     content: "'label'",
   },
+  ".cm-completionIcon-heading:after": {
+    content: "'format_h1'",
+  },
   ".cm-completionIcon-font:after": {
     content: "'font_download'",
   },

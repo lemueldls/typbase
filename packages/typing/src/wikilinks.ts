@@ -1,11 +1,15 @@
-/** A parsed `[[target]]`, `[[target|alias]]`, or `![[target]]` snippet. */
+/** A parsed `[[target]]`, `[[target#anchor|alias]]`, or `![[target]]` snippet. */
 export interface WikilinkMatch {
   /** Offset of the leading `!` for embeds, or of the first `[`. */
   from: number;
   /** Offset after the closing `]]`, or the cursor when not closed yet. */
   to: number;
-  /** Text before `|`, trimmed. */
+  /** Page text before `#` and `|`, trimmed. */
   query: string;
+  /** Anchor text after `#` and before `|`, trimmed. */
+  anchor: string;
+  /** True when the target contains a `#`, even with an empty anchor. */
+  hasAnchor: boolean;
   /** Text after `|`, trimmed. Empty when absent. */
   alias: string;
   /** True when a closing `]]` is present in the line. */
@@ -20,6 +24,14 @@ export interface WikilinkPage {
   path: string;
   /** Other titles that should match this page. */
   aliases?: readonly string[];
+}
+
+/** One heading or label that a wikilink can jump to. */
+export interface WikilinkAnchor {
+  id: string;
+  title: string;
+  kind?: string;
+  level?: number;
 }
 
 /** Finds an open or closed page-link or embed snippet around the cursor. */
@@ -40,13 +52,18 @@ export function matchWikilink(text: string, pos: number): WikilinkMatch | null {
   const close = after.startsWith("]]") ? 0 : after.indexOf("]]");
   const to = close >= 0 ? clamped + close + 2 : clamped;
   const pipe = raw.indexOf("|");
-  const query = (pipe >= 0 ? raw.slice(0, pipe) : raw).trim();
+  const target = (pipe >= 0 ? raw.slice(0, pipe) : raw).trim();
+  const hash = target.indexOf("#");
+  const query = (hash >= 0 ? target.slice(0, hash) : target).trim();
+  const anchor = (hash >= 0 ? target.slice(hash + 1) : "").trim();
   const alias = (pipe >= 0 ? raw.slice(pipe + 1) : "").trim();
 
   return {
     from: lineStart + open - (embed ? 1 : 0),
     to,
     query,
+    anchor,
+    hasAnchor: hash >= 0,
     alias,
     closed: close >= 0,
     embed,
@@ -57,11 +74,12 @@ function typstString(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
-/** Typst source for a page link, with optional display text. */
-export function formatPageLink(pageId: string, alias = ""): string {
+/** Typst source for a page link, with an optional anchor and display text. */
+export function formatPageLink(pageId: string, alias = "", anchor = ""): string {
+  const target = anchor ? `${pageId}#${anchor}` : pageId;
   const body = alias ? `[${alias}]` : "";
 
-  return `#typbase.page-link("${typstString(pageId)}")${body}`;
+  return `#typbase.page-link("${typstString(target)}")${body}`;
 }
 
 /** Typst source for an embed of another page. */

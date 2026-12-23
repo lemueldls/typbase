@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { LinkRecord } from "../src/lib/links";
 
 import {
+  extractLinksFallback,
   extractPageTargets,
   linkTargets,
   resolveDynamicRecords,
@@ -68,6 +69,19 @@ describe("extractPageTargets", () => {
 
   it("ignores links that are not page links", () => {
     expect(extractPageTargets('<a href="https://typst.app">x</a>')).toEqual([]);
+  });
+
+  it("resolves anchored links to their page id", () => {
+    const html = '<a href="typbase://page/a#intro">A</a><a href="typbase://page/b#details">B</a>';
+
+    expect(extractPageTargets(html)).toEqual(["a", "b"]);
+  });
+});
+
+describe("extractLinksFallback", () => {
+  it("keeps the page id and anchor for page links", () => {
+    const spans = extractLinksFallback('#typbase.page-link("a#intro")\n');
+    expect(spans[0]).toMatchObject({ kind: "page-link", target: "a", anchor: "intro" });
   });
 });
 

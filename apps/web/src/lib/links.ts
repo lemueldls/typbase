@@ -1,5 +1,7 @@
 import type { LinkSpan } from "@typbase/engine";
 
+import { parsePageHref, splitPageTarget } from "@typbase/typing";
+
 export type { LinkSpan };
 import type { WorkspaceStore } from "@typbase/storage";
 import type { PageMeta } from "@typbase/typing";
@@ -193,7 +195,8 @@ export function extractPageTargets(html: string): string[] {
   const targets: string[] = [];
   const seen = new Set<string>();
   for (const match of html.matchAll(/href="typbase:\/\/page\/([^"]+)"/g)) {
-    const target = match[1];
+    const raw = match[1];
+    const target = raw ? parsePageHref(`typbase://page/${raw}`)?.pageId : undefined;
     if (!target || seen.has(target)) continue;
 
     seen.add(target);
@@ -255,8 +258,11 @@ export function extractLinksFallback(text: string): LinkSpan[] {
   const spans: LinkSpan[] = [];
   for (const { kind, re } of patterns) {
     for (const match of text.matchAll(re)) {
-      const target = match[1];
-      if (target === undefined || target === "" || match.index === undefined) continue;
+      const raw = match[1];
+      if (raw === undefined || raw === "" || match.index === undefined) continue;
+
+      const target = kind === "embed" ? { pageId: raw } : splitPageTarget(raw);
+      if (!target.pageId) continue;
 
       const openQuote = match[0].indexOf('"');
       const prefix = kind === "url" ? "typbase://page/".length : 0;
@@ -264,11 +270,12 @@ export function extractLinksFallback(text: string): LinkSpan[] {
 
       spans.push({
         kind,
-        target,
+        target: target.pageId,
+        ...(target.anchor ? { anchor: target.anchor } : {}),
         from: match.index,
         to: match.index + match[0].length,
         target_from: targetFrom,
-        target_to: targetFrom + target.length,
+        target_to: targetFrom + raw.length,
         dynamic: false,
       });
     }

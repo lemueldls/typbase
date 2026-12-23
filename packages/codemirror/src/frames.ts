@@ -4,6 +4,7 @@ import type { FileId, SvgRangedFrame, TypstState } from "@typbase/engine";
 
 import { Decoration } from "@codemirror/view";
 import { EditorView, WidgetType } from "@codemirror/view";
+import { parsePageHref } from "@typbase/typing";
 import { LRUCache } from "lru-cache";
 
 import type { HtmlItemFrame, HtmlTextSegment, RenderedFrame } from "./types";
@@ -529,8 +530,9 @@ export interface FrameInteractionState {
   fileId: FileId;
   typstState: TypstState;
   openExternal?: ExternalLinkOpener;
-  onNavigate?: (pageId: string) => void;
+  onNavigate?: (pageId: string, anchor?: string) => void;
   onNavigatePlugin?: (instanceId: string) => void;
+  onAnchor?: (anchor: string) => void;
 }
 
 const containerInteractions = new WeakMap<HTMLElement, FrameInteractionState>();
@@ -681,9 +683,14 @@ export function attachFrameInteractions(
     event.preventDefault();
     const openExternal = state.openExternal ?? openInNewTab;
     const href = anchor.getAttribute("href") ?? "";
-    if (href.startsWith("typbase://page/")) {
-      const pageId = href.slice("typbase://page/".length);
-      if (pageId) state.onNavigate?.(pageId);
+    if (href.startsWith("#")) {
+      const fragment = href.slice(1);
+      if (fragment) state.onAnchor?.(fragment);
+      return true;
+    }
+    const page = parsePageHref(href);
+    if (page) {
+      state.onNavigate?.(page.pageId, page.anchor);
       return true;
     }
     if (href.startsWith("typbase://plugin/")) {
@@ -1130,11 +1137,12 @@ export class TypstWidget extends WidgetType {
     private readonly typstState: TypstState,
     private readonly openExternal?: ExternalLinkOpener,
     private readonly contentWidth = 0,
-    private readonly onNavigate?: (pageId: string) => void,
+    private readonly onNavigate?: (pageId: string, anchor?: string) => void,
     private readonly onNavigatePlugin?: (instanceId: string) => void,
     private readonly documentStyle = true,
     lints: readonly Diagnostic[] = [],
     private readonly path = "",
+    private readonly onAnchor?: (anchor: string) => void,
   ) {
     super();
 
@@ -1181,6 +1189,7 @@ export class TypstWidget extends WidgetType {
       this.interaction.openExternal = this.openExternal;
       this.interaction.onNavigate = this.onNavigate;
       this.interaction.onNavigatePlugin = this.onNavigatePlugin;
+      this.interaction.onAnchor = this.onAnchor;
       containerInteractions.set(dom, this.interaction);
     }
 
@@ -1247,6 +1256,7 @@ export class TypstWidget extends WidgetType {
           openExternal: this.openExternal,
           onNavigate: this.onNavigate,
           onNavigatePlugin: this.onNavigatePlugin,
+          onAnchor: this.onAnchor,
         };
         containerInteractions.set(container, this.interaction);
         attachFrameInteractions(container, view, this.interaction);
@@ -1274,6 +1284,7 @@ export class TypstWidget extends WidgetType {
           state.openExternal = this.openExternal;
           state.onNavigate = this.onNavigate;
           state.onNavigatePlugin = this.onNavigatePlugin;
+          state.onAnchor = this.onAnchor;
           this.interaction = state;
         }
       }
@@ -1291,6 +1302,7 @@ export class TypstWidget extends WidgetType {
         openExternal: this.openExternal,
         onNavigate: this.onNavigate,
         onNavigatePlugin: this.onNavigatePlugin,
+        onAnchor: this.onAnchor,
       };
       containerInteractions.set(container, this.interaction);
       attachFrameInteractions(container, view, this.interaction);

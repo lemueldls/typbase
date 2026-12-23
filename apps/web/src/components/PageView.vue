@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FileId, FrameText, SourceStyleSpan, TypstState } from "@typbase/engine";
+import type { AnchorSpan, FileId, FrameText, SourceStyleSpan, TypstState } from "@typbase/engine";
 import type { PageTextChange, WorkspaceStore } from "@typbase/storage";
 import type { IgnoredSpellcheckLint, PageMeta, SplitScrollMode } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
@@ -22,10 +22,12 @@ import {
 } from "@typbase/codemirror";
 import { blobReference, sniffMime } from "@typbase/storage";
 
+import type { AnchorIndex } from "~/lib/anchors";
 import type { RequestActivity } from "~/lib/requestActivity";
 
 import { currentThemeColors } from "~/composables/theme";
 import { pushToast } from "~/composables/toasts";
+import { getAnchorIndex } from "~/lib/anchorIndex";
 import {
   beginRecovery,
   canAutoRebuild,
@@ -38,6 +40,7 @@ import {
   useEngineHealth,
   type EngineFailure,
 } from "~/lib/engineHealth";
+import { anchorsOf } from "~/lib/engineSyntax";
 import { SCRIPT_LABEL_KEYS } from "~/lib/fontPacks";
 import { fontFamiliesInSource } from "~/lib/fonts";
 import { matchesShortcut, shortcutLabel } from "~/lib/keybindings";
@@ -66,13 +69,14 @@ import { rememberPageCaret, setPageInsertHandler } from "~/lib/pageInsert";
 import { pluginsRevision } from "~/lib/plugins/registry";
 import { pageViewers, type CursorState, type Persona, type PresenceViewer } from "~/lib/presence";
 import { presenceCursors, refreshPresence, type PresencePeer } from "~/lib/presenceCursor";
-import { revealRequests } from "~/lib/reveal";
+import { requestReveal, revealRequests } from "~/lib/reveal";
 import { setSaveHandler } from "~/lib/saveRequest";
 import { addDictionaryWord, addIgnoredLint } from "~/lib/spellcheckSettings";
 import { testApi } from "~/lib/testApi";
 import {
   applyCompletionData,
   imageCompletionData,
+  type CompletionAnchor,
   type CompletionValue,
 } from "~/lib/typstCompletions";
 import { setTypstInputs } from "~/lib/typstInputs";
@@ -417,6 +421,7 @@ async function handlePanic(options: { manual?: boolean } = {}) {
 
     const fresh = await recreateTypstState();
     typstState.value = fresh;
+    anchorIndex?.retry();
     // The current request service still points at the dead instance.
     requestService = createTypstRequestService(fresh, store, onRequestActivity, {
       typbaseLibPath: requestTypbaseLibPath,
@@ -694,11 +699,14 @@ let requestService: TypstRequestService | undefined;
 let unsubscribePageText: (() => void) | undefined;
 let unsubscribeStructure: (() => void) | undefined;
 let unsubscribeCompletionBlobs: (() => void) | undefined;
+let unsubscribeAnchors: (() => void) | undefined;
 let unsubscribeFontScan: (() => void) | undefined;
 let detachScrollSync: (() => void) | undefined;
 let completionStore: WorkspaceStore | undefined;
 let completionImages: CompletionValue[] = [];
+let completionAnchors: CompletionAnchor[] = [];
 let completionImagesSeq = 0;
+let anchorIndex: AnchorIndex | undefined;
 const imagePreviewUrls = new Map<string, string>();
 const imagePreviewPending = new Map<string, Promise<string | null>>();
 let pageDisposed = false;
@@ -785,6 +793,8 @@ const wikilinks = computed<WikilinkOptions>(() => ({
       path: page.path,
       aliases: page.aliases ?? [],
     })),
+  anchors: (pageId) => anchorIndex?.get(pageId) ?? [],
+  currentPageId: () => props.pageId,
   createPage: async (title) => {
     const current = workspace.value;
     if (!current || current.readOnly || atprotoStatus.value.readOnly) return null;
@@ -855,7 +865,7 @@ async function refreshCompletionImages(): Promise<void> {
     completionImages = images;
     pruneImagePreviews(images);
     const state = typstState.value;
-    if (state) applyCompletionData(state, current, completionImages);
+    if (state) applyCompletionData(state, current, completionImages, completionAnchors);
   } catch (error) {
     console.warn("[typst] image completion scan failed:", error);
   }
@@ -976,6 +986,24 @@ async function setupPage() {
     unsubscribeCompletionBlobs?.();
     unsubscribeCompletionBlobs = store.onBlobChange(refreshCompletionImagesDebounced);
   }
+  const nextAnchorIndex = getAnchorIndex(store);
+  if (anchorIndex !== nextAnchorIndex) {
+    unsubscribeAnchors?.();
+    anchorIndex = nextAnchorIndex;
+    completionAnchors = anchorIndex.completionAnchors();
+    unsubscribeAnchors = anchorIndex.onChange(() => {
+      const current = anchorIndex;
+      if (!current) return;
+      completionAnchors = current.completionAnchors();
+      const state = typstState.value;
+      if (state && !pageDisposed) {
+        applyCompletionData(state, store, completionImages, completionAnchors);
+      }
+    });
+    void anchorIndex.start();
+  } else {
+    completionAnchors = anchorIndex.completionAnchors();
+  }
   void refreshCompletionImages();
 
   meta.value = page;
@@ -1024,7 +1052,7 @@ async function setupPage() {
         if (engineHealth.value.status !== "ok") return;
 
         const state = typstState.value;
-        if (state) applyCompletionData(state, store, completionImages);
+        if (state) applyCompletionData(state, store, completionImages, completionAnchors);
 
         // A prelude edit must recompile with the new text. The page context
         // moved with it, so the daily neighbors stay current.
@@ -1126,7 +1154,7 @@ function bindPage(pageId: string, page: PageMeta, token: number): void {
   const state = typstState.value;
   if (!store || !state) return;
 
-  applyCompletionData(state, store, completionImages);
+  applyCompletionData(state, store, completionImages, completionAnchors);
   boundPageId = pageId;
   requestService?.setCurrentPage(pageId);
   fontNoticeDismissed.value = false;
@@ -1285,6 +1313,8 @@ onBeforeUnmount(() => {
   unsubscribeStructure?.();
   unsubscribeCompletionBlobs?.();
   unsubscribeCompletionBlobs = undefined;
+  unsubscribeAnchors?.();
+  unsubscribeAnchors = undefined;
   completionImagesSeq += 1;
   clearImagePreviews();
   unsubscribeFontScan?.();
@@ -1350,6 +1380,41 @@ function onPreviewJump(range: { from: number; to: number }) {
   }
 
   editorPane.value?.revealRange(range.from, range.to);
+}
+
+function pageAnchors(): readonly AnchorSpan[] {
+  const state = typstState.value;
+  if (state) {
+    try {
+      return anchorsOf(state, text.value);
+    } catch {
+      // Fall back to the shared index when the engine state is unavailable.
+    }
+  }
+
+  return anchorIndex?.get(props.pageId) ?? [];
+}
+
+function revealAnchor(anchorId: string): void {
+  const anchor = pageAnchors().find((candidate) => candidate.id === anchorId);
+  if (anchor) revealInPage(anchor.from, anchor.to);
+}
+
+function onNavigateLink(pageId: string, anchor?: string): void {
+  if (anchor && pageId === props.pageId) {
+    revealAnchor(anchor);
+    return;
+  }
+  emit("openPage", pageId);
+  if (!anchor) return;
+
+  const current = workspace.value;
+  if (!current) return;
+  void getAnchorIndex(current)
+    .resolve(pageId, anchor)
+    .then((target) => {
+      if (target) requestReveal(pageId, target.from, target.to);
+    });
 }
 
 // Search palette / generated-content reveal requests for this page. The
@@ -1642,18 +1707,25 @@ async function ensureFrameText(): Promise<void> {
       knownFrameHashes(),
     );
 
-    if (result.requests.length > 0) {
+    const seenRequests = new Set<string>();
+    while (result.requests.length > 0 && typstState.value === state) {
+      const signature = result.requests
+        .map((request) => JSON.stringify(request))
+        .sort()
+        .join("\n");
+      if (seenRequests.has(signature)) break;
+      seenRequests.add(signature);
+
       const updated = await onRequests(result.requests, workspaceId.value);
-      if (updated && typstState.value === state) {
-        result = state.compilePaged(
-          id,
-          source,
-          documentPrelude,
-          undefined,
-          false,
-          knownFrameHashes(),
-        );
-      }
+      if (!updated || typstState.value !== state) break;
+      result = state.compilePaged(
+        id,
+        source,
+        documentPrelude,
+        undefined,
+        false,
+        knownFrameHashes(),
+      );
     }
 
     adoptFindFrames(frameTextNeeded.value ? readFindFrames() : null);
@@ -2160,6 +2232,13 @@ function jumpToHeading(heading: { from: number; to: number }): void {
   onPreviewJump(heading);
 }
 
+// Open after the menu closes so its focus restore does not dismiss the popover.
+function openToc(): void {
+  setTimeout(() => {
+    if (!pageDisposed) tocOpen.value = true;
+  });
+}
+
 // Page-toolbar actions that are worth a chord. The app-level registry defines the
 // key specs. The handlers live here because both panels are PageView state.
 onCapturedKey(
@@ -2173,7 +2252,7 @@ onCapturedKey(
   (event) => matchesShortcut(event, "outline"),
   (event) => {
     event.preventDefault();
-    tocOpen.value = !tocOpen.value;
+    if (boundFileId.value) tocOpen.value = !tocOpen.value;
   },
 );
 
@@ -2271,23 +2350,6 @@ function onModeKeydown(event: KeyboardEvent) {
           class="page-view__links-toggle"
           @click="linksOpen = !linksOpen"
         /> -->
-
-        <!-- <UiPopover
-          v-if="!compact && store && boundFileId"
-          v-model:open="tocOpen"
-          align="end"
-          class="menu toc-popover"
-        >
-          <template #trigger>
-            <UiIconButton icon="toc" :label="$t('toc.title')" :disabled="!ready" />
-          </template>
-          <TableOfContents
-            :file-id="boundFileId"
-            :text="sharedState.text"
-            :typst-state="boundState"
-            @jump="jumpToHeading"
-          />
-        </UiPopover> -->
 
         <UiIconButton
           v-if="!compact"
@@ -2397,75 +2459,109 @@ function onModeKeydown(event: KeyboardEvent) {
           </UiMenu>
         </span>
 
-        <UiMenu align="end">
-          <template #trigger>
-            <UiIconButton icon="more_vert" :label="$t('pageView.moreActions')" :disabled="!ready" />
-          </template>
+        <span class="page-view__more">
+          <UiMenu align="end">
+            <template #trigger>
+              <UiIconButton
+                icon="more_vert"
+                :label="$t('pageView.moreActions')"
+                :disabled="!ready"
+              />
+            </template>
 
-          <UiMenuItem
-            v-if="compact && modelValue !== 'read'"
-            icon="photo_library"
-            @select="assetsOpen = true"
+            <UiMenuItem
+              v-if="compact && modelValue !== 'read'"
+              icon="photo_library"
+              @select="assetsOpen = true"
+            >
+              {{ $t("assets.title") }}
+            </UiMenuItem>
+
+            <UiMenuItem
+              v-if="compact && modelValue !== 'read'"
+              icon="text_format"
+              @select="formatOpen = !formatOpen"
+            >
+              {{ $t("formatting.title") }}
+              <MsIcon v-if="formatOpen" name="check" :size="20" class="page-view__menu-check" />
+            </UiMenuItem>
+
+            <UiMenuItem v-if="compact" icon="manage_search" @select="toggleFind">
+              {{ $t("pageView.find") }}
+              <MsIcon v-if="findOpen" name="check" :size="20" class="page-view__menu-check" />
+            </UiMenuItem>
+
+            <UiMenuItem v-if="store && aiEnabled" icon="forum" :disabled="!ready" @select="askAi">
+              {{ $t("chat.ask") }}
+            </UiMenuItem>
+
+            <UiMenuSeparator />
+
+            <UiMenuItem icon="toc" :disabled="!boundFileId" @select="openToc">
+              <span class="page-view__menu-label">
+                {{ $t("toc.title") }}
+              </span>
+              <UiKbd class="page-view__menu-key">{{ shortcutLabel("outline") }}</UiKbd>
+            </UiMenuItem>
+
+            <UiMenuItem icon="link" @select="linksOpen = true">
+              <span class="page-view__menu-label">
+                {{ $t("links.title") }}
+              </span>
+              <UiKbd class="page-view__menu-key">{{ shortcutLabel("links") }}</UiKbd>
+            </UiMenuItem>
+
+            <UiMenuSeparator />
+
+            <UiMenuItem
+              v-if="store"
+              icon="edit_note"
+              :disabled="atprotoStatus.readOnly || store.readOnly"
+              @select="detailsOpen = true"
+            >
+              {{ $t("pageView.details") }}
+            </UiMenuItem>
+
+            <UiMenuItem
+              v-if="store && atprotoStatus.signedIn"
+              :disabled="atprotoStatus.readOnly"
+              :icon="meta?.publishedAt ? 'cloud_done' : 'cloud_upload'"
+              @select="publishOpen = true"
+            >
+              <span class="page-view__menu-label">
+                {{ meta?.publishedAt ? $t("pageView.publishOptions") : $t("pageView.publish") }}
+              </span>
+            </UiMenuItem>
+
+            <UiMenuItem icon="download" @select="exportOpen = true">
+              <span class="page-view__menu-label">
+                {{ $t("exportPage.title") }}
+              </span>
+              <UiKbd class="page-view__menu-key">{{ shortcutLabel("export") }}</UiKbd>
+            </UiMenuItem>
+          </UiMenu>
+
+          <UiPopover
+            v-if="store && boundFileId"
+            v-model:open="tocOpen"
+            align="end"
+            class="toc-popover"
+            modal
+            role="dialog"
+            :aria-label="$t('toc.title')"
           >
-            {{ $t("assets.title") }}
-          </UiMenuItem>
-
-          <UiMenuItem
-            v-if="compact && modelValue !== 'read'"
-            icon="text_format"
-            @select="formatOpen = !formatOpen"
-          >
-            {{ $t("formatting.title") }}
-            <MsIcon v-if="formatOpen" name="check" :size="20" class="page-view__menu-check" />
-          </UiMenuItem>
-
-          <UiMenuItem v-if="compact" icon="manage_search" @select="toggleFind">
-            {{ $t("pageView.find") }}
-            <MsIcon v-if="findOpen" name="check" :size="20" class="page-view__menu-check" />
-          </UiMenuItem>
-
-          <UiMenuItem v-if="store && aiEnabled" icon="forum" :disabled="!ready" @select="askAi">
-            {{ $t("chat.ask") }}
-          </UiMenuItem>
-
-          <UiMenuSeparator />
-
-          <UiMenuItem icon="link" @select="linksOpen = true">
-            <span class="page-view__menu-label">
-              {{ $t("links.title") }}
-            </span>
-            <UiKbd class="page-view__menu-key">{{ shortcutLabel("links") }}</UiKbd>
-          </UiMenuItem>
-
-          <UiMenuSeparator />
-
-          <UiMenuItem
-            v-if="store"
-            icon="edit_note"
-            :disabled="atprotoStatus.readOnly || store.readOnly"
-            @select="detailsOpen = true"
-          >
-            {{ $t("pageView.details") }}
-          </UiMenuItem>
-
-          <UiMenuItem
-            v-if="store && atprotoStatus.signedIn"
-            :disabled="atprotoStatus.readOnly"
-            :icon="meta?.publishedAt ? 'cloud_done' : 'cloud_upload'"
-            @select="publishOpen = true"
-          >
-            <span class="page-view__menu-label">
-              {{ meta?.publishedAt ? $t("pageView.publishOptions") : $t("pageView.publish") }}
-            </span>
-          </UiMenuItem>
-
-          <UiMenuItem icon="download" @select="exportOpen = true">
-            <span class="page-view__menu-label">
-              {{ $t("exportPage.title") }}
-            </span>
-            <UiKbd class="page-view__menu-key">{{ shortcutLabel("export") }}</UiKbd>
-          </UiMenuItem>
-        </UiMenu>
+            <template #trigger>
+              <span class="toc-popover-anchor" aria-hidden="true" />
+            </template>
+            <TableOfContents
+              :file-id="boundFileId"
+              :text="sharedState.text"
+              :typst-state="boundState"
+              @jump="jumpToHeading"
+              @close="tocOpen = false"
+            />
+          </UiPopover>
+        </span>
       </div>
     </div>
 
@@ -2585,7 +2681,8 @@ function onModeKeydown(event: KeyboardEvent) {
           :on-paged-compile="onPagedCompile"
           :find-source-ranges="findSourceRanges"
           :find-frame-marks="findFrameMarks"
-          :on-navigate="(pageId) => emit('openPage', pageId)"
+          :on-navigate="onNavigateLink"
+          :on-anchor="revealAnchor"
           :on-navigate-plugin="(instanceId) => emit('openPlugin', instanceId)"
           :on-asset-drop="handleAssetDrop"
           :on-text-change="applyLocalTextChanges"
@@ -2625,7 +2722,8 @@ function onModeKeydown(event: KeyboardEvent) {
         :on-source-styles="onPreviewSourceStyles"
         :find-marks="findFrameMarks"
         :find-source-ranges="findSourceRanges"
-        @navigate="emit('openPage', $event)"
+        @navigate="onNavigateLink"
+        @anchor="revealAnchor"
         @navigate-plugin="emit('openPlugin', $event)"
         @jump="onPreviewJump"
       />
@@ -2657,10 +2755,31 @@ function onModeKeydown(event: KeyboardEvent) {
   background: var(--color-surface-2);
 }
 
-.menu.toc-popover {
-  width: min(20rem, calc(100vw - var(--space-4)));
+.page-view__more {
+  position: relative;
+  display: inline-flex;
+}
+
+.toc-popover-anchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.toc-popover {
+  z-index: 65;
+  width: min(22rem, calc(100vw - var(--space-4)));
   padding: 0;
   overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+  animation: ui-overlay-fade-in var(--motion-fast);
+}
+
+.toc-popover[data-state="closed"] {
+  animation: ui-overlay-fade-out var(--motion-exit);
 }
 
 .page-view__toolbar-main {

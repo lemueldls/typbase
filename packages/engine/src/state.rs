@@ -26,7 +26,9 @@ use wasm_bindgen::prelude::*;
 
 use crate::{
     bindings::{TypstCompletion, TypstDocs, TypstFileId, TypstHighlight, TypstJump},
-    flatten::{CellSpan, CodeSpan, EquationSpan, FlattenedBlock, HeadingSpan, SectionSpan},
+    flatten::{
+        AnchorSpan, CellSpan, CodeSpan, EquationSpan, FlattenedBlock, HeadingSpan, SectionSpan,
+    },
     links::LinkSpan,
     source::{
         RenderTarget, Side as MapSide, SourceContext, SpaceContext, SynthLayout, SynthResult,
@@ -795,13 +797,24 @@ impl TypstState {
             // markup and kills completion at the end of a block.
             let synth_cursor = context.map_raw_to_synth(raw_cursor, MapSide::Before);
 
-            let (synth_offset, completions) = typst_ide::autocomplete(
-                &self.world,
-                context.paged_document.as_ref(),
-                &parse_source,
-                synth_cursor,
-                explicit,
-            )?;
+            let (synth_offset, completions) = if let Some(document) = context.html_document.as_ref()
+            {
+                typst_ide::autocomplete(
+                    &self.world,
+                    Some(document),
+                    &parse_source,
+                    synth_cursor,
+                    explicit,
+                )?
+            } else {
+                typst_ide::autocomplete(
+                    &self.world,
+                    context.paged_document.as_ref(),
+                    &parse_source,
+                    synth_cursor,
+                    explicit,
+                )?
+            };
 
             let raw_offset = context.map_synth_to_raw(synth_offset);
             let raw_offset_utf16 = raw_lines.byte_to_utf16(raw_offset)?;
@@ -876,6 +889,17 @@ impl TypstState {
         Ok(crate::flatten::extract_headings_root(&root, text)
             .into_iter()
             .map(|heading| heading.into_ts())
+            .collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Extracts heading and label anchors as UTF-16 spans. Parses from text:
+    /// an optional FileId parameter would consume the JS wrapper.
+    #[wasm_bindgen(js_name = "extractAnchors")]
+    pub fn extract_anchors(&mut self, text: &str) -> Result<Vec<Ts<AnchorSpan>>, JsError> {
+        let root = self.parse_shared(None, text);
+        Ok(crate::flatten::extract_anchors_root(&root, text)
+            .into_iter()
+            .map(|anchor| anchor.into_ts())
             .collect::<Result<Vec<_>, _>>()?)
     }
 
@@ -1134,13 +1158,23 @@ impl TypstState {
                 Side::After
             };
 
-            let tooltip = typst_ide::tooltip(
-                &self.world,
-                context.paged_document.as_ref(),
-                &parse_source,
-                synth_cursor,
-                side,
-            );
+            let tooltip = if let Some(document) = context.html_document.as_ref() {
+                typst_ide::tooltip(
+                    &self.world,
+                    Some(document),
+                    &parse_source,
+                    synth_cursor,
+                    side,
+                )
+            } else {
+                typst_ide::tooltip(
+                    &self.world,
+                    context.paged_document.as_ref(),
+                    &parse_source,
+                    synth_cursor,
+                    side,
+                )
+            };
 
             tooltip.map(|tooltip| {
                 match tooltip {

@@ -137,9 +137,21 @@ export const typstLinter = (
         return [];
       }
 
-      if (result.requests.length > 0 && options.onRequests) {
+      // A compile can reveal new files per pass: a pages query completes one
+      // query file per page-link call. Keep resolving until the file set is
+      // complete, matching the renderer's request/recompile loop.
+      const seenRequests = new Set<string>();
+      while (result.requests.length > 0 && options.onRequests) {
+        const signature = result.requests
+          .map((request) => JSON.stringify(request))
+          .sort()
+          .join("\n");
+        if (seenRequests.has(signature)) break;
+        seenRequests.add(signature);
+
         const updated = await options.onRequests(result.requests, spaceId);
-        if (updated) result = typstState.diagnosePaged(fileId, text, prelude.value);
+        if (!updated) break;
+        result = typstState.diagnosePaged(fileId, text, prelude.value);
       }
 
       rememberDiagnostics(view, path, text, result.diagnostics);

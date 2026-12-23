@@ -227,7 +227,10 @@
     "title": "目录",
     "count": "{count} 个标题",
     "empty": "此笔记没有标题。",
-    "unavailable": "引擎停止时无法显示目录。"
+    "unavailable": "引擎停止时无法显示目录。",
+    "search": "筛选标题",
+    "clearSearch": "清除筛选",
+    "noMatches": "没有匹配此筛选的标题。"
   },
   "zen": {
     "enter": "专注模式",

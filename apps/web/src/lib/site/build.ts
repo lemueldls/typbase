@@ -2,6 +2,7 @@ import type { WorkspaceStore } from "@typbase/storage";
 import type { PageMeta, SitePageSettings, SiteSettings, ThemePaletteTokens } from "@typbase/typing";
 
 import { paletteCssVars } from "@typbase/skin";
+import { splitPageTarget } from "@typbase/typing";
 
 import { fontFacesOf } from "~/lib/customFonts";
 import { fontFiles } from "~/lib/exportPage";
@@ -823,15 +824,17 @@ function rewriteLinks(
   warnings: string[],
 ): string {
   return html
-    .replace(/href=(["'])typbase:\/\/page\/([^"']+)\1/gi, (_match, quote: string, id: string) => {
-      const target = urls.get(id);
+    .replace(/href=(["'])typbase:\/\/page\/([^"']+)\1/gi, (_match, quote: string, raw: string) => {
+      const parsed = splitPageTarget(raw);
+      const target = urls.get(parsed.pageId);
       if (!target) {
-        warnings.push(`A link to ${id} was removed because that page is private.`);
+        warnings.push(`A link to ${parsed.pageId} was removed because that page is private.`);
 
         return "data-typbase-unpublished";
       }
 
-      return `href=${quote}${relativeUrl(root, target)}${quote}`;
+      const fragment = parsed.anchor ? `#${parsed.anchor}` : "";
+      return `href=${quote}${relativeUrl(root, target)}${fragment}${quote}`;
     })
     .replace(/href=(["'])typbase:\/\/plugin\/[^"']*\1/gi, "data-typbase-plugin")
     .replace(/href=(["'])typbase:\/\/page\/[^"']*\1/gi, "data-typbase-unpublished");

@@ -2905,6 +2905,39 @@ describe("typbase app", async () => {
     await page.close();
   });
 
+  it("resolves chained query files in source diagnostics after reload", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    await createTestPage(page, {
+      title: "Listed page",
+      content: "= Listed\n\nBody.\n",
+    });
+    const id = await createTestPage(page, {
+      title: "Query page",
+      content:
+        '#let pages = typbase.query("pages")\n\n' +
+        "#for page in pages [\n" +
+        "  - #page.title (#typbase.page-link(page.id, page.path))\n" +
+        "]\n",
+    });
+    await showPage(page, id, "source");
+    await page.waitForFunction(
+      () => new URL(location.href).searchParams.get("mode") === "source",
+      null,
+      { timeout: 30_000 },
+    );
+
+    await page.reload({ waitUntil: "load" });
+    await page.waitForSelector(".cm-editor", { timeout: 120_000 });
+    await page.waitForTimeout(2000);
+
+    await expect(page.locator(".cm-lintRange-error, .cm-lint-marker-error").count()).resolves.toBe(
+      0,
+    );
+    await page.close();
+  });
+
   it("recovers from a forced engine trap without a reload", async () => {
     const page = await createPage();
     await openApp(page);
@@ -4373,7 +4406,8 @@ describe("typbase app", async () => {
     });
     await showPage(page, id, "write");
 
-    await page.locator('button[aria-label="Contents"]').click();
+    await page.locator('[aria-label="More actions"]').first().click();
+    await page.getByRole("menuitem", { name: "Contents" }).click();
     await page.waitForSelector(".toc__row", { timeout: 30_000 });
     expect(await page.locator(".toc__row-title").allTextContents()).toEqual([
       "First",

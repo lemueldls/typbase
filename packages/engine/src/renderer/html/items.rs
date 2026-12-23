@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use tsify::{Ts, Tsify};
 use typst::{
     compile,
+    introspection::Tag,
     layout::{Abs, Frame, FrameItem, Point, Rect, Size},
     model::LateLinkResolver,
     syntax::Span,
@@ -26,7 +27,7 @@ use typst::{
     visualize::Color,
 };
 use typst_html::{
-    HtmlDocument, HtmlElement, HtmlFrame, HtmlNode, HtmlTextBase, VisualHtmlDocument, tag,
+    HtmlDocument, HtmlElement, HtmlFrame, HtmlNode, HtmlTextBase, VisualHtmlDocument, attr, tag,
 };
 use typst_svg::svg_in_html;
 use wasm_bindgen::prelude::*;
@@ -1370,6 +1371,135 @@ fn node_range(node: &HtmlNode, map: &SpanMap) -> Option<Range<usize>> {
             range
         }
     }
+}
+
+/// Adds stable fragment IDs for headings and explicit labels before a full
+/// HTML document is serialized. Typst only creates IDs for internal link
+/// targets, so cross-page `typbase://page/id#anchor` URLs need their own pass.
+pub(crate) fn apply_anchor_ids(
+    document: &mut HtmlDocument,
+    context: &SourceContext,
+    world: &TypstWorld,
+) {
+    let Some(raw_source) = context.raw_source(world) else {
+        return;
+    };
+    let anchors = crate::flatten::extract_anchors(raw_source.text());
+    if anchors.is_empty() {
+        return;
+    }
+
+    let span_map = SpanMap::build(document, context, world);
+    let mut used = FxHashSet::default();
+    let root = std::mem::take(&mut document.root_mut().children);
+    document.root_mut().children = inject_anchors(root, &anchors, &span_map, &mut used);
+}
+
+fn inject_anchors(
+    nodes: EcoVec<HtmlNode>,
+    anchors: &[crate::flatten::AnchorSpan],
+    span_map: &SpanMap,
+    used: &mut FxHashSet<String>,
+) -> EcoVec<HtmlNode> {
+    let mut out = EcoVec::new();
+    let mut pending: Option<String> = None;
+
+    for mut node in nodes {
+        match &mut node {
+            HtmlNode::Tag(Tag::Start(elem, _)) => {
+                if let Some(label) = elem.label() {
+                    let id = label.resolve().as_str().to_string();
+                    if anchors.iter().any(|anchor| anchor.id == id) && !used.contains(&id) {
+                        pending = Some(id);
+                    }
+                }
+                out.push(node);
+            }
+            HtmlNode::Tag(Tag::End(..)) => {
+                if let Some(id) = pending.take() {
+                    push_anchor_if_new(&mut out, &id, used);
+                }
+                out.push(node);
+            }
+            HtmlNode::Element(element) => {
+                if let Some(id) = pending.take() {
+                    let existing = element
+                        .attrs
+                        .0
+                        .iter()
+                        .find(|(key, _)| key.resolve().as_str() == "id")
+                        .map(|(_, value)| value.clone());
+                    match existing {
+                        Some(value) if value.as_str() == id => {
+                            used.insert(id);
+                        }
+                        None => {
+                            element.attrs.push(attr::id, id.clone());
+                            used.insert(id);
+                        }
+                        Some(_) => push_anchor_if_new(&mut out, &id, used),
+                    }
+                }
+
+                let is_heading = matches!(
+                    element.tag.resolve().as_str(),
+                    "h1" | "h2" | "h3" | "h4" | "h5" | "h6"
+                ) || element
+                    .attrs
+                    .0
+                    .iter()
+                    .any(|(key, value)| key.resolve().as_str() == "role" && value == "heading");
+                let range = is_heading.then(|| element_range(element, span_map)).flatten();
+                let children = std::mem::take(&mut element.children);
+                element.children = inject_anchors(children, anchors, span_map, used);
+
+                if let Some(range) = range
+                    && let Some(anchor) = anchors.iter().find(|anchor| {
+                        anchor.kind == "heading"
+                            && !used.contains(&anchor.id)
+                            && anchor.from < range.end
+                            && anchor.to > range.start
+                    })
+                {
+                    let id = anchor.id.clone();
+                    let has_id = element
+                        .attrs
+                        .0
+                        .iter()
+                        .any(|(key, _)| key.resolve().as_str() == "id");
+                    if has_id {
+                        push_anchor_if_new(&mut out, &id, used);
+                    } else {
+                        element.attrs.push(attr::id, id.clone());
+                        used.insert(id);
+                    }
+                }
+
+                out.push(node);
+            }
+            _ => {
+                if let Some(id) = pending.take() {
+                    push_anchor_if_new(&mut out, &id, used);
+                }
+                out.push(node);
+            }
+        }
+    }
+
+    if let Some(id) = pending.take() {
+        push_anchor_if_new(&mut out, &id, used);
+    }
+    out
+}
+
+fn push_anchor_if_new(out: &mut EcoVec<HtmlNode>, id: &str, used: &mut FxHashSet<String>) {
+    if used.insert(id.to_string()) {
+        out.push(anchor_node(id));
+    }
+}
+
+fn anchor_node(id: &str) -> HtmlNode {
+    HtmlNode::Element(HtmlElement::new(tag::span).with_attr(attr::id, id.to_string()))
 }
 
 #[derive(Debug, Clone)]
