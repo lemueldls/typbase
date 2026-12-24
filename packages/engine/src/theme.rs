@@ -430,6 +430,16 @@ impl ThemeColors {
     pub(crate) fn text_color(&self) -> typst::visualize::Color {
         typst::visualize::Color::from_u8(self.text.0, self.text.1, self.text.2, 255)
     }
+
+    /// Editor surface RGB, for source style contrast checks.
+    pub(crate) fn surface_rgb(&self) -> [u8; 3] {
+        [self.surface.0, self.surface.1, self.surface.2]
+    }
+
+    /// Body text RGB, the fallback for low-contrast source colors.
+    pub(crate) fn text_rgb(&self) -> [u8; 3] {
+        [self.text.0, self.text.1, self.text.2]
+    }
 }
 
 impl Rgb {

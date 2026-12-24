@@ -80,6 +80,8 @@ pub fn chunk_by_items_ctx(
     );
 
     let baseline = ctx.theme.text_color();
+    let surface = ctx.theme.surface_rgb();
+    let fallback = ctx.theme.text_rgb();
     let styles = {
         let note = &*ctx.note;
         let world = &*ctx.world;
@@ -88,7 +90,15 @@ pub fn chunk_by_items_ctx(
                 .chunks
                 .iter()
                 .flat_map(|chunk| {
-                    frame_text::source_styles(&chunk.items, raw_source, note, world, &baseline)
+                    frame_text::source_styles(
+                        &chunk.items,
+                        raw_source,
+                        note,
+                        world,
+                        &baseline,
+                        surface,
+                        fallback,
+                    )
                 })
                 .collect()
         })

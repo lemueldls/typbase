@@ -119,3 +119,34 @@ fn paged_source_styles_follow_resolved_rules() {
         span.color.as_deref() == Some("#008000") && span.italic == Some(true)
     });
 }
+
+#[test]
+fn source_styles_blend_low_contrast_fills_against_surface() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    // Default theme surface is #f9f9f8. A fill matched to another background
+    // must stay readable when painted onto the source editor.
+    let source = "#text(fill: rgb(249, 249, 248), style: \"italic\")[Hidden]\n";
+    let check = |spans: &[SourceStyleSpan]| {
+        assert_covered_by(spans, source, "Hidden", |span| {
+            span.color
+                .as_deref()
+                .is_some_and(|color| color != "#f9f9f8")
+                && span.italic == Some(true)
+        });
+    };
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "html-source-contrast");
+    state.insert_source(&id, source.to_string());
+    let html = chunk_by_html_items(&id, source, "", None, false, None, &mut state);
+    check(&html.source_styles);
+
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "paged-source-contrast");
+    let paged = harness::compile(&mut state, &id, source);
+    check(&paged.source_styles);
+}

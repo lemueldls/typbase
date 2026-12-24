@@ -43,7 +43,7 @@ use crate::{
     },
     source::{
         DEFAULT_WEIGHT, RenderTarget, SegmentKind, Side, SourceContext, SourceStyleSpan,
-        SynthBlock, SynthLayout, SynthResult, normalize_source_styles,
+        SynthBlock, SynthLayout, SynthResult, adjust_source_color, normalize_source_styles,
         sync_source_context_with_layout_host_blocks,
     },
     state::{RenderContext, TypstState},
@@ -471,6 +471,8 @@ pub fn chunk_by_html_items_ctx(
 
                 let equation_ranges = equation_ranges_utf16(ctx);
                 let baseline = ctx.theme.text_color();
+                let surface = ctx.theme.surface_rgb();
+                let fallback = ctx.theme.text_rgb();
                 let base_text = document.text_base().cloned().unwrap_or(HtmlTextBase {
                     fill: Some(baseline.clone()),
                     weight: FontWeight::REGULAR,
@@ -492,6 +494,8 @@ pub fn chunk_by_html_items_ctx(
                             resolver,
                             item.kind,
                             baseline.clone(),
+                            surface,
+                            fallback,
                             &base_text,
                         );
                         source_styles.extend(item_styles);
@@ -1451,7 +1455,9 @@ fn inject_anchors(
                     .0
                     .iter()
                     .any(|(key, value)| key.resolve().as_str() == "role" && value == "heading");
-                let range = is_heading.then(|| element_range(element, span_map)).flatten();
+                let range = is_heading
+                    .then(|| element_range(element, span_map))
+                    .flatten();
                 let children = std::mem::take(&mut element.children);
                 element.children = inject_anchors(children, anchors, span_map, used);
 
@@ -1896,6 +1902,8 @@ fn encode_item(
     resolver: comemo::Tracked<LateLinkResolver<'_>>,
     kind: HtmlItemKind,
     baseline: Color,
+    background: [u8; 3],
+    fallback: [u8; 3],
     base_text: &HtmlTextBase,
 ) -> (String, Vec<HtmlTextSegment>, Vec<SourceStyleSpan>) {
     let base_style = EncoderTextStyle {
@@ -1912,6 +1920,8 @@ fn encode_item(
         code_offsets: FxHashMap::default(),
         styles: Vec::new(),
         baseline,
+        background,
+        fallback,
     };
 
     let wrap = |encoder: &mut Encoder<'_>| {
@@ -1952,6 +1962,8 @@ struct Encoder<'a> {
     code_offsets: FxHashMap<usize, usize>,
     styles: Vec<SourceStyleSpan>,
     baseline: Color,
+    background: [u8; 3],
+    fallback: [u8; 3],
 }
 
 impl Encoder<'_> {
@@ -1995,9 +2007,15 @@ impl Encoder<'_> {
         }
 
         let color = match &style.color {
-            EncoderColor::Css(css) => Some(css.to_string()),
+            EncoderColor::Css(css) => {
+                Some(adjust_source_color(css, self.background, self.fallback))
+            }
             EncoderColor::Base(Some(color)) if color != &self.baseline => {
-                Some(color.to_hex().to_string())
+                Some(adjust_source_color(
+                    &color.to_hex(),
+                    self.background,
+                    self.fallback,
+                ))
             }
             EncoderColor::Base(_) => None,
         };
@@ -2348,6 +2366,8 @@ fn math_tooltips(
                     code_offsets: FxHashMap::default(),
                     styles: Vec::new(),
                     baseline: Color::BLACK,
+                    background: [0, 0, 0],
+                    fallback: [255, 255, 255],
                 };
                 encoder.node(node, false, false, false, &base_style);
 
@@ -2384,6 +2404,8 @@ fn math_tooltips(
                     code_offsets: FxHashMap::default(),
                     styles: Vec::new(),
                     baseline: Color::BLACK,
+                    background: [0, 0, 0],
+                    fallback: [255, 255, 255],
                 };
                 encoder.node(node, true, false, false, &base_style);
 

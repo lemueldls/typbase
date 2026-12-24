@@ -141,6 +141,8 @@ pub(super) fn source_styles(
     context: &SourceContext,
     world: &TypstWorld,
     baseline: &Color,
+    surface: [u8; 3],
+    fallback: [u8; 3],
 ) -> Vec<SourceStyleSpan> {
     let mut spans = Vec::new();
 
@@ -152,7 +154,7 @@ pub(super) fn source_styles(
             continue;
         }
 
-        let paint = paged_style(0, 0, &text.fill, &text.font, baseline);
+        let paint = paged_style(0, 0, &text.fill, &text.font, baseline, surface, fallback);
         if !has_paint(&paint) {
             continue;
         }
