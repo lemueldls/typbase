@@ -32,6 +32,20 @@ export const SHOT_SETTINGS = {
     uiDensity: "spacious",
     uiRadius: "round",
   },
+  store: {
+    theme: "light",
+    themeName: "default",
+    uiSize: "default",
+    uiDensity: "default",
+    uiRadius: "default",
+  },
+  storeDark: {
+    theme: "dark",
+    themeName: "catppuccin",
+    uiSize: "large",
+    uiDensity: "spacious",
+    uiRadius: "round",
+  },
 };
 
 /**
@@ -499,6 +513,7 @@ export async function acceptCompletion(page, labels) {
       );
 
       if (selected !== null && wanted.includes(selected)) {
+        await page.waitForTimeout(300);
         await page.keyboard.press("Enter");
 
         return true;

@@ -8,48 +8,55 @@
 
 const HOME = `= Reading log
 
-A home page that reads the workspace. The lists below come from \`#typbase.query\`.
+#let reading = {
+  typbase.query("pages")
+    .filter(p => p.categoryId == "reading")
+}
+#let done(p) = {
+  typbase.query("backlinks", filter: p.id)
+    .any(b => b.title == "Finished reading")
+}
+#let days = {
+  typbase.query("daily")
+    .filter(d => d.tags.contains("reading"))
+    .len()
+}
+
+#let next = reading.find(p => not done(p))
+
+#text(fill: theme.text-secondary)[
+  #let finished = reading.filter(done).len()
+  #let total = reading.len()
+  #finished of #total finished · #days days
+]
 
 == Reading
 
-#let reading = typbase.query("pages", filter: "by-category/reading")
-
 #for page in reading [
-  - #typbase.page-link(page.id)
+  #let status = {
+    if done(page) [finished]
+    else if page.tags.contains("reading") [reading]
+    else [next up]
+  }
+  - #typbase.page-link(page.id) (#status)
 ]
 
-== Recent days
+== Recent log
 
-#let daily = typbase.query("daily")
-
-#for note in daily.rev().slice(0, 4) [
+#for note in typbase.query("daily").rev().slice(0, 3) [
   - #typbase.page-link(note.id)
 ]
 `;
 
-const ATTENTION = `= Attention, from scratch
+const SOFTMAX = `= Softmax
 
-Scaled dot-product attention:
+The softmax function turns logits into probabilities:
 
-$ "Attention"(Q, K, V) = op("softmax")((Q K^top) / sqrt(d_k)) V $
+$ op("softmax")(x)_i = exp(x_i) / sum_(j=1)^n exp(x_j) $
 
-//% kind=code
-#let rows = ((1, 1), (2, 3), (3, 6), (4, 10), (5, 15))
-
-#for (k, total) in rows [
-  #box(width: total * 0.35cm, height: 0.45cm, fill: theme.accent, radius: 2pt)
-  #h(0.3em) #k: #total
-  #linebreak()
-]
-
-== Why divide by $sqrt(d_k)$?
-
-The dot products grow with the dimension, so the softmax saturates.
-Scaling keeps the gradients usable.
+In attention it normalizes each row of $Q K^top / sqrt(d_k)$.
 `;
 
-// The example from Typst's own README, kept verbatim so the demo shows a
-// document people already recognize.
 const FIBONACCI = `#set heading(numbering: "1.")
 
 = Fibonacci sequence
@@ -77,13 +84,42 @@ The first #count numbers of the sequence are:
 ))
 `;
 
-const LENS = `= Thin lens
+const GOLDEN_RATIO = `= Golden ratio
 
-The thin lens equation relates the focal length $f$ to the object distance
-$d_o$ and the image distance $d_i$:
+Consecutive Fibonacci ratios approach the golden ratio:
+
+$ phi.alt = lim_(n -> infinity) F_(n+1) / F_n = (1 + sqrt(5)) / 2 $
+
+#let phi = (
+  value: (1 + calc.sqrt(5)) / 2,
+  label: "golden ratio",
+)
+
+See also #typbase.page-link("__FIB__") for the sequence it comes from.
 `;
 
-/** YYYY-MM-DD for `offset` days before today, in UTC like the store. */
+const ATTENTION = `= Attention, from scratch
+
+Scaled dot-product attention:
+
+$ "Attention"(Q, K, V) = op("softmax")((Q K^top) / sqrt(d_k)) V $
+
+//% kind=code
+#let rows = ((1, 1), (2, 3), (3, 6), (4, 10), (5, 15))
+
+#for (k, total) in rows [
+  #box(width: total * 0.35cm, height: 0.45cm, fill: theme.accent, radius: 2pt)
+  #h(0.3em) #k: #total
+  #linebreak()
+]
+
+== Why divide by $sqrt(d_k)$?
+
+The dot products grow with the dimension, so the softmax saturates.
+Scaling keeps the gradients usable.
+`;
+
+/** `YYYY-MM-DD` for `offset` days before today, in UTC like the store. */
 function isoDay(offset) {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() + offset);
@@ -91,16 +127,9 @@ function isoDay(offset) {
   return date.toISOString().slice(0, 10);
 }
 
-const DAILY_LINES = [
-  "Read the attention paper and wrote up the notebook.",
-  "Logged the completed notebooks and linked the notes.",
-  "Cleaned up the daily note template.",
-  "",
-];
-
-/** `[date, prose]` pairs for the last few days. */
-export function dailyNotes() {
-  return DAILY_LINES.map((line, index) => [isoDay(index - (DAILY_LINES.length - 1)), line]);
+/** `YYYY-MM-DD` for the last three days, oldest first. */
+export function recentDays() {
+  return [-2, -1, 0].map(isoDay);
 }
 
 /**
@@ -115,10 +144,10 @@ const DEV_MODULE_BASE = "/_nuxt/";
  * exactly what the app would have written itself.
  */
 export async function seedWorkspace(page, { workspaceId }) {
-  const dailyPlan = dailyNotes();
+  const dailyDates = recentDays();
 
   return page.evaluate(
-    async ({ workspaceId: id, home, attention, fibonacci, lens, daily, moduleBase }) => {
+    async ({ workspaceId: id, home, attention, softmax, fibonacci, golden, daily, moduleBase }) => {
       const { WorkspaceStore, OPFSBackend } = await import(`${moduleBase}@id/@typbase/storage`);
 
       const backend = await OPFSBackend.open();
@@ -128,39 +157,60 @@ export async function seedWorkspace(page, { workspaceId }) {
       for (const install of store.listPluginInstalls()) await store.uninstallPlugin(install.id);
       for (const existing of store.listPages()) await store.deletePage(existing.id);
 
-      const category = await store.addCategory("reading");
+      const category = await store.addCategory("Reading");
+      const homePage = await store.createPage({ title: "Home", content: home });
+
+      const softmaxPage = await store.createPage({
+        title: "Softmax",
+        categoryId: category.id,
+        content: softmax,
+      });
+
+      const fibonacciPage = await store.createPage({ title: "Fibonacci", content: fibonacci });
+
+      const goldenPage = await store.createPage({
+        title: "Golden ratio",
+        categoryId: category.id,
+        tags: ["reading"],
+        content: golden.replace("__FIB__", fibonacciPage.id),
+      });
 
       const attentionPage = await store.createPage({
         title: "Attention",
         kind: "notebook",
         categoryId: category.id,
-        content: attention,
+        tags: ["reading"],
+        content: `${attention.trimEnd()}\n\nSee also #typbase.page-link("${softmaxPage.id}") for the softmax step.\n`,
       });
 
-      const lensPage = await store.createPage({ title: "Thin lens", content: lens });
+      const fibText = await store.loadPageText(fibonacciPage.id);
+      await store.setPageText(
+        fibonacciPage.id,
+        `${fibText.trimEnd()}\n\nSee also #typbase.page-link("${goldenPage.id}") for the ratio those ratios approach.\n`,
+      );
 
       const completedReadings = [
         "= Finished reading",
         "",
         "Completed reading so far.",
         "",
-        // `- #typbase.page-link("${attentionPage.id}")`,
-        `- #typbase.page-link("${lensPage.id}")`,
+        `- #typbase.page-link("${softmaxPage.id}")`,
         "",
       ].join("\n");
 
-      const homePage = await store.createPage({ title: "Home", content: home });
-      const fibonacciPage = await store.createPage({ title: "Fibonacci", content: fibonacci });
-      await store.createPage({
-        title: "Finished reading",
-        categoryId: category.id,
-        content: completedReadings,
-      });
+      await store.createPage({ title: "Finished reading", content: completedReadings });
 
-      for (const [date, prose] of daily) {
+      const dailyLines = [
+        `Started #typbase.page-link("${attentionPage.id}") and wrote down the scaling argument.`,
+        `Finished #typbase.page-link("${softmaxPage.id}") and added it to the reading log.`,
+        `Started #typbase.page-link("${goldenPage.id}") and connected it to #typbase.page-link("${fibonacciPage.id}").`,
+      ];
+
+      for (const [index, date] of daily.entries()) {
         const note = await store.createDailyNote(date);
         const template = await store.loadPageText(note.id);
-        await store.setPageText(note.id, `${template.trimEnd()}\n\n${prose}\n`);
+        await store.setPageText(note.id, `${template.trimEnd()}\n\n${dailyLines[index]}\n`);
+        await store.updatePageDetails(note.id, { tags: ["reading"] });
       }
 
       store.updateSettings({
@@ -172,7 +222,6 @@ export async function seedWorkspace(page, { workspaceId }) {
         uiDensity: "default",
         uiRadius: "default",
         spellcheck: "off",
-        notebook: { autoRun: true, showCounters: true },
       });
 
       await store.flush();
@@ -194,17 +243,19 @@ export async function seedWorkspace(page, { workspaceId }) {
       return {
         home: homePage.id,
         attention: attentionPage.id,
+        softmax: softmaxPage.id,
         fibonacci: fibonacciPage.id,
-        lens: lensPage.id,
+        golden: goldenPage.id,
       };
     },
     {
       workspaceId,
       home: HOME,
       attention: ATTENTION,
+      softmax: SOFTMAX,
       fibonacci: FIBONACCI,
-      lens: LENS,
-      daily: dailyPlan,
+      golden: GOLDEN_RATIO,
+      daily: dailyDates,
       moduleBase: DEV_MODULE_BASE,
     },
   );

@@ -51,11 +51,11 @@ const pause = (page, ms) => page.waitForTimeout(ms);
  * radius stay at the defaults.
  */
 const STORE_SETTINGS = {
-  light: { ...SHOT_SETTINGS["hero"], uiSize: "large" },
-  dark: { ...SHOT_SETTINGS["wysiwyg"], uiSize: "large" },
+  light: { ...SHOT_SETTINGS.store, uiSize: "large" },
+  dark: { ...SHOT_SETTINGS.storeDark, uiSize: "large" },
 };
 
-/** Newest daily note with prose. The seed leaves today blank on purpose. */
+/** Newest daily note with prose. */
 async function dailyWithProse(page) {
   return page.evaluate(async () => {
     const store = window.__typbase.store;
