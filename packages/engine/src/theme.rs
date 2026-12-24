@@ -333,18 +333,21 @@ impl ThemeColors {
         let foreground = self.text;
         let items = [
             ("comment", Some(self.text_secondary), None),
-            ("constant.character.escape", Some(self.ok), None),
+            ("constant.character.escape", Some(self.text_secondary), None),
             ("markup.bold", None, Some("bold")),
             ("markup.italic", None, Some("italic")),
-            ("markup.underline", None, Some("underline")),
+            ("markup.underline", Some(self.accent), Some("underline")),
             ("markup.raw", Some(self.text_secondary), None),
-            ("string.other.math.typst", None, None),
-            ("punctuation.definition.math", Some(self.ok), None),
+            ("string.other.math.typst", Some(self.text), None),
+            ("punctuation", Some(self.text_secondary), None),
             (
-                "keyword.operator.math, punctuation.math.typst",
-                Some(self.accent),
+                "punctuation.definition.math",
+                Some(self.text_secondary),
                 None,
             ),
+            ("punctuation.math.typst", Some(self.text), None),
+            ("keyword.operator.math", Some(self.red), None),
+            ("keyword.operator", Some(self.red), None),
             ("markup.heading, entity.name.section", None, Some("bold")),
             ("markup.heading.typst", None, Some("bold underline")),
             ("punctuation.definition.list", Some(self.accent), None),
@@ -360,20 +363,20 @@ impl ThemeColors {
                 None,
             ),
             ("storage.type, storage.modifier", Some(self.accent), None),
-            ("constant", Some(self.warning), None),
-            ("string", Some(self.warning), None),
+            ("constant", Some(self.yellow), None),
+            ("string", Some(self.yellow), None),
             (
                 "entity.name, variable.function, support",
-                Some(self.accent),
+                Some(self.blue),
                 None,
             ),
             ("support.macro", Some(self.accent), None),
             ("meta.annotation", Some(self.warning), None),
-            ("entity.other, meta.interpolation", Some(self.accent), None),
+            ("entity.other, meta.interpolation", Some(self.cyan), None),
             ("meta.diff.range", Some(self.accent), None),
             (
                 "markup.inserted, meta.diff.header.to-file",
-                Some(self.ok),
+                Some(self.text_secondary),
                 None,
             ),
             (
@@ -388,9 +391,10 @@ impl ThemeColors {
             ),
             (
                 "meta.mapping.value.json string.quoted.double.json",
-                Some(self.warning),
+                Some(self.yellow),
                 None,
             ),
+            ("invalid", Some(self.danger), None),
         ];
 
         let mut settings = String::new();

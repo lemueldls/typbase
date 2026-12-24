@@ -31,18 +31,21 @@
   --typst-color-surface-3: #e7eae8;
   --typst-color-border: #dbe0dd;
   --typst-color-border-strong: #c6ccc8;
+  --typst-color-backdrop: #fcfcfc;
   --typst-color-accent: #1f6f6b;
   --typst-color-accent-soft: color-mix(
     in srgb,
     var(--typst-color-accent) 12%,
     var(--typst-color-surface)
   );
+  --typst-color-on-accent: #f9f9f8;
   --typst-color-danger: #b3443e;
   --typst-color-danger-soft: color-mix(
     in srgb,
     var(--typst-color-danger) 12%,
     var(--typst-color-surface)
   );
+  --typst-color-on-danger: #f9f9f8;
   --typst-color-warning: #85600e;
   --typst-color-warning-soft: color-mix(
     in srgb,
@@ -59,10 +62,14 @@
   );
   --typst-color-focus-ring: color-mix(in srgb, var(--typst-color-accent) 55%, transparent);
   --typst-color-red: #b3443e;
+  --typst-color-orange: #9f5520;
   --typst-color-yellow: #85600e;
   --typst-color-green: #3f704e;
   --typst-color-cyan: #2d7582;
+  --typst-color-blue: #2f6f9f;
   --typst-color-violet: #6b538f;
+  --typst-color-code: #f1f4f2;
+  --typst-color-overlay: #00000059;
 
   --typst-space-0-5: 0.125rem;
   --typst-space-1: 0.25rem;
@@ -487,12 +494,14 @@
   font-size: var(--typst-text-sm);
 }
 
-/* Typst tokens from the engine highlighter and the static fallback. */
 .typ-comment {
   color: var(--typst-color-text-secondary);
 }
 
-.typ-punct,
+.typ-punct {
+  color: var(--typst-color-text-secondary);
+}
+
 .typ-escape {
   color: var(--typst-color-text-secondary);
 }
@@ -512,7 +521,7 @@
 }
 
 .typ-raw {
-  color: var(--typst-color-text-secondary);
+  color: var(--typst-source-color, var(--typst-color-text-secondary));
   font-size: 0.875em;
 }
 
@@ -529,7 +538,8 @@
 
 .typ-label,
 .typ-ref {
-  color: color-mix(in srgb, var(--typst-color-accent) 70%, var(--typst-color-text));
+  color: var(--typst-color-accent);
+  /* text-decoration: underline; */
 }
 
 .typ-heading-level-1 {
@@ -572,7 +582,7 @@
 
 .typ-marker {
   color: var(--typst-color-text-secondary);
-  font-weight: bold;
+  /* font-weight: bold; */
 }
 
 .typ-term {
@@ -591,26 +601,32 @@
   color: var(--typst-color-text-secondary);
 }
 
-.typ-math-op,
+.typ-math-op {
+  color: var(--typst-color-red);
+}
+
 .typ-op {
-  color: var(--typst-color-danger);
+  color: var(--typst-color-red);
 }
 
 .typ-key {
   color: var(--typst-color-accent);
 }
 
-.typ-num,
+.typ-num {
+  color: var(--typst-color-yellow);
+}
+
 .typ-str {
-  color: var(--typst-color-warning);
+  color: var(--typst-color-yellow);
 }
 
 .typ-func {
-  color: color-mix(in srgb, var(--typst-color-accent) 70%, var(--typst-color-text));
+  color: var(--typst-color-blue);
 }
 
 .typ-pol {
-  color: var(--typst-color-text);
+  color: var(--typst-color-cyan);
 }
 
 .typ-error {

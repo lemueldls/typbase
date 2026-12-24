@@ -82,12 +82,8 @@ export function buildSourceStyleDecorations(
     if (span.from >= span.to) continue;
 
     if (span.color) {
-      colors.push(
-        Decoration.mark({ attributes: { style: `color: ${span.color}` } }).range(
-          span.from,
-          span.to,
-        ),
-      );
+      const style = `color:${span.color};--typst-source-color:${span.color}`;
+      colors.push(Decoration.mark({ attributes: { style } }).range(span.from, span.to));
     }
 
     const style: string[] = [];

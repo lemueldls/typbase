@@ -19,10 +19,13 @@
   --typst-color-surface-3: var(--color-surface-3);
   --typst-color-border: var(--color-border);
   --typst-color-border-strong: var(--color-border-strong);
+  --typst-color-backdrop: var(--color-backdrop);
   --typst-color-accent: var(--color-accent);
   --typst-color-accent-soft: var(--color-accent-soft);
+  --typst-color-on-accent: var(--color-on-accent);
   --typst-color-danger: var(--color-danger);
   --typst-color-danger-soft: var(--color-danger-soft);
+  --typst-color-on-danger: var(--color-on-danger);
   --typst-color-warning: var(--color-warning);
   --typst-color-warning-soft: var(--color-warning-soft);
   --typst-color-ok: var(--color-ok);
@@ -31,10 +34,14 @@
   --typst-color-info-soft: var(--color-info-soft);
   --typst-color-focus-ring: var(--color-focus-ring);
   --typst-color-red: var(--color-red);
+  --typst-color-orange: var(--color-orange);
   --typst-color-yellow: var(--color-yellow);
   --typst-color-green: var(--color-green);
   --typst-color-cyan: var(--color-cyan);
+  --typst-color-blue: var(--color-blue);
   --typst-color-violet: var(--color-violet);
+  --typst-color-code: var(--color-code);
+  --typst-color-overlay: var(--color-overlay);
 
   --typst-space-0-5: var(--space-0-5);
   --typst-space-1: var(--space-1);

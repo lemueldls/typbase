@@ -19,7 +19,7 @@ expression: summarize(&render.chunks)
       9,
       15
     ],
-    "items": 11,
+    "items": 12,
     "width": 27.04,
     "height": 40.98,
     "x": 0.0,

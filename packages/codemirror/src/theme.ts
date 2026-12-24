@@ -346,6 +346,14 @@ export const typstTheme = EditorView.theme({
   ".cm-tooltip code": {
     fontFamily: "var(--typst-font-mono)",
   },
+  ".cm-tooltip :where(:not(pre) > code)": {
+    padding: "0.1em 0.35em",
+    fontSize: "0.88em",
+    color: "var(--typst-color-accent)",
+    backgroundColor: "var(--typst-color-surface-2)",
+    border: "1px solid var(--typst-color-border)",
+    borderRadius: "var(--typst-radius-xs)",
+  },
   ".cm-tooltip.cm-tooltip-above .cm-tooltip-arrow:before, .cm-tooltip.cm-tooltip-below .cm-tooltip-arrow:before":
     {
       borderTopColor: "var(--typst-color-border)",

@@ -2880,7 +2880,7 @@ function onModeKeydown(event: KeyboardEvent) {
 .page-view__modes {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-0-5);
   height: var(--control-md);
   padding: var(--space-0-5);
   flex: none;
