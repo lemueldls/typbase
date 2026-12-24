@@ -3,6 +3,7 @@ import type { WorkspaceStore } from "@typbase/storage";
 
 import { blobReference, mimeExtension, sniffMime } from "@typbase/storage";
 
+import { effectiveLocale } from "~/composables/appLocale";
 import { specString } from "~/lib/packages";
 
 /** One value the engine offers inside a string argument. */
@@ -30,6 +31,10 @@ export interface CompletionAnchor {
 interface CompletionData {
   pages: CompletionValue[];
   categories: CompletionValue[];
+  /** Distinct page tags, including tags on daily notes. */
+  tags: CompletionValue[];
+  /** Effective page languages, from `lang` or the workspace locale. */
+  langs: CompletionValue[];
   /** Months with at least one daily note, as `YYYY-MM`. */
   months: CompletionValue[];
   /** Dates with a daily note, as `YYYY-MM-DD`. */
@@ -92,6 +97,21 @@ export async function imageCompletionData(store: WorkspaceStore): Promise<Comple
   return images.sort((left, right) => left.value.localeCompare(right.value));
 }
 
+function completionValues(values: Iterable<string>): CompletionValue[] {
+  const byKey = new Map<string, string>();
+  for (const raw of values) {
+    const value = raw.trim();
+    if (!value) continue;
+
+    const key = value.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, value);
+  }
+
+  return [...byKey.values()]
+    .sort((left, right) => left.localeCompare(right))
+    .map((value) => ({ label: value, value }));
+}
+
 export function workspaceCompletionData(
   store: WorkspaceStore,
   images: readonly CompletionValue[] = [],
@@ -101,8 +121,11 @@ export function workspaceCompletionData(
   const categories = store.listCategories();
   const months = new Map<string, number>();
   const dates: CompletionValue[] = [];
+  const tags: string[] = [];
+  const fallbackLang = effectiveLocale(store.getSettings());
 
   for (const page of pages) {
+    tags.push(...(page.tags ?? []));
     const date = DAILY_PATH.exec(page.path)?.[1];
     if (!date) continue;
 
@@ -121,6 +144,8 @@ export function workspaceCompletionData(
       label: category.name,
       value: category.id,
     })),
+    tags: completionValues(tags),
+    langs: completionValues(pages.map((page) => page.lang?.trim() || fallbackLang)),
     months: [...months.entries()]
       .sort(([left], [right]) => right.localeCompare(left))
       .map(([month, count]) => ({

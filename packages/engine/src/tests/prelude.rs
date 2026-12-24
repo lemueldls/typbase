@@ -83,6 +83,28 @@ fn page_link_keeps_anchor_in_rendered_url() {
     );
 }
 
+#[test]
+fn query_percent_encodes_filter_values() {
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "query_encoded_filter");
+    let text = "#typbase.query(\"pages\", filter: \"by-tag/reading notes/a é\")\n";
+    let _ = harness::compile(&mut state, &id, text);
+    let requests = state.world.take_requests();
+
+    assert!(
+        requests.iter().any(|request| {
+            match request {
+                crate::world::TypstRequest::File(path) => {
+                    path.to_string_lossy()
+                        == "/typbase/query/pages/by-tag/reading%20notes%2Fa%20%C3%A9.json"
+                }
+                _ => false,
+            }
+        }),
+        "encoded query request missing: {requests:?}",
+    );
+}
+
 /// A callout renders as a paged block and as an Obsidian-compatible HTML aside.
 #[test]
 fn callout_renders_in_paged_and_html_targets() {

@@ -65,7 +65,7 @@ preview packages that are installed in this workspace. Prefer:
   \`#typbase.page-link("<id>")[text]\` for custom link text;
 - \`#typbase.embed("<id>")\` to include another note;
 - \`#typbase.section(kind: "...")[ ... ]\` for a named block other tools read;
-- \`note\` for the current page's own data: \`title\`, \`path\`,
+- \`note\` for the current page's own data: \`title\`, \`stem\`, \`path\`,
   \`kind\`, \`category\`, \`tags\`, \`date\`, and the daily \`previous\`/\`next\` ids
   (each \`none\` when there is no such page).
 Keep replies concise. When the user asks about their notes, use the workspace
@@ -76,15 +76,16 @@ const QUERY_SHAPES = `## \`#typbase.query\` kinds and shapes
 \`#typbase.query(kind, filter: none)\` returns decoded JSON:
 
 - \`"config"\` -> \`{ name, homePageId, textFont, codeFont, mathFont }\`
-- \`"pages"\` -> \`Array<{ id, path, title, kind, categoryId, tags, aliases,
+- \`"pages"\` -> \`Array<{ id, path, stem, title, kind, categoryId, tags, aliases,
   description, lang, cover, createdAt, updatedAt, pinned, publishedAt,
-  publishUri }>\`; filter \`by-category/<id>\`
-  or \`by-id/<id>\` returns a single page object for by-id.
+  publishUri }>\`; filter \`by-id/<id>\` (single page), \`by-category/<id>\`,
+  \`by-tag/<tag>\`, or \`by-lang/<bcp47>\`.
 - \`"categories"\` -> \`Array<{ id, name }>\`
-- \`"daily"\` -> page array for all daily notes; filter \`by-month/<YYYY-MM>\`
+- \`"daily"\` -> page array for all daily notes; filter \`by-month/<YYYY-MM>\`,
+  \`by-date/<YYYY-MM-DD>\`, or \`by-tag/<tag>\`.
 - \`"backlinks"\` -> pages with a link call to the page id used as the filter
 - \`"sections"\` -> all pages with their flattened blocks
-- \`"content"\` -> a page's text; filter by page id or daily date
+- \`"content"\` -> a page's metadata, \`stem\`, and text; filter by page id or daily date
 - \`"plugin-data"\` -> one plugin instance's stored collections`;
 
 function librarySource(typstState: TypstState): string {

@@ -44,6 +44,11 @@ export interface PageMeta {
   publishUri: string | null;
 }
 
+/** File stem of a page path, without directories or `.typ`. */
+export function pageStem(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1).replace(/\.typ$/i, "");
+}
+
 /** Page editing shape. The notebook marker syntax is in AGENTS.md. */
 export type PageKind = "document" | "notebook";
 
@@ -564,14 +569,20 @@ export interface QueryConfig {
   mathFont: string;
 }
 
-/** `typbase/query/pages.json` (optionally filtered by category id). */
-export type QueryPages = PageMeta[];
+/** A page query result: stored metadata plus its derived file stem. */
+export type QueryPage = PageMeta & { stem: string };
+
+/** `typbase/query/pages.json` (optionally filtered by id, category, tag, or language). */
+export type QueryPages = QueryPage[];
 
 /** `typbase/query/categories.json` */
 export type QueryCategories = Category[];
 
-/** `typbase/query/daily.json` (optionally filtered by `YYYY-MM`). */
-export type QueryDaily = PageMeta[];
+/** `typbase/query/daily.json` (optionally filtered by month, date, or tag). */
+export type QueryDaily = QueryPage[];
+
+/** `typbase/query/content/<id-or-date>.json` */
+export type QueryContent = QueryPage & { text: string };
 
 /** Graph view display settings. Synced with the workspace like the theme. */
 export interface GraphSettings {
@@ -623,9 +634,10 @@ export interface ParsedQuery {
 /**
  * Parse a `typbase/query/...` request path into a query description. Filters
  * are `<name>/<value>` pairs, e.g. `typbase/query/pages/by-category/work.json`.
+ * Filter values are percent-encoded by the stdlib query function.
  */
 export function parseQueryPath(path: string): ParsedQuery | null {
-  const match = /^typbase\/query\/([a-z-]+)(?:\/([\w-]+)(?:\/([\w-]+))?)?\.json$/.exec(path);
+  const match = /^typbase\/query\/([a-z-]+)(?:\/([^/]+)(?:\/([^/]+))?)?\.json$/.exec(path);
   if (!match) return null;
 
   const kind = match[1] as QueryKind;
@@ -646,9 +658,17 @@ export function parseQueryPath(path: string): ParsedQuery | null {
 
   return {
     kind,
-    filterName: match[2] ?? null,
-    filterValue: match[3] ?? null,
+    filterName: match[2] ? decodeQuerySegment(match[2]) : null,
+    filterValue: match[3] ? decodeQuerySegment(match[3]) : null,
   };
+}
+
+function decodeQuerySegment(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }
 
 export * from "./callouts";

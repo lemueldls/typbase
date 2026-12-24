@@ -117,7 +117,7 @@ fn calendar_surface_compiles_and_emits_a_patch() {
     );
 
     let (html, errors) = compile_surface("main.typ", "pane", CALENDAR, &ctx, &[
-        ("typbase/query/daily/2026-09.json", "[]"),
+        ("typbase/query/daily/by-month/2026-09.json", "[]"),
         ("typbase/query/content/2026-09-26.json", "null"),
     ]);
 

@@ -92,7 +92,7 @@
 
 #let note-day(month) = {
   let out = ()
-  for page in typbase.query("daily", filter: month) {
+  for page in typbase.query("daily", filter: "by-month/" + month) {
     let content = typbase.query("content", filter: page.id)
     if content != none {
       for line in content.text.split("\n") {

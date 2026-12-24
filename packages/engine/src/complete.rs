@@ -1,11 +1,4 @@
 //! Completions for app stdlib string arguments and asset paths.
-//!
-//! `typst_ide::autocomplete` completes expressions, field accesses, and
-//! parameter names, but never the contents of a string. The `typbase` stdlib
-//! takes page ids, query kinds, and filters as strings, and built-in `image`
-//! takes workspace blob paths. This pass supplies those values. It reads the
-//! raw source and returns raw byte offsets, the coordinates the editor already
-//! uses.
 
 use serde::Deserialize;
 use typst_syntax::{LinkedNode, Side, SyntaxKind, ast};
@@ -21,16 +14,16 @@ const KINDS: &[(&str, &str)] = &[
     ),
     (
         "pages",
-        "All pages. Filter one page with by-id or a category with by-category.",
+        "All pages. Filter by id, category, tag, or language.",
     ),
     ("categories", "All page categories."),
-    ("daily", "Daily notes. Filter one month with by-month."),
+    ("daily", "Daily notes. Filter by month, date, or tag."),
     (
         "backlinks",
         "Pages that link the page id used as the filter.",
     ),
     ("sections", "Page sections with source text."),
-    ("content", "One page's id, title, path, and text."),
+    ("content", "One page's metadata and text."),
     ("plugin-data", "One plugin instance's stored collections."),
 ];
 
@@ -52,7 +45,11 @@ const CALLOUTS: &[(&str, &str)] = &[
 const FILTERS: &[(&str, &str, &str)] = &[
     ("pages", "by-id/", "One page by id."),
     ("pages", "by-category/", "Pages in one category."),
+    ("pages", "by-tag/", "Pages with one tag."),
+    ("pages", "by-lang/", "Pages in one language."),
     ("daily", "by-month/", "Daily notes in one YYYY-MM month."),
+    ("daily", "by-date/", "One daily note by YYYY-MM-DD date."),
+    ("daily", "by-tag/", "Daily notes with one tag."),
 ];
 
 /// Workspace values supplied by the host for completion. Keys match
@@ -63,6 +60,10 @@ pub(crate) struct CompletionData {
     pub(crate) pages: Vec<CompletionItem>,
     #[serde(default)]
     pub(crate) categories: Vec<CompletionItem>,
+    #[serde(default)]
+    pub(crate) tags: Vec<CompletionItem>,
+    #[serde(default)]
+    pub(crate) langs: Vec<CompletionItem>,
     #[serde(default)]
     pub(crate) months: Vec<CompletionItem>,
     #[serde(default)]
@@ -130,8 +131,6 @@ enum Insert {
     Closed,
     /// Inside an unfinished string: replace the contents and close the quote.
     Open,
-    /// At an empty argument: insert the value with both quotes.
-    Bare,
 }
 
 /// Completions for a cursor inside a supported string argument, or `None`
@@ -162,82 +161,39 @@ pub(crate) fn argument_completions(
         _ => None,
     };
 
-    if let Some((start, closed)) = string_body(&leaf, cursor) {
-        let slot = string_slot(&leaf, &args, function)?;
-        let insert = if closed { Insert::Closed } else { Insert::Open };
+    let (start, closed) = string_body(&leaf, cursor)?;
+    let slot = string_slot(&leaf, &args, function)?;
+    let insert = if closed { Insert::Closed } else { Insert::Open };
 
-        if function == Function::PageLink && slot == Slot::Page {
-            let body = text.get(start..cursor).unwrap_or("");
-            if let Some((page_id, _)) = body.split_once('#')
-                && !page_id.is_empty()
-            {
-                let from = start + page_id.len() + 1;
-                let completions = data
-                    .anchors
-                    .iter()
-                    .filter(|anchor| anchor.page_id == page_id)
-                    .map(|anchor| {
-                        TypstCompletion {
-                            kind: if anchor.kind.as_deref() == Some("heading") {
-                                TypstCompletionKind::Heading
-                            } else {
-                                TypstCompletionKind::Label
-                            },
-                            label: anchor.label.clone(),
-                            apply: Some(anchor.value.clone()),
-                            detail: None,
-                        }
-                    })
-                    .collect();
+    if function == Function::PageLink && slot == Slot::Page {
+        let body = text.get(start..cursor).unwrap_or("");
+        if let Some((page_id, _)) = body.split_once('#')
+            && !page_id.is_empty()
+        {
+            let from = start + page_id.len() + 1;
+            let completions = data
+                .anchors
+                .iter()
+                .filter(|anchor| anchor.page_id == page_id)
+                .map(|anchor| {
+                    TypstCompletion {
+                        kind: if anchor.kind.as_deref() == Some("heading") {
+                            TypstCompletionKind::Heading
+                        } else {
+                            TypstCompletionKind::Label
+                        },
+                        label: anchor.label.clone(),
+                        apply: Some(anchor.value.clone()),
+                        detail: None,
+                    }
+                })
+                .collect();
 
-                return Some((from, completions));
-            }
+            return Some((from, completions));
         }
-
-        return build(slot, start, cursor, text, kind.as_deref(), insert, data);
     }
 
-    // Empty argument slots. The previous significant leaf decides which slot
-    // the cursor opens: the call's `(` for the first positional argument, or
-    // a named argument colon for its value.
-    let previous = previous_non_trivia(&leaf)?;
-    let slot = if previous.kind() == SyntaxKind::LeftParen && previous.offset() == args.offset() {
-        match function {
-            Function::Query => Slot::Kind,
-            Function::PageLink | Function::Embed => Slot::Page,
-            Function::Image => Slot::Image,
-            Function::Callout => return None,
-        }
-    } else if previous.kind() == SyntaxKind::Colon
-        && ((function == Function::Query && is_named_arg_colon(&previous, &args, "filter"))
-            || (function == Function::Callout && is_named_arg_colon(&previous, &args, "kind")))
-    {
-        if function == Function::Query {
-            Slot::Filter
-        } else {
-            Slot::CalloutKind
-        }
-    } else {
-        return None;
-    };
-
-    // Do not insert a new value when one is already being typed at the cursor.
-    // `#typbase.page-link(|"welcome")` lands here.
-    if let Some(next) = next_non_trivia(&leaf)
-        && !matches!(next.kind(), SyntaxKind::RightParen | SyntaxKind::Comma)
-    {
-        return None;
-    }
-
-    build(
-        slot,
-        cursor,
-        cursor,
-        text,
-        kind.as_deref(),
-        Insert::Bare,
-        data,
-    )
+    build(slot, start, cursor, text, kind.as_deref(), insert, data)
 }
 
 fn build(
@@ -252,7 +208,7 @@ fn build(
     let (from, completions) = match slot {
         Slot::Kind => (start, kind_completions(insert)),
         Slot::Filter => filter_completions(start, cursor, text, kind, insert, data)?,
-        Slot::Page => (start, page_completions(insert, data)),
+        Slot::Page => (start, item_completions(&data.pages, insert)),
         Slot::CalloutKind => (start, callout_kind_completions(insert)),
         Slot::Image => (start, item_completions(&data.images, insert)),
     };
@@ -274,23 +230,6 @@ fn callout_kind_completions(insert: Insert) -> Vec<TypstCompletion> {
         .collect()
 }
 
-fn page_completions(insert: Insert, data: &CompletionData) -> Vec<TypstCompletion> {
-    let mut completions = item_completions(&data.pages, insert);
-
-    // `none` is a value, not a string, so it only fits the empty argument slot.
-    // Inside a quote it would complete to the page id `"none"`.
-    if insert == Insert::Bare {
-        completions.insert(0, TypstCompletion {
-            kind: TypstCompletionKind::Page,
-            label: String::from("none"),
-            apply: Some(String::from("none")),
-            detail: Some(String::from("No page.")),
-        });
-    }
-
-    completions
-}
-
 fn filter_completions(
     start: usize,
     cursor: usize,
@@ -304,13 +243,30 @@ fn filter_completions(
     // Prefixed filters. Once the user has typed the slash, complete the value
     // from the host list.
     let prefixed: &[(&str, &[CompletionItem])] = match kind {
-        Some("pages") => &[("by-id", &data.pages), ("by-category", &data.categories)],
-        Some("daily") => &[("by-month", &data.months)],
+        Some("pages") => {
+            &[
+                ("by-id", &data.pages),
+                ("by-category", &data.categories),
+                ("by-tag", &data.tags),
+                ("by-lang", &data.langs),
+            ]
+        }
+        Some("daily") => {
+            &[
+                ("by-month", &data.months),
+                ("by-date", &data.dates),
+                ("by-tag", &data.tags),
+            ]
+        }
         None => {
             &[
                 ("by-id", &data.pages),
                 ("by-category", &data.categories),
+                ("by-tag", &data.tags),
+                ("by-lang", &data.langs),
                 ("by-month", &data.months),
+                ("by-date", &data.dates),
+                ("by-tag", &data.tags),
             ]
         }
         _ => &[],
@@ -350,9 +306,18 @@ fn filter_completions(
 
     // Static prefixes. The snippet placeholder makes the editor reopen the
     // list at the value position after the slash.
+    let mut seen_labels: Vec<&str> = Vec::new();
     let completions = FILTERS
         .iter()
         .filter(|(filter_kind, ..)| kind.is_none_or(|kind| kind == *filter_kind))
+        .filter(|(_, label, _)| {
+            if seen_labels.contains(label) {
+                false
+            } else {
+                seen_labels.push(label);
+                true
+            }
+        })
         .map(|(filter_kind, label, detail)| {
             let detail = if kind.is_some() {
                 (*detail).to_string()
@@ -377,7 +342,6 @@ fn item_completions(items: &[CompletionItem], insert: Insert) -> Vec<TypstComple
                 apply: Some(match insert {
                     Insert::Closed => item.value.clone(),
                     Insert::Open => format!("{}\"", item.value),
-                    Insert::Bare => format!("\"{}\"", item.value),
                 }),
                 detail: item.detail.clone(),
             }
@@ -394,7 +358,6 @@ fn completion(label: &str, detail: &str, insert: Insert, snippet: bool) -> Typst
         apply: Some(match insert {
             Insert::Closed => format!("{label}{placeholder}"),
             Insert::Open => format!("{label}{placeholder}\""),
-            Insert::Bare => format!("\"{label}{placeholder}\""),
         }),
         detail: Some(detail.to_string()),
     }
@@ -440,27 +403,6 @@ fn named_arg<'a>(
     }
 
     None
-}
-
-/// True when `colon` separates the named argument `name` under `args`.
-fn is_named_arg_colon(colon: &LinkedNode, args: &LinkedNode, name: &str) -> bool {
-    let Some(named) = colon.parent().cloned() else {
-        return false;
-    };
-
-    if named.kind() != SyntaxKind::Named {
-        return false;
-    }
-
-    let parent = named.parent().cloned();
-    let Some(named) = named.get().cast::<ast::Named>() else {
-        return false;
-    };
-
-    named.name().as_str() == name
-        && parent.is_some_and(|parent| {
-            parent.kind() == SyntaxKind::Args && parent.offset() == args.offset()
-        })
 }
 
 /// True when `leaf` sits in the first positional argument of `args`.
@@ -563,28 +505,4 @@ fn string_slot(leaf: &LinkedNode, args: &LinkedNode, function: Function) -> Opti
         Function::Image => Some(Slot::Image),
         Function::Callout => None,
     }
-}
-
-fn previous_non_trivia<'a>(leaf: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
-    let mut node = Some(leaf.clone());
-    while let Some(current) = node {
-        if !current.kind().is_trivia() {
-            return Some(current);
-        }
-        node = current.prev_leaf();
-    }
-
-    None
-}
-
-fn next_non_trivia<'a>(leaf: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
-    let mut node = leaf.next_leaf();
-    while let Some(current) = node {
-        if !current.kind().is_trivia() {
-            return Some(current);
-        }
-        node = current.next_leaf();
-    }
-
-    None
 }

@@ -1,13 +1,15 @@
 import type { TypstRequest } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
-import type { InstalledPackage, PageMeta, Section } from "@typbase/typing";
+import type { InstalledPackage, PageMeta, QueryPage, Section } from "@typbase/typing";
 
-import { parseQueryPath } from "@typbase/typing";
+import { pageStem, parseQueryPath } from "@typbase/typing";
 
+import { effectiveLocale } from "~/composables/appLocale";
 import { engineAvailable } from "~/lib/engineHealth";
 import { getLinkIndex } from "~/lib/linkIndex";
 import { extractLinksFallback, workspaceBacklinks } from "~/lib/links";
 import { fetchPackageBytes, samePackage, specString } from "~/lib/packages";
+import { pageContext, typstContextBinding } from "~/lib/pageContext";
 import { getPluginSource, pluginSlugs } from "~/lib/plugins/registry";
 import {
   createActivityReporter,
@@ -34,12 +36,14 @@ export interface RequestScope {
   site?: boolean;
 }
 
-// Included pages are raw sources. Typst evaluates `include` as its own module,
-// so the file needs the stdlib import written into it. Without it an embedded
-// page that calls `typbase.query(...)` fails with "unknown variable: typbase".
-// The request resolver writes the path for the active theme palette.
-function embedPrelude(typbaseLibPath = "typbase/lib.typ"): string {
-  return `#import "/${typbaseLibPath}" as typbase\n`;
+// `include` evaluates another page as its own module, so its source needs the
+// generated imports and its own `note` binding written in. The resolver picks
+// the library path for the active theme and fonts.
+function embedPrelude(typbaseLibPath = "typbase/lib.typ", context = ""): string {
+  return [`#import "/${typbaseLibPath}" as typbase`, "#import typbase: theme, fonts", context]
+    .filter(Boolean)
+    .join("\n")
+    .concat("\n");
 }
 
 /**
@@ -98,7 +102,10 @@ async function collectRequestPayloads(
   options: ResolveRequestOptions,
 ): Promise<RequestPayload[]> {
   const payloads: RequestPayload[] = [];
-  const embeddedPrelude = embedPrelude(options.typbaseLibPath);
+  const allowedPages = scope?.pageIds;
+  const contextPages = allowedPages
+    ? store.listPages().filter((page) => allowedPages.has(page.id))
+    : undefined;
 
   for (const request of requests) {
     const activity = describeRequest(request);
@@ -148,14 +155,22 @@ async function collectRequestPayloads(
           continue;
         }
         // Self-embeds would recurse forever. A comment keeps the include quiet.
-        const text =
-          id === currentPage
-            ? "// self-embed\n"
-            : store.getPage(id)
-              ? // Page docs load lazily. The embed must not depend on the
-                // editor having opened this page already.
-                embeddedPrelude + (await store.loadPageText(id))
-              : `// no page named ${JSON.stringify(id)}\n`;
+        let text: string;
+        if (id === currentPage) {
+          text = "// self-embed\n";
+        } else {
+          const page = store.getPage(id);
+          if (!page) {
+            text = `// no page named ${JSON.stringify(id)}\n`;
+          } else {
+            const context = typstContextBinding(
+              pageContext(contextPages ?? store.listPages(), page),
+            );
+            // Page docs load lazily. The embed must not depend on the editor
+            // having opened this page already.
+            text = embedPrelude(options.typbaseLibPath, context) + (await store.loadPageText(id));
+          }
+        }
 
         payloads.push({ type: "source", path, text });
         continue;
@@ -333,15 +348,30 @@ export async function buildQueryJson(
         const page = pages.find((candidate) => candidate.id === query.filterValue);
         // Typst's json() turns "null" into none. #typbase.page-link uses that
         // for missing pages instead of failing the compile.
-        return page ? JSON.stringify(page) : "null";
+        return page ? JSON.stringify(queryPage(page)) : "null";
+      }
+      if (query.filterName === "by-category" && query.filterValue) {
+        return JSON.stringify(
+          pages.filter((page) => page.categoryId === query.filterValue).map(queryPage),
+        );
+      }
+      if (query.filterName === "by-tag" && query.filterValue) {
+        const tag = normalizedTagKey(query.filterValue);
+
+        return JSON.stringify(pages.filter((page) => pageHasTag(page, tag)).map(queryPage));
+      }
+      if (query.filterName === "by-lang" && query.filterValue) {
+        const lang = query.filterValue.trim().toLowerCase();
+        const fallback = effectiveLocale(store.getSettings()).toLowerCase();
+
+        return JSON.stringify(
+          pages
+            .filter((page) => (page.lang?.trim().toLowerCase() || fallback) === lang)
+            .map(queryPage),
+        );
       }
 
-      const list =
-        query.filterName === "by-category" && query.filterValue
-          ? pages.filter((page) => page.categoryId === query.filterValue)
-          : pages;
-
-      return JSON.stringify(list);
+      return JSON.stringify(pages.map(queryPage));
     }
     case "categories":
       return JSON.stringify(
@@ -352,12 +382,25 @@ export async function buildQueryJson(
           ),
       );
     case "daily": {
-      const list =
-        query.filterName === "by-month" && query.filterValue
-          ? daily.filter((page) => page.path.startsWith(`daily/${query.filterValue}-`))
-          : daily;
+      if (query.filterName === "by-month" && query.filterValue) {
+        return JSON.stringify(
+          daily
+            .filter((page) => page.path.startsWith(`daily/${query.filterValue}-`))
+            .map(queryPage),
+        );
+      }
+      if (query.filterName === "by-date" && query.filterValue) {
+        return JSON.stringify(
+          daily.filter((page) => page.path === `daily/${query.filterValue}.typ`).map(queryPage),
+        );
+      }
+      if (query.filterName === "by-tag" && query.filterValue) {
+        const tag = normalizedTagKey(query.filterValue);
 
-      return JSON.stringify(list);
+        return JSON.stringify(daily.filter((page) => pageHasTag(page, tag)).map(queryPage));
+      }
+
+      return JSON.stringify(daily.map(queryPage));
     }
     case "sections": {
       // One page's sections, or every page's when no filter is given.
@@ -381,9 +424,7 @@ export async function buildQueryJson(
       if (!page) return "null";
 
       return JSON.stringify({
-        id: page.id,
-        title: page.title,
-        path: page.path,
+        ...queryPage(page),
         text: await store.loadPageText(page.id),
       });
     }
@@ -418,12 +459,24 @@ export async function buildQueryJson(
 
       const incoming = await incomingPages(store, pages, target.id);
 
-      return JSON.stringify(pages.filter((page) => incoming.has(page.id)));
+      return JSON.stringify(pages.filter((page) => incoming.has(page.id)).map(queryPage));
     }
   }
 
   // Every query kind returns above. Keep the fallthrough explicit.
   return null;
+}
+
+function queryPage(page: PageMeta): QueryPage {
+  return { ...page, stem: pageStem(page.path) };
+}
+
+function normalizedTagKey(tag: string): string {
+  return tag.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function pageHasTag(page: PageMeta, tag: string): boolean {
+  return page.tags.some((value) => normalizedTagKey(value) === tag);
 }
 
 /**

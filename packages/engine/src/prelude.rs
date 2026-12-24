@@ -64,13 +64,41 @@ const TYPBASE_LIB_BODY: &str = r##"
   /// `daily`, `backlinks`, `sections`, `content`, or `plugin-data`.
   kind,
   /// Optional filter, such as `by-id/<page-id>`, `by-category/<category-id>`,
-  /// or `by-month/<YYYY-MM>`.
+  /// `by-tag/<tag>`, `by-lang/<bcp47>`, `by-month/<YYYY-MM>`, or
+  /// `by-date/<YYYY-MM-DD>`. The value after the first slash is percent-encoded.
   filter: none,
 ) = {
+  let encode = value => {
+    let digits = "0123456789ABCDEF"
+    let out = ""
+    for byte in bytes(value) {
+      let unreserved = (
+        (byte >= 48 and byte <= 57)
+          or (byte >= 65 and byte <= 90)
+          or (byte >= 97 and byte <= 122)
+          or byte == 45
+          or byte == 46
+          or byte == 95
+          or byte == 126
+      )
+      if unreserved {
+        out += str.from-unicode(byte)
+      } else {
+        out += "%" + digits.at(calc.quo(byte, 16)) + digits.at(calc.rem(byte, 16))
+      }
+    }
+    out
+  }
   let target = if filter == none {
     "/typbase/query/" + kind + ".json"
   } else {
-    "/typbase/query/" + kind + "/" + str(filter) + ".json"
+    let parts = str(filter).split("/")
+    let path = if parts.len() > 1 {
+      parts.at(0) + "/" + encode(parts.slice(1).join("/"))
+    } else {
+      encode(parts.at(0))
+    }
+    "/typbase/query/" + kind + "/" + path + ".json"
   }
   json(target)
 }

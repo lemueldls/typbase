@@ -9,16 +9,26 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const TEXT = new TextEncoder().encode("hello");
 
 function storeWith(input: {
-  pages: Array<{ id: string; path: string; title: string }>;
+  pages: Array<{
+    id: string;
+    path: string;
+    title: string;
+    tags?: string[];
+    lang?: string | null;
+  }>;
   categories?: Array<{ id: string; name: string }>;
   plugins?: Array<{ id: string; pluginId: string; title: string }>;
   installedPackages?: InstalledPackage[];
+  locale?: string;
 }): WorkspaceStore {
   return {
     listPages: () => input.pages,
     listCategories: () => input.categories ?? [],
     listPluginInstances: () => input.plugins ?? [],
-    getSettings: () => ({ installedPackages: input.installedPackages ?? [] }),
+    getSettings: () => ({
+      installedPackages: input.installedPackages ?? [],
+      locale: input.locale ?? "en",
+    }),
   } as unknown as WorkspaceStore;
 }
 
@@ -59,6 +69,30 @@ describe("workspace completion data", () => {
       "2026-11-23",
       "2026-11-01",
       "2026-10-05",
+    ]);
+  });
+
+  it("lists distinct tags and effective page languages", () => {
+    const data = workspaceCompletionData(
+      storeWith({
+        locale: "en",
+        pages: [
+          { id: "a", path: "pages/a.typ", title: "A", tags: ["Reading", "Work"], lang: null },
+          { id: "b", path: "pages/b.typ", title: "B", tags: ["reading"], lang: "fr" },
+          { id: "c", path: "pages/c.typ", title: "C", tags: ["Journal"], lang: "en-GB" },
+        ],
+      }),
+    );
+
+    expect(data.tags).toEqual([
+      { label: "Journal", value: "Journal" },
+      { label: "Reading", value: "Reading" },
+      { label: "Work", value: "Work" },
+    ]);
+    expect(data.langs).toEqual([
+      { label: "en", value: "en" },
+      { label: "en-GB", value: "en-GB" },
+      { label: "fr", value: "fr" },
     ]);
   });
 

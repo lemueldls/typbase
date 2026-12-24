@@ -210,11 +210,8 @@ fn frame_item_range(
     let span = match item {
         FrameItem::Group(..) => unreachable!(),
         FrameItem::Text(text) => {
-            let first_glyph_span = text.glyphs.first()?.span.0;
-            let first_glyph_range = context.span_range(world, first_glyph_span)?;
-
-            let last_glyph_span = text.glyphs.last()?.span.0;
-            let last_glyph_range = context.span_range(world, last_glyph_span)?;
+            let first_glyph_range = owned_span_range(context, world, text.glyphs.first()?.span.0)?;
+            let last_glyph_range = owned_span_range(context, world, text.glyphs.last()?.span.0)?;
 
             return Some(first_glyph_range.start..last_glyph_range.end);
         }
@@ -254,11 +251,19 @@ fn frame_item_range(
         }
     };
 
-    // Frame items can come from either compile source: the render source
-    // during a recovered render, the pristine synth when nothing failed.
-    if span.id().is_some_and(|id| context.owns_span(id)) {
-        context.span_range(world, span)
-    } else {
-        None
-    }
+    owned_span_range(context, world, span)
+}
+
+/// Resolve a span only when it belongs to one of this note's compile sources.
+fn owned_span_range(
+    context: &SourceContext,
+    world: &TypstWorld,
+    span: Span,
+) -> Option<Range<usize>> {
+    let id = span.id()?;
+
+    context
+        .owns_span(id)
+        .then(|| context.span_range(world, span))
+        .flatten()
 }

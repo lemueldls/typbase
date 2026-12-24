@@ -26,6 +26,7 @@ describe("pageContext", () => {
   it("reads the daily neighbors from the live page list", () => {
     expect(pageContext(pages, note())).toMatchObject({
       id: "sat",
+      stem: "2026-09-26",
       date: "2026-09-26",
       previous: "fri",
       next: null,
@@ -41,6 +42,7 @@ describe("pageContext", () => {
     );
 
     expect(context).toMatchObject({
+      stem: "home",
       date: null,
       previous: null,
       next: null,
@@ -54,6 +56,7 @@ describe("typstContextValue", () => {
     const value = typstContextValue(pageContext(pages, note()));
 
     expect(value).toContain('title: "Saturday, Sep 26, 2026"');
+    expect(value).toContain('stem: "2026-09-26"');
     expect(value).toContain("category: none");
     expect(value).toContain('date: "2026-09-26"');
     expect(value).toContain('previous: "fri"');

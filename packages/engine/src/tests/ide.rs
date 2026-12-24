@@ -440,6 +440,30 @@ fn sample_completions() -> crate::complete::CompletionData {
             value: String::from("cat-work"),
             detail: None,
         }],
+        tags: vec![
+            CompletionItem {
+                label: String::from("Reading"),
+                value: String::from("Reading"),
+                detail: None,
+            },
+            CompletionItem {
+                label: String::from("work notes"),
+                value: String::from("work notes"),
+                detail: None,
+            },
+        ],
+        langs: vec![
+            CompletionItem {
+                label: String::from("en"),
+                value: String::from("en"),
+                detail: None,
+            },
+            CompletionItem {
+                label: String::from("en-GB"),
+                value: String::from("en-GB"),
+                detail: None,
+            },
+        ],
         months: vec![CompletionItem {
             label: String::from("2026-11"),
             value: String::from("2026-11"),
@@ -512,17 +536,47 @@ fn query_kind_completions_close_an_unfinished_string() {
 }
 
 #[test]
-fn query_kind_completions_at_an_empty_argument() {
-    let text = "Before.\n\n#typbase.query()";
-    let marker = "#typbase.query(";
-    let cursor = utf16_offset(text, text.find(marker).unwrap() + marker.len());
-    let (offset, options) = query_completion(text, marker).expect("completion missing");
+fn string_argument_completions_require_a_string() {
+    let cases = [
+        ("Before.\n\n#typbase.query()", "#typbase.query(", "pages"),
+        ("Before.\n\n#typbase.query(pa", "#typbase.query(pa", "pages"),
+        (
+            "Before.\n\n#typbase.query(\"pages\", filter: )",
+            "#typbase.query(\"pages\", filter: ",
+            "by-id/",
+        ),
+        (
+            "Before.\n\n#typbase.page-link()",
+            "#typbase.page-link(",
+            "Welcome",
+        ),
+        (
+            "Before.\n\n#typbase.page-link(Wel",
+            "#typbase.page-link(Wel",
+            "Welcome",
+        ),
+        (
+            "Before.\n\n#typbase.embed(Wel",
+            "#typbase.embed(Wel",
+            "Welcome",
+        ),
+        (
+            "Before.\n\n#typbase.callout(kind: )[Body]",
+            "#typbase.callout(kind: ",
+            "warning",
+        ),
+        ("Before.\n\n#image()", "#image(", "a3f19c2b4d5e6f70.png"),
+    ];
 
-    assert_eq!(offset, cursor, "an empty slot replaces nothing");
-    assert!(
-        options.contains(&(String::from("pages"), Some(String::from("\"pages\"")))),
-        "an empty slot gets both quotes: {options:?}",
-    );
+    for (text, marker, forbidden) in cases {
+        let result = query_completion_data(text, marker, sample_completions());
+        assert!(
+            result
+                .as_ref()
+                .is_none_or(|(_, options)| !options.iter().any(|(label, _)| label == forbidden)),
+            "unquoted slot must not offer {forbidden}: {result:?}",
+        );
+    }
 }
 
 #[test]
@@ -530,12 +584,17 @@ fn query_filter_completions_follow_the_kind() {
     let pages = "Before.\n\n#typbase.query(\"pages\", filter: \"by\")";
     let (_, pages) =
         query_completion(pages, "#typbase.query(\"pages\", filter: \"by").expect("completion");
-    assert_eq!(labels(&pages), ["by-id/", "by-category/"]);
+    assert_eq!(labels(&pages), [
+        "by-id/",
+        "by-category/",
+        "by-tag/",
+        "by-lang/"
+    ]);
 
     let daily = "Before.\n\n#typbase.query(\"daily\", filter: \"by\")";
     let (_, daily) =
         query_completion(daily, "#typbase.query(\"daily\", filter: \"by").expect("completion");
-    assert_eq!(labels(&daily), ["by-month/"]);
+    assert_eq!(labels(&daily), ["by-month/", "by-date/", "by-tag/"]);
 
     let config = "Before.\n\n#typbase.query(\"config\", filter: \"by\")";
     let (_, config) = query_completion(config, "#typbase.query(\"config\", filter: \"by")
@@ -544,14 +603,14 @@ fn query_filter_completions_follow_the_kind() {
 }
 
 #[test]
-fn query_filter_completions_at_an_empty_value() {
-    let text = "Before.\n\n#typbase.query(\"pages\", filter: )";
+fn query_filter_completions_at_an_empty_string() {
+    let text = "Before.\n\n#typbase.query(\"pages\", filter: \"\")";
     let (_, options) =
-        query_completion(text, "#typbase.query(\"pages\", filter: ").expect("completion missing");
+        query_completion(text, "#typbase.query(\"pages\", filter: \"").expect("completion missing");
 
     assert!(
-        options.contains(&(String::from("by-id/"), Some(String::from("\"by-id/${}\"")))),
-        "an empty filter slot gets the quotes and a value placeholder: {options:?}",
+        options.contains(&(String::from("by-id/"), Some(String::from("by-id/${}")))),
+        "an empty filter string gets the prefixes and a value placeholder: {options:?}",
     );
 }
 
@@ -587,24 +646,21 @@ fn query_parameter_completion_still_works() {
 }
 
 #[test]
-fn page_link_completions_offer_pages_and_none() {
-    let text = "Before.\n\n#typbase.page-link()";
-    let marker = "#typbase.page-link(";
-    let cursor = utf16_offset(text, text.find(marker).unwrap() + marker.len());
+fn page_link_completions_offer_pages_inside_a_string() {
+    let text = "Before.\n\n#typbase.page-link(\"\")";
+    let marker = "#typbase.page-link(\"";
     let (offset, options) =
         query_completion_data(text, marker, sample_completions()).expect("completion missing");
 
-    assert_eq!(offset, cursor);
+    let content = utf16_offset(text, text.find("\"\"").unwrap() + 1);
+    assert_eq!(offset, content, "replacement starts inside the quote");
     assert!(
-        options.contains(&(
-            String::from("Welcome"),
-            Some(String::from("\"page-welcome\""))
-        )),
-        "a page id is inserted as a quoted string: {options:?}",
+        options.contains(&(String::from("Welcome"), Some(String::from("page-welcome")))),
+        "a page id fills the string and keeps the closing quote: {options:?}",
     );
     assert!(
-        options.contains(&(String::from("none"), Some(String::from("none")))),
-        "the empty target stays unquoted: {options:?}",
+        !options.iter().any(|(label, _)| label == "none"),
+        "none is a value, not a page id string: {options:?}",
     );
 }
 
@@ -773,18 +829,6 @@ fn callout_kind_completions_use_stdlib_kinds() {
 }
 
 #[test]
-fn callout_kind_completions_at_an_empty_value() {
-    let text = "Before.\n\n#typbase.callout(kind: )[Body]";
-    let (_, options) =
-        query_completion(text, "#typbase.callout(kind: ").expect("completion missing");
-
-    assert!(
-        options.contains(&(String::from("note"), Some(String::from("\"note\"")))),
-        "an empty slot gets both quotes: {options:?}",
-    );
-}
-
-#[test]
 fn callout_title_does_not_complete_kinds() {
     let text = "Before.\n\n#typbase.callout(title: \"da\", kind: \"note\")[Body]";
     let result = query_completion(text, "#typbase.callout(title: \"da");
@@ -811,21 +855,6 @@ fn image_completions_offer_host_images() {
             Some(String::from("/typbase/blob/a3f19c2b4d5e6f70.png"))
         )),
         "host image paths are inserted verbatim inside quotes: {options:?}",
-    );
-}
-
-#[test]
-fn image_completions_at_an_empty_argument() {
-    let text = "Before.\n\n#image()";
-    let (_, options) =
-        query_completion_data(text, "#image(", sample_completions()).expect("completion missing");
-
-    assert!(
-        options.contains(&(
-            String::from("a3f19c2b4d5e6f70.png"),
-            Some(String::from("\"/typbase/blob/a3f19c2b4d5e6f70.png\""))
-        )),
-        "an empty slot gets both quotes: {options:?}",
     );
 }
 
@@ -902,6 +931,54 @@ fn query_filter_values_use_host_data() {
     assert!(
         options.contains(&(String::from("2026-11"), Some(String::from("2026-11")))),
         "months follow by-month: {options:?}",
+    );
+
+    let by_tag = "Before.\n\n#typbase.query(\"pages\", filter: \"by-tag/\")";
+    let (_, options) = query_completion_data(
+        by_tag,
+        "#typbase.query(\"pages\", filter: \"by-tag/",
+        sample_completions(),
+    )
+    .expect("completion missing");
+    assert!(
+        options.contains(&(String::from("work notes"), Some(String::from("work notes")))),
+        "tags follow by-tag: {options:?}",
+    );
+
+    let by_lang = "Before.\n\n#typbase.query(\"pages\", filter: \"by-lang/\")";
+    let (_, options) = query_completion_data(
+        by_lang,
+        "#typbase.query(\"pages\", filter: \"by-lang/",
+        sample_completions(),
+    )
+    .expect("completion missing");
+    assert!(
+        options.contains(&(String::from("en-GB"), Some(String::from("en-GB")))),
+        "languages follow by-lang: {options:?}",
+    );
+
+    let by_date = "Before.\n\n#typbase.query(\"daily\", filter: \"by-date/\")";
+    let (_, options) = query_completion_data(
+        by_date,
+        "#typbase.query(\"daily\", filter: \"by-date/",
+        sample_completions(),
+    )
+    .expect("completion missing");
+    assert!(
+        options.contains(&(String::from("2026-11-23"), Some(String::from("2026-11-23")))),
+        "dates follow by-date: {options:?}",
+    );
+
+    let daily_tag = "Before.\n\n#typbase.query(\"daily\", filter: \"by-tag/\")";
+    let (_, options) = query_completion_data(
+        daily_tag,
+        "#typbase.query(\"daily\", filter: \"by-tag/",
+        sample_completions(),
+    )
+    .expect("completion missing");
+    assert!(
+        options.contains(&(String::from("Reading"), Some(String::from("Reading")))),
+        "tags follow daily by-tag: {options:?}",
     );
 
     let sections = "Before.\n\n#typbase.query(\"sections\", filter: \"Wel\")";

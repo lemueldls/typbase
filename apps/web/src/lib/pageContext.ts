@@ -1,6 +1,8 @@
 import type { WorkspaceStore } from "@typbase/storage";
 import type { PageMeta } from "@typbase/typing";
 
+import { pageStem } from "@typbase/typing";
+
 import { dailyDate, dailyNeighbors } from "~/lib/dailyNav";
 
 /**
@@ -15,6 +17,7 @@ import { dailyDate, dailyNeighbors } from "~/lib/dailyNav";
 export interface PageContext {
   id: string;
   title: string;
+  stem: string;
   path: string;
   kind: string;
   category: string | null;
@@ -37,6 +40,7 @@ export function pageContext(
   return {
     id: page.id,
     title: page.title,
+    stem: pageStem(page.path),
     path: page.path,
     kind: page.kind,
     category: page.categoryId ?? null,
@@ -52,6 +56,7 @@ export function typstContextValue(context: PageContext): string {
   const fields = [
     `id: ${typstString(context.id)}`,
     `title: ${typstString(context.title)}`,
+    `stem: ${typstString(context.stem)}`,
     `path: ${typstString(context.path)}`,
     `kind: ${typstString(context.kind)}`,
     `category: ${context.category ? typstString(context.category) : "none"}`,

@@ -379,7 +379,7 @@ export const typstTheme = EditorView.theme({
     {
       padding: "var(--typst-space-1) var(--typst-space-2)",
       lineHeight: "var(--typst-leading-tight)",
-      borderRadius: "var(--typst-radius-sm)",
+      borderRadius: "var(--typst-radius-xs)",
     },
   ".cm-tooltip.cm-tooltip-autocomplete ul li[aria-selected]": {
     color: "var(--typst-color-text)",
