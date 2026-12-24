@@ -168,12 +168,6 @@ export interface SearchSettings {
   embeddingModel: string;
 }
 
-/** Notebook-mode behavior, synced with the workspace like the theme. */
-export interface NotebookSettings {
-  /** Show the `[n]` execution counters in cell headers. */
-  showCounters: boolean;
-}
-
 /** Which pane follows the other in split-view scroll sync. */
 export type SplitScrollMode = "both" | "editor" | "preview" | "off";
 
@@ -437,7 +431,6 @@ export interface WorkspaceSettings {
   relayKey?: string;
   ai: AiSettings;
   search: SearchSettings;
-  notebook: NotebookSettings;
   editor: EditorSettings;
   graph: GraphSettings;
   /** Typographic features the engine turns on for every compile. */
@@ -533,9 +526,6 @@ export const DEFAULT_SETTINGS: WorkspaceSettings = {
   search: {
     semantic: false,
     embeddingModel: "Xenova/bge-small-en-v1.5",
-  },
-  notebook: {
-    showCounters: true,
   },
   editor: {
     lineNumbers: false,

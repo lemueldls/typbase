@@ -27,7 +27,6 @@ interface StoreHandle {
   getSettings(): {
     name?: string;
     textSize: number;
-    notebook?: { showCounters?: boolean };
     editor?: {
       lineNumbers?: boolean;
       softWrap?: boolean;

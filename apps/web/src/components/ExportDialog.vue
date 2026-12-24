@@ -28,7 +28,6 @@ const DEFAULTS: ExportOptions = {
   markdownDialect: "obsidian",
   markdownEmbedHtml: false,
   project: true,
-  stripMarkers: false,
   fonts: true,
   theme: "light",
   pageSize: "a4",

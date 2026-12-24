@@ -127,7 +127,6 @@ export function bindPageTestApi(options: PageTestApiOptions): void {
       markdownDialect: "obsidian",
       markdownEmbedHtml: false,
       project: false,
-      stripMarkers: false,
       fonts: false,
       theme: "light",
       pageSize: "a4",

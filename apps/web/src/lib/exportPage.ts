@@ -1,7 +1,6 @@
 import type { WorkspaceStore } from "@typbase/storage";
 import type { ThemePaletteTokens } from "@typbase/typing";
 
-import { stripCellAttributes } from "@typbase/codemirror";
 import { isTauri, saveExportFile, sniffMime } from "@typbase/storage";
 
 import type { MarkdownDialect } from "~/lib/markdown/export";
@@ -34,8 +33,6 @@ export interface ExportOptions {
   markdownEmbedHtml: boolean;
   /** Write the compilable Typst project: source, lib, data, fonts. */
   project: boolean;
-  /** Strip `//%` cell attributes from project sources. */
-  stripMarkers?: boolean;
   fonts: boolean;
   /** "light" (default) normalizes colors for reading/printing. */
   theme: "light" | "workspace";
@@ -302,10 +299,9 @@ export async function buildExport(
   }
 
   if (options.project) {
-    const projectSource = options.stripMarkers ? stripCellAttributes(source) : source;
     addFile({
       name: `${base}.typ`,
-      bytes: encoder.encode(`${pagedPrelude}\n${projectSource}`),
+      bytes: encoder.encode(`${pagedPrelude}\n${source}`),
     });
     const lib = await publishTypbaseLib(exportSettings, themeOptions);
     addFile({ name: "typbase/lib.typ", bytes: encoder.encode(lib.text) });

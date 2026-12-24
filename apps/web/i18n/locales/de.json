@@ -843,7 +843,6 @@
     "preserveNewlinesHint": "Zeilenumbrüche und Abstände wie im Editor beibehalten.",
     "svgMerged": "SVG-Seiten in einer Datei zusammenfassen",
     "project": "Typst-Projekt (Quelltext, Bibliothek, Daten)",
-    "stripMarkers": "Saubere Quelle (Notizbuch-Zellenmarker entfernen)",
     "fonts": "Schriften mitliefern",
     "preserveNewlines": "Zeilenabstände beibehalten",
     "dialogHint": "Außerhalb der App kompilieren: typst compile --root . --font-path typbase/fonts.",

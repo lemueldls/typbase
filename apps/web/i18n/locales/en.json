@@ -866,7 +866,6 @@
     "preserveNewlinesHint": "Keep the editor's line breaks and spacing.",
     "svgMerged": "Merge SVG pages into one file",
     "project": "Typst project (source, library, data)",
-    "stripMarkers": "Clean source (strip notebook cell markers)",
     "fonts": "Include fonts",
     "preserveNewlines": "Preserve line spacing",
     "dialogHint": "Compile outside the app with typst compile --root . --font-path typbase/fonts.",

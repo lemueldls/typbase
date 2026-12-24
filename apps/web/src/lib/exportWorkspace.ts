@@ -1,8 +1,6 @@
 import type { WorkspaceStore } from "@typbase/storage";
 import type { PageMeta } from "@typbase/typing";
 
-import { stripCellAttributes } from "@typbase/codemirror";
-
 import type { MarkdownPageRef } from "~/lib/markdown/export";
 
 import {
@@ -275,10 +273,9 @@ export async function buildWorkspaceExport(
     }
 
     if (options.project) {
-      const projectSource = options.stripMarkers ? stripCellAttributes(source) : source;
       addFile({
         name: sourceName,
-        bytes: encoder.encode(`${pagedPrelude}\n${projectSource}`),
+        bytes: encoder.encode(`${pagedPrelude}\n${source}`),
       });
     }
   };
@@ -438,10 +435,9 @@ export async function buildWorkspaceExport(
     }
 
     if (options.project) {
-      const combined = options.stripMarkers ? stripCellAttributes(paged) : paged;
       addFile({
         name: pagePath,
-        bytes: encoder.encode(`${pagedPrelude}\n${combined}`),
+        bytes: encoder.encode(`${pagedPrelude}\n${paged}`),
       });
     }
   }
