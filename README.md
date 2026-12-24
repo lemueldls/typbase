@@ -2,16 +2,16 @@
 
 Local-first knowledge base made for [Typst](https://typst.app) and the [Atmosphere](https://atproto.com/).
 
-[![A one-minute walkthrough: inline editing, workspace queries, math, themes, and backlinks.](docs/images/hero.gif)](https://github.com/user-attachments/assets/985268b3-b7f4-4e79-9a94-35d4b53f5c7b)
+[![A one-minute walkthrough: inline editing, workspace queries, math, themes, and backlinks.](docs/images/hero.gif)](https://github.com/user-attachments/assets/853de722-1375-4dd9-af4a-5e2644c164a0)
 
 ## Features
 
-- **Inline WYSIWYG:** Compiled output replaces the source as you type, on every line, in place.
-- **Workspace queries:** `#typbase.query` reads pages, categories, daily notes, backlinks, and sections, and `#typbase.page-link` links any page by ID with full autocomplete.
-- **Notebook pages:** `//%` line markers can split a page into text, code, log, and hidden cells.
+- **Inline WYSIWYG:** Edit text, math, and code with live previews and inline rendering.
+- **Workspace queries:** Use `#typbase.query` to read pages, categories, daily notes, backlinks, and sections.
+- **Notebook pages:** Line comment markers can split a page into text, code, and hidden notebook cells.
 - **Plugins in Typst:** Sidebar widgets, panes, and windows written in the same language as your notes.
-- **Local-first:** OPFS or native storage and content-addressed media with sync, collaboration, page posts, and site publishing over the Atmosphere.
-- **Portable output:** Export HTML, PDF, SVG, Markdown, or a full Typst project with the files it needs.
+- **Local-first:** Private storage with sync, collaboration, page posts, and site publishing over the Atmosphere.
+- **Portable output:** Export HTML, PDF, SVG, Markdown, or a full Typst project including all relevant files.
 
 ## What is Typst and the Atmosphere?
 
