@@ -1,4 +1,4 @@
-import type { Tooltip } from "@codemirror/view";
+import type { EditorView, Tooltip } from "@codemirror/view";
 import type { ViewUpdate } from "@codemirror/view";
 
 import { StateEffect, StateField } from "@codemirror/state";
@@ -7,10 +7,79 @@ import { showTooltip } from "@codemirror/view";
 
 import { tooltipInteractionActive } from "./frames";
 import { sanitizeTypstHtml } from "./sanitize";
-import { isPositionedMathTooltip, isMathmlTooltip } from "./types";
+import { type RenderedTooltip, isPositionedMathTooltip, isMathmlTooltip } from "./types";
 import { replacedFrameAt, tooltipsStateEffect, tooltipsStateField } from "./widgets";
 
 const tooltipStateEffect = StateEffect.define<Tooltip | null>();
+
+interface DismissedTooltip {
+  selectionFrom: number;
+  selectionTo: number;
+  tooltips: readonly RenderedTooltip[];
+}
+
+const dismissedTooltips = new WeakMap<EditorView, DismissedTooltip>();
+const activeTooltipViews = new Set<EditorView>();
+
+function dismissalMatches(view: EditorView): boolean {
+  const dismissed = dismissedTooltips.get(view);
+  if (!dismissed) return false;
+
+  const selection = view.state.selection.main;
+  const overlays = view.state.field(tooltipsStateField, false);
+  if (
+    dismissed.selectionFrom === selection.from &&
+    dismissed.selectionTo === selection.to &&
+    dismissed.tooltips === overlays?.tooltips
+  ) {
+    return true;
+  }
+
+  dismissedTooltips.delete(view);
+
+  return false;
+}
+
+export function dismissTypstTooltip(view: EditorView): boolean {
+  if (!view.state.field(tooltipStateField, false)) return false;
+
+  const selection = view.state.selection.main;
+  const overlays = view.state.field(tooltipsStateField, false);
+  if (overlays) {
+    dismissedTooltips.set(view, {
+      selectionFrom: selection.from,
+      selectionTo: selection.to,
+      tooltips: overlays.tooltips,
+    });
+  }
+  view.dispatch({ effects: tooltipStateEffect.of(null) });
+
+  return true;
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest(".cm-tooltip")) return;
+
+      for (const view of activeTooltipViews) dismissTypstTooltip(view);
+    },
+    true,
+  );
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Escape") return;
+
+      for (const view of activeTooltipViews) {
+        if (!view.dom.contains(event.target as Node | null)) dismissTypstTooltip(view);
+      }
+    },
+    true,
+  );
+}
 
 export const tooltipStateField = StateField.define<Tooltip | null>({
   create() {
@@ -27,6 +96,7 @@ export const tooltipStateField = StateField.define<Tooltip | null>({
 
 export const tooltipViewPlugin = () =>
   ViewPlugin.define((view) => {
+    activeTooltipViews.add(view);
     let scheduled = false;
 
     return {
@@ -43,10 +113,12 @@ export const tooltipViewPlugin = () =>
           return;
         }
 
-        if (scheduled) return;
+        if (dismissalMatches(view) || scheduled) return;
         scheduled = true;
         queueMicrotask(() => {
           scheduled = false;
+          if (dismissalMatches(view)) return;
+
           if (!view.hasFocus) {
             if (tooltipInteractionActive()) return;
 
@@ -186,6 +258,10 @@ export const tooltipViewPlugin = () =>
 
           view.dispatch({ effects: tooltipStateEffect.of(tooltip) });
         });
+      },
+      destroy() {
+        activeTooltipViews.delete(view);
+        dismissedTooltips.delete(view);
       },
     };
   });

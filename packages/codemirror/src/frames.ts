@@ -955,6 +955,10 @@ function nearestTextPosition(
 
 let tooltipPointerDown = false;
 if (typeof document !== "undefined") {
+  const releaseTooltipPointer = () => {
+    tooltipPointerDown = false;
+  };
+
   document.addEventListener(
     "pointerdown",
     (event) => {
@@ -963,6 +967,9 @@ if (typeof document !== "undefined") {
     },
     true,
   );
+  document.addEventListener("pointerup", releaseTooltipPointer, true);
+  document.addEventListener("pointercancel", releaseTooltipPointer, true);
+  window.addEventListener("blur", releaseTooltipPointer);
 }
 
 export function tooltipInteractionActive(): boolean {

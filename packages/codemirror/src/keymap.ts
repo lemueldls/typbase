@@ -32,6 +32,7 @@ import {
   toggleStrong,
   toggleUnderline,
 } from "./commands";
+import { dismissTypstTooltip } from "./tooltip";
 import { replacedFrames } from "./widgets";
 
 /**
@@ -166,13 +167,14 @@ export const typstKeymap = keymap.of([
     key: "Escape",
     run: (view) => {
       if (view.state.facet(vimKeymapFacet)) {
-        // Dismiss a completion but leave Escape for vim to exit insert mode.
+        // Dismiss overlays but leave Escape for vim to exit insert mode.
         closeCompletion(view);
+        dismissTypstTooltip(view);
 
         return false;
       }
 
-      return closeCompletion(view) || simplifySelection(view);
+      return closeCompletion(view) || dismissTypstTooltip(view) || simplifySelection(view);
     },
   },
   {
