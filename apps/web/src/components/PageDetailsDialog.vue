@@ -39,12 +39,16 @@ function syncFields(): void {
   cover.value = page.cover ?? "";
 }
 
-watch(open, (value) => {
-  if (!value) return;
+watch(
+  [open, () => meta.value?.id],
+  ([value]) => {
+    if (!value) return;
 
-  error.value = "";
-  syncFields();
-});
+    error.value = "";
+    syncFields();
+  },
+  { immediate: true },
+);
 
 watch(
   () => props.pageId,

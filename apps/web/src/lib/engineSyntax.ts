@@ -32,3 +32,7 @@ export function blocksOf(state: TypstState, text: string): FlattenedBlock[] {
 export function linksOf(state: TypstState, text: string): LinkSpan[] {
   return state.extractLinks(undefined, text);
 }
+
+export function pathReferencesOf(state: TypstState, text: string) {
+  return state.extractPathReferences(text);
+}

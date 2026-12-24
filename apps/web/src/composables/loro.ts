@@ -11,7 +11,8 @@ export type WorkspaceContainer =
   | "settings"
   | "plugins"
   | "instances"
-  | "chats";
+  | "chats"
+  | "pathAliases";
 
 /**
  * A computed over the workspace doc that only re-runs when one of

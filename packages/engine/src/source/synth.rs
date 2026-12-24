@@ -522,8 +522,7 @@ fn finish_block(
     }
 }
 
-/// Nodes that define names or change rules. Framing one in a `#block` changes
-/// its scope or how far the rule applies.
+/// Nodes that define names or change rules.
 fn is_structural_kind(kind: SyntaxKind) -> bool {
     matches!(
         kind,
@@ -531,7 +530,6 @@ fn is_structural_kind(kind: SyntaxKind) -> bool {
             | SyntaxKind::SetRule
             | SyntaxKind::ShowRule
             | SyntaxKind::ModuleImport
-            | SyntaxKind::ModuleInclude
             | SyntaxKind::LineComment
             | SyntaxKind::BlockComment
     )

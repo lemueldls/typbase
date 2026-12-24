@@ -425,6 +425,7 @@ async function handlePanic(options: { manual?: boolean } = {}) {
     // The current request service still points at the dead instance.
     requestService = createTypstRequestService(fresh, store, onRequestActivity, {
       typbaseLibPath: requestTypbaseLibPath,
+      onPageSource: watchPageDependency,
     });
     await applyWorkspaceStyleToTypst(
       workspaceId.value,
@@ -711,6 +712,60 @@ const imagePreviewUrls = new Map<string, string>();
 const imagePreviewPending = new Map<string, Promise<string | null>>();
 let pageDisposed = false;
 
+const pageDependencyStops = new Map<string, () => void>();
+const pageDependencyPending = new Set<string>();
+let pageDependencyGeneration = 0;
+
+/** Drops dependency listeners when the page session changes or unmounts. */
+function clearPageDependencies(): void {
+  pageDependencyGeneration += 1;
+  for (const stop of pageDependencyStops.values()) stop();
+  pageDependencyStops.clear();
+  pageDependencyPending.clear();
+}
+
+/** Recompiles when a page imported by this one changes. */
+function watchPageDependency(pageId: string): void {
+  const currentStore = store;
+  const generation = pageDependencyGeneration;
+  if (
+    !currentStore ||
+    pageDisposed ||
+    pageId === boundPageId ||
+    pageDependencyStops.has(pageId) ||
+    pageDependencyPending.has(pageId)
+  ) {
+    return;
+  }
+
+  pageDependencyPending.add(pageId);
+  void currentStore
+    .onPageTextChange(pageId, () => {
+      if (pageDisposed || pageId === boundPageId) return;
+
+      requestService?.purge();
+      editorPane.value?.recompile();
+    })
+    .then((stop) => {
+      if (generation !== pageDependencyGeneration) {
+        stop();
+        return;
+      }
+      pageDependencyPending.delete(pageId);
+      if (pageDisposed || pageId === boundPageId) {
+        stop();
+        return;
+      }
+      pageDependencyStops.set(pageId, stop);
+    })
+    .catch((cause) => {
+      if (generation === pageDependencyGeneration) {
+        pageDependencyPending.delete(pageId);
+      }
+      console.warn("[typst] page dependency listener failed:", cause);
+    });
+}
+
 /** Editor spellcheck follows the workspace setting. */
 const spellcheckMode = useWorkspaceValue(
   workspace,
@@ -963,6 +1018,7 @@ async function setupPage() {
   // the new page loads.
   unsubscribePageText?.();
   unsubscribePageText = undefined;
+  clearPageDependencies();
 
   const opened = await ensure();
   if (pageDisposed || token !== setupToken) return;
@@ -1033,6 +1089,7 @@ async function setupPage() {
     if (pageDisposed || token !== setupToken) return;
     requestService = createTypstRequestService(typstState.value, store, onRequestActivity, {
       typbaseLibPath: requestTypbaseLibPath,
+      onPageSource: watchPageDependency,
     });
     // The space context survives later createSourceId calls (see state.rs).
     // this one call is what gives pages their fonts/theme.
@@ -1068,10 +1125,19 @@ async function setupPage() {
           store,
           fontFamiliesInSource(`${text.value}\n${nextPrelude}`),
         );
+        if (pageDisposed) return;
+        const nextMeta = store.getPage(props.pageId);
+        const pathChanged = Boolean(nextMeta && meta.value && nextMeta.path !== meta.value.path);
+        meta.value = nextMeta;
         requestService?.purge();
+        if (pathChanged && nextMeta) {
+          const currentFileId = fileId.value;
+          if (currentFileId) typstState.value?.removeFile(currentFileId);
+          bindPage(props.pageId, nextMeta, setupToken);
+          return;
+        }
         void ensureSourceFonts();
         editorPane.value?.recompile();
-        meta.value = store.getPage(props.pageId);
       })();
     });
   }
@@ -1311,6 +1377,7 @@ onBeforeUnmount(() => {
   requestActivity.value = null;
   unsubscribePageText?.();
   unsubscribeStructure?.();
+  clearPageDependencies();
   unsubscribeCompletionBlobs?.();
   unsubscribeCompletionBlobs = undefined;
   unsubscribeAnchors?.();
@@ -2648,7 +2715,7 @@ function onModeKeydown(event: KeyboardEvent) {
       <Transition :css="animateEditor" name="editor-fade" @after-enter="animateEditor = false">
         <EditablePane
           v-if="boundFileId || degraded"
-          :key="`${pageId}:${stateGeneration}`"
+          :key="`${pageId}:${stateGeneration}:${meta?.path ?? ''}`"
           v-show="modelValue !== 'read'"
           v-bind="sharedState"
           ref="editorPane"

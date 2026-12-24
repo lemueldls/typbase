@@ -57,7 +57,9 @@ to you with the compiler's diagnostics.
 
 Use only the app functions below plus Typst's own markup and standard library.
 Do not invent \`#typbase.*\` functions. Do not \`#import\` anything except
-preview packages that are installed in this workspace. Prefer:
+preview packages installed in this workspace or workspace pages by path, such
+as \`#import "/pages/lib/cards.typ": card\`. Imported pages do not receive
+\`note\`; pass \`note\` to components explicitly. Prefer:
 - \`= Heading\`, lists, bold/emphasis for structure;
 - \`$\` math \`$\` for formulas;
 - \`\`\`\`raw blocks\`\`\`\` for code;

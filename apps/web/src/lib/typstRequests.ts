@@ -36,14 +36,17 @@ export interface RequestScope {
   site?: boolean;
 }
 
-// `include` evaluates another page as its own module, so its source needs the
-// generated imports and its own `note` binding written in. The resolver picks
-// the library path for the active theme and fonts.
+// Imported or included pages evaluate as their own module, so their source
+// needs the generated library imports written in. The resolver picks the path
+// for the active theme and fonts.
+function modulePrelude(typbaseLibPath = "typbase/lib.typ"): string {
+  return `#import "/${typbaseLibPath}" as typbase\n#import typbase: theme, fonts\n`;
+}
+
 function embedPrelude(typbaseLibPath = "typbase/lib.typ", context = ""): string {
-  return [`#import "/${typbaseLibPath}" as typbase`, "#import typbase: theme, fonts", context]
-    .filter(Boolean)
-    .join("\n")
-    .concat("\n");
+  const imports = modulePrelude(typbaseLibPath);
+
+  return context ? `${imports}${context}\n` : imports;
 }
 
 /**
@@ -53,6 +56,8 @@ function embedPrelude(typbaseLibPath = "typbase/lib.typ", context = ""): string 
  *   workspace (the `#typbase.query` stdlib loads them).
  * - `typbase/src/<id>.typ` source requests are other pages' content
  *   (the `#typbase.embed` stdlib includes them).
+ * - `<page path>.typ` source requests are workspace pages imported or included
+ *   as Typst modules.
  *
  * The inserted query files go stale when workspace data changes. Callers
  * `purge()` them and force a recompile.
@@ -78,6 +83,8 @@ export interface ResolveRequestOptions {
   onActivity?: (activity: RequestActivity | null) => void;
   /** Theme-specific stdlib path for embedded page sources. */
   typbaseLibPath?: string;
+  /** Reports workspace pages whose sources the compile depends on. */
+  onPageSource?: (pageId: string) => void;
 }
 
 export async function resolveRequestPayloads(
@@ -163,6 +170,7 @@ async function collectRequestPayloads(
           if (!page) {
             text = `// no page named ${JSON.stringify(id)}\n`;
           } else {
+            options.onPageSource?.(page.id);
             const context = typstContextBinding(
               pageContext(contextPages ?? store.listPages(), page),
             );
@@ -191,6 +199,47 @@ async function collectRequestPayloads(
             }`,
           );
         }
+        continue;
+      }
+
+      // Pages are importable modules by path. They get the stdlib imports but
+      // no `note`: components take page context as an explicit argument.
+      if (path.endsWith(".typ")) {
+        const matches =
+          typeof store.listPagesByPath === "function"
+            ? store.listPagesByPath(path)
+            : store.listPages().filter((page) => page.path === path);
+        if (matches.length === 0) continue;
+
+        if (scope?.allowPages === false) {
+          payloads.push({
+            type: "source",
+            path,
+            text: '#panic("Page imports are not available")\n',
+          });
+          continue;
+        }
+
+        const allowed = scope?.pageIds
+          ? matches.filter((page) => scope.pageIds!.has(page.id))
+          : matches;
+        if (allowed.length !== 1) {
+          const message =
+            allowed.length > 1
+              ? `Page path ${path} is ambiguous`
+              : `Page ${matches[0]!.id} is not part of this site`;
+          payloads.push({
+            type: "source",
+            path,
+            text: `#panic(${JSON.stringify(message)})\n`,
+          });
+          continue;
+        }
+
+        const page = allowed[0]!;
+        options.onPageSource?.(page.id);
+        const text = modulePrelude(options.typbaseLibPath) + (await store.loadPageText(page.id));
+        payloads.push({ type: "source", path, text });
         continue;
       }
     } else if (request.type === "file") {
@@ -225,6 +274,8 @@ async function collectRequestPayloads(
 export interface TypstRequestServiceOptions {
   /** Theme-specific stdlib path for embedded page sources. */
   typbaseLibPath?: () => string | undefined;
+  /** Reports workspace pages whose sources the compile depends on. */
+  onPageSource?: (pageId: string) => void;
 }
 
 export function createTypstRequestService(
@@ -250,6 +301,7 @@ export function createTypstRequestService(
       const payloads = await resolveRequestPayloads(requests, store, currentPage, undefined, {
         onActivity: reportActivity,
         typbaseLibPath: options.typbaseLibPath?.(),
+        onPageSource: options.onPageSource,
       });
       let changed = false;
 

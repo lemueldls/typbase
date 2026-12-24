@@ -126,82 +126,33 @@ describe("duplicate page paths", () => {
 });
 
 describe("renaming a page", () => {
-  it("moves the file while the path is the one the title derived", async () => {
-    const { backend, store } = await storeWithMirror("rename-move");
+  it("keeps the file path when the title changes", async () => {
+    const { backend, store } = await storeWithMirror("rename-keep-path");
     const seeded = store.listPages().map((entry) => entry.id);
     const page = await store.createPage({ title: "Notes", content: "= Notes\n" });
     await store.flush();
-    const root = workspaceRoot("rename-move");
-
-    expect(await read(backend, `${root}/${page.path}`)).toBe("= Notes\n");
+    const root = workspaceRoot("rename-keep-path");
 
     await store.updatePageTitle(page.id, "Ideas");
 
-    expect(store.getPage(page.id)?.path).toBe("pages/ideas.typ");
-    expect(await read(backend, `${root}/pages/notes.typ`)).toBeNull();
-    expect(await read(backend, `${root}/pages/ideas.typ`)).toBe("= Notes\n");
+    expect(store.getPage(page.id)?.title).toBe("Ideas");
+    expect(store.getPage(page.id)?.path).toBe("pages/notes.typ");
+    expect(await read(backend, `${root}/pages/notes.typ`)).toBe("= Notes\n");
+    expect(await read(backend, `${root}/pages/ideas.typ`)).toBeNull();
 
-    // The moved file must not come back as a second page.
     const result = await store.syncSources();
     expect(result.created).toEqual([]);
     expect(result.imported).toEqual([]);
     expect(store.listPages().map((entry) => entry.id)).toEqual([...seeded, page.id]);
   });
 
-  it("keeps the file when the caller opts out", async () => {
-    const { backend, store } = await storeWithMirror("rename-keep");
-    const page = await store.createPage({ title: "Notes" });
-    await store.flush();
-    const root = workspaceRoot("rename-keep");
-
-    await store.updatePageTitle(page.id, "Ideas", { renameFile: false });
-
-    expect(store.getPage(page.id)?.path).toBe("pages/notes.typ");
-    expect(await read(backend, `${root}/pages/notes.typ`)).not.toBeNull();
-    expect(await read(backend, `${root}/pages/ideas.typ`)).toBeNull();
-  });
-
-  it("leaves a page whose file no longer follows the title alone", async () => {
-    const { backend, store } = await storeWithMirror("rename-imported");
-    const page = await store.createPage({ title: "Dropped in", path: "notes/dropped-in.typ" });
-    await store.flush();
-    const root = workspaceRoot("rename-imported");
-
-    await store.updatePageTitle(page.id, "Renamed");
-
-    expect(store.getPage(page.id)?.path).toBe("notes/dropped-in.typ");
-    expect(await read(backend, `${root}/notes/dropped-in.typ`)).not.toBeNull();
-  });
-
-  it("leaves a daily note's date-keyed path alone", async () => {
+  it("keeps a daily note's date-keyed path", async () => {
     const { store } = await storeWithMirror("rename-daily");
     const page = await store.createDailyNote("2026-10-01");
 
     await store.updatePageTitle(page.id, "Morning");
 
     expect(store.getPage(page.id)?.path).toBe("daily/2026-10-01.typ");
-  });
-
-  it("keeps a case-only title change on the same file", async () => {
-    const { store } = await storeWithMirror("rename-case");
-    const page = await store.createPage({ title: "Linear algebra" });
-    await store.flush();
-
-    await store.updatePageTitle(page.id, "Linear Algebra");
-
-    expect(store.getPage(page.id)?.path).toBe("pages/linear-algebra.typ");
-  });
-
-  it("suffixes a new path that another page already has", async () => {
-    const { store } = await storeWithMirror("rename-clash");
-    const target = await store.createPage({ title: "Ideas" });
-    const source = await store.createPage({ title: "Notes" });
-    await store.flush();
-
-    await store.updatePageTitle(source.id, "Ideas");
-
-    expect(store.getPage(source.id)?.path).toBe("pages/ideas-2.typ");
-    expect(store.getPage(target.id)?.path).toBe("pages/ideas.typ");
   });
 });
 

@@ -13,7 +13,7 @@ import { DEFAULT_SITE_SETTINGS, type SiteSettings } from "./site";
 /** A page in a workspace. Mirrors an entry of the workspace doc's `pages` map. */
 export interface PageMeta {
   id: string;
-  /** Virtual Typst path, e.g. `pages/welcome.typ` or `daily/2026-08-31.typ`. */
+  /** Stable virtual Typst path and import address, e.g. `pages/welcome.typ`. */
   path: string;
   title: string;
   /**
@@ -47,6 +47,131 @@ export interface PageMeta {
 /** File stem of a page path, without directories or `.typ`. */
 export function pageStem(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1).replace(/\.typ$/i, "");
+}
+
+/** Top-level directories owned by the app; page paths cannot enter them. */
+export const RESERVED_PAGE_ROOTS = ["state", "typbase", "blobs", "artifacts", "plugins"] as const;
+
+/**
+ * `"hello world" -> "hello-world"`, lowercase, safe for virtual paths.
+ * Unicode letters and marks survive so non-English titles keep their names.
+ */
+export function slugify(text: string): string {
+  const slug = text
+    .normalize("NFC")
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return slug || "untitled";
+}
+
+/** The path a page gets when created: the file name follows the title. */
+export function derivedPagePath(title: string): string {
+  return `pages/${slugify(title)}.typ`;
+}
+
+/** Returns the validation error for a page path, or null when it is valid. */
+export function pagePathError(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return "Page path is required.";
+  if (trimmed.includes("\\")) return "Use / between folders.";
+  if (/\p{Cc}/u.test(trimmed)) return "Page path contains control characters.";
+
+  const path = trimmed.normalize("NFC").replace(/^\/+|\/+$/g, "");
+  const segments = path.split("/");
+  if (segments.some((segment) => segment === "" || segment === "." || segment === "..")) {
+    return "Page path contains an empty or relative folder.";
+  }
+  if (segments.some((segment) => segment.trim() !== segment || /[<>:"|?*]/u.test(segment))) {
+    return "Page path contains unsupported characters.";
+  }
+  if (!path.toLowerCase().endsWith(".typ") || segments.at(-1)!.length <= ".typ".length) {
+    return "Page paths must end in .typ.";
+  }
+  if ((RESERVED_PAGE_ROOTS as readonly string[]).includes(segments[0]!.toLowerCase())) {
+    return `Page paths cannot start with ${segments[0]}/; that directory belongs to the app.`;
+  }
+
+  return null;
+}
+
+/** Canonical rootless page path: POSIX separators, NFC, lowercase `.typ`. */
+export function normalizePagePath(input: string): string {
+  const error = pagePathError(input);
+  if (error) throw new Error(error);
+
+  const path = input
+    .trim()
+    .normalize("NFC")
+    .replace(/^\/+|\/+$/g, "");
+  return path.slice(0, -".typ".length) + ".typ";
+}
+
+/** Resolves a Typst import/include path from a page to a canonical page path. */
+export function resolvePagePathRef(fromPagePath: string, specifier: string): string | null {
+  const raw = specifier.trim();
+  if (!raw || raw.startsWith("@") || raw.includes("\\")) return null;
+
+  let path: string;
+  if (raw.startsWith("/")) {
+    path = raw.slice(1);
+  } else {
+    const parts = fromPagePath.normalize("NFC").split("/");
+    parts.pop();
+    for (const segment of raw.normalize("NFC").split("/")) {
+      if (segment === "" || segment === ".") continue;
+      if (segment === "..") {
+        if (!parts.length) return null;
+        parts.pop();
+      } else {
+        parts.push(segment);
+      }
+    }
+    path = parts.join("/");
+  }
+
+  if (!path.toLowerCase().endsWith(".typ")) return null;
+  try {
+    return normalizePagePath(path);
+  } catch {
+    return null;
+  }
+}
+
+/** Minimal relative Typst path from one page to another. */
+export function relativePagePathRef(fromPagePath: string, targetPath: string): string {
+  const fromParts = fromPagePath.split("/");
+  fromParts.pop();
+  const targetParts = targetPath.split("/").filter(Boolean);
+  let common = 0;
+  while (
+    common < fromParts.length &&
+    common < targetParts.length &&
+    fromParts[common] === targetParts[common]
+  ) {
+    common += 1;
+  }
+
+  const parts = [
+    ...Array.from({ length: fromParts.length - common }, () => ".."),
+    ...targetParts.slice(common),
+  ];
+  return parts.length ? parts.join("/") : targetPath;
+}
+
+/** Rewrites one ref to a new target, preserving absolute/relative style. */
+export function rewritePagePathRef(
+  fromPagePath: string,
+  specifier: string,
+  targetPath: string,
+): string {
+  const trimmed = specifier.trim();
+  if (trimmed.startsWith("/")) return `/${targetPath}`;
+
+  const relative = relativePagePathRef(fromPagePath, targetPath);
+  return trimmed.startsWith("./") && !relative.startsWith("..") ? `./${relative}` : relative;
 }
 
 /** Page editing shape. The notebook marker syntax is in AGENTS.md. */

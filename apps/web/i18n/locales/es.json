@@ -117,9 +117,14 @@
     "showSidebar": "Mostrar barra lateral",
     "deleteTitle": "Eliminar página",
     "deleteConfirm": "¿Eliminar «{title}»? Esta acción no se puede deshacer.",
-    "renameFile": "Renombrar también el archivo",
-    "renameFileHint": "{from} pasa a ser {to}.",
-    "workspaceActions": "Acciones del espacio"
+    "workspaceActions": "Acciones del espacio",
+    "renamePath": "Ruta del archivo",
+    "renamePathHint": "Cambiarla reescribe las rutas de importación.",
+    "affectedFiles": "Páginas afectadas",
+    "affectedReferences": "{count} referencias",
+    "affectedNone": "Ninguna página del espacio de trabajo referencia esta ruta.",
+    "affectedPrelude": "Preámbulo del espacio de trabajo",
+    "affectedLoading": "Comprobando referencias…"
   },
   "nav": {
     "back": "Atrás",

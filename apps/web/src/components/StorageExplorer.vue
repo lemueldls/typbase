@@ -171,7 +171,7 @@ async function copySiblingTitle(
   if (!store || info.spaceRole === "viewer") return;
 
   try {
-    await store.updatePageTitle(page.id, sibling.title, { renameFile: false });
+    await store.updatePageTitle(page.id, sibling.title);
     duplicateInspections.value = new Map(duplicateInspections.value);
     await reloadWorkspacePages(info);
   } catch (cause) {

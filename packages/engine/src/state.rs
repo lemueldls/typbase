@@ -30,6 +30,7 @@ use crate::{
         AnchorSpan, CellSpan, CodeSpan, EquationSpan, FlattenedBlock, HeadingSpan, SectionSpan,
     },
     links::LinkSpan,
+    paths::PathReference,
     source::{
         RenderTarget, Side as MapSide, SourceContext, SpaceContext, SynthLayout, SynthResult,
         sync_source_context_with_layout_host_blocks, sync_source_state,
@@ -832,6 +833,10 @@ impl TypstState {
                 .clone();
             let raw_lines = raw_source.lines();
             let raw_cursor = Self::raw_cursor_byte(&raw_source, raw_cursor_utf16);
+            let current_path = self
+                .source_context_map
+                .get(id)
+                .map(|context| context.synth_id.vpath().get_without_slash().to_string());
             let raw_root = self
                 .source_context_map
                 .get_mut(id)?
@@ -841,6 +846,7 @@ impl TypstState {
                 &raw_root,
                 raw_source.text(),
                 raw_cursor,
+                current_path.as_deref(),
                 &self.completion_data,
             ) {
                 return Some(Autocomplete {
@@ -993,6 +999,20 @@ impl TypstState {
         Ok(crate::links::extract_links_root(&root, text)
             .into_iter()
             .map(|span| span.into_ts())
+            .collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Extracts `#import` and `#include` path string literals with UTF-16
+    /// ranges inside the quotes.
+    #[wasm_bindgen(js_name = "extractPathReferences")]
+    pub fn extract_path_references(
+        &mut self,
+        text: &str,
+    ) -> Result<Vec<Ts<PathReference>>, JsError> {
+        let root = self.parse_shared(None, text);
+        Ok(crate::paths::extract_path_references_root(&root, text)
+            .into_iter()
+            .map(|reference| reference.into_ts())
             .collect::<Result<Vec<_>, _>>()?)
     }
 

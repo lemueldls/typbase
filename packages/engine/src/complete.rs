@@ -76,6 +76,8 @@ pub(crate) struct CompletionData {
     pub(crate) packages: Vec<String>,
     #[serde(default)]
     pub(crate) anchors: Vec<CompletionAnchor>,
+    #[serde(default)]
+    pub(crate) sources: Vec<CompletionItem>,
 }
 
 /// One anchor on a host page, offered after `#` in a `page-link` target.
@@ -139,6 +141,7 @@ pub(crate) fn argument_completions(
     root: &typst_syntax::SyntaxNode,
     text: &str,
     cursor: usize,
+    current_path: Option<&str>,
     data: &CompletionData,
 ) -> Option<(usize, Vec<TypstCompletion>)> {
     let linked = LinkedNode::new(root);
@@ -151,6 +154,10 @@ pub(crate) fn argument_completions(
         SyntaxKind::LineComment | SyntaxKind::BlockComment
     ) {
         return None;
+    }
+
+    if let Some(completion) = import_path_completions(&leaf, text, cursor, current_path, data) {
+        return Some(completion);
     }
 
     let call = ancestor(&leaf, SyntaxKind::FuncCall)?;
@@ -194,6 +201,86 @@ pub(crate) fn argument_completions(
     }
 
     build(slot, start, cursor, text, kind.as_deref(), insert, data)
+}
+
+/// Paths offered inside `#import "..."` and `#include "..."` strings.
+fn import_path_completions(
+    leaf: &LinkedNode,
+    text: &str,
+    cursor: usize,
+    current_path: Option<&str>,
+    data: &CompletionData,
+) -> Option<(usize, Vec<TypstCompletion>)> {
+    let inside_module_path = ancestor(leaf, SyntaxKind::ModuleImport).is_some()
+        || ancestor(leaf, SyntaxKind::ModuleInclude).is_some();
+    if !inside_module_path || data.sources.is_empty() {
+        return None;
+    }
+
+    let (start, closed) = string_body(leaf, cursor)?;
+    let typed = text.get(start..cursor).unwrap_or("");
+    if typed.starts_with('@') {
+        return None;
+    }
+
+    let insert = if closed { Insert::Closed } else { Insert::Open };
+    let absolute = typed.starts_with('/');
+    let current = current_path.map(|path| path.trim_start_matches('/'));
+    let mut completions = Vec::new();
+
+    for item in &data.sources {
+        let target = item.value.trim_start_matches('/');
+        if current == Some(target) {
+            continue;
+        }
+
+        let value = if absolute {
+            format!("/{target}")
+        } else if let Some(current) = current {
+            let relative = relative_path(current, target);
+            if typed.starts_with("./") && !relative.starts_with("../") {
+                format!("./{relative}")
+            } else {
+                relative
+            }
+        } else {
+            target.to_string()
+        };
+
+        completions.push(TypstCompletion {
+            kind: TypstCompletionKind::Path,
+            label: value.clone(),
+            apply: Some(match insert {
+                Insert::Closed => value,
+                Insert::Open => format!("{value}\""),
+            }),
+            detail: item.detail.clone(),
+        });
+    }
+
+    (!completions.is_empty()).then_some((start, completions))
+}
+
+fn relative_path(current_path: &str, target: &str) -> String {
+    let mut current: Vec<&str> = current_path.split('/').collect();
+    current.pop();
+    let target_parts: Vec<&str> = target.split('/').filter(|part| !part.is_empty()).collect();
+
+    let common = current
+        .iter()
+        .zip(&target_parts)
+        .take_while(|(left, right)| left == right)
+        .count();
+
+    let mut parts: Vec<&str> = Vec::new();
+    parts.extend(std::iter::repeat_n("..", current.len() - common));
+    parts.extend(target_parts[common..].iter().copied());
+
+    if parts.is_empty() {
+        target.to_string()
+    } else {
+        parts.join("/")
+    }
 }
 
 fn build(

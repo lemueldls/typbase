@@ -49,6 +49,22 @@ describe("workspace completion data", () => {
     ]);
   });
 
+  it("lists page paths for import and include completion", () => {
+    const data = workspaceCompletionData(
+      storeWith({
+        pages: [
+          { id: "page-welcome", path: "pages/welcome.typ", title: "Welcome" },
+          { id: "page-notes", path: "pages/notes.typ", title: "" },
+        ],
+      }),
+    );
+
+    expect(data.sources).toEqual([
+      { label: "/pages/welcome.typ", value: "/pages/welcome.typ", detail: "Welcome" },
+      { label: "/pages/notes.typ", value: "/pages/notes.typ", detail: "pages/notes.typ" },
+    ]);
+  });
+
   it("derives sorted months and dates from daily paths", () => {
     const data = workspaceCompletionData(
       storeWith({

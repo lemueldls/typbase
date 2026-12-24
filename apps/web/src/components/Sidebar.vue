@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import type { PagePathMovePreview, WorkspaceStore } from "@typbase/storage";
 import type { PageMeta, SiteVisibility } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
 
-import { renamePagePathFor, type WorkspaceStore } from "@typbase/storage";
+import { pagePathError } from "@typbase/typing";
 
 import type { PresenceViewer } from "~/lib/presence";
 
 import { dailyDate, recentDailyNotes } from "~/lib/dailyNav";
 import { todayISO } from "~/lib/format";
+import { movePagePath, previewPagePathMove } from "~/lib/pagePathMove";
 import { viewersByPage } from "~/lib/presence";
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
 
@@ -133,18 +135,16 @@ async function openToday() {
 
 const renameTarget = ref<PageMeta>();
 const renameTitle = ref("");
-const renameFile = ref(true);
+const renamePath = ref("");
+const renamePathError = ref("");
+const renameError = ref("");
+const renameBusy = ref(false);
+const renamePreview = ref<PagePathMovePreview>();
+const renamePreviewLoading = ref(false);
+let renamePreviewSeq = 0;
+let renamePreviewTimer: ReturnType<typeof setTimeout> | undefined;
 const detailsTarget = ref<PageMeta>();
 const detailsOpen = ref(false);
-
-/**
- * Where the rename would put the page's file, or null when it keeps the name it
- * has: a page whose file was renamed by hand or imported keeps it. The store
- * asks the same question, so the hint cannot promise a move that does not come.
- */
-const renamePath = computed(() =>
-  renameTarget.value ? renamePagePathFor(renameTarget.value, renameTitle.value) : null,
-);
 /**
  * Page queued for deletion. The confirm handler clears it before deleting, so
  * a confirm click does not act on a target the dialog's close already dropped.
@@ -152,14 +152,99 @@ const renamePath = computed(() =>
 const pendingDelete = ref<PageMeta>();
 const confirmOpen = ref(false);
 
+const renamePathChanged = computed(() =>
+  Boolean(renameTarget.value && renamePath.value.trim() !== renameTarget.value.path),
+);
+
+function clearRenamePreview(): void {
+  renamePreviewSeq += 1;
+  if (renamePreviewTimer !== undefined) {
+    clearTimeout(renamePreviewTimer);
+    renamePreviewTimer = undefined;
+  }
+  renamePreview.value = undefined;
+  renamePreviewLoading.value = false;
+  renamePathError.value = "";
+}
+
+async function loadRenamePreview(pageId: string, nextPath: string, seq: number): Promise<void> {
+  try {
+    const preview = await previewPagePathMove(props.store, pageId, nextPath);
+    if (seq !== renamePreviewSeq || renameTarget.value?.id !== pageId) return;
+    renamePreview.value = preview;
+  } catch (cause) {
+    if (seq !== renamePreviewSeq || renameTarget.value?.id !== pageId) return;
+    renamePathError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    if (seq === renamePreviewSeq) renamePreviewLoading.value = false;
+  }
+}
+
+function scheduleRenamePreview(): void {
+  clearRenamePreview();
+  const target = renameTarget.value;
+  if (!target) return;
+
+  const nextPath = renamePath.value.trim();
+  if (nextPath === target.path) return;
+
+  const invalid = pagePathError(nextPath);
+  if (invalid) {
+    renamePathError.value = invalid;
+    return;
+  }
+
+  const seq = renamePreviewSeq;
+  renamePreviewLoading.value = true;
+  renamePreviewTimer = setTimeout(() => {
+    renamePreviewTimer = undefined;
+    void loadRenamePreview(target.id, nextPath, seq);
+  }, 200);
+}
+
+watch([renameTarget, renamePath], () => {
+  renameError.value = "";
+  scheduleRenamePreview();
+});
+
+onBeforeUnmount(() => {
+  if (renamePreviewTimer !== undefined) clearTimeout(renamePreviewTimer);
+  renamePreviewSeq += 1;
+});
+
 async function rename() {
-  if (!renameTarget.value) return;
+  const target = renameTarget.value;
+  if (!target || renameBusy.value) return;
 
   const title = renameTitle.value.trim();
-  if (!title) return;
+  if (!title) {
+    renameError.value = t("newPage.givingTitle");
+    return;
+  }
 
-  await props.store.updatePageTitle(renameTarget.value.id, title, { renameFile: renameFile.value });
-  renameTarget.value = undefined;
+  const nextPath = renamePath.value.trim();
+  const pathChanged = nextPath !== target.path;
+  if (pathChanged) {
+    const invalid = pagePathError(nextPath);
+    if (invalid) {
+      renamePathError.value = invalid;
+      return;
+    }
+  }
+
+  renameBusy.value = true;
+  renameError.value = "";
+  try {
+    if (pathChanged) await movePagePath(props.store, target.id, nextPath);
+    await props.store.updatePageTitle(target.id, title);
+    renameTarget.value = undefined;
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    if (pathChanged) renamePathError.value = message;
+    else renameError.value = message;
+  } finally {
+    renameBusy.value = false;
+  }
 }
 
 async function setHome(page: PageMeta) {
@@ -290,11 +375,14 @@ function onRenameOpenChange(open: boolean) {
   if (!open) renameTarget.value = undefined;
 }
 
-/** Opens the rename dialog for a page, with the file switch back on. */
+/** Opens the rename dialog for a page. */
 function askRename(page: PageMeta): void {
   renameTarget.value = page;
   renameTitle.value = page.title;
-  renameFile.value = true;
+  renamePath.value = page.path;
+  renameError.value = "";
+  renamePathError.value = "";
+  renamePreview.value = undefined;
 }
 
 function askDetails(page: PageMeta): void {
@@ -621,33 +709,61 @@ function onCreated(page: PageMeta) {
       <form class="dialog__form" @submit.prevent="rename">
         <Label class="dialog__field">
           <span>{{ $t("sidebar.title") }}</span>
-          <UiTextField v-model="renameTitle" />
+          <UiTextField v-model="renameTitle" :disabled="renameBusy" />
         </Label>
 
-        <!-- Only a page whose file still follows the title can move, so the
-             switch appears exactly when there is a file to rename. -->
-        <div v-if="renamePath" class="dialog__field">
-          <UiSwitch
-            v-model="renameFile"
-            :label="$t('sidebar.renameFile')"
-            :aria-label="$t('sidebar.renameFile')"
+        <label class="dialog__field">
+          <span>{{ $t("sidebar.renamePath") }}</span>
+          <UiTextField
+            v-model="renamePath"
+            :aria-label="$t('sidebar.renamePath')"
+            maxlength="512"
+            :disabled="renameBusy || store.readOnly"
           />
-          <span class="dialog__hint">
-            {{
-              $t("sidebar.renameFileHint", {
-                from: renameTarget?.path ?? "",
-                to: renamePath,
-              })
-            }}
+          <span class="dialog__hint" :class="{ dialog__error: renamePathError }">
+            {{ renamePathError || $t("sidebar.renamePathHint") }}
+          </span>
+        </label>
+
+        <div v-if="renamePathChanged && !renamePathError" class="dialog__field">
+          <span>{{ $t("sidebar.affectedFiles") }}</span>
+          <span v-if="renamePreviewLoading" class="dialog__hint">
+            {{ $t("sidebar.affectedLoading") }}
+          </span>
+          <ul
+            v-else-if="
+              renamePreview && (renamePreview.affected.length || renamePreview.updatesPrelude)
+            "
+            class="sidebar__rename-list"
+          >
+            <li
+              v-for="entry in renamePreview.affected"
+              :key="entry.pageId"
+              class="sidebar__rename-item"
+            >
+              <span class="sidebar__rename-name">{{ entry.title || entry.path }}</span>
+              <span class="sidebar__rename-meta">
+                {{ entry.path }} ·
+                {{ $t("sidebar.affectedReferences", { count: entry.references }) }}
+              </span>
+            </li>
+            <li v-if="renamePreview?.updatesPrelude" class="sidebar__rename-item">
+              <span class="sidebar__rename-name">{{ $t("sidebar.affectedPrelude") }}</span>
+            </li>
+          </ul>
+          <span v-else-if="renamePreview" class="dialog__hint">
+            {{ $t("sidebar.affectedNone") }}
           </span>
         </div>
 
+        <p v-if="renameError" class="dialog__error" role="alert">{{ renameError }}</p>
+
         <div class="dialog__actions">
-          <UiButton variant="ghost" @click="renameTarget = undefined">
+          <UiButton variant="ghost" :disabled="renameBusy" @click="renameTarget = undefined">
             {{ $t("common.cancel") }}
           </UiButton>
-          <UiButton variant="primary" type="submit">
-            {{ $t("sidebar.rename") }}
+          <UiButton variant="primary" type="submit" :disabled="renameBusy || !!renamePathError">
+            {{ renameBusy ? $t("common.working") : $t("sidebar.rename") }}
           </UiButton>
         </div>
       </form>
@@ -662,7 +778,7 @@ function onCreated(page: PageMeta) {
     />
 
     <PageDetailsDialog
-      v-if="detailsTarget"
+      v-if="detailsTarget && detailsOpen"
       v-model:open="detailsOpen"
       :page-id="detailsTarget.id"
       :store="store"
@@ -1006,5 +1122,35 @@ function onCreated(page: PageMeta) {
   padding: var(--space-2);
   font-size: var(--text-md);
   color: var(--color-text-secondary);
+}
+
+.sidebar__rename-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar__rename-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.sidebar__rename-name {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.sidebar__rename-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 </style>

@@ -499,6 +499,18 @@ fn sample_completions() -> crate::complete::CompletionData {
                 kind: Some(String::from("heading")),
             },
         ],
+        sources: vec![
+            CompletionItem {
+                label: String::from("pages/lib/cards.typ"),
+                value: String::from("pages/lib/cards.typ"),
+                detail: Some(String::from("Cards")),
+            },
+            CompletionItem {
+                label: String::from("daily/2026-11-23.typ"),
+                value: String::from("daily/2026-11-23.typ"),
+                detail: Some(String::from("November 23")),
+            },
+        ],
     }
 }
 
@@ -533,6 +545,32 @@ fn query_kind_completions_close_an_unfinished_string() {
         options.contains(&(String::from("pages"), Some(String::from("pages\"")))),
         "the replacement supplies the missing quote: {options:?}",
     );
+}
+
+#[test]
+fn import_item_completions_use_loaded_module() {
+    let mut state = harness::state();
+    let module = state.create_file_id("/pages/lib.typ");
+    state.insert_source(
+        &module,
+        String::from("#let answer = 1\n#let greet(name) = name\n"),
+    );
+
+    let id = harness::page(&mut state, "import_items");
+    let text = "#import \"/pages/lib.typ\": ";
+    let _ = harness::compile(&mut state, &id, text);
+    let cursor = utf16_offset(text, text.len());
+    let result = state
+        .autocomplete_at(&id, cursor, true)
+        .expect("completion missing");
+    let labels: Vec<String> = result
+        .completions
+        .iter()
+        .map(|completion| completion.label.clone())
+        .collect();
+
+    assert!(labels.iter().any(|label| label == "answer"), "{labels:?}");
+    assert!(labels.iter().any(|label| label == "greet"), "{labels:?}");
 }
 
 #[test]
@@ -611,6 +649,52 @@ fn query_filter_completions_at_an_empty_string() {
     assert!(
         options.contains(&(String::from("by-id/"), Some(String::from("by-id/${}")))),
         "an empty filter string gets the prefixes and a value placeholder: {options:?}",
+    );
+}
+
+#[test]
+fn import_path_completions_use_workspace_pages() {
+    let text = "Before.\n\n#import \"/pages/li\"";
+    let (offset, options) =
+        query_completion_data(text, "#import \"/pages/li", sample_completions())
+            .expect("completion missing");
+    let start = utf16_offset(text, text.find("\"/pages/li").unwrap() + 1);
+    assert_eq!(offset, start);
+    assert!(
+        options.contains(&(
+            String::from("/pages/lib/cards.typ"),
+            Some(String::from("/pages/lib/cards.typ"))
+        )),
+        "root-absolute import path missing: {options:?}",
+    );
+
+    let relative = "Before.\n\n#import \"li\"";
+    let (_, options) = query_completion_data(relative, "#import \"li", sample_completions())
+        .expect("completion missing");
+    assert!(
+        options.contains(&(
+            String::from("lib/cards.typ"),
+            Some(String::from("lib/cards.typ"))
+        )),
+        "relative import path missing: {options:?}",
+    );
+    assert!(
+        options.contains(&(
+            String::from("../daily/2026-11-23.typ"),
+            Some(String::from("../daily/2026-11-23.typ"))
+        )),
+        "parent-relative import path missing: {options:?}",
+    );
+
+    let include = "Before.\n\n#include \"/da\"";
+    let (_, options) = query_completion_data(include, "#include \"/da", sample_completions())
+        .expect("completion missing");
+    assert!(
+        options.contains(&(
+            String::from("/daily/2026-11-23.typ"),
+            Some(String::from("/daily/2026-11-23.typ"))
+        )),
+        "include path missing: {options:?}",
     );
 }
 

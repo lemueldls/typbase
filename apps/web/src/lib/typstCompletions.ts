@@ -46,6 +46,8 @@ interface CompletionData {
   packages: string[];
   /** Heading and label anchors for page-link targets. */
   anchors: CompletionAnchor[];
+  /** Workspace page paths for `#import` and `#include`. */
+  sources: CompletionValue[];
 }
 
 const DAILY_PATH = /^daily\/(\d{4}-\d{2}-\d{2})\.typ$/;
@@ -162,6 +164,11 @@ export function workspaceCompletionData(
     images: [...images],
     packages: store.getSettings().installedPackages.map((pkg) => specString(pkg)),
     anchors: [...anchors],
+    sources: pages.map((page) => ({
+      label: `/${page.path}`,
+      value: `/${page.path}`,
+      detail: page.title || page.path,
+    })),
   };
 }
 

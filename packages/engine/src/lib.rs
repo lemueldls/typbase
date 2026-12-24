@@ -66,6 +66,7 @@ pub mod bindings;
 pub mod flatten;
 pub mod fonts;
 pub mod links;
+pub mod paths;
 pub mod prelude;
 pub mod renderer;
 pub mod source;

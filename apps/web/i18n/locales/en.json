@@ -117,9 +117,14 @@
     "showSidebar": "Show sidebar",
     "deleteTitle": "Delete page",
     "deleteConfirm": "Delete “{title}”? This cannot be undone.",
-    "renameFile": "Rename the file too",
-    "renameFileHint": "{from} becomes {to}.",
-    "workspaceActions": "Workspace actions"
+    "workspaceActions": "Workspace actions",
+    "renamePath": "File path",
+    "renamePathHint": "Changing this rewrites import paths.",
+    "affectedFiles": "Affected pages",
+    "affectedReferences": "{count} references",
+    "affectedNone": "No workspace pages reference this path.",
+    "affectedPrelude": "Workspace prelude",
+    "affectedLoading": "Checking references…"
   },
   "nav": {
     "back": "Back",

@@ -15,7 +15,15 @@ import type {
 } from "@typbase/typing";
 import type { LoroDoc, LoroEventBatch, LoroMap, VersionVector } from "loro-crdt";
 
-import { DEFAULT_SETTINGS } from "@typbase/typing";
+import {
+  DEFAULT_SETTINGS,
+  derivedPagePath,
+  normalizePagePath,
+  RESERVED_PAGE_ROOTS,
+  resolvePagePathRef,
+  rewritePagePathRef,
+  slugify,
+} from "@typbase/typing";
 
 import type { StorageBackend, StorageEntryStat } from "./backend";
 
@@ -23,6 +31,8 @@ import { pathSegments } from "./backend";
 import { blobId, blobPath, hashBytes, isBlobHash, type BlobEntry } from "./blobs";
 import { createId } from "./ids";
 import { type LoroModule, loadLoro } from "./loro";
+
+export { derivedPagePath, slugify } from "@typbase/typing";
 
 const SNAPSHOT_DEBOUNCE_MS = 500;
 
@@ -54,6 +64,47 @@ export interface PageTextEvent {
   delta: PageTextDelta[];
   /** Commit origin. "editor" marks this app's own editor splices. */
   origin?: string;
+}
+
+/** One `#import` or `#include` path string inside page source. */
+export interface PathReferenceSpan {
+  specifier: string;
+  /** UTF-16 range of the string contents inside the quotes. */
+  from: number;
+  to: number;
+}
+
+/** Extracts import/include path literals in source order. */
+export type ExtractPathReferences = (text: string) => readonly PathReferenceSpan[];
+
+/** One page whose source changes in a page path move. */
+export interface PagePathMoveImpact {
+  pageId: string;
+  title: string;
+  /** Current path before the move. */
+  path: string;
+  /** Number of import/include references rewritten in this page. */
+  references: number;
+}
+
+/** Dry-run result for moving a page path. */
+export interface PagePathMovePreview {
+  fromPath: string;
+  toPath: string;
+  affected: PagePathMoveImpact[];
+  updatesPrelude: boolean;
+}
+
+interface PagePathMovePlan {
+  meta: PageMeta;
+  oldPath: string;
+  nextPath: string;
+  moving: boolean;
+  pages: PageMeta[];
+  edits: Map<string, PageTextChange[]>;
+  prelude: string;
+  nextPrelude: string;
+  aliasKeys: Set<string>;
 }
 
 /**
@@ -98,47 +149,43 @@ function decodeJson<T>(value: unknown, fallback: T): T {
 }
 
 /**
- * `"hello world" -> "hello-world"`, lowercase, safe for virtual paths.
- *
- * Unicode letters and marks survive, so a page in a non-English workspace gets
- * a file named after its title instead of an ASCII approximation of it.
- */
-export function slugify(text: string): string {
-  const slug = text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "");
-
-  return slug || "untitled";
-}
-
-/** The path a page gets by default: the file name follows the title. */
-export function derivedPagePath(title: string): string {
-  return `pages/${slugify(title)}.typ`;
-}
-
-/**
- * Where renaming this page's title would put its file, or null when the file
- * keeps the name it has.
- *
- * Only a path that is still the old title's default follows the title. Once the
- * file has been renamed by hand, or imported from the workspace tree, the name
- * belongs to whoever set it, and a daily note's date is not a title at all.
- */
-export function renamePagePathFor(page: PageMeta, title: string): string | null {
-  if (page.path !== derivedPagePath(page.title)) return null;
-
-  const next = derivedPagePath(title);
-
-  return next === page.path ? null : next;
-}
-
-/**
  * Default source for a new notebook.
  */
 export function notebookTemplate(title: string): string {
   return `= ${title}\n\n//% kind=code\n`;
+}
+
+function typstStringBody(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+/** Reference edits for one page source, in file coordinates before apply. */
+function pathReferenceEdits(
+  text: string,
+  beforePath: string,
+  afterPath: string,
+  redirect: (path: string) => string | null,
+  extractReferences: ExtractPathReferences,
+  absoluteOnly = false,
+): PageTextChange[] {
+  const edits: PageTextChange[] = [];
+  for (const reference of extractReferences(text)) {
+    const trimmed = reference.specifier.trim();
+    const absolute = trimmed.startsWith("/");
+    if (absoluteOnly && !absolute) continue;
+
+    const target = resolvePagePathRef(beforePath, reference.specifier);
+    if (!target) continue;
+    const finalTarget = redirect(target);
+    if (!finalTarget) continue;
+    if (finalTarget === target && (absolute || beforePath === afterPath)) continue;
+
+    const next = rewritePagePathRef(afterPath, reference.specifier, finalTarget);
+    if (next === reference.specifier) continue;
+    edits.push({ from: reference.from, to: reference.to, insert: typstStringBody(next) });
+  }
+
+  return edits.sort((left, right) => left.from - right.from);
 }
 
 /**
@@ -209,7 +256,7 @@ const SOURCE_HASHES_KEY = "sourceHashes";
  * `blobs/` content-addressed media, and `artifacts/` is only claimed in
  * export bundles, which reuse page paths.
  */
-export const RESERVED_ROOTS = ["state", "typbase", "blobs", "artifacts", "plugins"] as const;
+export const RESERVED_ROOTS = RESERVED_PAGE_ROOTS;
 
 /** Backend-relative path of a workspace directory. */
 export function workspaceRoot(workspaceId: string): string {
@@ -544,6 +591,34 @@ export class WorkspaceStore {
     if (!this.sourceSync || !this.sourceHashes) return;
 
     await this.sourceSync.set(SOURCE_HASHES_KEY, this.sourceHashes);
+  }
+
+  private async saveWorkspaceSnapshot(): Promise<void> {
+    await this.backend.write(
+      workspacePath(this.workspaceId),
+      this.doc.export({ mode: "snapshot" }),
+    );
+  }
+
+  private readPathAliases(): Record<string, string> {
+    const map = this.doc.getMap("pathAliases");
+    const aliases: Record<string, string> = {};
+    for (const key of map.keys() as string[]) {
+      const value = map.get(key);
+      if (typeof value === "string") aliases[key] = value;
+    }
+    return aliases;
+  }
+
+  private clearPathAliases(paths: Iterable<string>): void {
+    const map = this.doc.getMap("pathAliases");
+    let changed = false;
+    for (const path of paths) {
+      if (map.get(path) === undefined) continue;
+      map.delete(path);
+      changed = true;
+    }
+    if (changed) this.doc.commit();
   }
 
   private async writeSourceFile(page: PageMeta, text: string): Promise<StorageEntryStat | null> {
@@ -954,6 +1029,22 @@ export class WorkspaceStore {
   }
 
   /**
+   * Pages matching a path, falling back to a temporary rename alias when no
+   * canonical page has it. Aliases keep old imports resolving after a partial
+   * rename.
+   */
+  listPagesByPath(path: string): PageMeta[] {
+    const canonical = this.listPages().filter((page) => page.path === path);
+    if (canonical.length > 0) return canonical;
+
+    const pageId = this.doc.getMap("pathAliases").get(path);
+    if (typeof pageId !== "string") return [];
+    const page = this.getPage(pageId);
+
+    return page ? [page] : [];
+  }
+
+  /**
    * Writes a manual order. Callers pass every page id in its new order, so a
    * reorder inside one sidebar group stays consistent with the global order.
    */
@@ -1038,7 +1129,7 @@ export class WorkspaceStore {
       .filter((order): order is number => order !== undefined);
     const meta: PageMeta = {
       id: createId((id) => id === this.workspaceId || this.getPage(id) !== undefined),
-      path: this.uniquePath(input.path ?? derivedPagePath(input.title)),
+      path: this.uniquePath(normalizePagePath(input.path ?? derivedPagePath(input.title))),
       title: input.title.trim() || "Untitled",
       kind,
       categoryId: input.categoryId ?? null,
@@ -1073,45 +1164,217 @@ export class WorkspaceStore {
   }
 
   /**
-   * Renames a page. Its file follows the title while the path is still the one
-   * that title derived (see `renamePagePathFor`), unless the caller opts out.
-   *
-   * The old file goes first: `syncSources` creates a page for a file that has
-   * none, so leaving it behind would duplicate the note. A crash in between
-   * heals on the next sync, which exports any page whose path has no file.
+   * Updates a page's display title. The path stays fixed: it is the page's
+   * file and import address, so title edits must not break references.
    */
-  async updatePageTitle(
-    id: string,
-    title: string,
-    options: { renameFile?: boolean } = {},
-  ): Promise<void> {
+  async updatePageTitle(id: string, title: string): Promise<void> {
     this.assertWritable();
     const meta = this.getPage(id);
     if (!meta) return;
 
-    const desired = options.renameFile === false ? null : renamePagePathFor(meta, title);
-    const previousPath = meta.path;
-    // `renamePagePathFor` already ruled out "same name", so a clash here is
-    // another page's file.
-    const nextPath = desired ? this.uniquePath(desired) : null;
-    const moves = nextPath !== null && nextPath !== previousPath;
+    meta.title = title;
+    meta.updatedAt = Date.now();
+    this.writePageMeta(meta);
+  }
 
-    if (moves) {
-      await this.backend.delete(this.sourcePathFor(previousPath)).catch(() => {
-        // A missing mirror is fine. The page is what matters.
+  /**
+   * Plans a page path move without changing docs or mirrors. The preview uses
+   * the same scan as [`Self::movePagePath`], so listed pages match the rewrite.
+   */
+  async previewPagePathMove(
+    id: string,
+    nextPathInput: string,
+    extractReferences: ExtractPathReferences,
+  ): Promise<PagePathMovePreview> {
+    const plan = await this.planPagePathMove(id, nextPathInput, extractReferences);
+    const pagesById = new Map(plan.pages.map((page) => [page.id, page]));
+    const affected: PagePathMoveImpact[] = [];
+
+    for (const [pageId, changes] of plan.edits) {
+      const page = pagesById.get(pageId);
+      affected.push({
+        pageId,
+        title: page?.title ?? "",
+        path: page?.path ?? "",
+        references: changes.length,
       });
     }
 
-    meta.title = title;
-    meta.updatedAt = Date.now();
-    if (nextPath) meta.path = nextPath;
-    this.writePageMeta(meta);
+    return {
+      fromPath: plan.oldPath,
+      toPath: plan.nextPath,
+      affected,
+      updatesPrelude: plan.nextPrelude !== plan.prelude,
+    };
+  }
 
-    if (!moves) return;
+  private async planPagePathMove(
+    id: string,
+    nextPathInput: string,
+    extractReferences: ExtractPathReferences,
+  ): Promise<PagePathMovePlan> {
+    const meta = this.getPage(id);
+    if (!meta) throw new Error(`Page ${id} not found`);
 
-    if (this.sourceHashes) delete this.sourceHashes[previousPath];
-    // Writes the new file from the page's text and records its hash.
-    await this.exportPageSource(id);
+    const nextPath = normalizePagePath(nextPathInput);
+    const oldPath = meta.path;
+    const moving = nextPath !== oldPath;
+    if (moving) {
+      const collision = this.listPages().find(
+        (page) => page.id !== id && page.path.toLowerCase() === nextPath.toLowerCase(),
+      );
+      if (collision) {
+        throw new Error(
+          `Page path ${nextPath} is already used by ${collision.title || collision.path}.`,
+        );
+      }
+    }
+
+    const pages = this.listPages();
+    const aliases = this.readPathAliases();
+    const aliasKeys = new Set(Object.keys(aliases));
+    const plan: PagePathMovePlan = {
+      meta,
+      oldPath,
+      nextPath,
+      moving,
+      pages,
+      edits: new Map(),
+      prelude: "",
+      nextPrelude: "",
+      aliasKeys,
+    };
+    if (!moving && aliasKeys.size === 0) return plan;
+
+    const canonicalPaths = new Set(pages.map((page) => page.path));
+    const redirects = new Map<string, string>();
+    for (const [aliasPath, pageId] of Object.entries(aliases)) {
+      const target = this.getPage(pageId);
+      if (moving && aliasPath === nextPath) continue;
+      if (target && aliasPath !== target.path && !canonicalPaths.has(aliasPath)) {
+        redirects.set(aliasPath, target.path);
+      }
+    }
+    if (moving) redirects.set(oldPath, nextPath);
+
+    const followRedirect = (path: string): string | null => {
+      let current = path;
+      const seen = new Set<string>();
+      while (redirects.has(current)) {
+        if (seen.has(current)) return null;
+        seen.add(current);
+        const next = redirects.get(current)!;
+        if (next === current) return current;
+        current = next;
+      }
+      return current;
+    };
+
+    await Promise.all(pages.map((page) => this.loadPageText(page.id)));
+    for (const page of pages) {
+      const afterPath = moving && page.id === id ? nextPath : page.path;
+      const changes = pathReferenceEdits(
+        this.getPageText(page.id),
+        page.path,
+        afterPath,
+        followRedirect,
+        extractReferences,
+      );
+      if (changes.length > 0) plan.edits.set(page.id, changes);
+    }
+
+    const prelude = this.getSettings().pagePrelude ?? "";
+    const preludeChanges = pathReferenceEdits(
+      prelude,
+      "",
+      "",
+      followRedirect,
+      extractReferences,
+      true,
+    );
+    let nextPrelude = prelude;
+    for (let index = preludeChanges.length - 1; index >= 0; index--) {
+      const change = preludeChanges[index]!;
+      nextPrelude =
+        nextPrelude.slice(0, change.from) + change.insert + nextPrelude.slice(change.to);
+    }
+    plan.prelude = prelude;
+    plan.nextPrelude = nextPrelude;
+
+    return plan;
+  }
+
+  /**
+   * Moves a page to a new canonical path and rewrites Typst `#import` and
+   * `#include` references across the workspace. A collision fails instead of
+   * suffixing because the caller chose this import address.
+   */
+  async movePagePath(
+    id: string,
+    nextPathInput: string,
+    extractReferences: ExtractPathReferences,
+  ): Promise<PageMeta> {
+    this.assertWritable();
+    const plan = await this.planPagePathMove(id, nextPathInput, extractReferences);
+    const { meta, oldPath, nextPath, moving, edits, prelude, nextPrelude, aliasKeys } = plan;
+    if (!moving && aliasKeys.size === 0) return meta;
+
+    if (moving) {
+      this.doc.getMap("pathAliases").set(oldPath, id);
+      this.doc.commit();
+      try {
+        await this.saveWorkspaceSnapshot();
+      } catch (cause) {
+        this.doc.getMap("pathAliases").delete(oldPath);
+        this.doc.commit();
+        throw cause;
+      }
+    }
+
+    for (const [pageId, changes] of edits) {
+      if (!this.applyPageTextChanges(pageId, changes, "path-move")) {
+        throw new Error(`Could not update references in page ${pageId}`);
+      }
+    }
+    if (nextPrelude !== prelude) this.updateSettings({ pagePrelude: nextPrelude });
+    if (moving) {
+      meta.path = nextPath;
+      meta.updatedAt = Date.now();
+      this.writePageMeta(meta);
+      await this.saveWorkspaceSnapshot();
+    }
+
+    if (this.sourceSync) {
+      const changedPages = new Set(edits.keys());
+      if (moving) changedPages.add(id);
+      for (const pageId of changedPages) await this.exportPageSource(pageId);
+
+      if (moving) {
+        const remaining = this.listPages().find((page) => page.path === oldPath);
+        if (remaining) {
+          await this.exportPageSource(remaining.id);
+        } else {
+          await this.backend.delete(this.sourcePathFor(oldPath)).catch(() => {
+            // A missing mirror is fine. The workspace doc is the source of truth.
+          });
+          const hashes = await this.loadSourceHashes();
+          delete hashes[oldPath];
+          // Deleting the old casing can remove the new file on a
+          // case-insensitive backend.
+          if ((await this.backend.read(this.sourcePathFor(nextPath))) === null) {
+            await this.exportPageSource(id);
+          }
+          await this.saveSourceHashes();
+        }
+      }
+    }
+
+    const clearedAliases = new Set(aliasKeys);
+    if (moving) clearedAliases.add(oldPath);
+    this.clearPathAliases(clearedAliases);
+    await this.flush();
+
+    return this.getPage(id) ?? meta;
   }
 
   /**
@@ -1237,12 +1500,12 @@ export class WorkspaceStore {
 
   private uniquePath(path: string): string {
     const root = pathSegments(path)[0] ?? "";
-    if ((RESERVED_ROOTS as readonly string[]).includes(root)) {
+    if ((RESERVED_ROOTS as readonly string[]).includes(root.toLowerCase())) {
       throw new Error(`Page paths cannot start with ${root}/; that directory belongs to the app.`);
     }
 
-    const existing = new Set(this.listPages().map((page) => page.path));
-    if (!existing.has(path)) return path;
+    const existing = new Set(this.listPages().map((page) => page.path.toLowerCase()));
+    if (!existing.has(path.toLowerCase())) return path;
 
     const dot = path.lastIndexOf(".");
     const stem = dot === -1 ? path : path.slice(0, dot);
@@ -1250,7 +1513,7 @@ export class WorkspaceStore {
 
     for (let i = 2; ; i++) {
       const candidate = `${stem}-${i}${ext}`;
-      if (!existing.has(candidate)) return candidate;
+      if (!existing.has(candidate.toLowerCase())) return candidate;
     }
   }
 
@@ -1483,7 +1746,11 @@ export class WorkspaceStore {
    * Returns false when the page doc is not open or a range is out of bounds,
    * so the caller can fall back to a full-text write.
    */
-  applyPageTextChanges(pageId: string, changes: readonly PageTextChange[]): boolean {
+  applyPageTextChanges(
+    pageId: string,
+    changes: readonly PageTextChange[],
+    origin = "editor",
+  ): boolean {
     if (this.readOnly) return false;
     const doc = this.pageDocs.get(pageId);
     if (!doc) return false;
@@ -1508,7 +1775,7 @@ export class WorkspaceStore {
       content.splice(change.from, change.to - change.from, change.insert);
       applied = true;
     }
-    if (applied) doc.commit({ origin: "editor" });
+    if (applied) doc.commit({ origin });
 
     return true;
   }

@@ -117,9 +117,14 @@
     "showSidebar": "Afficher la barre latérale",
     "deleteTitle": "Supprimer la page",
     "deleteConfirm": "Supprimer « {title} » ? Cette action est irréversible.",
-    "renameFile": "Renommer aussi le fichier",
-    "renameFileHint": "{from} devient {to}.",
-    "workspaceActions": "Actions de l'espace de travail"
+    "workspaceActions": "Actions de l'espace de travail",
+    "renamePath": "Chemin du fichier",
+    "renamePathHint": "La modifier réécrit les chemins d'import.",
+    "affectedFiles": "Pages concernées",
+    "affectedReferences": "{count} références",
+    "affectedNone": "Aucune page de l'espace de travail ne référence ce chemin.",
+    "affectedPrelude": "Préambule de l'espace de travail",
+    "affectedLoading": "Vérification des références…"
   },
   "nav": {
     "back": "Précédent",

@@ -77,6 +77,90 @@ describe("resolveRequestPayloads embedded pages", () => {
   });
 });
 
+describe("page imports", () => {
+  it("serves page sources by path with module imports and no note", async () => {
+    const seen: string[] = [];
+    const payloads = await resolveRequestPayloads(
+      [{ type: "source", value: "/daily/2026-09-26.typ" }],
+      store(),
+      "host",
+      undefined,
+      {
+        typbaseLibPath: "typbase/lib-test.typ",
+        onPageSource: (pageId) => seen.push(pageId),
+      },
+    );
+
+    expect(seen).toEqual(["target"]);
+    expect(payloads).toHaveLength(1);
+    const payload = payloads[0]!;
+    expect(payload.type).toBe("source");
+    if (payload.type !== "source") return;
+
+    expect(payload.text).toContain('#import "/typbase/lib-test.typ" as typbase');
+    expect(payload.text).toContain("#import typbase: theme, fonts");
+    expect(payload.text).not.toContain("#let note");
+    expect(payload.text.endsWith("= Target\n")).toBe(true);
+  });
+
+  it("resolves a page import through a temporary rename alias", async () => {
+    const aliasedStore = {
+      listPages: () => pages,
+      listPagesByPath: (path: string) =>
+        path === "pages/old.typ" ? [pages.find((entry) => entry.id === "target")!] : [],
+      getPage: (id: string) => pages.find((entry) => entry.id === id),
+      loadPageText: async (id: string) => (id === "target" ? "= Target\n" : "= Other\n"),
+    } as unknown as WorkspaceStore;
+    const payloads = await resolveRequestPayloads(
+      [{ type: "source", value: "/pages/old.typ" }],
+      aliasedStore,
+      "host",
+    );
+
+    expect(payloads).toHaveLength(1);
+    const payload = payloads[0]!;
+    expect(payload.type).toBe("source");
+    if (payload.type !== "source") return;
+    expect(payload.path).toBe("pages/old.typ");
+    expect(payload.text.endsWith("= Target\n")).toBe(true);
+  });
+
+  it("rejects duplicate page paths and private site imports", async () => {
+    const duplicateStore = {
+      listPages: () => pages,
+      getPage: () => undefined,
+      loadPageText: async () => "",
+    } as unknown as WorkspaceStore;
+    const duplicate = await resolveRequestPayloads(
+      [{ type: "source", value: "/pages/dup.typ" }],
+      {
+        ...duplicateStore,
+        listPages: () => [
+          ...pages,
+          page({ id: "dup1", title: "One", path: "pages/dup.typ" }),
+          page({ id: "dup2", title: "Two", path: "pages/dup.typ" }),
+        ],
+      } as unknown as WorkspaceStore,
+      "host",
+    );
+    expect(duplicate[0]?.type).toBe("source");
+    if (duplicate[0]?.type === "source") {
+      expect(duplicate[0].text).toContain("Page path pages/dup.typ is ambiguous");
+    }
+
+    const privateImport = await resolveRequestPayloads(
+      [{ type: "source", value: "/daily/2026-09-26.typ" }],
+      store(),
+      "host",
+      { pageIds: new Set(["host"]), site: true },
+    );
+    expect(privateImport[0]?.type).toBe("source");
+    if (privateImport[0]?.type === "source") {
+      expect(privateImport[0].text).toContain("Page target is not part of this site");
+    }
+  });
+});
+
 describe("buildQueryJson filters", () => {
   const queryPages = [
     page({

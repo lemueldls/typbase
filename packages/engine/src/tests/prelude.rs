@@ -105,6 +105,27 @@ fn query_percent_encodes_filter_values() {
     );
 }
 
+#[test]
+fn page_import_requests_source_by_path() {
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "import_source");
+    let text = "#import \"/pages/lib.typ\": value\n#import \"other.typ\": other\n";
+    let _ = harness::compile(&mut state, &id, text);
+    let requests = state.world.take_requests();
+
+    for expected in ["/pages/lib.typ", "/pages/other.typ"] {
+        assert!(
+            requests.iter().any(|request| {
+                match request {
+                    crate::world::TypstRequest::Source(path) => path.to_string_lossy() == expected,
+                    _ => false,
+                }
+            }),
+            "missing source request {expected}: {requests:?}",
+        );
+    }
+}
+
 /// A callout renders as a paged block and as an Obsidian-compatible HTML aside.
 #[test]
 fn callout_renders_in_paged_and_html_targets() {

@@ -628,6 +628,64 @@ fn list_marker_survives_a_trailing_comment() {
 
 /// A list item whose only content is generated has no frame item whose span sits inside the item: #typbase.page-link takes text from its query, and that glyph span points back into the prelude. The title is not the previous block's source, so the item still gets its own chunk with marker and rendered title rather than leaving them in before.
 #[test]
+fn included_page_content_maps_to_its_include_chunk() {
+    use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
+
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let mut state = harness::state();
+    let lib = state.create_file_id("/pages/lib.typ");
+    state.insert_source(
+        &lib,
+        String::from("= Included heading\n\nIncluded paragraph.\n"),
+    );
+    let id = harness::page(&mut state, "include_block");
+    let source = "= Main\n\nBefore.\n\n#include \"/pages/lib.typ\"\n\nAfter.\n";
+    let render = chunk_by_items(&id, source, "", None, RenderTarget::Svg, &mut state);
+    let texts = |chunk: &FrameItemsChunk| {
+        chunk
+            .items
+            .iter()
+            .filter_map(|item| {
+                match &item.item {
+                    FrameItem::Text(text) => Some(text.text.to_string()),
+                    _ => None,
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+
+    let include = render
+        .chunks
+        .iter()
+        .find(|chunk| source[chunk.range.clone()].starts_with("#include"))
+        .expect("include chunk missing");
+    let include_text = texts(include).join("");
+    assert!(
+        include_text.contains("Included heading"),
+        "include heading missing: {include_text:?}",
+    );
+    assert!(
+        include_text.contains("Included paragraph."),
+        "include paragraph missing: {include_text:?}",
+    );
+    for chunk in &render.chunks {
+        if chunk.range == include.range {
+            continue;
+        }
+        let other = texts(chunk).join("");
+        assert!(
+            !other.contains("Included"),
+            "included text leaked into {:?}: {other:?}",
+            chunk.range,
+        );
+    }
+}
+
+#[test]
 fn page_link_item_keeps_its_own_chunk() {
     use crate::{renderer::paged::items::chunk_by_items, source::RenderTarget};
 

@@ -117,9 +117,14 @@
     "showSidebar": "显示侧边栏",
     "deleteTitle": "删除页面",
     "deleteConfirm": "删除“{title}”？此操作无法撤销。",
-    "renameFile": "同时重命名文件",
-    "renameFileHint": "{from} 将变为 {to}。",
-    "workspaceActions": "工作区操作"
+    "workspaceActions": "工作区操作",
+    "renamePath": "文件路径",
+    "renamePathHint": "修改后会重写导入路径。",
+    "affectedFiles": "受影响的页面",
+    "affectedReferences": "{count} 处引用",
+    "affectedNone": "工作区中没有页面引用此路径。",
+    "affectedPrelude": "工作区预置内容",
+    "affectedLoading": "正在检查引用…"
   },
   "nav": {
     "back": "后退",

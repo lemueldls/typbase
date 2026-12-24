@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PageKind, PageMeta } from "@typbase/typing";
 
-import { slugify, type WorkspaceStore } from "@typbase/storage";
+import { derivedPagePath, type WorkspaceStore } from "@typbase/storage";
 
 const props = defineProps<{
   store: WorkspaceStore;
@@ -27,7 +27,7 @@ const categories = useWorkspaceValue(
   ["categories"],
   (store) => store.listCategories(),
 );
-const pathPreview = computed(() => `pages/${slugify(title.value || "untitled")}.typ`);
+const pathPreview = computed(() => derivedPagePath(title.value || "untitled"));
 
 const kindOptions = computed(() => [
   { value: "document", label: t("newPage.kindDocument") },

@@ -117,9 +117,14 @@
     "showSidebar": "Seitenleiste einblenden",
     "deleteTitle": "Seite löschen",
     "deleteConfirm": "„{title}“ löschen? Das kann nicht rückgängig gemacht werden.",
-    "renameFile": "Datei auch umbenennen",
-    "renameFileHint": "{from} wird zu {to}.",
-    "workspaceActions": "Arbeitsbereich-Aktionen"
+    "workspaceActions": "Arbeitsbereich-Aktionen",
+    "renamePath": "Dateipfad",
+    "renamePathHint": "Eine Änderung schreibt Importpfade um.",
+    "affectedFiles": "Betroffene Seiten",
+    "affectedReferences": "{count} Verweise",
+    "affectedNone": "Keine Seite im Arbeitsbereich referenziert diesen Pfad.",
+    "affectedPrelude": "Arbeitsbereichs-Prelude",
+    "affectedLoading": "Verweise werden geprüft…"
   },
   "nav": {
     "back": "Zurück",

@@ -35,11 +35,15 @@ export {
 } from "./tauri";
 export type {
   CreatePageInput,
+  ExtractPathReferences,
   LoroPath,
   PageDetailsPatch,
+  PagePathMoveImpact,
+  PagePathMovePreview,
   PageTextChange,
   PageTextDelta,
   PageTextEvent,
+  PathReferenceSpan,
   SourceSyncResult,
   SourceSyncStore,
   WorkspaceStoreOptions,
@@ -58,7 +62,6 @@ export {
   pluginDocId,
   pluginInstanceOf,
   pluginPath,
-  renamePagePathFor,
   slugify,
   workspaceNameFromSnapshot,
   workspacePath,
