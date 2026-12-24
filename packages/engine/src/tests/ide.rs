@@ -695,6 +695,53 @@ fn html_mode_label_completions_use_the_compiled_html_document() {
 }
 
 #[test]
+fn source_mode_label_completions_follow_synced_edits() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let before = "= Section <first>\n\nSee @";
+    let after = "= Section <second>\n\nSee @";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "source_mode_label_completion");
+
+    crate::source::sync_source_state(
+        &id,
+        before,
+        "",
+        crate::source::RenderTarget::Svg,
+        &mut state,
+    );
+    let labels = |state: &mut crate::state::TypstState, text: &str| {
+        state
+            .autocomplete_at(&id, utf16_offset(text, text.len()), true)
+            .expect("completion missing")
+            .completions
+            .iter()
+            .map(|completion| completion.label.clone())
+            .collect::<Vec<_>>()
+    };
+
+    let labels_before = labels(&mut state, before);
+    assert!(
+        labels_before.iter().any(|label| label == "first"),
+        "label did not complete from synced source: {labels_before:?}",
+    );
+
+    crate::source::sync_source_state(&id, after, "", crate::source::RenderTarget::Svg, &mut state);
+    let labels_after = labels(&mut state, after);
+    assert!(
+        labels_after.iter().any(|label| label == "second"),
+        "edited label did not complete in source mode: {labels_after:?}",
+    );
+    assert!(
+        !labels_after.iter().any(|label| label == "first"),
+        "completion used the previous document: {labels_after:?}",
+    );
+}
+
+#[test]
 fn embed_completions_use_host_pages() {
     let text = "Before.\n\n#typbase.embed(\"Wel\")";
     let (_, options) = query_completion_data(text, "#typbase.embed(\"Wel", sample_completions())

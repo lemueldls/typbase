@@ -13,6 +13,7 @@ import { EditorState } from "@codemirror/state";
 import type { WikilinkOptions } from "./wikilinks";
 
 import { calloutCompletion } from "./callouts";
+import { parseBackticks } from "./highlight";
 import { wikilinkCompletion } from "./wikilinks";
 
 /** Resolves a blob reference to a URL a completion preview can load. */
@@ -47,6 +48,19 @@ function codeInfo(detail: string, typstState: TypstState): Completion["info"] {
   };
 }
 
+function backtickNode(detail: string): HTMLElement {
+  const div = document.createElement("div");
+  parseBackticks(detail, div);
+
+  return div;
+}
+
+function backtickInfo(detail: string): Completion["info"] {
+  if (!detail.includes("`")) return detail;
+
+  return () => backtickNode(detail);
+}
+
 function imageInfo(
   reference: string,
   detail: string | undefined,
@@ -59,7 +73,7 @@ function imageInfo(
     } catch {
       src = null;
     }
-    if (!src) return detail ? document.createTextNode(detail) : null;
+    if (!src) return detail ? backtickNode(detail) : null;
 
     const figure = document.createElement("figure");
     figure.className = "cm-imagePreview";
@@ -70,7 +84,7 @@ function imageInfo(
     figure.append(img);
     if (detail) {
       const caption = document.createElement("figcaption");
-      caption.textContent = detail;
+      parseBackticks(detail, caption);
       figure.append(caption);
     }
 
@@ -123,7 +137,9 @@ export async function autocomplete(
             ? imageInfo(blob, detail, imagePreview)
             : detail && type === "constant" && !blobReference
               ? codeInfo(detail, typstState)
-              : detail,
+              : detail
+                ? backtickInfo(detail)
+                : undefined,
       };
       if (blob) complete.displayLabel = displayImageName(completion.label);
 

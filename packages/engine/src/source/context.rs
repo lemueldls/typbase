@@ -4,7 +4,7 @@ use std::{
     ops::Range,
 };
 
-use typst::WorldExt;
+use typst::{WorldExt, foundations::Output};
 use typst_html::HtmlDocument;
 use typst_layout::PagedDocument;
 use typst_syntax::{FileId, LinkedNode, RootedPath, Source, Span};
@@ -151,15 +151,6 @@ pub struct SourceContext {
     pub render_id: FileId,
 
     /// File ID for the IDE trace source.
-    ///
-    /// Error recovery marks expressions that do not compile. `typst_ide`
-    /// resolves field access by tracing values, and tracing compiles
-    /// `world.main`, so IDE queries need a compilable main. This file is a
-    /// byte-length-equal copy of the pristine synth with each marked range
-    /// replaced by a valid expression. Queries outside the marked ranges parse
-    /// this file and set `main` to it, so tracing works. Queries inside a
-    /// marked range parse the pristine synth instead, where the token under
-    /// the cursor is still the user's.
     pub ide_id: FileId,
 
     /// Which space this note belongs to. Used to look up the associated
@@ -187,6 +178,17 @@ pub struct SourceContext {
     /// Cached here so hover and jump-to-source queries can avoid recompiling.
     pub paged_document: Option<PagedDocument>,
 
+    /// Source revision `paged_document` was compiled from.
+    pub(crate) paged_document_revision: Option<u64>,
+
+    /// The document from the latest diagnostics pass. Kept apart from
+    /// `paged_document` so the linter cannot overwrite the painted document
+    /// click mapping reads.
+    pub(crate) ide_document: Option<PagedDocument>,
+
+    /// Source revision `ide_document` was compiled from.
+    pub(crate) ide_document_revision: Option<u64>,
+
     /// Visible text and glyph boxes for the frames of the last paged render.
     /// Page search reads this instead of parsing the frame SVG.
     pub frame_text: FrameText,
@@ -197,6 +199,9 @@ pub struct SourceContext {
 
     /// The most recently compiled HTML document for this note, if any.
     pub html_document: Option<HtmlDocument>,
+
+    /// Source revision `html_document` was compiled from.
+    pub(crate) html_document_revision: Option<u64>,
 
     /// Span index and equation ranges for tooltips from the last HTML item
     /// render, so caret moves reuse the compiled document.
@@ -307,9 +312,13 @@ impl SourceContext {
             render_fixups: RawFixups::default(),
             marked_raw_ranges: Vec::new(),
             paged_document: None,
+            paged_document_revision: None,
+            ide_document: None,
+            ide_document_revision: None,
             frame_text: FrameText::default(),
             find_text: false,
             html_document: None,
+            html_document_revision: None,
             html_tooltip_cache: None,
             paged_tooltip_cache: None,
             width: String::from("auto"),
@@ -356,6 +365,55 @@ impl SourceContext {
     #[must_use]
     pub(crate) fn source_revision(&self) -> u64 {
         self.source_revision.get()
+    }
+
+    #[must_use]
+    pub(crate) fn fresh_paged_document(&self) -> Option<&PagedDocument> {
+        (self.paged_document_revision == Some(self.source_revision()))
+            .then_some(self.paged_document.as_ref())
+            .flatten()
+    }
+
+    #[must_use]
+    pub(crate) fn fresh_html_document(&self) -> Option<&HtmlDocument> {
+        (self.html_document_revision == Some(self.source_revision()))
+            .then_some(self.html_document.as_ref())
+            .flatten()
+    }
+
+    #[must_use]
+    pub(crate) fn fresh_ide_document(&self) -> Option<&PagedDocument> {
+        (self.ide_document_revision == Some(self.source_revision()))
+            .then_some(self.ide_document.as_ref())
+            .flatten()
+    }
+
+    #[must_use]
+    pub(crate) fn has_fresh_document(&self) -> bool {
+        self.fresh_html_document().is_some()
+            || self.fresh_paged_document().is_some()
+            || self.fresh_ide_document().is_some()
+    }
+
+    /// Freshest document for IDE queries.
+    #[must_use]
+    pub(crate) fn recent_output(&self) -> Option<&dyn Output> {
+        if let Some(document) = self.fresh_html_document() {
+            return Some(document);
+        }
+        if let Some(document) = self.fresh_paged_document() {
+            return Some(document);
+        }
+        if let Some(document) = self.fresh_ide_document() {
+            return Some(document);
+        }
+        if let Some(document) = self.html_document.as_ref() {
+            return Some(document);
+        }
+
+        self.paged_document
+            .as_ref()
+            .map(|document| document as &dyn Output)
     }
 
     /// Marks the compile source replaced by a direct file insert.

@@ -218,7 +218,9 @@ pub fn render_svgs_by_items_ctx(
         (Vec::new(), Vec::new())
     };
 
+    let document_revision = ctx.note.source_revision();
     ctx.note.paged_document = document;
+    ctx.note.paged_document_revision = ctx.note.paged_document.as_ref().map(|_| document_revision);
 
     let mut frames = frames;
     let defs = share_frame_defs(&mut frames);

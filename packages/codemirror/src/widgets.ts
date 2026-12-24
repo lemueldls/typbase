@@ -20,6 +20,7 @@ import type { HtmlItemFrame, RenderedFrame, RendererKind, RenderedTooltip } from
 import type { TextRef, TypstRequestHandler } from "./types";
 
 import { collectDiagnostics, mergeTypstDiagnostics, rememberDiagnostics } from "./diagnostics";
+import { typstRecompileEffect } from "./effects";
 import {
   frameActiveDecorations,
   frameIsInactive,
@@ -54,12 +55,6 @@ type CompileCacheEntry = {
   key: string;
   value: CompiledDocument;
 };
-
-/**
- * Dispatch this to recompile even when the document did not change. Used when
- * app data changed (fonts installed, workspace data, query results).
- */
-export const typstRecompileEffect = StateEffect.define({});
 
 /** Compile cache keys include the wasm revision so new fonts re-render. */
 function compileCacheKey(
@@ -568,7 +563,14 @@ function decorate({
 
     const compileDiagnostics = paged?.diagnostics ?? html?.diagnostics ?? [];
     dispatchDiagnostics(compileDiagnostics, update.state, update.view);
-    rememberDiagnostics(update.view, path, text, compileDiagnostics);
+    rememberDiagnostics(
+      update.view,
+      path,
+      text,
+      prelude,
+      typstState.revision(),
+      compileDiagnostics,
+    );
     onCompile?.();
 
     const requests = paged?.requests ?? html?.requests ?? [];

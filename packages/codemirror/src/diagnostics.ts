@@ -7,12 +7,15 @@ import { forEachDiagnostic, linter } from "@codemirror/lint";
 
 import type { TextRef, TypstRequestHandler } from "./types";
 
+import { typstRecompileEffect } from "./effects";
 import { parseBackticks } from "./highlight";
 import { applySourceStyles } from "./source-style";
 
 interface CachedDiagnostics {
   path: string;
   text: string;
+  prelude: string;
+  revision: number;
   diagnostics: TypstDiagnostic[];
 }
 
@@ -29,19 +32,29 @@ export function rememberDiagnostics(
   view: EditorView,
   path: string,
   text: string,
+  prelude: string,
+  revision: number,
   diagnostics: TypstDiagnostic[],
 ): void {
-  diagnosticsCache.set(view, { path, text, diagnostics });
+  diagnosticsCache.set(view, { path, text, prelude, revision, diagnostics });
 }
 
 function cachedDiagnostics(
   view: EditorView,
   path: string,
   text: string,
+  prelude: string,
+  revision: number,
 ): TypstDiagnostic[] | undefined {
   const entry = diagnosticsCache.get(view);
 
-  return entry && entry.path === path && entry.text === text ? entry.diagnostics : undefined;
+  return entry &&
+    entry.path === path &&
+    entry.text === text &&
+    entry.prelude === prelude &&
+    entry.revision === revision
+    ? entry.diagnostics
+    : undefined;
 }
 
 /** Converts engine diagnostics into CodeMirror lint diagnostics. */
@@ -124,12 +137,14 @@ export const typstLinter = (
     async (view) => {
       const doc = view.state.doc;
       const text = doc.toString();
-      const cached = cachedDiagnostics(view, path, text);
+      const preludeText = prelude.value;
+      const revision = typstState.revision();
+      const cached = cachedDiagnostics(view, path, text, preludeText, revision);
       if (cached) return toLintDiagnostics(cached);
 
       let result: ReturnType<TypstState["diagnosePaged"]>;
       try {
-        result = typstState.diagnosePaged(fileId, text, prelude.value);
+        result = typstState.diagnosePaged(fileId, text, preludeText);
       } catch (error) {
         console.error("[typst] diagnostics compile panicked:", error);
         options.onPanic?.(fileId);
@@ -151,10 +166,10 @@ export const typstLinter = (
 
         const updated = await options.onRequests(result.requests, spaceId);
         if (!updated) break;
-        result = typstState.diagnosePaged(fileId, text, prelude.value);
+        result = typstState.diagnosePaged(fileId, text, preludeText);
       }
 
-      rememberDiagnostics(view, path, text, result.diagnostics);
+      rememberDiagnostics(view, path, text, preludeText, revision, result.diagnostics);
       options.onCompile?.();
       if (view.state.doc === doc) {
         if (options.onSourceStyles) options.onSourceStyles(result.source_styles, text);
@@ -163,5 +178,11 @@ export const typstLinter = (
 
       return toLintDiagnostics(result.diagnostics);
     },
-    { delay: 400 },
+    {
+      delay: 400,
+      needsRefresh: (update) =>
+        update.transactions.some((transaction) =>
+          transaction.effects.some((effect) => effect.is(typstRecompileEffect)),
+        ),
+    },
   );

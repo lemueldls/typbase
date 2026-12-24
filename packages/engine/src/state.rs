@@ -119,6 +119,19 @@ pub(crate) fn highlight_class(node: &LinkedNode) -> Option<HighlightClass> {
     }
 }
 
+/// True when the cursor sits in an unfinished `<label>` or `@ref`.
+fn wants_label_completion(text: &str, cursor: usize) -> bool {
+    let before = text.get(..cursor).unwrap_or(text);
+    let start = before
+        .char_indices()
+        .rev()
+        .take_while(|(_, ch)| ch.is_alphanumeric() || matches!(ch, '_' | '-' | ':' | '.'))
+        .last()
+        .map_or(before.len(), |(index, _)| index);
+
+    matches!(before[..start].chars().next_back(), Some('@' | '<'))
+}
+
 #[wasm_bindgen]
 impl TypstState {
     #[must_use]
@@ -749,6 +762,35 @@ impl TypstState {
             .unwrap_or_else(|| source.text().len())
     }
 
+    /// Compiles a fresh IDE document from the already synced sources without
+    /// rendering frames. Source-mode completion asks for labels before the
+    /// debounced linter has landed.
+    fn refresh_ide_document(&mut self, id: &TypstFileId) {
+        let Some((text, prelude)) = self.source_context_map.get(id).and_then(|context| {
+            let last = context.last_sync.as_ref()?;
+
+            Some((last.raw.clone(), last.prelude.clone()))
+        }) else {
+            return;
+        };
+        let line_height_ratio = self.get_space_context(id).line_height_ratio;
+        let Some(mut ctx) = self.render_context(id) else {
+            return;
+        };
+        let render = crate::renderer::paged::items::chunk_by_items_ctx(
+            &mut ctx,
+            &text,
+            &prelude,
+            None,
+            false,
+            line_height_ratio,
+        );
+        let revision = ctx.note.source_revision();
+        ctx.note.ide_document = render.document;
+        ctx.note.ide_document_revision = ctx.note.ide_document.as_ref().map(|_| revision);
+        let _ = ctx.world.take_requests();
+    }
+
     /// Plain-Rust core of [`Self::autocomplete`].
     pub fn autocomplete_at(
         &mut self,
@@ -761,6 +803,22 @@ impl TypstState {
             let raw_source = self.source_context_map.get(id)?.raw_source(&self.world)?;
             Self::raw_cursor_byte(raw_source, raw_cursor_utf16)
         };
+
+        let needs_fresh_document = {
+            let context = self.source_context_map.get(id)?;
+
+            !context.has_fresh_document()
+                && context
+                    .last_sync
+                    .as_ref()
+                    .is_some_and(|last| last.layout == SynthLayout::Blocks)
+                && context
+                    .raw_source(&self.world)
+                    .is_some_and(|source| wants_label_completion(source.text(), raw_cursor))
+        };
+        if needs_fresh_document {
+            self.refresh_ide_document(id);
+        }
 
         let (main_id, parse_source) = self.ide_query_sources(id, raw_cursor)?;
 
@@ -796,25 +854,13 @@ impl TypstState {
             // jumps past a generated block separator, which lands the cursor in
             // markup and kills completion at the end of a block.
             let synth_cursor = context.map_raw_to_synth(raw_cursor, MapSide::Before);
-
-            let (synth_offset, completions) = if let Some(document) = context.html_document.as_ref()
-            {
-                typst_ide::autocomplete(
-                    &self.world,
-                    Some(document),
-                    &parse_source,
-                    synth_cursor,
-                    explicit,
-                )?
-            } else {
-                typst_ide::autocomplete(
-                    &self.world,
-                    context.paged_document.as_ref(),
-                    &parse_source,
-                    synth_cursor,
-                    explicit,
-                )?
-            };
+            let (synth_offset, completions) = typst_ide::autocomplete(
+                &self.world,
+                context.recent_output(),
+                &parse_source,
+                synth_cursor,
+                explicit,
+            )?;
 
             let raw_offset = context.map_synth_to_raw(synth_offset);
             let raw_offset_utf16 = raw_lines.byte_to_utf16(raw_offset)?;
@@ -1158,23 +1204,13 @@ impl TypstState {
                 Side::After
             };
 
-            let tooltip = if let Some(document) = context.html_document.as_ref() {
-                typst_ide::tooltip(
-                    &self.world,
-                    Some(document),
-                    &parse_source,
-                    synth_cursor,
-                    side,
-                )
-            } else {
-                typst_ide::tooltip(
-                    &self.world,
-                    context.paged_document.as_ref(),
-                    &parse_source,
-                    synth_cursor,
-                    side,
-                )
-            };
+            let tooltip = typst_ide::tooltip(
+                &self.world,
+                context.recent_output(),
+                &parse_source,
+                synth_cursor,
+                side,
+            );
 
             tooltip.map(|tooltip| {
                 match tooltip {

@@ -4,6 +4,7 @@ export * from "./sanitize";
 export * from "./commands";
 export * from "./diagnostics";
 export * from "./docs-links";
+export * from "./effects";
 export * from "./frames";
 export * from "./highlight";
 export * from "./hover";

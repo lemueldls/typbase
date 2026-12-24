@@ -529,12 +529,14 @@ pub fn chunk_by_html_items_ctx(
                 };
 
                 let styles = equation_styles(&document);
+                let revision = ctx.note.source_revision();
                 let cache = HtmlTooltipCache {
                     span_map,
                     equation_ranges: equation_ranges.clone(),
-                    revision: ctx.note.source_revision(),
+                    revision,
                 };
                 ctx.note.html_document = Some(document);
+                ctx.note.html_document_revision = Some(revision);
                 ctx.note.html_tooltip_cache = Some(cache);
 
                 break Some((

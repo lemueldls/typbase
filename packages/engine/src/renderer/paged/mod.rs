@@ -236,6 +236,9 @@ impl TypstState {
 
         let render =
             items::chunk_by_items_ctx(&mut ctx, text, &prelude, None, false, line_height_ratio);
+        let revision = ctx.note.source_revision();
+        ctx.note.ide_document = render.document;
+        ctx.note.ide_document_revision = ctx.note.ide_document.as_ref().map(|_| revision);
 
         Ok(CheckResult {
             diagnostics: render.diagnostics,

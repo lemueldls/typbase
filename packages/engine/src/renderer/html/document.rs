@@ -280,6 +280,7 @@ fn check_html_ctx(ctx: &mut RenderContext<'_>) -> Vec<TypstDiagnostic> {
 
     match compiled.output {
         Ok(document) => {
+            ctx.note.html_document_revision = Some(ctx.note.source_revision());
             ctx.note.html_document = Some(document);
             ctx.note.html_tooltip_cache = None;
         }

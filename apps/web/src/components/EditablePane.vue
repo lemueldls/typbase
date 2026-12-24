@@ -319,7 +319,7 @@ let fallbackSourceStyles: SourceStyleSnapshot | undefined;
 let appliedSourceStyles: SourceStyleSnapshot | undefined;
 
 function sourceStyleRevision(): string {
-  return String(props.revision?.() ?? "");
+  return `${props.revision?.() ?? ""}:${props.typstState?.revision() ?? ""}`;
 }
 
 function matchesSourceDoc(snapshot: SourceStyleSnapshot | undefined, doc: string) {

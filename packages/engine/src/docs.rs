@@ -106,17 +106,13 @@ impl TypstState {
 
         let root = LinkedNode::new(source.root());
         let leaf = root.leaf_at(synth_cursor, side.clone())?;
-        let definition = if let Some(document) = context.html_document.as_ref() {
-            typst_ide::definition(&self.world, Some(document), source, synth_cursor, side.clone())
-        } else {
-            typst_ide::definition(
-                &self.world,
-                context.paged_document.as_ref(),
-                source,
-                synth_cursor,
-                side.clone(),
-            )
-        };
+        let definition = typst_ide::definition(
+            &self.world,
+            context.recent_output(),
+            source,
+            synth_cursor,
+            side.clone(),
+        );
         let value = match definition {
             Some(Definition::Std(value)) => value,
             // typst-ide's definition matcher casts identifiers to `ast::Ident`,
