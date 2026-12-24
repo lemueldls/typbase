@@ -113,6 +113,99 @@ fn renders_flow_items_with_source_segments() {
 }
 
 #[test]
+fn empty_renders_leave_source_visible() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = concat!(
+        "Before.\n\n",
+        "#box[]\n\n",
+        "#box(width: 20pt, height: 20pt, fill: red)[ ]\n\n",
+        "After.\n",
+    );
+    let (render, _state) = render(text);
+
+    assert!(render.paged_fallback.is_none(), "{:#?}", render.diagnostics);
+    assert!(render.diagnostics.is_empty(), "{:#?}", render.diagnostics);
+    let empty_at = text.find("#box[]").expect("empty box");
+    assert!(
+        render
+            .frames
+            .iter()
+            .all(|frame| !(frame.range.start <= empty_at && frame.range.end > empty_at)),
+        "empty box kept a frame: {:#?}",
+        render.frames
+    );
+    assert!(
+        render
+            .frames
+            .iter()
+            .any(|frame| frame.render.html.contains("Before")),
+        "missing surrounding paragraph: {:#?}",
+        render.frames
+    );
+    assert!(
+        render
+            .frames
+            .iter()
+            .any(|frame| frame.render.html.contains("After")),
+        "missing trailing paragraph: {:#?}",
+        render.frames
+    );
+
+    let styled_at = text.find("fill: red").expect("styled box");
+    assert!(
+        render
+            .frames
+            .iter()
+            .any(|frame| frame.range.start <= styled_at && frame.range.end > styled_at),
+        "visible styled box lost its frame: {:#?}",
+        render.frames
+    );
+}
+
+#[test]
+fn zero_height_html_frame_leaves_source_visible() {
+    if !harness::fonts_available() {
+        eprintln!("skipping: bundled fonts missing");
+        return;
+    }
+
+    let text = "Before.\n\n#html.frame[]\n\nAfter.\n";
+    let (render, _state) = render(text);
+
+    assert!(render.paged_fallback.is_none(), "{:#?}", render.diagnostics);
+    assert!(render.diagnostics.is_empty(), "{:#?}", render.diagnostics);
+    let frame_at = text.find("#html.frame[]").expect("empty frame");
+    assert!(
+        render
+            .frames
+            .iter()
+            .all(|frame| !(frame.range.start <= frame_at && frame.range.end > frame_at)),
+        "empty html.frame kept a frame: {:#?}",
+        render.frames
+    );
+    assert!(
+        render
+            .frames
+            .iter()
+            .any(|frame| frame.render.html.contains("Before")),
+        "missing surrounding paragraph: {:#?}",
+        render.frames
+    );
+    assert!(
+        render
+            .frames
+            .iter()
+            .any(|frame| frame.render.html.contains("After")),
+        "missing trailing paragraph: {:#?}",
+        render.frames
+    );
+}
+
+#[test]
 fn frames_content_html_dropped() {
     if !harness::fonts_available() {
         eprintln!("skipping: bundled fonts missing");

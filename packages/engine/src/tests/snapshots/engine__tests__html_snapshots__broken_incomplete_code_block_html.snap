@@ -25,16 +25,6 @@ expression: render_html_fixture(&fixture)
     },
     {
       "range": [
-        9,
-        21
-      ],
-      "kind": "html",
-      "inline": false,
-      "html": "<div style=\"width: 100%\"></div>",
-      "segments": []
-    },
-    {
-      "range": [
         23,
         50
       ],

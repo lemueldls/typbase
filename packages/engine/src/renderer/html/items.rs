@@ -486,6 +486,10 @@ pub fn chunk_by_html_items_ctx(
                     let mut frames = Vec::with_capacity(items.len());
 
                     for item in items {
+                        if !has_visible_html(&item.nodes) {
+                            continue;
+                        }
+
                         let (html, segments, item_styles) = encode_item(
                             &item.nodes,
                             item.wrapper,
@@ -1187,7 +1191,7 @@ fn has_visible_html(nodes: &[&HtmlNode]) -> bool {
 fn html_node_visible(node: &HtmlNode) -> bool {
     match node {
         HtmlNode::Text(text, _) => !text.trim().is_empty(),
-        HtmlNode::Frame(_) => true,
+        HtmlNode::Frame(frame) => html_frame_visible(frame),
         HtmlNode::Tag(_) => false,
         HtmlNode::Element(element) => {
             let tag = element.tag.resolve();
@@ -1209,18 +1213,54 @@ fn html_node_visible(node: &HtmlNode) -> bool {
 
             let styled = element.attrs.0.iter().any(|(attr, value)| {
                 attr.resolve().as_str() == "style"
-                    && ["background", "border", "box-shadow"]
+                    && (["background", "border", "box-shadow"]
                         .iter()
                         .any(|property| value.contains(property))
+                        || has_positive_height(value))
             }) || element.css.iter().any(|property| {
                 property.name.starts_with("background")
                     || property.name.starts_with("border")
                     || property.name == "box-shadow"
+                    || (matches!(
+                        property.name,
+                        "height" | "min-height" | "padding-top" | "padding-bottom"
+                    ) && css_number_positive(&property.value))
             });
 
             styled || element.children.iter().any(html_node_visible)
         }
     }
+}
+
+/// A frame with zero height after ink padding paints nothing visible.
+fn html_frame_visible(frame: &typst_html::HtmlFrame) -> bool {
+    let (padded, _) = pad_frame_to_ink(&frame.inner, &frame.anchors);
+    padded.height() > Abs::zero()
+}
+
+/// Whitespace-only layout nodes, like a math space, can still declare height.
+fn has_positive_height(style: &str) -> bool {
+    style.split(';').any(|declaration| {
+        let Some((name, value)) = declaration.split_once(':') else {
+            return false;
+        };
+        matches!(
+            name.trim(),
+            "height" | "min-height" | "padding-top" | "padding-bottom"
+        ) && css_number_positive(value)
+    })
+}
+
+fn css_number_positive(value: &str) -> bool {
+    let number = value
+        .trim()
+        .split(|character: char| {
+            !character.is_ascii_digit() && character != '.' && character != '-' && character != '+'
+        })
+        .next()
+        .and_then(|part| part.parse::<f64>().ok());
+
+    number.is_some_and(|number| number > 0.0)
 }
 
 /// The HTML target's per-block wrapper emitted by the synth. It has the
