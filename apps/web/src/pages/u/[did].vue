@@ -137,8 +137,8 @@ definePageMeta({ ssr: false });
           <p v-if="author.handle" class="profile__handle">@{{ author.handle }}</p>
           <!-- <p class="profile__sub">{{ author.did }}</p> -->
           <p v-if="author.description" class="profile__bio">{{ author.description }}</p>
-          <div class="profile__actions">
-            <!-- <a
+          <!-- <div class="profile__actions">
+            <a
               v-if="blueskyUrl"
               class="profile__link"
               :href="blueskyUrl"
@@ -146,14 +146,14 @@ definePageMeta({ ssr: false });
               @click.prevent="openExternal(blueskyUrl)"
             >
               {{ $t("profile.viewBluesky") }}
-            </a> -->
+            </a>
             <span v-if="sites.length" class="profile__count">
               {{ $t("profile.websiteCount", { count: sites.length }, sites.length) }}
             </span>
             <span v-if="posts.length" class="profile__count">
               {{ $t("profile.publishedCount", { count: posts.length }, posts.length) }}
             </span>
-          </div>
+          </div> -->
         </div>
       </div>
     </header>
