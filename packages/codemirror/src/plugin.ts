@@ -1,6 +1,13 @@
 import type { IndentContext } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
-import type { FileId, SourceStyleSpan, TypstDocs, TypstState } from "@typbase/engine";
+import type {
+  FileId,
+  SourceStyleSpan,
+  TypstDefinition,
+  TypstDocs,
+  TypstRename,
+  TypstState,
+} from "@typbase/engine";
 
 import { autocompletion } from "@codemirror/autocomplete";
 import { indentService } from "@codemirror/language";
@@ -19,6 +26,8 @@ import { typstHoverTooltip } from "./hover";
 import { typstKeymap } from "./keymap";
 import { autocomplete, typstLanguageData } from "./language";
 import { notebookKeymap, notebookOptionsFacet } from "./notebook";
+import { type ReferenceRange, typstReferences } from "./references";
+import { typstRename } from "./rename";
 import { sourceColorField, sourceEmphasisField } from "./source-style";
 import { typstSourceSync } from "./sync";
 import { tooltipStateField, tooltipViewPlugin } from "./tooltip";
@@ -96,6 +105,12 @@ export interface TypstPluginOptions {
   onExternalLink?: (url: string) => void;
   /** Opens standard library docs for a Mod+clicked built-in. */
   onSymbolDocs?: (docs: TypstDocs) => void;
+  /** Opens a definition target from Mod+click or F12. */
+  onDefinition?: (target: TypstDefinition) => void;
+  /** Reports the current reference highlight ranges. */
+  onReferences?: (ranges: readonly ReferenceRange[]) => void;
+  /** Opens the rename prompt for the symbol under F2. */
+  onRename?: (rename: TypstRename) => void;
   /** Opens a `typbase://page/<id>` link clicked inside a frame. */
   onNavigate?: (pageId: string, anchor?: string) => void;
   /** Opens a `typbase://plugin/<id>` link clicked inside a frame. */
@@ -155,7 +170,9 @@ export const typstPlugin = (
     ),
     typstSyntaxHighlighting(fileId, typstState),
     typstHoverTooltip(fileId, typstState),
-    typstDocLinks(fileId, typstState, options.onSymbolDocs),
+    typstDocLinks(fileId, typstState, options.onSymbolDocs, options.onDefinition),
+    typstReferences(fileId, typstState, options.onDefinition, options.onReferences),
+    typstRename(fileId, typstState, options.onRename),
 
     typstEditingExtensions,
   ];

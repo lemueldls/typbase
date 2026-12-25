@@ -226,7 +226,17 @@
     "findReplacePlaceholder": "Reemplazar con…",
     "findReplaceOne": "Reemplazar",
     "findReplaceAll": "Reemplazar todo",
-    "findSourceOnly": "Solo código fuente, el texto renderizado no está disponible"
+    "findSourceOnly": "Solo código fuente, el texto renderizado no está disponible",
+    "references": "{count} referencia | {count} referencias",
+    "definitionInFile": "Definido en {path}:{line}",
+    "clearReferences": "Borrar referencias",
+    "renameSymbol": "Renombrar símbolo",
+    "renameSymbolHint": "Reemplaza la declaración y cada referencia en esta nota.",
+    "renameSymbolLabel": "Nuevo nombre",
+    "renameSymbolEmpty": "Escribe un nombre.",
+    "renameIdentInvalid": "Usa un identificador de Typst válido.",
+    "renameLabelInvalid": "Usa un nombre de etiqueta válido.",
+    "renameSymbolStale": "La nota cambió. Inténtalo de nuevo."
   },
   "toc": {
     "title": "Contenido",
@@ -262,7 +272,10 @@
     "moveLineUp": "Subir la línea",
     "moveLineDown": "Bajar la línea",
     "blankLine": "Insertar línea en blanco",
-    "nextDiagnostic": "Siguiente diagnóstico"
+    "nextDiagnostic": "Siguiente diagnóstico",
+    "gotoDefinition": "Ir a la definición",
+    "findReferences": "Buscar referencias",
+    "renameSymbol": "Renombrar símbolo"
   },
   "settings": {
     "title": "Ajustes del espacio",

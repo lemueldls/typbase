@@ -62,6 +62,37 @@ describe("typbase app", async () => {
     await page.waitForSelector(".cm-editor", { timeout: 120_000 });
   }
 
+  /** A cursor popup sits beside the caret line and stays inside the pane. */
+  async function expectPopupNearCursor(page: NuxtPage, selector: string): Promise<void> {
+    await expect
+      .poll(() =>
+        page.evaluate((popupSelector) => {
+          const view = window.__typbase.view!;
+          const pane = document.querySelector(".editable-pane");
+          const popup = document.querySelector(popupSelector)?.closest(".ui-cursor-popup");
+          if (!pane || !popup) return false;
+
+          const coords = view.coordsAtPos(view.state.selection.main.from);
+          if (!coords) return false;
+
+          const paneRect = pane.getBoundingClientRect();
+          const box = popup.getBoundingClientRect();
+          const gap = Math.min(
+            Math.abs(box.top - coords.bottom),
+            Math.abs(coords.top - box.bottom),
+          );
+
+          return (
+            gap <= 12 &&
+            Math.abs(box.left - coords.left) <= 2 &&
+            box.left >= paneRect.left - 1 &&
+            box.right <= paneRect.right + 1
+          );
+        }, selector),
+      )
+      .toBe(true);
+  }
+
   /**
    * Graph settings persist across the shared context. Local mode from an
    * earlier test would scope the graph to a single page.
@@ -5383,6 +5414,333 @@ describe("typbase app", async () => {
       "pages/rename-target.typ",
     );
 
+    await page.close();
+  });
+
+  it("opens local definitions and highlights references", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Definitions",
+      content: "#let alpha = 1\n\n#let beta = alpha + 1\n\nValue: #alpha\n",
+    });
+    await showPage(page, id, "source");
+    await page.waitForTimeout(1500);
+
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start = view.state.doc.toString().indexOf("alpha + 1");
+      view.focus();
+      view.dispatch({ selection: { anchor: start + 1 } });
+    });
+
+    // F12 selects the definition's raw range.
+    await page.keyboard.press("F12");
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const selection = window.__typbase.view!.state.selection.main;
+
+          return { from: selection.from, to: selection.to };
+        }),
+      )
+      .toEqual({ from: 5, to: 10 });
+
+    // Shift+F12 marks every reference and opens the references menu.
+    await page.keyboard.press("Shift+F12");
+    await expect.poll(() => page.locator(".cm-typst-reference").count()).toBe(3);
+    await expect
+      .poll(() => page.locator(".references-menu__title").innerText())
+      .toContain("3 references");
+    await expect.poll(() => page.locator(".references-menu__item").count()).toBe(3);
+    await expectPopupNearCursor(page, ".references-menu");
+    expect(
+      await page.evaluate(() => {
+        const popup = document.querySelector(".references-menu")?.closest(".ui-cursor-popup");
+        return popup ? Number(getComputedStyle(popup).zIndex) : 0;
+      }),
+    ).toBeGreaterThan(100);
+
+    // Moving the caret does not drag the anchored popup along.
+    const anchored = await page.evaluate(() => {
+      const popup = document.querySelector(".references-menu")!.closest(".ui-cursor-popup")!;
+      const rect = popup.getBoundingClientRect();
+      const view = window.__typbase.view!;
+      view.focus();
+      view.dispatch({ selection: { anchor: view.state.doc.length } });
+
+      return { left: rect.left, top: rect.top };
+    });
+    await page.waitForTimeout(150);
+    expect(
+      await page.evaluate(() => {
+        const popup = document.querySelector(".references-menu")!.closest(".ui-cursor-popup")!;
+        const rect = popup.getBoundingClientRect();
+
+        return { left: rect.left, top: rect.top };
+      }),
+    ).toEqual(anchored);
+
+    // The menu has an explicit dismiss button.
+    await page.locator(".references-menu__close").click();
+    await expect.poll(() => page.locator(".cm-typst-reference").count()).toBe(0);
+    await expect.poll(() => page.locator(".references-menu").count()).toBe(0);
+
+    // Escape clears references too.
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start = view.state.doc.toString().indexOf("alpha + 1");
+      view.focus();
+      view.dispatch({ selection: { anchor: start + 1 } });
+    });
+    await page.keyboard.press("Shift+F12");
+    await expect.poll(() => page.locator(".cm-typst-reference").count()).toBe(3);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => page.locator(".cm-typst-reference").count()).toBe(0);
+
+    // Mod+click opens the same definition from a reference.
+    const target = await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start = view.state.doc.toString().indexOf("alpha + 1");
+      view.dispatch({ selection: { anchor: 0 } });
+      const rect = view.coordsAtPos(start + 1);
+
+      return { x: rect.left + 2, y: (rect.top + rect.bottom) / 2 };
+    });
+    await page.keyboard.down("Control");
+    await page.mouse.move(target.x, target.y);
+    await page.mouse.click(target.x, target.y);
+    await page.keyboard.up("Control");
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const selection = window.__typbase.view!.state.selection.main;
+
+          return { from: selection.from, to: selection.to };
+        }),
+      )
+      .toEqual({ from: 5, to: 10 });
+
+    // Mod+click on the definition itself finds its references.
+    const declaration = await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const rect = view.coordsAtPos(6);
+
+      return { x: rect.left + 2, y: (rect.top + rect.bottom) / 2 };
+    });
+    await page.keyboard.down("Control");
+    await page.mouse.move(declaration.x, declaration.y);
+    await page.mouse.click(declaration.x, declaration.y);
+    await page.keyboard.up("Control");
+    await expect.poll(() => page.locator(".cm-typst-reference").count()).toBe(3);
+    await expect
+      .poll(() => page.locator(".references-menu__title").innerText())
+      .toContain("3 references");
+
+    await page.close();
+  });
+
+  it("renames a local symbol from F2 with validation and atomic undo", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const content = '#let alpha = 1\n\nValue: #alpha\n\n#text("x")\n';
+    const id = await createTestPage(page, { title: "Rename", content });
+    await showPage(page, id, "source");
+    await page.waitForTimeout(1500);
+
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start = view.state.doc.toString().indexOf("Value: #alpha") + "Value: #".length;
+      view.focus();
+      view.dispatch({ selection: { anchor: start + 1 } });
+    });
+
+    // Opening rename dismisses the references popup and its highlights.
+    await page.keyboard.press("Shift+F12");
+    await expect.poll(() => page.locator(".references-menu").count()).toBe(1);
+    await page.keyboard.press("F2");
+    await page.waitForSelector(".rename-symbol-popup", { timeout: 30_000 });
+    await expect.poll(() => page.locator(".references-menu").count()).toBe(0);
+    await expect.poll(() => page.locator(".cm-typst-reference").count()).toBe(0);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".rename-symbol-popup", { state: "detached", timeout: 30_000 });
+
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start = view.state.doc.toString().indexOf("Value: #alpha") + "Value: #".length;
+      view.focus();
+      view.dispatch({ selection: { anchor: start + 1 } });
+    });
+
+    await page.keyboard.press("F2");
+    await page.waitForSelector(".rename-symbol-popup", { timeout: 30_000 });
+    const input = page.locator(".rename-symbol-popup input");
+    await expect.poll(() => input.inputValue()).toBe("alpha");
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.activeElement?.matches(".rename-symbol-popup input")),
+      )
+      .toBe(true);
+    expect(await input.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([0, 5]);
+    await expectPopupNearCursor(page, ".rename-symbol-popup");
+
+    // Invalid identifiers are rejected before the rename runs.
+    await input.fill("1bad");
+    await expect
+      .poll(() => page.locator(".rename-symbol-popup__error").innerText())
+      .toContain("valid Typst identifier");
+    expect(await page.locator(".rename-symbol-popup button[type=submit]").isDisabled()).toBe(true);
+
+    await input.fill("beta");
+    await expect.poll(() => page.locator(".rename-symbol-popup__error").count()).toBe(0);
+    await page.locator(".rename-symbol-popup button[type=submit]").click();
+    await page.waitForSelector(".rename-symbol-popup", { state: "detached", timeout: 30_000 });
+
+    const renamed = content.replaceAll("alpha", "beta");
+    await expect
+      .poll(() => page.evaluate(() => window.__typbase.view!.state.doc.toString()))
+      .toBe(renamed);
+
+    // One undo reverts the declaration and the reference together.
+    await page.evaluate(() => window.__typbase.view!.focus());
+    await page.keyboard.press("Control+z");
+    await expect
+      .poll(() => page.evaluate(() => window.__typbase.view!.state.doc.toString()))
+      .toBe(content);
+
+    // Escape cancels a rename prompt.
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start = view.state.doc.toString().indexOf("Value: #alpha") + "Value: #".length;
+      view.focus();
+      view.dispatch({ selection: { anchor: start + 1 } });
+    });
+    await page.keyboard.press("F2");
+    await page.waitForSelector(".rename-symbol-popup", { timeout: 30_000 });
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".rename-symbol-popup", { state: "detached", timeout: 30_000 });
+    expect(await page.evaluate(() => window.__typbase.view!.state.doc.toString())).toBe(content);
+
+    // Built-ins are not renameable and open nothing.
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start = view.state.doc.toString().indexOf("#text(") + 2;
+      view.focus();
+      view.dispatch({ selection: { anchor: start } });
+    });
+    await page.keyboard.press("F2");
+    await page.waitForTimeout(500);
+    expect(await page.locator(".rename-symbol-popup").count()).toBe(0);
+
+    await page.close();
+  });
+
+  it("leaves generated library definitions non-navigable", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Library definitions",
+      content: '#let result = typbase.query("config")\n\n#result\n',
+    });
+    await showPage(page, id, "source");
+    await page.waitForTimeout(1500);
+    const expected = await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start = view.state.doc.toString().indexOf("query(");
+      view.focus();
+      view.dispatch({ selection: { anchor: start + 2 } });
+
+      return start + 2;
+    });
+
+    await page.keyboard.press("F12");
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.__typbase.view!.state.selection.main.head)).toBe(
+      expected,
+    );
+    expect(await page.locator(".ui-toast").count()).toBe(0);
+    expect(await page.locator(".references-menu").count()).toBe(0);
+
+    await page.close();
+  });
+
+  it("reveals rendered blocks that contain references", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Rendered references",
+      content: "#let alpha = 1\n\nParagraph with #alpha inside.\n\nSecond paragraph.\n",
+    });
+    await showPage(page, id, "write");
+    await page.waitForFunction(() => document.querySelectorAll(".typst-render").length >= 1, null, {
+      timeout: 60_000,
+    });
+
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start = view.state.doc.toString().indexOf("alpha = 1");
+      view.focus();
+      view.dispatch({ selection: { anchor: start + 1 } });
+    });
+    await page.keyboard.press("Shift+F12");
+    await expect.poll(() => page.locator(".cm-typst-reference").count()).toBe(2);
+
+    // F2 reaches the rename prompt in rendered mode too.
+    await page.keyboard.press("F2");
+    await page.waitForSelector(".rename-symbol-popup", { timeout: 30_000 });
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".rename-symbol-popup", { state: "detached", timeout: 30_000 });
+
+    await page.close();
+  });
+
+  it("keeps a rendered block revealed while renaming inside it", async () => {
+    const page = await createPage();
+    await openApp(page);
+
+    const id = await createTestPage(page, {
+      title: "Rename rendered block",
+      content: "#let alpha = 1\n\nParagraph with #alpha inside.\n\nSecond paragraph.\n",
+    });
+    await showPage(page, id, "write");
+    await page.waitForFunction(() => document.querySelectorAll(".typst-render").length >= 1, null, {
+      timeout: 60_000,
+    });
+
+    await page.evaluate(() => {
+      const view = window.__typbase.view!;
+      const start =
+        view.state.doc.toString().indexOf("Paragraph with #alpha") + "Paragraph with #".length;
+      view.focus();
+      view.dispatch({ selection: { anchor: start + 1 } });
+    });
+
+    const sourceLineVisible = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll(".cm-line")].some((line) =>
+          line.textContent?.includes("Paragraph with #alpha inside."),
+        ),
+      );
+
+    await expect.poll(sourceLineVisible).toBe(true);
+    await page.keyboard.press("F2");
+    await page.waitForSelector(".rename-symbol-popup", { timeout: 30_000 });
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.activeElement?.matches(".rename-symbol-popup input")),
+      )
+      .toBe(true);
+
+    // The prompt took focus, but the target block must stay in source mode.
+    await page.waitForTimeout(200);
+    expect(await sourceLineVisible()).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".rename-symbol-popup", { state: "detached", timeout: 30_000 });
     await page.close();
   });
 

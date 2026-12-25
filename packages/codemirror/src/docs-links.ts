@@ -1,5 +1,5 @@
 import type { Extension } from "@codemirror/state";
-import type { FileId, TypstDocs, TypstState } from "@typbase/engine";
+import type { FileId, TypstDefinition, TypstDocs, TypstState } from "@typbase/engine";
 
 import { StateEffect, StateField } from "@codemirror/state";
 import {
@@ -10,7 +10,14 @@ import {
   ViewPlugin,
 } from "@codemirror/view";
 
+import { showReferencesAt } from "./references";
+
 export type OpenTypstDocs = (docs: TypstDocs) => void;
+export type OpenTypstDefinition = (target: TypstDefinition) => void;
+
+type SymbolLink =
+  | { kind: "docs"; docs: TypstDocs }
+  | { kind: "definition"; target: TypstDefinition };
 
 const modifierByView = new WeakMap<EditorView, boolean>();
 
@@ -117,21 +124,22 @@ function pointerOverRange(
 }
 
 /**
- * Mod+hover underlines standard library names that have docs, and Mod+click
- * opens them through `onOpenDocs`. Queries the engine once per identifier and
- * clears the underline when the modifier, pointer, or document changes.
+ * Mod+hover underlines symbols that resolve to a definition or stdlib docs,
+ * and Mod+click opens them. Queries the engine once per identifier and clears
+ * the underline when the modifier, pointer, or document changes.
  */
 export const typstDocLinks = (
   fileId: FileId,
   typstState: TypstState,
   onOpenDocs?: OpenTypstDocs,
+  onOpenDefinition?: OpenTypstDefinition,
 ): Extension => [
   docLinkField,
   ViewPlugin.define((view) => {
     let lastPointer: { x: number; y: number } | null = null;
     let decoratedKey = "";
-    let cached: { key: string; docs: TypstDocs | null } | null = null;
-    let pendingClick: number | null = null;
+    let cached: { key: string; link: SymbolLink | null } | null = null;
+    let pendingClick: { cursor: number; link: SymbolLink } | null = null;
     let suppressLeave = false;
 
     const dismissHoverTooltips = () => {
@@ -144,11 +152,11 @@ export const typstDocLinks = (
       view.dispatch({ effects: closeHoverTooltips });
     };
 
-    const setDecoration = (docs: TypstDocs | null) => {
+    const setDecoration = (token: DocLink | null) => {
       const length = view.state.doc.length;
-      const from = docs ? Math.max(0, Math.min(length, docs.start)) : 0;
-      const to = docs ? Math.max(0, Math.min(length, docs.end)) : 0;
-      const key = docs && to > from ? `${from}:${to}` : "";
+      const from = token ? Math.max(0, Math.min(length, token.from)) : 0;
+      const to = token ? Math.max(0, Math.min(length, token.to)) : 0;
+      const key = token && to > from ? `${from}:${to}` : "";
 
       if (key === decoratedKey) return;
       decoratedKey = key;
@@ -161,11 +169,25 @@ export const typstDocLinks = (
     const tokenCursor = (token: DocLink, pos: number): number =>
       Math.min(token.to - 1, Math.max(token.from, pos));
 
-    const lookup = (token: DocLink, pos: number): TypstDocs | null => {
+    const lookup = (token: DocLink, pos: number): SymbolLink | null => {
       const key = `${token.from}:${token.to}`;
-      if (cached?.key === key) return cached.docs;
+      if (cached?.key === key) return cached.link;
 
       const cursor = tokenCursor(token, pos);
+      let target: TypstDefinition | undefined;
+      try {
+        target =
+          typstState.definition(fileId, cursor, 1) ?? typstState.definition(fileId, cursor, -1);
+      } catch (error) {
+        console.error("[typst] definition lookup panicked:", error);
+      }
+      if (target) {
+        const link: SymbolLink = { kind: "definition", target };
+        cached = { key, link };
+
+        return link;
+      }
+
       let docs: TypstDocs | undefined;
       try {
         docs =
@@ -174,18 +196,14 @@ export const typstDocLinks = (
         console.error("[typst] docs lookup panicked:", error);
       }
 
-      cached = { key, docs: docs ?? null };
+      const link: SymbolLink | null = docs ? { kind: "docs", docs } : null;
+      cached = { key, link };
 
-      return docs ?? null;
+      return link;
     };
 
     const refresh = (modifier: boolean) => {
-      const wasHeld = docsModifierHeld(view);
       modifierByView.set(view, modifier);
-
-      // if (modifier && !wasHeld) {
-      //   dismissHoverTooltips();
-      // }
 
       if (!modifier || !lastPointer) {
         pendingClick = null;
@@ -211,7 +229,7 @@ export const typstDocLinks = (
         return;
       }
 
-      setDecoration(lookup(token, pos));
+      setDecoration(lookup(token, pos) ? token : null);
     };
 
     const clear = () => {
@@ -253,35 +271,46 @@ export const typstDocLinks = (
       const token = identifierAt(view, pos);
       if (!token || !pointerOverRange(view, pointer, token)) return;
 
-      const docs = lookup(token, pos);
-      if (!docs) return;
+      const link = lookup(token, pos);
+      if (!link) return;
 
       // Keep CodeMirror from moving the caret or starting a selection.
       event.preventDefault();
       event.stopPropagation();
-      pendingClick = tokenCursor(token, pos);
+      pendingClick = { cursor: tokenCursor(token, pos), link };
     };
 
     const onClick = (event: MouseEvent) => {
-      const cursor = pendingClick;
+      const pending = pendingClick;
       pendingClick = null;
-      if (cursor === null || event.button !== 0) return;
+      if (!pending || event.button !== 0) return;
 
       event.preventDefault();
       event.stopPropagation();
       if (!modifierHeld(event)) return;
 
+      dismissHoverTooltips();
+      clear();
+
+      if (pending.link.kind === "definition") {
+        if (pending.link.target.type === "references") {
+          showReferencesAt(view, fileId, typstState, pending.cursor);
+        } else {
+          onOpenDefinition?.(pending.link.target);
+        }
+
+        return;
+      }
+
       let docs: TypstDocs | undefined;
       try {
         docs =
-          typstState.builtinDocsHtml(fileId, cursor, 1) ??
-          typstState.builtinDocsHtml(fileId, cursor, -1);
+          typstState.builtinDocsHtml(fileId, pending.cursor, 1) ??
+          typstState.builtinDocsHtml(fileId, pending.cursor, -1);
       } catch (error) {
         console.error("[typst] docs render panicked:", error);
       }
 
-      dismissHoverTooltips();
-      clear();
       if (docs) onOpenDocs?.(docs);
     };
 

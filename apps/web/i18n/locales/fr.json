@@ -226,7 +226,17 @@
     "findReplacePlaceholder": "Remplacer par…",
     "findReplaceOne": "Remplacer",
     "findReplaceAll": "Tout remplacer",
-    "findSourceOnly": "Source uniquement, le texte rendu est indisponible"
+    "findSourceOnly": "Source uniquement, le texte rendu est indisponible",
+    "references": "{count} référence | {count} références",
+    "definitionInFile": "Défini dans {path}:{line}",
+    "clearReferences": "Effacer les références",
+    "renameSymbol": "Renommer le symbole",
+    "renameSymbolHint": "Remplace la déclaration et chaque référence dans cette note.",
+    "renameSymbolLabel": "Nouveau nom",
+    "renameSymbolEmpty": "Saisissez un nom.",
+    "renameIdentInvalid": "Utilisez un identifiant Typst valide.",
+    "renameLabelInvalid": "Utilisez un nom d’étiquette valide.",
+    "renameSymbolStale": "La note a changé. Réessayez."
   },
   "toc": {
     "title": "Sommaire",
@@ -262,7 +272,10 @@
     "moveLineUp": "Monter la ligne",
     "moveLineDown": "Descendre la ligne",
     "blankLine": "Insérer une ligne vide",
-    "nextDiagnostic": "Diagnostic suivant"
+    "nextDiagnostic": "Diagnostic suivant",
+    "gotoDefinition": "Aller à la définition",
+    "findReferences": "Rechercher les références",
+    "renameSymbol": "Renommer le symbole"
   },
   "settings": {
     "title": "Paramètres de l'espace",

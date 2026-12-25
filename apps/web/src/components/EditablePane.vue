@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import type { NotebookOptions } from "@typbase/codemirror";
 import type { TypstRequest } from "@typbase/engine";
-import type { FileId, SourceStyleSpan, TypstDocs, TypstState } from "@typbase/engine";
+import type {
+  FileId,
+  SourceStyleSpan,
+  TypstDefinition,
+  TypstDocs,
+  TypstRename,
+  TypstRenameKind,
+  TypstState,
+} from "@typbase/engine";
 import type { PageTextChange, PageTextDelta } from "@typbase/storage";
 import type { EditorSettings, IgnoredSpellcheckLint, SpellcheckMode } from "@typbase/typing";
 
@@ -29,6 +37,7 @@ import {
   Transaction,
 } from "@codemirror/state";
 import {
+  closeHoverTooltips,
   EditorView,
   Decoration,
   crosshairCursor,
@@ -44,9 +53,15 @@ import { getCM } from "@replit/codemirror-vim";
 import {
   type TextRef,
   type WikilinkOptions,
+  activateTypstRename,
   applySourceStyles,
+  applyTypstRename,
   autocomplete,
   calloutCompletion,
+  clearTypstReferences,
+  clearTypstRename,
+  dismissTypstTooltip,
+  type ReferenceRange,
   caretGlideEffect,
   type ImagePreviewResolver,
   sameSourceStyles,
@@ -58,6 +73,9 @@ import {
   typstLintGutter,
   typstLinter,
   typstPlugin,
+  typstReferences,
+  typstRename,
+  isValidTypstRenameName,
   sourceColorField,
   sourceEmphasisField,
   typstRecompileEffect,
@@ -69,10 +87,12 @@ import {
 } from "@typbase/codemirror";
 import { parsePageHref } from "@typbase/typing";
 
+import type { CursorPopupAnchor } from "~/lib/cursorPopup";
 import type { FindRect } from "~/lib/pageFind";
 import type { PresenceViewer } from "~/lib/presence";
 
 import { typstEditorTheme } from "~/lib/cmTheme";
+import { cursorPopupAnchor } from "~/lib/cursorPopup";
 import { editorDisplayCompartment, editorDisplayExtension } from "~/lib/editorDisplay";
 import { hasNestedFindSegment } from "~/lib/findMarks";
 import {
@@ -154,6 +174,8 @@ const props = defineProps<{
     rects: FindRect[];
     active: boolean;
   }>;
+  /** Fired when Mod+click or F12 resolves a definition. */
+  onDefinition?: (target: TypstDefinition) => void;
   /** Fired when a Typbase link inside a rendered widget is clicked. */
   onNavigate?: (pageId: string, anchor?: string) => void;
   /** Reveals a same-document `#anchor` link clicked in a widget. */
@@ -180,9 +202,18 @@ const ASSET_MIME = "application/x-typbase-asset";
 
 const container = useTemplateRef("container");
 const view = shallowRef<EditorView>();
+const { t } = useI18n();
 const openExternalLink = useExternalLink();
 const symbolDocs = ref<TypstDocs | null>(null);
 const symbolDocsOpen = ref(false);
+const referenceRanges = ref<readonly ReferenceRange[]>([]);
+const referenceAnchorPos = ref<number | null>(null);
+const referenceAnchor = ref<CursorPopupAnchor | null>(null);
+const renameTarget = ref<TypstRename | null>(null);
+const renameOpen = ref(false);
+const renameError = ref("");
+const renameAnchorPos = ref<number | null>(null);
+const renameAnchor = ref<CursorPopupAnchor | null>(null);
 const dragActive = ref(false);
 const dropTop = ref(0);
 
@@ -256,15 +287,20 @@ function clearPresenceEdgeCues(): void {
   presenceEdgeCues.value = [];
 }
 
+function onEditorScroll(): void {
+  schedulePresenceEdgeCues();
+  schedulePopupAnchors();
+}
+
 function detachPresenceScroll(): void {
-  presenceScrollTarget?.removeEventListener("scroll", schedulePresenceEdgeCues);
+  presenceScrollTarget?.removeEventListener("scroll", onEditorScroll);
   presenceScrollTarget = undefined;
 }
 
 function attachPresenceScroll(editor: EditorView): void {
   detachPresenceScroll();
   presenceScrollTarget = editor.scrollDOM;
-  presenceScrollTarget.addEventListener("scroll", schedulePresenceEdgeCues, {
+  presenceScrollTarget.addEventListener("scroll", onEditorScroll, {
     passive: true,
   });
 }
@@ -282,8 +318,179 @@ watch(
 );
 
 function openSymbolDocs(docs: TypstDocs): void {
+  closeRename(false);
+  const editor = view.value;
+  if (editor) clearTypstReferences(editor);
   symbolDocs.value = docs;
   symbolDocsOpen.value = true;
+}
+
+function dismissEditorPopups(editor: EditorView): void {
+  closeCompletion(editor);
+  dismissTypstTooltip(editor);
+  editor.dispatch({ effects: closeHoverTooltips });
+}
+
+function reportReferences(ranges: readonly ReferenceRange[]): void {
+  referenceRanges.value = ranges;
+  if (ranges.length === 0) {
+    referenceAnchorPos.value = null;
+    referenceAnchor.value = null;
+    return;
+  }
+  const editor = view.value;
+  if (!editor) return;
+  closeRename(false);
+  referenceAnchorPos.value = editor.state.selection.main.from;
+  schedulePopupAnchors();
+  queueMicrotask(() => {
+    const current = view.value;
+    if (current && referenceRanges.value.length > 0) dismissEditorPopups(current);
+  });
+}
+
+function dismissReferencesOutside(event: Event): void {
+  const pane = container.value;
+  if (!pane || referenceRanges.value.length === 0) return;
+  const target = event.target;
+  if (target instanceof Node && pane.contains(target)) return;
+  dismissReferences();
+}
+
+function popupAnchorAt(pos: number): CursorPopupAnchor | null {
+  const editor = view.value;
+  const pane = container.value;
+  if (!editor || !pane) return null;
+
+  return cursorPopupAnchor(editor, pane, pos);
+}
+
+let popupAnchorFrame: number | undefined;
+
+function refreshPopupAnchors(): void {
+  if (referenceAnchorPos.value !== null) {
+    referenceAnchor.value = popupAnchorAt(referenceAnchorPos.value) ?? referenceAnchor.value;
+  }
+  if (renameAnchorPos.value !== null) {
+    renameAnchor.value = popupAnchorAt(renameAnchorPos.value) ?? renameAnchor.value;
+  }
+}
+
+function schedulePopupAnchors(): void {
+  if (referenceAnchorPos.value === null && renameAnchorPos.value === null) return;
+  if (popupAnchorFrame !== undefined) return;
+  popupAnchorFrame = requestAnimationFrame(() => {
+    popupAnchorFrame = undefined;
+    refreshPopupAnchors();
+  });
+}
+
+function cancelPopupAnchorFrame(): void {
+  if (popupAnchorFrame !== undefined) cancelAnimationFrame(popupAnchorFrame);
+  popupAnchorFrame = undefined;
+}
+
+function referenceLine(source: string, offset: number): { line: number; text: string } {
+  const target = Math.max(0, Math.min(source.length, offset));
+  let line = 1;
+  let lineStart = 0;
+  for (let index = 0; index < target; index += 1) {
+    if (source[index] !== "\n") continue;
+    line += 1;
+    lineStart = index + 1;
+  }
+  const lineEnd = source.indexOf("\n", lineStart);
+
+  return {
+    line,
+    text: source.slice(lineStart, lineEnd < 0 ? source.length : lineEnd).trim(),
+  };
+}
+
+const referenceItems = computed(() =>
+  referenceRanges.value.map((range) => {
+    const line = referenceLine(props.text.value, range.from);
+
+    return { ...range, ...line };
+  }),
+);
+
+function revealReference(range: ReferenceRange): void {
+  const editor = view.value;
+  if (!editor) return;
+  const length = editor.state.doc.length;
+  const from = Math.max(0, Math.min(length, range.from));
+  const to = Math.max(0, Math.min(length, range.to));
+
+  editor.dispatch({
+    selection: { anchor: from, head: to },
+    effects: EditorView.scrollIntoView(from, { y: "center" }),
+  });
+  editor.focus();
+}
+
+function dismissReferences(): void {
+  const editor = view.value;
+  if (editor) clearTypstReferences(editor);
+}
+
+function validateRenameName(kind: TypstRenameKind, name: string): boolean {
+  const state = props.typstState;
+  return state ? isValidTypstRenameName(state, kind, name) : false;
+}
+
+function closeRename(focus = true): void {
+  const editor = view.value;
+  const wasOpen = renameOpen.value;
+  renameOpen.value = false;
+  renameTarget.value = null;
+  renameError.value = "";
+  renameAnchorPos.value = null;
+  renameAnchor.value = null;
+  if (!editor) return;
+  if (!focus || !wasOpen) {
+    clearTypstRename(editor);
+
+    return;
+  }
+  void nextTick(() => {
+    if (view.value !== editor) return;
+    editor.focus();
+    clearTypstRename(editor);
+  });
+}
+
+function cancelRename(): void {
+  closeRename();
+}
+
+function startRename(rename: TypstRename): void {
+  const editor = view.value;
+  if (!editor || props.readOnly || props.degraded) return;
+  const pos = Math.max(0, Math.min(editor.state.doc.length, editor.state.selection.main.head));
+  const anchor = popupAnchorAt(pos);
+  if (!anchor) return;
+  dismissEditorPopups(editor);
+  clearTypstReferences(editor);
+  activateTypstRename(editor, rename, pos);
+  symbolDocsOpen.value = false;
+  renameTarget.value = rename;
+  renameError.value = "";
+  renameAnchorPos.value = pos;
+  renameAnchor.value = anchor;
+  renameOpen.value = true;
+}
+
+function confirmRename(name: string): void {
+  const editor = view.value;
+  const target = renameTarget.value;
+  const state = props.typstState;
+  if (!editor || !target || !state) return;
+  if (!applyTypstRename(editor, state, target, name)) {
+    renameError.value = t("pageView.renameSymbolStale");
+    return;
+  }
+  closeRename();
 }
 
 function renderDocsExample(code: string): string | null {
@@ -600,6 +807,9 @@ function rendererExtension(fileId: FileId, typstState: TypstState): Extension {
       },
       onExternalLink: openExternalLink,
       onSymbolDocs: openSymbolDocs,
+      onDefinition: props.onDefinition,
+      onReferences: reportReferences,
+      onRename: startRename,
       onNavigate: props.onNavigate,
       onNavigatePlugin: props.onNavigatePlugin,
       onAnchor: props.onAnchor,
@@ -684,6 +894,7 @@ let findObserver: MutationObserver | undefined;
 onMounted(() => {
   createView();
   scheduleFrameMarks();
+  window.addEventListener("resize", schedulePopupAnchors);
   findObserver = new MutationObserver(scheduleEditorFindPaint);
   findObserver.observe(container.value!, { childList: true, subtree: true });
   const element = container.value;
@@ -691,10 +902,17 @@ onMounted(() => {
   element?.addEventListener("dragover", onDragOver, true);
   element?.addEventListener("dragleave", onDragLeave, true);
   element?.addEventListener("drop", onDrop, true);
+  document.addEventListener("pointerdown", dismissReferencesOutside, true);
+  document.addEventListener("focusin", dismissReferencesOutside, true);
 });
 
 onBeforeUnmount(() => {
   if (frameMarkHandle !== undefined) cancelAnimationFrame(frameMarkHandle);
+  window.removeEventListener("resize", schedulePopupAnchors);
+  cancelPopupAnchorFrame();
+  closeRename(false);
+  referenceAnchorPos.value = null;
+  referenceAnchor.value = null;
   findObserver?.disconnect();
   if (editorFindFrame !== undefined) cancelAnimationFrame(editorFindFrame);
   editorHighlightRegistry?.delete(EDITOR_FIND_HIGHLIGHT);
@@ -704,6 +922,8 @@ onBeforeUnmount(() => {
   element?.removeEventListener("dragover", onDragOver, true);
   element?.removeEventListener("dragleave", onDragLeave, true);
   element?.removeEventListener("drop", onDrop, true);
+  document.removeEventListener("pointerdown", dismissReferencesOutside, true);
+  document.removeEventListener("focusin", dismissReferencesOutside, true);
   detachVim();
   detachPresenceScroll();
   clearPresenceEdgeCues();
@@ -718,6 +938,10 @@ watch(
   () => {
     detachPresenceScroll();
     clearPresenceEdgeCues();
+    cancelPopupAnchorFrame();
+    closeRename(false);
+    referenceAnchorPos.value = null;
+    referenceAnchor.value = null;
     view.value?.destroy();
     createView();
   },
@@ -1079,7 +1303,9 @@ function createStateConfig(): EditorStateConfig {
       sourceColorField,
       typstSyntaxHighlighting(fileId, typstState),
       typstHoverTooltip(fileId, typstState),
-      typstDocLinks(fileId, typstState, openSymbolDocs),
+      typstDocLinks(fileId, typstState, openSymbolDocs, props.onDefinition),
+      typstReferences(fileId, typstState, props.onDefinition, reportReferences),
+      typstRename(fileId, typstState, startRename),
       typstSourceSync(fileId, props.prelude, typstState, "svg", false),
       typstKeymap,
       typstLanguageData,
@@ -1143,6 +1369,14 @@ function createStateConfig(): EditorStateConfig {
       }
       if (update.docChanged || update.geometryChanged || update.viewportChanged) {
         schedulePresenceEdgeCues();
+      }
+      if (
+        update.selectionSet ||
+        update.docChanged ||
+        update.geometryChanged ||
+        update.viewportChanged
+      ) {
+        schedulePopupAnchors();
       }
     }),
     dropCursor(),
@@ -1310,6 +1544,42 @@ defineExpose({
       </span>
     </div>
 
+    <UiCursorPopup
+      v-if="referenceAnchor && referenceRanges.length > 0"
+      :anchor="referenceAnchor"
+      width="22rem"
+      :estimate="200"
+    >
+      <div
+        class="references-menu"
+        role="region"
+        :aria-label="$t('pageView.references', { count: referenceRanges.length })"
+      >
+        <div class="references-menu__header">
+          <span class="references-menu__title">
+            {{ $t("pageView.references", { count: referenceRanges.length }) }}
+          </span>
+          <button
+            type="button"
+            class="references-menu__close"
+            :aria-label="$t('pageView.clearReferences')"
+            :title="$t('pageView.clearReferences')"
+            @click="dismissReferences"
+          >
+            <MsIcon name="close" :size="14" />
+          </button>
+        </div>
+        <ul class="references-menu__list">
+          <li v-for="(item, index) in referenceItems" :key="`${item.from}:${item.to}:${index}`">
+            <button type="button" class="references-menu__item" @click="revealReference(item)">
+              <span class="references-menu__line">{{ item.line }}</span>
+              <code class="references-menu__text">{{ item.text || " " }}</code>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </UiCursorPopup>
+
     <div v-if="vimMode" class="editable-pane__status" role="status" aria-live="polite">
       <span class="editable-pane__vim-mode">{{ vimMode.toUpperCase() }}</span>
       <span v-if="vimKeys" class="editable-pane__vim-keys">{{ vimKeys }}</span>
@@ -1323,6 +1593,21 @@ defineExpose({
       :docs="symbolDocs"
       :render-example="renderDocsExample"
     />
+
+    <UiCursorPopup
+      v-if="renameOpen && renameTarget && renameAnchor"
+      :anchor="renameAnchor"
+      width="12rem"
+      :estimate="52"
+    >
+      <RenameSymbolPopup
+        :rename="renameTarget"
+        :validate="validateRenameName"
+        :error="renameError"
+        @confirm="confirmRename"
+        @cancel="cancelRename"
+      />
+    </UiCursorPopup>
   </section>
 </template>
 
@@ -1452,6 +1737,93 @@ defineExpose({
 .editable-pane__vim-position {
   margin-left: auto;
   font-family: var(--font-mono);
+}
+
+.references-menu {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(16rem, 50dvh);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.references-menu__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.references-menu__title {
+  font-weight: 600;
+}
+
+.references-menu__close {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.references-menu__close:hover,
+.references-menu__close:focus-visible {
+  color: var(--color-text);
+  background: var(--color-surface-2);
+}
+
+.references-menu__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.references-menu__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.references-menu__item:hover,
+.references-menu__item:focus-visible {
+  background: var(--color-accent-soft);
+}
+
+.references-menu__line {
+  min-width: 2.5em;
+  color: var(--color-text-secondary);
+  text-align: right;
+  user-select: none;
+}
+
+.references-menu__text {
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .editable-pane--dragging .cm-editor {

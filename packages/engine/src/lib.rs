@@ -79,6 +79,7 @@ mod tests;
 
 mod alloc;
 mod complete;
+mod definition;
 mod docs;
 mod utils;
 

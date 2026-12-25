@@ -1375,3 +1375,69 @@ fn docs_examples_render_to_html_and_fail_gracefully() {
         "broken example should not produce a preview",
     );
 }
+
+#[test]
+fn completion_details_stay_on_one_line() {
+    let text = "Before.\n\n#";
+    let mut state = harness::state();
+    let id = harness::page(&mut state, "completion_detail_lines");
+    let _ = harness::compile(&mut state, &id, text);
+    let result = state
+        .autocomplete_at(&id, utf16_offset(text, text.len()), true)
+        .expect("completion missing");
+
+    for completion in result.completions.iter() {
+        if let Some(detail) = &completion.detail {
+            assert!(
+                !detail.contains(['\n', '\r']),
+                "multiline detail for {:?}: {detail:?}",
+                completion.label
+            );
+        }
+    }
+
+    let layout = result
+        .completions
+        .iter()
+        .find(|completion| completion.label == "layout")
+        .expect("stdlib layout completion missing");
+    assert_eq!(
+        layout.detail.as_deref(),
+        Some(
+            "Provides access to the current outer container's (or page's, if none) dimensions (width and height)."
+        )
+    );
+    let theme = result
+        .completions
+        .iter()
+        .find(|completion| completion.label == "theme")
+        .expect("prelude theme completion missing");
+    assert!(
+        theme
+            .detail
+            .as_deref()
+            .is_some_and(|detail| detail.starts_with("( surface:")),
+        "dict repr should flatten onto one line: {:?}",
+        theme.detail
+    );
+}
+
+#[test]
+fn host_completion_details_stay_on_one_line() {
+    let text = "Before.\n\n#typbase.page-link(\"Welcome\")";
+    let marker = "#typbase.page-link(\"";
+    let data = crate::complete::CompletionData {
+        pages: vec![crate::complete::CompletionItem {
+            label: String::from("Welcome"),
+            value: String::from("page-welcome"),
+            detail: Some(String::from("Welcome\n  page")),
+        }],
+        ..crate::complete::CompletionData::default()
+    };
+    let (_, completions) = query_result_data(text, marker, data).expect("completion missing");
+    let welcome = completions
+        .iter()
+        .find(|completion| completion.label == "Welcome")
+        .expect("Welcome completion missing");
+    assert_eq!(welcome.detail.as_deref(), Some("Welcome page"));
+}

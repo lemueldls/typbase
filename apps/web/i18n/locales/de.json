@@ -226,7 +226,17 @@
     "findReplacePlaceholder": "Ersetzen durch…",
     "findReplaceOne": "Ersetzen",
     "findReplaceAll": "Alle ersetzen",
-    "findSourceOnly": "Nur Quelltext, gerenderter Text ist nicht verfügbar"
+    "findSourceOnly": "Nur Quelltext, gerenderter Text ist nicht verfügbar",
+    "references": "{count} Verweis | {count} Verweise",
+    "definitionInFile": "Definiert in {path}:{line}",
+    "clearReferences": "Verweise löschen",
+    "renameSymbol": "Symbol umbenennen",
+    "renameSymbolHint": "Ersetzt die Deklaration und jeden Verweis in dieser Notiz.",
+    "renameSymbolLabel": "Neuer Name",
+    "renameSymbolEmpty": "Gib einen Namen ein.",
+    "renameIdentInvalid": "Verwende einen gültigen Typst-Bezeichner.",
+    "renameLabelInvalid": "Verwende einen gültigen Label-Namen.",
+    "renameSymbolStale": "Die Notiz hat sich geändert. Versuche es erneut."
   },
   "toc": {
     "title": "Inhalt",
@@ -262,7 +272,10 @@
     "moveLineUp": "Zeile nach oben",
     "moveLineDown": "Zeile nach unten",
     "blankLine": "Leerzeile einfügen",
-    "nextDiagnostic": "Nächste Diagnose"
+    "nextDiagnostic": "Nächste Diagnose",
+    "gotoDefinition": "Zur Definition springen",
+    "findReferences": "Verweise finden",
+    "renameSymbol": "Symbol umbenennen"
   },
   "settings": {
     "title": "Arbeitsbereich-Einstellungen",

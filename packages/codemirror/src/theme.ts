@@ -459,6 +459,14 @@ export const typstTheme = EditorView.theme({
     textDecoration: "underline",
     textUnderlineOffset: "2px",
   },
+  ".cm-typst-reference": {
+    backgroundColor: "transparent",
+    textDecorationLine: "underline",
+    textDecorationStyle: "dotted",
+    textDecorationThickness: "2px",
+    textDecorationColor: "var(--typst-color-accent)",
+    textUnderlineOffset: "3px",
+  },
 
   // Lint ranges and diagnostics.
   ".cm-lintRange": {

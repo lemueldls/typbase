@@ -10,6 +10,8 @@ import { LRUCache } from "lru-cache";
 import type { HtmlItemFrame, HtmlTextSegment, RenderedFrame } from "./types";
 
 import { caretGlideEffect } from "./caret";
+import { hasReferencesInRange } from "./references";
+import { hasRenameInRange } from "./rename";
 import { sanitizeTypstHtml } from "./sanitize";
 import { isHtmlFrame, isSvgFrame } from "./types";
 
@@ -1008,6 +1010,7 @@ export function frameIsInactive(
   end: number,
   ignoreFocus = false,
 ): boolean {
+  if (hasReferencesInRange(state, start, end) || hasRenameInRange(state, start, end)) return false;
   if (!view.hasFocus && !ignoreFocus) return true;
 
   return state.selection.ranges.every(

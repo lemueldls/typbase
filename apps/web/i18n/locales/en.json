@@ -226,7 +226,17 @@
     "findReplacePlaceholder": "Replace with…",
     "findReplaceOne": "Replace",
     "findReplaceAll": "Replace all",
-    "findSourceOnly": "Source only, rendered text unavailable"
+    "findSourceOnly": "Source only, rendered text unavailable",
+    "references": "{count} reference | {count} references",
+    "definitionInFile": "Defined in {path}:{line}",
+    "clearReferences": "Clear references",
+    "renameSymbol": "Rename symbol",
+    "renameSymbolHint": "Replaces the declaration and every reference in this note.",
+    "renameSymbolLabel": "New name",
+    "renameSymbolEmpty": "Enter a name.",
+    "renameIdentInvalid": "Use a valid Typst identifier.",
+    "renameLabelInvalid": "Use a valid label name.",
+    "renameSymbolStale": "The note changed. Try again."
   },
   "toc": {
     "title": "Contents",
@@ -262,7 +272,10 @@
     "moveLineUp": "Move line up",
     "moveLineDown": "Move line down",
     "blankLine": "Insert blank line",
-    "nextDiagnostic": "Next diagnostic"
+    "nextDiagnostic": "Next diagnostic",
+    "gotoDefinition": "Go to definition",
+    "findReferences": "Find references",
+    "renameSymbol": "Rename symbol"
   },
   "settings": {
     "title": "Workspace settings",

@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import type { AnchorSpan, FileId, FrameText, SourceStyleSpan, TypstState } from "@typbase/engine";
+import type {
+  AnchorSpan,
+  FileId,
+  FrameText,
+  SourceStyleSpan,
+  TypstDefinition,
+  TypstState,
+} from "@typbase/engine";
 import type { PageTextChange, WorkspaceStore } from "@typbase/storage";
 import type { IgnoredSpellcheckLint, PageMeta, SplitScrollMode } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
@@ -1467,6 +1474,48 @@ function revealAnchor(anchorId: string): void {
   if (anchor) revealInPage(anchor.from, anchor.to);
 }
 
+function lineStartOffset(source: string, line: number): number {
+  if (line <= 1) return 0;
+  let current = 1;
+  for (let index = 0; index < source.length; index += 1) {
+    if (source[index] !== "\n") continue;
+    current += 1;
+    if (current === line) return index + 1;
+  }
+
+  return source.length;
+}
+
+function onDefinition(target: TypstDefinition): void {
+  if (target.type === "references") return;
+  if (target.type === "local") {
+    revealInPage(target.range.start, target.range.end);
+    return;
+  }
+
+  const path = target.path.replace(/^\/+/, "");
+  const page = store?.listPages().find((candidate) => candidate.path.replace(/^\/+/, "") === path);
+  if (!page) {
+    pushToast({
+      title: t("pageView.definitionInFile", { path: target.path, line: target.line }),
+      duration: 5000,
+    });
+    return;
+  }
+
+  if (page.id === props.pageId) {
+    const offset = lineStartOffset(text.value, target.line);
+    revealInPage(offset, offset);
+    return;
+  }
+
+  emit("openPage", page.id);
+  void store.loadPageText(page.id).then((source) => {
+    const offset = lineStartOffset(source, target.line);
+    requestReveal(page.id, offset, offset);
+  });
+}
+
 function onNavigateLink(pageId: string, anchor?: string): void {
   if (anchor && pageId === props.pageId) {
     revealAnchor(anchor);
@@ -2748,6 +2797,7 @@ function onModeKeydown(event: KeyboardEvent) {
           :on-paged-compile="onPagedCompile"
           :find-source-ranges="findSourceRanges"
           :find-frame-marks="findFrameMarks"
+          :on-definition="onDefinition"
           :on-navigate="onNavigateLink"
           :on-anchor="revealAnchor"
           :on-navigate-plugin="(instanceId) => emit('openPlugin', instanceId)"

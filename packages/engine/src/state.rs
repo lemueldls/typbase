@@ -25,7 +25,10 @@ use typst_syntax::{
 use wasm_bindgen::prelude::*;
 
 use crate::{
-    bindings::{TypstCompletion, TypstDocs, TypstFileId, TypstHighlight, TypstJump},
+    bindings::{
+        TypstCompletion, TypstDefinition, TypstDocs, TypstFileId, TypstHighlight, TypstJump,
+        TypstReferences, TypstRename,
+    },
     flatten::{
         AnchorSpan, CellSpan, CodeSpan, EquationSpan, FlattenedBlock, HeadingSpan, SectionSpan,
     },
@@ -851,7 +854,10 @@ impl TypstState {
             ) {
                 return Some(Autocomplete {
                     offset: raw_lines.byte_to_utf16(raw_offset)?,
-                    completions: completions.into(),
+                    completions: completions
+                        .into_iter()
+                        .map(TypstCompletion::single_line_detail)
+                        .collect::<Box<[_]>>(),
                 });
             }
 
@@ -1269,6 +1275,50 @@ impl TypstState {
             .builtin_docs_html_at(id, raw_cursor_utf16, side)
             .map(|docs| docs.into_ts())
             .transpose()?)
+    }
+
+    #[wasm_bindgen(js_name = "definition")]
+    pub fn definition(
+        &mut self,
+        id: &TypstFileId,
+        raw_cursor_utf16: usize,
+        side: i8,
+    ) -> Result<Option<Ts<TypstDefinition>>, JsError> {
+        Ok(self
+            .definition_at(id, raw_cursor_utf16, side)
+            .map(|value| value.into_ts())
+            .transpose()?)
+    }
+
+    #[wasm_bindgen(js_name = "references")]
+    pub fn references(
+        &mut self,
+        id: &TypstFileId,
+        raw_cursor_utf16: usize,
+    ) -> Result<Ts<TypstReferences>, JsError> {
+        let ranges = self
+            .references_at(id, raw_cursor_utf16)
+            .into_iter()
+            .map(|range| [range.start, range.end])
+            .collect();
+        Ok(TypstReferences { ranges }.into_ts()?)
+    }
+
+    #[wasm_bindgen(js_name = "rename")]
+    pub fn rename(
+        &mut self,
+        id: &TypstFileId,
+        raw_cursor_utf16: usize,
+    ) -> Result<Option<Ts<TypstRename>>, JsError> {
+        Ok(self
+            .rename_at(id, raw_cursor_utf16)
+            .map(|value| value.into_ts())
+            .transpose()?)
+    }
+
+    #[wasm_bindgen(js_name = "validRenameName")]
+    pub fn valid_rename_name(&self, kind: &str, name: &str) -> bool {
+        crate::definition::valid_rename_name(kind, name)
     }
 
     #[wasm_bindgen(js_name = "renderExampleHtml")]

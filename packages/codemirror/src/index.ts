@@ -8,6 +8,8 @@ export * from "./effects";
 export * from "./frames";
 export * from "./highlight";
 export * from "./hover";
+export * from "./references";
+export * from "./rename";
 export * from "./keymap";
 export * from "./language";
 export * from "./lint";

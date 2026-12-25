@@ -226,7 +226,17 @@
     "findReplacePlaceholder": "替换为…",
     "findReplaceOne": "替换",
     "findReplaceAll": "全部替换",
-    "findSourceOnly": "仅源码，无法使用渲染文本"
+    "findSourceOnly": "仅源码，无法使用渲染文本",
+    "references": "{count} 个引用 | {count} 个引用",
+    "definitionInFile": "定义于 {path}:{line}",
+    "clearReferences": "清除引用",
+    "renameSymbol": "重命名符号",
+    "renameSymbolHint": "替换此笔记中的声明和所有引用。",
+    "renameSymbolLabel": "新名称",
+    "renameSymbolEmpty": "请输入名称。",
+    "renameIdentInvalid": "请使用有效的 Typst 标识符。",
+    "renameLabelInvalid": "请使用有效的标签名称。",
+    "renameSymbolStale": "笔记已更改，请重试。"
   },
   "toc": {
     "title": "目录",
@@ -262,7 +272,10 @@
     "moveLineUp": "上移行",
     "moveLineDown": "下移行",
     "blankLine": "插入空行",
-    "nextDiagnostic": "下一个诊断"
+    "nextDiagnostic": "下一个诊断",
+    "gotoDefinition": "转到定义",
+    "findReferences": "查找引用",
+    "renameSymbol": "重命名符号"
   },
   "settings": {
     "title": "工作区设置",

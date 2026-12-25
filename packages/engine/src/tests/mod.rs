@@ -14,6 +14,7 @@ mod harness;
 mod cells;
 mod characterize;
 mod code;
+mod definition;
 mod equations;
 mod fonts;
 mod frame_text;

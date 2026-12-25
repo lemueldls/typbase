@@ -319,6 +319,19 @@ pub struct TypstCompletion {
     pub(crate) detail: Option<String>,
 }
 
+impl TypstCompletion {
+    /// Flattens docs, labels, and value reprs into one detail line.
+    pub(crate) fn single_line_detail(mut self) -> Self {
+        self.detail = self.detail.and_then(|detail| {
+            let line = detail.split_whitespace().collect::<Vec<_>>().join(" ");
+
+            (!line.is_empty()).then_some(line)
+        });
+
+        self
+    }
+}
+
 impl From<typst_ide::Completion> for TypstCompletion {
     fn from(value: typst_ide::Completion) -> Self {
         Self {
@@ -338,6 +351,7 @@ impl From<typst_ide::Completion> for TypstCompletion {
             apply: value.apply.map(|s| s.to_string()),
             detail: value.detail.map(|s| s.to_string()),
         }
+        .single_line_detail()
     }
 }
 
@@ -383,4 +397,38 @@ pub struct TypstDocsParam {
     pub named: bool,
     pub variadic: bool,
     pub default: Option<String>,
+}
+
+/// Where a source identifier resolves.
+#[derive(Tsify, Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "kebab-case")]
+pub enum TypstDefinition {
+    /// A raw UTF-16 range in the note being edited.
+    Local { range: Range<usize> },
+    /// The identifier is a declaration; referencing it means finding uses.
+    References { range: Range<usize> },
+    /// Another editable source, with a 1-based line.
+    File { path: String, line: usize },
+}
+
+/// What a symbol rename replaces.
+#[derive(Tsify, Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum TypstRenameKind {
+    Ident,
+    Label,
+}
+
+/// A validated rename target and its raw UTF-16 ranges.
+#[derive(Tsify, Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct TypstRename {
+    pub kind: TypstRenameKind,
+    pub name: String,
+    pub ranges: Vec<[usize; 2]>,
+}
+
+/// Ranges in the current note that refer to the same binding.
+#[derive(Tsify, Serialize, Deserialize, Debug, Clone)]
+pub struct TypstReferences {
+    pub ranges: Vec<[usize; 2]>,
 }

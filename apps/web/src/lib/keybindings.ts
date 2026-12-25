@@ -151,6 +151,24 @@ export const EDITOR_SHORTCUTS: KeyboardShortcut[] = [
     keys: { default: "F8" },
     labelKey: "shortcuts.nextDiagnostic",
   },
+  {
+    id: "gotoDefinition",
+    group: "editor",
+    keys: { default: "F12" },
+    labelKey: "shortcuts.gotoDefinition",
+  },
+  {
+    id: "findReferences",
+    group: "editor",
+    keys: { default: "Shift+F12" },
+    labelKey: "shortcuts.findReferences",
+  },
+  {
+    id: "renameSymbol",
+    group: "editor",
+    keys: { default: "F2" },
+    labelKey: "shortcuts.renameSymbol",
+  },
 ];
 
 const byId = new Map(

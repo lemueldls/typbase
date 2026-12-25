@@ -36,6 +36,8 @@ import {
 } from "./frames";
 import { cellIndexAt, notebookRefreshEffect } from "./notebook";
 import { decorateNotebook, notebookRailMenuOpen } from "./notebook-widgets";
+import { referenceRangesField } from "./references";
+import { renameRangeField } from "./rename";
 import { buildSourceStyleDecorations, sameSourceStyles, sourceStyleEffect } from "./source-style";
 import { syncedSourceText } from "./sync";
 
@@ -1117,6 +1119,12 @@ export const typstViewPlugin = (
 
         const focusChanged = update.focusChanged && !(options.notebook && notebookRailMenuOpen());
         const lintChanged = hasLintEffect(update);
+        const referencesChanged =
+          update.startState.field(referenceRangesField, false) !==
+          update.state.field(referenceRangesField, false);
+        const renameChanged =
+          update.startState.field(renameRangeField, false) !==
+          update.state.field(renameRangeField, false);
         let docText: string | undefined;
         if (update.docChanged) {
           for (let index = update.transactions.length - 1; index >= 0; index--) {
@@ -1134,6 +1142,8 @@ export const typstViewPlugin = (
           update.selectionSet ||
           focusChanged ||
           lintChanged ||
+          referencesChanged ||
+          renameChanged ||
           forced ||
           refresh
         )) {
