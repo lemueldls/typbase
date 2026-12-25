@@ -5505,6 +5505,7 @@ describe("typbase app", async () => {
       const start = view.state.doc.toString().indexOf("alpha + 1");
       view.dispatch({ selection: { anchor: 0 } });
       const rect = view.coordsAtPos(start + 1);
+      if (!rect) throw new Error("caret has no rect");
 
       return { x: rect.left + 2, y: (rect.top + rect.bottom) / 2 };
     });
@@ -5526,6 +5527,7 @@ describe("typbase app", async () => {
     const declaration = await page.evaluate(() => {
       const view = window.__typbase.view!;
       const rect = view.coordsAtPos(6);
+      if (!rect) throw new Error("declaration has no rect");
 
       return { x: rect.left + 2, y: (rect.top + rect.bottom) / 2 };
     });
@@ -5583,7 +5585,13 @@ describe("typbase app", async () => {
         page.evaluate(() => document.activeElement?.matches(".rename-symbol-popup input")),
       )
       .toBe(true);
-    expect(await input.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([0, 5]);
+    expect(
+      await input.evaluate((el) => {
+        const field = el as HTMLInputElement;
+
+        return [field.selectionStart, field.selectionEnd];
+      }),
+    ).toEqual([0, 5]);
     await expectPopupNearCursor(page, ".rename-symbol-popup");
 
     // Invalid identifiers are rejected before the rename runs.
