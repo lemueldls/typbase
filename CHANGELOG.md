@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.7.1] - 2026-12-25
+
+### New
+
+- Image previews and callout completion
+- Internal library integration with theme and font
+- Configure additional page meta details
+- Code highlighting for constant autocomplete snippets
+- Support for heading and label anchors in page links
+- Better document revision tracking and completions in source mode
+- Persistent tooltip dismissal
+- More query filtering and completion
+- Page imports and completion
+- Go-to-definition and current-note references
+
+### Fixed
+
+- Restore distro source builds
+- Presence management for collaborative editing
+- Limit rendering for notebook views
+- Source color contrast in editor
+- Skip invisible frames in HTML rendering
+
 ## [0.7.0] - 2026-12-19
 
 ### New

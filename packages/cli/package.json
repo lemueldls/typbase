@@ -1,6 +1,6 @@
 {
   "name": "@typbase/cli",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Verify and publish Typbase themes, plugins, and release records.",
   "license": "Apache-2.0",
   "repository": {
