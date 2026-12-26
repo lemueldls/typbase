@@ -174,13 +174,24 @@ export function rewritePagePathRef(
   return trimmed.startsWith("./") && !relative.startsWith("..") ? `./${relative}` : relative;
 }
 
-/** Page editing shape. The notebook marker syntax is in AGENTS.md. */
+/** Page editing shape. */
 export type PageKind = "document" | "notebook";
+
+/** Category palette choices. */
+export const CATEGORY_HUES = ["blue", "green", "yellow", "orange", "red", "violet"] as const;
+
+export type CategoryHue = (typeof CATEGORY_HUES)[number];
+
+export function isCategoryHue(value: unknown): value is CategoryHue {
+  return typeof value === "string" && (CATEGORY_HUES as readonly string[]).includes(value);
+}
 
 /** A page category. Categories are named groups in the sidebar. */
 export interface Category {
   id: string;
   name: string;
+  /** Palette hue token. Unset derives a stable hue from the category id. */
+  color?: CategoryHue | null;
   /** Manual group position. Unset categories keep their list order. */
   order?: number;
 }

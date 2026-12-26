@@ -763,6 +763,8 @@
     "label": "Category name",
     "removeConfirm": "Delete category \"{name}\"? Pages keep existing but become uncategorized.",
     "removeAria": "Delete category {name}",
+    "colorAria": "Color for {name}",
+    "autoColor": "Automatic",
     "none": "No categories yet."
   },
   "packages": {

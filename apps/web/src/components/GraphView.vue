@@ -336,6 +336,7 @@ onBeforeUnmount(() => {
         v-if="graph.nodes.length > 0"
         ref="graphCanvas"
         :data="graph"
+        :categories="categories"
         :palette="palette"
         :labels="settings.labels"
         :match-ids="matchIds"

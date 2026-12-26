@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { ThemePaletteTokens } from "@typbase/typing";
+import type { Category, ThemePaletteTokens } from "@typbase/typing";
 
 import { type ForceLink, type SimulationNodeDatum } from "d3-force";
 
 import type { GraphData, GraphEdge, GraphNode } from "~/lib/graph";
 
+import { accentHue } from "~/lib/categoryAccent";
 import {
   createGraphSimulation,
   fitCamera,
@@ -23,6 +24,7 @@ interface SimLink extends LayoutLink<SimNode> {
 const props = withDefaults(
   defineProps<{
     data: GraphData;
+    categories: Category[];
     palette: ThemePaletteTokens;
     labels?: "auto" | "always" | "never";
     /** Title-search matches. Null means no search is active. */
@@ -41,7 +43,6 @@ const host = useTemplateRef<HTMLDivElement>("host");
 const canvas = useTemplateRef<HTMLCanvasElement>("canvas");
 const reducedMotion = usePreferredReducedMotion();
 
-const CATEGORY_HUES = ["blue", "cyan", "green", "yellow", "orange", "red", "violet"] as const;
 /** Zoom range. Below 0.15 the graph is a dot cloud, above 4 labels overlap. */
 const MIN_ZOOM = 0.15;
 const MAX_ZOOM = 4;
@@ -115,13 +116,9 @@ let drag: DragState | null = null;
 let pinch: { distance: number; x: number; y: number } | null = null;
 
 function categoryColor(node: GraphNode): string {
-  if (!node.categoryId) return props.palette.textSecondary;
+  const hue = accentHue(node, props.categories);
 
-  let hash = 0;
-  for (const char of node.categoryId) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  const hue = CATEGORY_HUES[Math.abs(hash) % CATEGORY_HUES.length] ?? "blue";
-
-  return props.palette[hue];
+  return hue ? props.palette[hue] : props.palette.textSecondary;
 }
 
 /** Resolved endpoints for a link, whichever form d3 has it in. */
@@ -229,8 +226,15 @@ watch(
   },
 );
 
-watch([() => props.palette, () => props.labels, () => props.matchIds, () => props.selectedId], () =>
-  scheduleDraw(),
+watch(
+  [
+    () => props.categories,
+    () => props.palette,
+    () => props.labels,
+    () => props.matchIds,
+    () => props.selectedId,
+  ],
+  () => scheduleDraw(),
 );
 
 function worldX(screenX: number): number {

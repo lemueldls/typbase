@@ -763,6 +763,8 @@
     "label": "Nom de catégorie",
     "removeConfirm": "Supprimer la catégorie « {name} » ? Les pages restent mais deviennent sans catégorie.",
     "removeAria": "Supprimer la catégorie {name}",
+    "colorAria": "Couleur pour {name}",
+    "autoColor": "Automatique",
     "none": "Aucune catégorie pour l'instant."
   },
   "packages": {

@@ -35,6 +35,7 @@ import type { RequestActivity } from "~/lib/requestActivity";
 import { currentThemeColors } from "~/composables/theme";
 import { pushToast } from "~/composables/toasts";
 import { getAnchorIndex } from "~/lib/anchorIndex";
+import { hueColorVar, pageAccent } from "~/lib/categoryAccent";
 import {
   beginRecovery,
   canAutoRebuild,
@@ -136,6 +137,20 @@ const boundFileId = computed(() => fileId.value as FileId);
 const text = ref("");
 const prelude = ref("");
 const meta = shallowRef<PageMeta>();
+const categories = useWorkspaceValue(
+  workspace,
+  ["categories"],
+  (store) => store.listCategories(),
+  [],
+);
+const pageAccentHue = computed(() =>
+  meta.value ? pageAccent(meta.value, categories.value) : null,
+);
+const pageAccentStyle = computed(() =>
+  pageAccentHue.value
+    ? ({ "--page-accent": hueColorVar(pageAccentHue.value) } as Record<string, string>)
+    : undefined,
+);
 const pageError = ref<string>();
 const ready = ref(false);
 
@@ -2422,12 +2437,13 @@ function onModeKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="page-view" ref="pageView">
+  <div class="page-view" ref="pageView" :style="pageAccentStyle">
     <div class="page-view__toolbar" data-tauri-drag-region="deep">
       <div class="page-view__toolbar-main">
         <div class="page-view__toolbar-main-left">
           <slot name="nav-toggle" />
           <slot name="scope" />
+          <!-- <span v-if="pageAccentHue" class="page-view__flair" aria-hidden="true" /> -->
           <UiTruncatedText class="page-view__title" :text="meta?.title ?? pageId" />
           <span v-if="pagePresence.length" class="page-view__presence">
             <PresenceAvatars :peers="pagePresence" mode="page" @select-peer="selectPresencePeer" />
@@ -2919,6 +2935,14 @@ function onModeKeydown(event: KeyboardEvent) {
   min-width: 0;
   font-size: var(--text-xl);
   font-weight: 600;
+}
+
+.page-view__flair {
+  flex: none;
+  width: 3px;
+  height: 1.35rem;
+  background: var(--page-accent);
+  border-radius: var(--radius-full);
 }
 
 .page-view__presence {

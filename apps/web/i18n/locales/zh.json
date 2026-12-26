@@ -763,6 +763,8 @@
     "label": "分类名称",
     "removeConfirm": "删除分类“{name}”？页面会保留但变为未分类。",
     "removeAria": "删除分类 {name}",
+    "colorAria": "{name} 的颜色",
+    "autoColor": "自动",
     "none": "还没有分类。"
   },
   "packages": {

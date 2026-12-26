@@ -76,4 +76,22 @@ describe("workspace change subscriptions", () => {
     await store.updatePageCategory(page.id, null);
     expect(store.getPage(page.id)?.categoryId).toBeNull();
   });
+
+  it("stores optional category hue tokens", async () => {
+    const store = await WorkspaceStore.open(new MemoryBackend(), "category-color-test");
+    const category = await store.addCategory("Journal");
+
+    await store.setCategoryColor(category.id, "violet");
+    expect(store.listCategories().find((entry) => entry.id === category.id)?.color).toBe("violet");
+
+    await store.setCategoryColor(category.id, null);
+    expect(store.listCategories().find((entry) => entry.id === category.id)?.color).toBeUndefined();
+
+    await expect(store.setCategoryColor(category.id, "pink" as never)).rejects.toThrow(
+      /Unknown category color/,
+    );
+    await expect(store.setCategoryColor(category.id, "cyan" as never)).rejects.toThrow(
+      /Unknown category color/,
+    );
+  });
 });

@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import type { WorkspaceStore } from "@typbase/storage";
+import type { Category, CategoryHue } from "@typbase/typing";
+
+import { CATEGORY_HUES } from "@typbase/typing";
+
+import { categoryHue, hueColorVar } from "~/lib/categoryAccent";
 
 const props = defineProps<{
   store: WorkspaceStore;
@@ -46,6 +51,27 @@ async function remove(id: string) {
   await props.store.removeCategory(id);
 }
 
+function swatchColor(category: Category): string {
+  return hueColorVar(categoryHue(category.id, category.color));
+}
+
+function autoSwatchColor(category: Category): string {
+  return hueColorVar(categoryHue(category.id));
+}
+
+function hueLabel(hue: CategoryHue): string {
+  return hue.charAt(0).toUpperCase() + hue.slice(1);
+}
+
+async function setColor(category: Category, color: CategoryHue | null) {
+  error.value = undefined;
+  try {
+    await props.store.setCategoryColor(category.id, color);
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : String(reason);
+  }
+}
+
 /** Moves one category a slot, which rewrites the group order in the sidebar. */
 function move(index: number, delta: -1 | 1): void {
   const ids = categories.value.map((category) => category.id);
@@ -71,7 +97,39 @@ function move(index: number, delta: -1 | 1): void {
 
     <ul class="category-list">
       <li v-for="(category, index) in categories" :key="category.id" class="category-list__row">
-        <span>{{ category.name }}</span>
+        <UiMenu>
+          <template #trigger>
+            <button
+              type="button"
+              class="category-list__swatch"
+              :style="{ background: swatchColor(category) }"
+              :aria-label="$t('categories.colorAria', { name: category.name })"
+              :title="$t('categories.colorAria', { name: category.name })"
+            />
+          </template>
+          <UiMenuItem :checked="!category.color" @select="setColor(category, null)">
+            <span
+              class="category-list__swatch-dot"
+              :style="{ background: autoSwatchColor(category) }"
+              aria-hidden="true"
+            />
+            {{ $t("categories.autoColor") }}
+          </UiMenuItem>
+          <UiMenuItem
+            v-for="hue in CATEGORY_HUES"
+            :key="hue"
+            :checked="category.color === hue"
+            @select="setColor(category, hue)"
+          >
+            <span
+              class="category-list__swatch-dot"
+              :style="{ background: hueColorVar(hue) }"
+              aria-hidden="true"
+            />
+            {{ hueLabel(hue) }}
+          </UiMenuItem>
+        </UiMenu>
+        <span class="category-list__name">{{ category.name }}</span>
         <span class="category-list__count">{{ categoryCounts.get(category.id) ?? 0 }}</span>
         <UiIconButton
           icon="keyboard_double_arrow_up"
@@ -138,6 +196,40 @@ function move(index: number, delta: -1 | 1): void {
 
 .category-list__row:hover {
   background: var(--color-surface-2);
+}
+
+.category-list__swatch {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-text) 26%, transparent);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.category-list__swatch:hover {
+  filter: brightness(1.08);
+}
+
+.category-list__swatch:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.category-list__swatch-dot {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-text) 26%, transparent);
+  border-radius: var(--radius-full);
+}
+
+.category-list__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .category-list__count {

@@ -763,6 +763,8 @@
     "label": "Kategoriename",
     "removeConfirm": "Kategorie \"{name}\" löschen? Seiten bleiben bestehen, werden aber ohne Kategorie geführt.",
     "removeAria": "Kategorie {name} löschen",
+    "colorAria": "Farbe für {name}",
+    "autoColor": "Automatisch",
     "none": "Noch keine Kategorien."
   },
   "packages": {

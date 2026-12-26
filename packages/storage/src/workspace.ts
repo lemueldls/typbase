@@ -1,6 +1,7 @@
 import type {
   AssetMeta,
   Category,
+  CategoryHue,
   ChatMessage,
   ChatThread,
   PageKind,
@@ -20,6 +21,7 @@ import {
   derivedPagePath,
   isBackdropIntensity,
   isBackdropPattern,
+  isCategoryHue,
   normalizePagePath,
   RESERVED_PAGE_ROOTS,
   resolvePagePathRef,
@@ -1532,7 +1534,9 @@ export class WorkspaceStore {
     return (this.doc.getList("categories").toJSON() as Category[])
       .map((category, index) => ({ category, index }))
       .sort((a, b) => (a.category.order ?? a.index) - (b.category.order ?? b.index))
-      .map((entry) => entry.category);
+      .map(({ category }) =>
+        isCategoryHue(category.color) ? category : { ...category, color: undefined },
+      );
   }
 
   /** Writes a manual order. Callers pass every category id in its new order. */
@@ -1567,6 +1571,23 @@ export class WorkspaceStore {
     this.doc.commit();
 
     return category;
+  }
+
+  /** Sets or clears a category's palette hue token. Null derives from the id. */
+  async setCategoryColor(id: string, color: CategoryHue | null): Promise<void> {
+    this.assertWritable();
+    if (color !== null && !isCategoryHue(color)) {
+      throw new Error(`Unknown category color "${String(color)}"`);
+    }
+
+    const list = this.doc.getList("categories");
+    const index = (list.toJSON() as Category[]).findIndex((category) => category.id === id);
+    const map = index < 0 ? undefined : (list.get(index) as LoroMap | undefined);
+    if (!map) return;
+
+    if (color === null) map.delete("color");
+    else map.set("color", color);
+    this.doc.commit();
   }
 
   async removeCategory(id: string): Promise<void> {

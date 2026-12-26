@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { PagePathMovePreview, WorkspaceStore } from "@typbase/storage";
-import type { PageMeta, SiteVisibility } from "@typbase/typing";
+import type { Category, PageMeta, SiteVisibility } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
 
 import { pagePathError } from "@typbase/typing";
 
 import type { PresenceViewer } from "~/lib/presence";
 
+import { categoryHue, hueColorVar } from "~/lib/categoryAccent";
 import { dailyDate, recentDailyNotes } from "~/lib/dailyNav";
 import { todayISO } from "~/lib/format";
 import { movePagePath, previewPagePathMove } from "~/lib/pagePathMove";
@@ -113,6 +114,10 @@ const todayPage = computed(() =>
 const recentDays = computed(() =>
   recentDailyNotes(pages.value, todayISO(), 3, highlightedPageId.value),
 );
+
+function categoryAccent(category: Category): string {
+  return hueColorVar(categoryHue(category.id, category.color));
+}
 
 function dayLabel(page: PageMeta): string {
   const iso = dailyDate(page.path);
@@ -522,6 +527,11 @@ function onCreated(page: PageMeta) {
                 @pointerdown="startCategoryDrag($event, category.id)"
               >
                 <!-- <MsIcon name="drag_indicator" :size="16" class="sidebar__group-grip" /> -->
+                <span
+                  class="sidebar__accent-line"
+                  :style="{ background: categoryAccent(category) }"
+                  aria-hidden="true"
+                />
                 {{ category.name }}
               </span>
               <ul class="sidebar__list" :data-drag-list="`category:${category.id}`">
@@ -955,6 +965,19 @@ function onCreated(page: PageMeta) {
     position: static;
     background: transparent;
   }
+}
+
+.sidebar__section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.sidebar__accent-line {
+  flex: none;
+  width: 2px;
+  height: 0.8rem;
+  border-radius: var(--radius-full);
 }
 
 .sidebar__section-actions {
