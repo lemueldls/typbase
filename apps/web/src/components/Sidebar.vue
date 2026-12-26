@@ -448,7 +448,8 @@ function onCreated(page: PageMeta) {
           </div>
         </div>
 
-        <!-- <button
+        <div class="sidebar__section-body">
+          <!-- <button
           v-if="settings.homePageId"
           type="button"
           class="sidebar__row sidebar__row--home"
@@ -458,75 +459,12 @@ function onCreated(page: PageMeta) {
           {{ $t("sidebar.home") }}
         </button> -->
 
-        <div v-if="pagesForCategory(null).length" class="sidebar__group">
-          <!-- <span class="sidebar__group-title">{{ $t("sidebar.general") }}</span> -->
-          <ul class="sidebar__list" data-drag-list="general">
-            <template v-for="(page, pageIndex) in pagesForCategory(null)" :key="page.id">
-              <li
-                v-if="pageGapAt('general', pageIndex)"
-                class="sidebar__placeholder"
-                data-drag-gap
-                :style="pageGapStyle"
-                aria-hidden="true"
-              />
-              <SidebarPageRow
-                :page="page"
-                :categories="categories"
-                :current="page.id === highlightedPageId"
-                :home="settings.homePageId === page.id"
-                :first="pageIndex === 0"
-                :last="pageIndex === pagesForCategory(null).length - 1"
-                :dragging="draggingPage === page.id"
-                :site-visibility="siteVisibility(page)"
-                :read-only="store.readOnly"
-                :presence="pagePeers(page.id)"
-                @select="selectPage(page)"
-                @rename="askRename(page)"
-                @edit-details="askDetails(page)"
-                @set-home="setHome(page)"
-                @set-category="(id) => setCategory(page, id)"
-                @set-site-visibility="(value) => setSiteVisibility(page, value)"
-                @convert="(kind) => convertPage(page, kind)"
-                @remove="askRemove(page)"
-                @move="(delta) => movePage(page, delta)"
-                @drag-start="(event) => startPageDrag(event, page)"
-              />
-            </template>
-            <li
-              v-if="pageGapAt('general', pagesForCategory(null).length)"
-              class="sidebar__placeholder"
-              data-drag-gap
-              :style="pageGapStyle"
-              aria-hidden="true"
-            />
-          </ul>
-        </div>
-
-        <template v-for="(category, index) in categories" :key="category.id">
-          <div
-            v-if="categoryGapIndex === index"
-            class="sidebar__placeholder"
-            data-drag-gap
-            :style="categoryGapStyle"
-            aria-hidden="true"
-          />
-
-          <div
-            class="sidebar__group"
-            data-drag-group
-            :class="{ 'sidebar__group--drag': draggingCategory === category.id }"
-          >
-            <span
-              class="sidebar__group-title"
-              @pointerdown="startCategoryDrag($event, category.id)"
-            >
-              <!-- <MsIcon name="drag_indicator" :size="16" class="sidebar__group-grip" /> -->
-              {{ category.name }}
-            </span>
-            <ul class="sidebar__list" :data-drag-list="`category:${category.id}`">
-              <template v-for="(page, pageIndex) in pagesForCategory(category.id)" :key="page.id">
+          <div v-if="pagesForCategory(null).length" class="sidebar__group">
+            <!-- <span class="sidebar__group-title">{{ $t("sidebar.general") }}</span> -->
+            <ul class="sidebar__list" data-drag-list="general">
+              <template v-for="(page, pageIndex) in pagesForCategory(null)" :key="page.id">
                 <li
-                  v-if="pageGapAt(`category:${category.id}`, pageIndex)"
+                  v-if="pageGapAt('general', pageIndex)"
                   class="sidebar__placeholder"
                   data-drag-gap
                   :style="pageGapStyle"
@@ -538,7 +476,7 @@ function onCreated(page: PageMeta) {
                   :current="page.id === highlightedPageId"
                   :home="settings.homePageId === page.id"
                   :first="pageIndex === 0"
-                  :last="pageIndex === pagesForCategory(category.id).length - 1"
+                  :last="pageIndex === pagesForCategory(null).length - 1"
                   :dragging="draggingPage === page.id"
                   :site-visibility="siteVisibility(page)"
                   :read-only="store.readOnly"
@@ -556,7 +494,7 @@ function onCreated(page: PageMeta) {
                 />
               </template>
               <li
-                v-if="pageGapAt(`category:${category.id}`, pagesForCategory(category.id).length)"
+                v-if="pageGapAt('general', pagesForCategory(null).length)"
                 class="sidebar__placeholder"
                 data-drag-gap
                 :style="pageGapStyle"
@@ -564,21 +502,85 @@ function onCreated(page: PageMeta) {
               />
             </ul>
           </div>
+
+          <template v-for="(category, index) in categories" :key="category.id">
+            <div
+              v-if="categoryGapIndex === index"
+              class="sidebar__placeholder"
+              data-drag-gap
+              :style="categoryGapStyle"
+              aria-hidden="true"
+            />
+
+            <div
+              class="sidebar__group"
+              data-drag-group
+              :class="{ 'sidebar__group--drag': draggingCategory === category.id }"
+            >
+              <span
+                class="sidebar__group-title"
+                @pointerdown="startCategoryDrag($event, category.id)"
+              >
+                <!-- <MsIcon name="drag_indicator" :size="16" class="sidebar__group-grip" /> -->
+                {{ category.name }}
+              </span>
+              <ul class="sidebar__list" :data-drag-list="`category:${category.id}`">
+                <template v-for="(page, pageIndex) in pagesForCategory(category.id)" :key="page.id">
+                  <li
+                    v-if="pageGapAt(`category:${category.id}`, pageIndex)"
+                    class="sidebar__placeholder"
+                    data-drag-gap
+                    :style="pageGapStyle"
+                    aria-hidden="true"
+                  />
+                  <SidebarPageRow
+                    :page="page"
+                    :categories="categories"
+                    :current="page.id === highlightedPageId"
+                    :home="settings.homePageId === page.id"
+                    :first="pageIndex === 0"
+                    :last="pageIndex === pagesForCategory(category.id).length - 1"
+                    :dragging="draggingPage === page.id"
+                    :site-visibility="siteVisibility(page)"
+                    :read-only="store.readOnly"
+                    :presence="pagePeers(page.id)"
+                    @select="selectPage(page)"
+                    @rename="askRename(page)"
+                    @edit-details="askDetails(page)"
+                    @set-home="setHome(page)"
+                    @set-category="(id) => setCategory(page, id)"
+                    @set-site-visibility="(value) => setSiteVisibility(page, value)"
+                    @convert="(kind) => convertPage(page, kind)"
+                    @remove="askRemove(page)"
+                    @move="(delta) => movePage(page, delta)"
+                    @drag-start="(event) => startPageDrag(event, page)"
+                  />
+                </template>
+                <li
+                  v-if="pageGapAt(`category:${category.id}`, pagesForCategory(category.id).length)"
+                  class="sidebar__placeholder"
+                  data-drag-gap
+                  :style="pageGapStyle"
+                  aria-hidden="true"
+                />
+              </ul>
+            </div>
+            <div
+              v-if="draggingCategory === category.id && categoryGapIndex !== index"
+              class="sidebar__group-seat"
+              aria-hidden="true"
+            />
+          </template>
           <div
-            v-if="draggingCategory === category.id && categoryGapIndex !== index"
-            class="sidebar__group-seat"
+            v-if="categoryGapIndex === categories.length"
+            class="sidebar__placeholder"
+            data-drag-gap
+            :style="categoryGapStyle"
             aria-hidden="true"
           />
-        </template>
-        <div
-          v-if="categoryGapIndex === categories.length"
-          class="sidebar__placeholder"
-          data-drag-gap
-          :style="categoryGapStyle"
-          aria-hidden="true"
-        />
 
-        <p v-if="pages.length === 0" class="sidebar__empty">{{ $t("sidebar.noPages") }}</p>
+          <p v-if="pages.length === 0" class="sidebar__empty">{{ $t("sidebar.noPages") }}</p>
+        </div>
       </div>
 
       <div class="sidebar__section sidebar__section--daily">
@@ -591,103 +593,108 @@ function onCreated(page: PageMeta) {
           </div>
         </div>
 
-        <ul class="sidebar__list">
-          <li
-            class="sidebar__item"
-            :class="{ 'sidebar__item--active': todayPage && todayPage.id === highlightedPageId }"
-          >
-            <button
-              type="button"
-              class="sidebar__row sidebar__row--today"
-              :aria-current="todayPage && todayPage.id === highlightedPageId ? 'page' : undefined"
-              @click="openToday"
+        <div class="sidebar__section-body">
+          <ul class="sidebar__list">
+            <li
+              class="sidebar__item"
+              :class="{ 'sidebar__item--active': todayPage && todayPage.id === highlightedPageId }"
             >
-              <MsIcon name="calendar_today" :size="20" />
-              {{ $t("sidebar.today") }}
-              <span
-                v-if="todayPage && pagePeers(todayPage.id).length"
-                class="sidebar__row-presence"
-                :title="presenceTitle(pagePeers(todayPage.id))"
+              <button
+                type="button"
+                class="sidebar__row sidebar__row--today"
+                :aria-current="todayPage && todayPage.id === highlightedPageId ? 'page' : undefined"
+                @click="openToday"
               >
-                <PresenceAvatar
-                  v-for="viewer in pagePeers(todayPage.id).slice(0, 2)"
-                  :key="viewer.peer"
-                  :name="viewer.name"
-                  :color="viewer.color"
-                  :avatar="viewer.avatar"
-                  size="xs"
-                />
-                <span v-if="pagePeers(todayPage.id).length > 2" class="sidebar__row-presence-more">
-                  +{{ pagePeers(todayPage.id).length - 2 }}
+                <MsIcon name="calendar_today" :size="20" />
+                {{ $t("sidebar.today") }}
+                <span
+                  v-if="todayPage && pagePeers(todayPage.id).length"
+                  class="sidebar__row-presence"
+                  :title="presenceTitle(pagePeers(todayPage.id))"
+                >
+                  <PresenceAvatar
+                    v-for="viewer in pagePeers(todayPage.id).slice(0, 2)"
+                    :key="viewer.peer"
+                    :name="viewer.name"
+                    :color="viewer.color"
+                    :avatar="viewer.avatar"
+                    size="xs"
+                  />
+                  <span
+                    v-if="pagePeers(todayPage.id).length > 2"
+                    class="sidebar__row-presence-more"
+                  >
+                    +{{ pagePeers(todayPage.id).length - 2 }}
+                  </span>
                 </span>
-              </span>
-            </button>
-            <UiMenu v-if="todayPage">
-              <template #trigger>
-                <UiIconButton
-                  icon="more_vert"
-                  :size="20"
-                  :label="t('sidebar.actions', { title: todayPage.title })"
-                  variant="ghost"
-                  class="button--tiny sidebar__row-more"
-                />
-              </template>
-              <UiMenuItem danger icon="delete" @select="askRemove(todayPage)">
-                {{ $t("sidebar.delete") }}
-              </UiMenuItem>
-            </UiMenu>
-          </li>
+              </button>
+              <UiMenu v-if="todayPage">
+                <template #trigger>
+                  <UiIconButton
+                    icon="more_vert"
+                    :size="20"
+                    :label="t('sidebar.actions', { title: todayPage.title })"
+                    variant="ghost"
+                    class="button--tiny sidebar__row-more"
+                  />
+                </template>
+                <UiMenuItem danger icon="delete" @select="askRemove(todayPage)">
+                  {{ $t("sidebar.delete") }}
+                </UiMenuItem>
+              </UiMenu>
+            </li>
 
-          <!-- Day notes, most recent first. Tapping opens the note. The Today
+            <!-- Day notes, most recent first. Tapping opens the note. The Today
              row above creates today's lazily on first tap. -->
-          <li
-            v-for="day in recentDays"
-            :key="day.id"
-            class="sidebar__item"
-            :class="{ 'sidebar__item--active': day.id === highlightedPageId }"
-          >
-            <button
-              type="button"
-              class="sidebar__row"
-              :aria-current="day.id === highlightedPageId ? 'page' : undefined"
-              @click="emit('select', day.id)"
+            <li
+              v-for="day in recentDays"
+              :key="day.id"
+              class="sidebar__item"
+              :class="{ 'sidebar__item--active': day.id === highlightedPageId }"
             >
-              <MsIcon name="event_note" :size="20" />
-              <UiTruncatedText class="sidebar__day-label" :text="dayLabel(day)" />
-              <span
-                v-if="pagePeers(day.id).length"
-                class="sidebar__row-presence"
-                :title="presenceTitle(pagePeers(day.id))"
+              <button
+                type="button"
+                class="sidebar__row"
+                :aria-current="day.id === highlightedPageId ? 'page' : undefined"
+                @click="emit('select', day.id)"
               >
-                <PresenceAvatar
-                  v-for="viewer in pagePeers(day.id).slice(0, 2)"
-                  :key="viewer.peer"
-                  :name="viewer.name"
-                  :color="viewer.color"
-                  :avatar="viewer.avatar"
-                  size="xs"
-                />
-                <span v-if="pagePeers(day.id).length > 2" class="sidebar__row-presence-more">
-                  +{{ pagePeers(day.id).length - 2 }}
+                <MsIcon name="event_note" :size="20" />
+                <UiTruncatedText class="sidebar__day-label" :text="dayLabel(day)" />
+                <span
+                  v-if="pagePeers(day.id).length"
+                  class="sidebar__row-presence"
+                  :title="presenceTitle(pagePeers(day.id))"
+                >
+                  <PresenceAvatar
+                    v-for="viewer in pagePeers(day.id).slice(0, 2)"
+                    :key="viewer.peer"
+                    :name="viewer.name"
+                    :color="viewer.color"
+                    :avatar="viewer.avatar"
+                    size="xs"
+                  />
+                  <span v-if="pagePeers(day.id).length > 2" class="sidebar__row-presence-more">
+                    +{{ pagePeers(day.id).length - 2 }}
+                  </span>
                 </span>
-              </span>
-            </button>
-            <UiMenu>
-              <template #trigger>
-                <UiIconButton
-                  icon="more_vert"
-                  :size="20"
-                  :label="t('sidebar.actions', { title: day.title })"
-                  variant="ghost"
-                  class="button--tiny sidebar__row-more"
-                />
-              </template>
-              <UiMenuItem danger icon="delete" @select="askRemove(day)">
-                {{ $t("sidebar.delete") }}
-              </UiMenuItem>
-            </UiMenu>
-          </li>
-        </ul>
+              </button>
+              <UiMenu>
+                <template #trigger>
+                  <UiIconButton
+                    icon="more_vert"
+                    :size="20"
+                    :label="t('sidebar.actions', { title: day.title })"
+                    variant="ghost"
+                    class="button--tiny sidebar__row-more"
+                  />
+                </template>
+                <UiMenuItem danger icon="delete" @select="askRemove(day)">
+                  {{ $t("sidebar.delete") }}
+                </UiMenuItem>
+              </UiMenu>
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div class="sidebar__section sidebar__section--plugins">
@@ -884,6 +891,12 @@ function onCreated(page: PageMeta) {
   border-top: 1px solid var(--color-border);
 }
 
+.sidebar__section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
 /* Desktop gives each section its own scroll area: Daily and Plugins cap at
    40% (so Pages keeps at least 20%) and Pages takes the rest. Mobile keeps
    one column scroll for the whole sidebar, with the headers stacking as they
@@ -895,6 +908,13 @@ function onCreated(page: PageMeta) {
   }
 
   .sidebar__section {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sidebar__section-body {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
   }
 
@@ -926,6 +946,15 @@ function onCreated(page: PageMeta) {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-text-secondary);
+}
+
+/* Desktop scrolls the body under a fixed title, so the title needs no fill
+   and the backdrop texture stays continuous through the sidebar. */
+@media (min-width: 48.0625rem) {
+  .sidebar__section-title {
+    position: static;
+    background: transparent;
+  }
 }
 
 .sidebar__section-actions {

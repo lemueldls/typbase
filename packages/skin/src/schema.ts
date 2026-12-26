@@ -1,4 +1,5 @@
 import type {
+  BackdropSettings,
   CustomThemePalettes,
   ThemePaletteTokens,
   UiDensity,
@@ -7,8 +8,16 @@ import type {
   WorkspaceSettings,
 } from "@typbase/typing";
 
-import { THEME_PALETTE_TOKEN_KEYS } from "@typbase/typing";
+import {
+  BACKDROP_INTENSITIES,
+  BACKDROP_PATTERNS,
+  DEFAULT_BACKDROP,
+  isBackdropIntensity,
+  isBackdropPattern,
+  THEME_PALETTE_TOKEN_KEYS,
+} from "@typbase/typing";
 
+import { backdropCssVars } from "./backdrop";
 import {
   contrastRatio,
   isRenderableColor,
@@ -54,6 +63,8 @@ export interface Skin {
   palette: CustomThemePalettes;
   geometry: SkinGeometry;
   typography: SkinTypography;
+  /** Desktop backdrop texture. Skins written before patterns default to none. */
+  backdrop: BackdropSettings;
 }
 
 export interface ThemeFile {
@@ -86,8 +97,9 @@ export interface ValidationResult<T> {
   warnings: ContrastWarning[];
 }
 
-const SKIN_KEYS = ["schema", "palette", "geometry", "typography"] as const;
+const SKIN_KEYS = ["schema", "palette", "geometry", "typography", "backdrop"] as const;
 const GEOMETRY_KEYS = ["size", "density", "radius"] as const;
+const BACKDROP_KEYS = ["pattern", "intensity"] as const;
 const TYPOGRAPHY_KEYS = [
   "font",
   "mathFont",
@@ -303,6 +315,40 @@ function typographyValue(
   return { font, mathFont, codeFont, textSize, ligatures, kerning };
 }
 
+function backdropValue(
+  value: unknown,
+  path: string,
+  errors: ValidationIssue[],
+): BackdropSettings | null {
+  if (value === undefined) return { ...DEFAULT_BACKDROP };
+  if (!isRecord(value)) {
+    errors.push({ path, message: "must be an object" });
+
+    return null;
+  }
+
+  unknownKeys(value, BACKDROP_KEYS, path, errors);
+  const pattern = value.pattern;
+  const intensity = value.intensity;
+  const patternOk = isBackdropPattern(pattern);
+  const intensityOk = isBackdropIntensity(intensity);
+  if (!patternOk) {
+    errors.push({
+      path: `${path}.pattern`,
+      message: `must be one of ${BACKDROP_PATTERNS.join(", ")}`,
+    });
+  }
+  if (!intensityOk) {
+    errors.push({
+      path: `${path}.intensity`,
+      message: `must be one of ${BACKDROP_INTENSITIES.join(", ")}`,
+    });
+  }
+  if (!patternOk || !intensityOk) return null;
+
+  return { pattern, intensity };
+}
+
 function contrastWarningsFor(palette: ThemePaletteTokens, path: string): ContrastWarning[] {
   const warnings: ContrastWarning[] = [];
   const check = (name: string, foreground: string, background: string, minimum: number) => {
@@ -362,8 +408,9 @@ export function validateSkin(raw: unknown): ValidationResult<Skin> {
 
   const geometry = geometryValue(raw.geometry, "geometry", errors);
   const typography = typographyValue(raw.typography, "typography", errors);
+  const backdrop = backdropValue(raw.backdrop, "backdrop", errors);
 
-  if (errors.length || !palette || !geometry || !typography) {
+  if (errors.length || !palette || !geometry || !typography || !backdrop) {
     return { ok: false, value: null, errors, warnings };
   }
 
@@ -374,6 +421,7 @@ export function validateSkin(raw: unknown): ValidationResult<Skin> {
       palette,
       geometry,
       typography,
+      backdrop,
     },
     errors,
     warnings,
@@ -587,6 +635,7 @@ export function backdropFor(
  */
 export function skinToCssVars(skin: Skin, mode: "light" | "dark"): Record<string, string> {
   const vars = paletteCssVars(skin.palette[mode]);
+  Object.assign(vars, backdropCssVars(skin.backdrop));
 
   const stacks = fontStacks(skin.typography);
   vars["--font-sans"] = stacks.sans;
@@ -622,6 +671,7 @@ export function settingsFromSkin(
       ligatures: skin.typography.ligatures,
       kerning: skin.typography.kerning,
     },
+    backdrop: skin.backdrop,
     themeProvenance: {
       source: provenance?.source ?? null,
       version: provenance?.version ?? null,
@@ -650,5 +700,6 @@ export function skinFromSettings(settings: WorkspaceSettings, palettes: CustomTh
       ligatures: settings.typography.ligatures,
       kerning: settings.typography.kerning,
     },
+    backdrop: settings.backdrop ?? DEFAULT_BACKDROP,
   };
 }

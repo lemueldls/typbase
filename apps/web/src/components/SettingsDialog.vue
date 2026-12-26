@@ -3,6 +3,8 @@ import type { WorkspaceStore } from "@typbase/storage";
 import type {
   AiProviderSettings,
   AiSettings,
+  BackdropIntensity,
+  BackdropPattern,
   CustomThemePalettes,
   EditorContentWidth,
   EditorRenderer,
@@ -18,8 +20,10 @@ import type {
 } from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
 
+import { backdropCssVars } from "@typbase/skin";
 import { isTauri } from "@typbase/storage";
 import {
+  BACKDROP_PATTERNS,
   DEFAULT_SETTINGS,
   DEFAULT_THEME_PROVENANCE,
   THEME_PALETTE_TOKEN_KEYS,
@@ -254,6 +258,7 @@ function resetAppearance(): void {
     codeFont: DEFAULT_SETTINGS.codeFont,
     textSize: DEFAULT_SETTINGS.textSize,
     typography: DEFAULT_SETTINGS.typography,
+    backdrop: DEFAULT_SETTINGS.backdrop,
     themeProvenance: DEFAULT_THEME_PROVENANCE,
   });
   applyStoreTheme(props.store);
@@ -293,7 +298,8 @@ const tabs: Array<{ id: SettingsTab; icon: MaterialSymbol; label: string; keywor
     id: "appearance",
     icon: "palette",
     label: "settings.tabAppearance",
-    keywords: "theme color colors dark light palette size density radius",
+    keywords:
+      "theme color colors dark light palette size density radius backdrop texture pattern grain dots grid hatch contour",
   },
   {
     id: "editor",
@@ -650,6 +656,48 @@ const themeMode = computed({
     props.store.updateSettings({ theme: mode as ThemeMode });
     applyStoreTheme(props.store);
     bumpRenderRevision();
+  },
+});
+
+const BACKDROP_LABEL_KEYS: Record<BackdropPattern, string> = {
+  none: "settings.backdropPatternNone",
+  grain: "settings.backdropPatternGrain",
+  dots: "settings.backdropPatternDots",
+  grid: "settings.backdropPatternGrid",
+  hatch: "settings.backdropPatternHatch",
+  contour: "settings.backdropPatternContour",
+};
+
+const backdrop = computed(() => settings.value.backdrop ?? DEFAULT_SETTINGS.backdrop);
+
+const backdropPatternOptions = computed(() =>
+  BACKDROP_PATTERNS.map((pattern) => ({
+    id: pattern,
+    label: t(BACKDROP_LABEL_KEYS[pattern]),
+    vars: backdropCssVars({ pattern, intensity: backdrop.value.intensity }),
+  })),
+);
+
+function selectBackdrop(pattern: BackdropPattern): void {
+  if (backdrop.value.pattern === pattern) return;
+  props.store.updateSettings({ backdrop: { ...backdrop.value, pattern } });
+  markThemeModified();
+  applyStoreTheme(props.store);
+}
+
+const backdropIntensityOptions = computed<SelectOption<BackdropIntensity>[]>(() => [
+  { value: "subtle", label: t("settings.backdropIntensitySubtle") },
+  { value: "medium", label: t("settings.backdropIntensityMedium") },
+  { value: "strong", label: t("settings.backdropIntensityStrong") },
+]);
+
+const backdropIntensity = computed<BackdropIntensity>({
+  get: () => backdrop.value.intensity,
+  set: (value) => {
+    if (backdrop.value.intensity === value) return;
+    props.store.updateSettings({ backdrop: { ...backdrop.value, intensity: value } });
+    markThemeModified();
+    applyStoreTheme(props.store);
   },
 });
 
@@ -1546,6 +1594,55 @@ async function renameWorkspace(event: Event) {
                   v-model="themeMode"
                   :options="themeModeOptions"
                   :label="$t('settings.themeMode')"
+                />
+              </SettingsRow>
+
+              <SettingsRow
+                :label="$t('settings.backdrop')"
+                :hint="$t('settings.backdropHint')"
+                anchor="backdrop"
+                stacked
+              >
+                <div
+                  class="backdrop-grid"
+                  role="group"
+                  :aria-label="$t('settings.backdropPattern')"
+                >
+                  <button
+                    v-for="option in backdropPatternOptions"
+                    :key="option.id"
+                    type="button"
+                    :aria-pressed="backdrop.pattern === option.id"
+                    class="backdrop-card"
+                    :class="{ 'backdrop-card--active': backdrop.pattern === option.id }"
+                    @click="selectBackdrop(option.id)"
+                  >
+                    <span class="backdrop-card__swatch" :style="option.vars">
+                      <span class="backdrop-card__texture" aria-hidden="true" />
+                    </span>
+                    <span class="backdrop-card__footer">
+                      <span class="backdrop-card__label">{{ option.label }}</span>
+                      <MsIcon
+                        v-if="backdrop.pattern === option.id"
+                        class="backdrop-card__check"
+                        name="check"
+                        :size="16"
+                      />
+                    </span>
+                  </button>
+                </div>
+              </SettingsRow>
+
+              <SettingsRow
+                v-if="backdrop.pattern !== 'none'"
+                :label="$t('settings.backdropIntensity')"
+                :hint="$t('settings.backdropIntensityHint')"
+                anchor="backdrop-intensity"
+              >
+                <UiSelect
+                  v-model="backdropIntensity"
+                  :options="backdropIntensityOptions"
+                  :label="$t('settings.backdropIntensity')"
                 />
               </SettingsRow>
 
@@ -2626,9 +2723,79 @@ async function renameWorkspace(event: Event) {
   color: var(--color-accent);
 }
 
-/* Custom palette editor: one row per token with a color swatch, name, and
-   value field. ColorSwatch paints through --reka-color-swatch-color, and the
-   checkerboard below it shows through translucent values. */
+.backdrop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--space-1-5);
+}
+
+.backdrop-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.backdrop-card:hover {
+  border-color: var(--color-border-strong);
+}
+
+.backdrop-card--active {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.backdrop-card__swatch {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--color-backdrop);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+}
+
+.backdrop-card__texture {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-text);
+  opacity: var(--backdrop-opacity, 0);
+  -webkit-mask-image: var(--backdrop-mask, none);
+  mask-image: var(--backdrop-mask, none);
+  -webkit-mask-size: var(--backdrop-mask-size, auto);
+  mask-size: var(--backdrop-mask-size, auto);
+}
+
+.backdrop-card__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-0-5);
+}
+
+.backdrop-card__label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backdrop-card__check {
+  flex: none;
+  color: var(--color-accent);
+}
+
 .palette-mode {
   display: flex;
   justify-content: flex-end;

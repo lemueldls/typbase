@@ -462,6 +462,35 @@ export const DEFAULT_THEME_PROVENANCE: ThemeProvenance = {
   modified: false,
 };
 
+/** Backdrop pattern ids. `none` leaves the flat backdrop color. */
+export const BACKDROP_PATTERNS = ["none", "grain", "dots", "grid", "hatch", "contour"] as const;
+
+export type BackdropPattern = (typeof BACKDROP_PATTERNS)[number];
+
+/** Backdrop pattern strength presets. */
+export const BACKDROP_INTENSITIES = ["subtle", "medium", "strong"] as const;
+
+export type BackdropIntensity = (typeof BACKDROP_INTENSITIES)[number];
+
+/** Desktop backdrop texture painted behind the app panels. */
+export interface BackdropSettings {
+  pattern: BackdropPattern;
+  intensity: BackdropIntensity;
+}
+
+export const DEFAULT_BACKDROP: BackdropSettings = {
+  pattern: "none",
+  intensity: "medium",
+};
+
+export function isBackdropPattern(value: unknown): value is BackdropPattern {
+  return typeof value === "string" && (BACKDROP_PATTERNS as readonly string[]).includes(value);
+}
+
+export function isBackdropIntensity(value: unknown): value is BackdropIntensity {
+  return typeof value === "string" && (BACKDROP_INTENSITIES as readonly string[]).includes(value);
+}
+
 /** Workspace settings stored in the workspace doc's `settings` map. */
 /** A Typst package installed in the workspace, synced with the settings. */
 export interface InstalledPackage {
@@ -545,6 +574,8 @@ export interface WorkspaceSettings {
   uiSize: UiSize;
   uiDensity: UiDensity;
   uiRadius: UiRadius;
+  /** Desktop backdrop texture. */
+  backdrop: BackdropSettings;
   /**
    * Universe packages the workspace depends on. The spec list syncs with the
    * workspace. The tarballs stay in a device-local cache and are re-fetched
@@ -629,6 +660,7 @@ export const DEFAULT_SETTINGS: WorkspaceSettings = {
   uiSize: "default",
   uiDensity: "default",
   uiRadius: "default",
+  backdrop: DEFAULT_BACKDROP,
   installedPackages: [],
   publish: {
     langs: ["en"],

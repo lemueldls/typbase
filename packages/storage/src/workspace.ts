@@ -18,6 +18,8 @@ import type { LoroDoc, LoroEventBatch, LoroMap, VersionVector } from "loro-crdt"
 import {
   DEFAULT_SETTINGS,
   derivedPagePath,
+  isBackdropIntensity,
+  isBackdropPattern,
   normalizePagePath,
   RESERVED_PAGE_ROOTS,
   resolvePagePathRef,
@@ -914,6 +916,13 @@ export class WorkspaceStore {
       ...DEFAULT_SETTINGS.typography,
       ...decodeSetting<Partial<WorkspaceSettings["typography"]>>(map.get("typography")),
     };
+    const backdrop = decodeSetting<Partial<WorkspaceSettings["backdrop"]>>(map.get("backdrop"));
+    const pattern = backdrop?.pattern;
+    const intensity = backdrop?.intensity;
+    settings.backdrop = {
+      pattern: isBackdropPattern(pattern) ? pattern : DEFAULT_SETTINGS.backdrop.pattern,
+      intensity: isBackdropIntensity(intensity) ? intensity : DEFAULT_SETTINGS.backdrop.intensity,
+    };
     const customFonts = decodeSetting<WorkspaceSettings["customFonts"] | null>(
       map.get("customFonts"),
     );
@@ -980,6 +989,7 @@ export class WorkspaceStore {
       else if (key === "editor") map.set("editor", encodeSetting(value));
       else if (key === "graph") map.set("graph", encodeSetting(value));
       else if (key === "typography") map.set("typography", encodeSetting(value));
+      else if (key === "backdrop") map.set("backdrop", encodeSetting(value));
       else if (key === "themeCustom") map.set("themeCustom", encodeSetting(value));
       else if (key === "themeProvenance") map.set(key, encodeSetting(value));
       else if (

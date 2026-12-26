@@ -1,7 +1,8 @@
 # Themes
 
-A theme is typed data, not code. It changes colors, geometry, and typography
-family names. It cannot include CSS, HTML, fonts, images, or Typst source.
+A theme is typed data, not code. It changes colors, geometry, typography
+family names, and the backdrop pattern. It cannot include CSS, HTML, fonts,
+images, or Typst source.
 
 Themes live on the publisher's PDS. The registry is an optional index. The app
 can apply a theme from its listing URI without the registry.
@@ -14,6 +15,8 @@ can apply a theme from its listing URI without the registry.
 - `palette.light` and `palette.dark`: complete `ThemePaletteTokens` maps.
 - `geometry`: `size`, `density`, `radius`.
 - `typography`: font families, document text size, ligatures, kerning.
+- `backdrop`: desktop backdrop `pattern` and `intensity` (`subtle`, `medium`,
+  `strong`). Skins written before this field default to `none`.
 
 The full palette is explicit, so applying a theme does not depend on the app's
 named-theme registry. `backdrop`, the soft status backgrounds, and `overlay`
@@ -85,7 +88,7 @@ from the publisher's repo and leaves the local skin applied.
 - The app copies the skin into workspace settings. The copy works offline.
 - Provenance is stored in `themeProvenance`: source URI, version, schema,
   original listing when forked, and a modified flag.
-- Editing a palette, geometry, or typography value sets the modified flag.
+- Editing a palette, geometry, typography, or backdrop value sets the modified flag.
 - Updates are opt-in. The app checks the listing only when the theme browser
   opens.
 - Forking keeps `forkedFrom` for attribution. Publishing a fork writes a new

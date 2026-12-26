@@ -8,6 +8,10 @@ body,
   height: 100%;
 }
 
+html {
+  background: var(--color-backdrop);
+}
+
 :root {
   accent-color: var(--color-accent);
   caret-color: var(--color-accent);
@@ -17,9 +21,36 @@ body,
 
 body {
   margin: 0;
-  background: var(--color-backdrop);
+  background: transparent;
   color: var(--color-text);
   font-family: var(--font-sans);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  display: none;
+  pointer-events: none;
+  background-color: var(--color-text);
+  opacity: var(--backdrop-opacity, 0);
+  -webkit-mask-image: var(--backdrop-mask, none);
+  mask-image: var(--backdrop-mask, none);
+  -webkit-mask-size: var(--backdrop-mask-size, auto);
+  mask-size: var(--backdrop-mask-size, auto);
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 56.001rem) {
+  body::before {
+    display: block;
+  }
+}
+
+@media (forced-colors: active) {
+  body::before {
+    display: none;
+  }
 }
 
 ::selection {

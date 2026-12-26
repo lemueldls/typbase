@@ -1,4 +1,5 @@
 import type {
+  BackdropSettings,
   CustomThemePalettes,
   ThemeMode,
   ThemePaletteTokens,
@@ -11,12 +12,14 @@ import type {
 
 import { ThemeColors } from "@typbase/engine";
 import {
+  backdropCssVars,
   backdropFor,
   fontStacks,
   paletteCssVars,
   themeCssVar,
   uiScale as skinUiScale,
 } from "@typbase/skin";
+import { DEFAULT_BACKDROP } from "@typbase/typing";
 
 import { expandSeeds, normalizeCssColor } from "./palette";
 import { themeColorsFromPalette } from "./rendererPalette";
@@ -526,6 +529,8 @@ export interface AppChromeSettings extends AppFontSettings {
   textSize?: number;
   /** Editor-side mirror of the engine's typographic features. */
   typography?: TypographySettings;
+  /** Desktop backdrop texture. */
+  backdrop?: BackdropSettings;
 }
 
 export { fontStacks, themeCssVar };
@@ -556,6 +561,7 @@ export function themeCssVars(
   // (`--color-surface-2`). Without the conversion the multiword tokens never
   // reached the DOM and themes fell back to the default palette.
   const vars = paletteCssVars(resolved.palette);
+  Object.assign(vars, backdropCssVars(settings?.backdrop));
 
   // The chrome follows the workspace's text/math/code fonts.
   if (settings?.font) {
@@ -649,6 +655,7 @@ export function cacheThemeSettings(settings: CachedThemeSettings, workspaceId = 
       uiDensity: settings.uiDensity ?? "default",
       uiRadius: settings.uiRadius ?? "default",
       textSize: settings.textSize ?? 16,
+      backdrop: settings.backdrop ?? DEFAULT_BACKDROP,
       mode: resolved.mode,
       vars: themeCssVars(resolved, settings),
     } satisfies CachedThemeSettings);

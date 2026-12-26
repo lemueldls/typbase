@@ -84,6 +84,7 @@ export function defaultSkin(): Skin {
       ligatures: DEFAULT_SETTINGS.typography.ligatures,
       kerning: DEFAULT_SETTINGS.typography.kerning,
     },
+    backdrop: DEFAULT_SETTINGS.backdrop,
   };
 }
 
@@ -105,7 +106,7 @@ The skin schema is \`${SKIN_SCHEMA_VERSION}\`. The theme file schema is \`${THEM
 Both palettes are explicit, so the theme works in light and dark mode.
 
 Do not add CSS, fonts, images, or Typst code. A theme changes colors, geometry,
-and typography family names only.
+typography family names, and the backdrop pattern only.
 `;
 }
 

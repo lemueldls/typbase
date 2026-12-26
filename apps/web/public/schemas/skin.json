@@ -27,6 +27,9 @@
     },
     "typography": {
       "$ref": "#/$defs/typography"
+    },
+    "backdrop": {
+      "$ref": "#/$defs/backdrop"
     }
   },
   "$defs": {
@@ -146,6 +149,19 @@
         },
         "overlay": {
           "$ref": "#/$defs/color"
+        }
+      }
+    },
+    "backdrop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "intensity"],
+      "properties": {
+        "pattern": {
+          "enum": ["none", "grain", "dots", "grid", "hatch", "contour"]
+        },
+        "intensity": {
+          "enum": ["subtle", "medium", "strong"]
         }
       }
     },

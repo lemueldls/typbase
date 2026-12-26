@@ -39,7 +39,6 @@
       const vars = cached.vars;
       if (vars) {
         for (const key in vars) root.style.setProperty(key, vars[key]);
-        if (vars["--color-backdrop"]) root.style.backgroundColor = vars["--color-backdrop"];
       }
       if (cached.mode) {
         root.dataset.theme = cached.mode;
@@ -59,7 +58,7 @@
       root.dataset.theme = "dark";
       root.style.colorScheme = "dark";
     }
-    root.style.backgroundColor = dark ? "#0d0e0f" : "#fcfcfc";
+    root.style.setProperty("--color-backdrop", dark ? "#0d0e0f" : "#fcfcfc");
   } catch {
     // The CSS fallback still supplies the backdrop.
   }

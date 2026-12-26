@@ -95,59 +95,66 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
       />
     </div>
 
-    <div v-for="instance in widgets" :key="instance.id" class="plugin-sidebar__widget">
-      <PluginSurface
-        :instance-id="instance.id"
-        surface="widget"
-        :title="titleOf(instance)"
-        auto-height
-      />
-    </div>
+    <div class="plugin-sidebar__body">
+      <div v-for="instance in widgets" :key="instance.id" class="plugin-sidebar__widget">
+        <PluginSurface
+          :instance-id="instance.id"
+          surface="widget"
+          :title="titleOf(instance)"
+          auto-height
+        />
+      </div>
 
-    <ul v-if="rows.length" class="plugin-sidebar__list">
-      <li v-for="instance in rows" :key="instance.id" class="plugin-sidebar__item">
-        <button
-          type="button"
-          class="plugin-sidebar__row"
-          :class="{ 'plugin-sidebar__row--active': instance.id === props.activeInstanceId }"
-          :aria-current="instance.id === props.activeInstanceId ? 'true' : undefined"
-          @click="openRow(instance)"
-        >
-          <MsIcon :name="iconOf(instance)" :size="20" />
-          <UiTruncatedText class="plugin-sidebar__label" :text="instance.title" />
-          <span
-            v-if="hasProblems(instance)"
-            class="plugin-sidebar__problem"
-            :title="t('plugins.issues')"
-          />
-        </button>
-
-        <UiMenu>
-          <template #trigger>
-            <UiIconButton
-              icon="more_vert"
-              :size="20"
-              :label="t('sidebar.actions', { title: instance.title })"
-              variant="ghost"
-              class="button--tiny plugin-sidebar__row-more"
-            />
-          </template>
-          <UiMenuItem
-            v-if="canOpenWindow(instance)"
-            icon="open_in_new"
-            @select="plugins.openWindow(instance.id)"
+      <ul v-if="rows.length" class="plugin-sidebar__list">
+        <li v-for="instance in rows" :key="instance.id" class="plugin-sidebar__item">
+          <button
+            type="button"
+            class="plugin-sidebar__row"
+            :class="{ 'plugin-sidebar__row--active': instance.id === props.activeInstanceId }"
+            :aria-current="instance.id === props.activeInstanceId ? 'true' : undefined"
+            @click="openRow(instance)"
           >
-            {{ $t("plugins.openWindow") }}
-          </UiMenuItem>
-          <UiMenuItem icon="edit" :disabled="readOnly" @select="startRename(instance)">
-            {{ $t("plugins.renameInstance") }}
-          </UiMenuItem>
-          <UiMenuItem danger icon="delete" :disabled="readOnly" @select="removeInstance(instance)">
-            {{ $t("plugins.removeInstance") }}
-          </UiMenuItem>
-        </UiMenu>
-      </li>
-    </ul>
+            <MsIcon :name="iconOf(instance)" :size="20" />
+            <UiTruncatedText class="plugin-sidebar__label" :text="instance.title" />
+            <span
+              v-if="hasProblems(instance)"
+              class="plugin-sidebar__problem"
+              :title="t('plugins.issues')"
+            />
+          </button>
+
+          <UiMenu>
+            <template #trigger>
+              <UiIconButton
+                icon="more_vert"
+                :size="20"
+                :label="t('sidebar.actions', { title: instance.title })"
+                variant="ghost"
+                class="button--tiny plugin-sidebar__row-more"
+              />
+            </template>
+            <UiMenuItem
+              v-if="canOpenWindow(instance)"
+              icon="open_in_new"
+              @select="plugins.openWindow(instance.id)"
+            >
+              {{ $t("plugins.openWindow") }}
+            </UiMenuItem>
+            <UiMenuItem icon="edit" :disabled="readOnly" @select="startRename(instance)">
+              {{ $t("plugins.renameInstance") }}
+            </UiMenuItem>
+            <UiMenuItem
+              danger
+              icon="delete"
+              :disabled="readOnly"
+              @select="removeInstance(instance)"
+            >
+              {{ $t("plugins.removeInstance") }}
+            </UiMenuItem>
+          </UiMenu>
+        </li>
+      </ul>
+    </div>
 
     <UiDialog
       :open="managerOpen"
@@ -181,7 +188,14 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
 
 <style>
 .plugin-sidebar {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.plugin-sidebar__body {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1-5);
 }
 
@@ -201,6 +215,26 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-text-secondary);
+}
+
+/* Desktop scrolls the body under a fixed title, so the title needs no fill
+   and the backdrop texture stays continuous through the sidebar. */
+@media (min-width: 48.0625rem) {
+  .plugin-sidebar {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .plugin-sidebar__header {
+    position: static;
+    background: transparent;
+  }
+
+  .plugin-sidebar__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
 .plugin-sidebar__widget {
