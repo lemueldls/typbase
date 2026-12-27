@@ -10,6 +10,7 @@ export const STARTER_CARD_TEMPLATE = `// Local Typst card template.
   let description = card.at("description", default: "")
   let kind = card.at("kind", default: "")
   let author = card.at("author", default: "")
+  let host = card.at("host", default: "")
   let icon = card.at("icon", default: "")
 
   place(rect(width: 1200pt, height: 630pt, fill: palette.surface))
@@ -28,9 +29,15 @@ export const STARTER_CARD_TEMPLATE = `// Local Typst card template.
       text(size: 24pt, fill: palette.textSecondary, description)
     }
   }))
-  if author != "" {
-    place(dx: 72pt, dy: 560pt, text(size: 26pt, fill: palette.textSecondary, author))
-  }
-  place(dx: 1040pt, dy: 560pt, text(size: 26pt, weight: "bold")[Typ#text(fill: palette.accent)[base]])
+  place(dx: 72pt, dy: 560pt, block(width: 1056pt, height: 34pt, {
+    if host != "" {
+      place(top + left, text(size: 26pt, fill: palette.textSecondary, host))
+    }
+    if author != "" {
+      place(top + right, text(size: 26pt, fill: palette.textSecondary, author))
+    } else {
+      place(top + right, text(size: 26pt, weight: "bold")[Typ#text(fill: palette.accent)[base]])
+    }
+  }))
 }
 `;

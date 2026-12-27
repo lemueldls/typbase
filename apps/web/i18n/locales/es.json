@@ -1183,6 +1183,8 @@
     "cardPreview": "Vista previa de la tarjeta",
     "cardPreviewLoading": "Renderizando vista previa...",
     "cardPreviewUnavailable": "Aún no hay vista previa de la tarjeta.",
+    "cardAuthor": "Autor de la tarjeta",
+    "cardAuthorPlaceholder": "p. ej., alice.example",
     "cardTheme": "Tema de la tarjeta",
     "cardThemeDark": "Oscuro",
     "cardThemeLight": "Claro",

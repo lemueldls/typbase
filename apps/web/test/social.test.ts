@@ -8,6 +8,7 @@ import {
   OG_IMAGE_WIDTH,
   ogLocale,
   socialCardAuthor,
+  socialCardHost,
   socialHost,
   socialImageAlt,
   socialImagePath,
@@ -135,22 +136,25 @@ describe("social cards", () => {
     expect(socialHost("not a url")).toBe("typbase.at");
   });
 
-  it("shows only a verified custom domain or subdomain as card author", () => {
+  it("keeps the explicit author separate from the verified host", () => {
+    expect(socialCardAuthor({ author: "  @alice.example  " })).toBe("@alice.example");
+    expect(socialCardAuthor({ author: "" })).toBe("");
+
     expect(
-      socialCardAuthor(
+      socialCardHost(
         site({ domainStatus: "verified", customDomain: "notes.example.com" }),
         "https://notes.example.com",
       ),
     ).toBe("notes.example.com");
     expect(
-      socialCardAuthor(
+      socialCardHost(
         site({ domainStatus: "verified", subdomain: "notes" }),
         "https://notes.wisp.place",
       ),
     ).toBe("notes.wisp.place");
-    expect(socialCardAuthor(site(), "https://sites.wisp.place/did:plc:abc/notes")).toBe("");
+    expect(socialCardHost(site(), "https://sites.wisp.place/did:plc:abc/notes")).toBe("");
     expect(
-      socialCardAuthor(
+      socialCardHost(
         site({ domainStatus: "pending", customDomain: "notes.example.com" }),
         "https://notes.example.com",
       ),

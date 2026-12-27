@@ -1183,6 +1183,8 @@
     "cardPreview": "Card preview",
     "cardPreviewLoading": "Rendering preview...",
     "cardPreviewUnavailable": "No card preview yet.",
+    "cardAuthor": "Card author",
+    "cardAuthorPlaceholder": "e.g. alice.example",
     "cardTheme": "Card theme",
     "cardThemeDark": "Dark",
     "cardThemeLight": "Light",

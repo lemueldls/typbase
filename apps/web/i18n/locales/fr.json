@@ -1183,6 +1183,8 @@
     "cardPreview": "Aperçu de la carte",
     "cardPreviewLoading": "Rendu de l'aperçu...",
     "cardPreviewUnavailable": "Aucun aperçu de carte pour le moment.",
+    "cardAuthor": "Auteur de la carte",
+    "cardAuthorPlaceholder": "ex. alice.example",
     "cardTheme": "Thème de la carte",
     "cardThemeDark": "Sombre",
     "cardThemeLight": "Clair",

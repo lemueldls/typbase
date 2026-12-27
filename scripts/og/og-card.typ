@@ -43,7 +43,7 @@
   siteName: input("siteName", "Typbase"),
   kind: input("kind", "Note"),
   author: input("author", ""),
-  host: input("host", "typbase.at"),
+  host: input("host", ""),
   theme: theme,
   fontFamily: input("fontFamily", "Iosevka Concrete Text"),
   icon: input("icon", ""),

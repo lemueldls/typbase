@@ -17,8 +17,9 @@ export interface SiteSocialImageInput {
   siteName: string;
   /** Kicker above the title. Defaults to the site name. */
   kind?: string;
-  /** Bottom-left attribution. Defaults to the public host. */
+  /** Explicit card byline, usually a user handle. */
   author?: string;
+  /** Verified public host, when the site has its own domain or subdomain. */
   host?: string;
   theme?: "light" | "dark";
   palette: ThemePaletteTokens;
@@ -65,13 +66,13 @@ export async function renderSiteSocialImage(
 
   const template = input.template;
   const icon = await loadCardIcon(input.iconGlyph, input.palette.accent);
-  const host = input.host || "typbase.at";
+  const host = input.host ?? "";
   const card: SocialCardInput = {
     title: input.title,
     description: input.description,
     siteName: input.siteName,
     kind: input.kind ?? input.siteName,
-    author: input.author ?? host,
+    author: input.author ?? "",
     host,
     theme: input.theme ?? "light",
     palette: input.palette,

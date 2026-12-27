@@ -10,7 +10,7 @@ export const DEFAULT_SOCIAL_CARD_TEMPLATE: SiteCardTemplateId = "notebook";
 const BUILT_IN_SOCIAL_CARD_TEMPLATES: Record<SiteCardTemplateId, SocialCardTemplate> = {
   notebook: {
     id: "notebook",
-    revision: 3,
+    revision: 6,
     source: notebookSource,
   },
 };

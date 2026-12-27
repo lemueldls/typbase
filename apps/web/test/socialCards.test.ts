@@ -110,8 +110,8 @@ describe("social card templates", () => {
   it("includes template revisions and source hashes in cache keys", () => {
     const notebook = resolveSocialCardTemplate(DEFAULT_SITE_SETTINGS);
     expect(notebook.source).toContain("#let render(card)");
-    expect(socialCardTemplateKey(notebook)).toMatch(/^notebook:3:[0-9a-f]{8}$/);
-    const changed: SocialCardTemplate = { ...notebook, revision: 4 };
+    expect(socialCardTemplateKey(notebook)).toMatch(/^notebook:6:[0-9a-f]{8}$/);
+    const changed: SocialCardTemplate = { ...notebook, revision: 7 };
     expect(socialCardTemplateKey(changed)).not.toBe(socialCardTemplateKey(notebook));
     expect(socialCardTemplateKey({ ...notebook, source: `${notebook.source}\n// edit` })).not.toBe(
       socialCardTemplateKey(notebook),
@@ -143,6 +143,7 @@ describe("Typst card source", () => {
     expect(source).toContain('title: "Line \\"one\\"\\\\two\\nthree"');
     expect(source).toContain('description: "Tab\\there"');
     expect(source).toContain('theme: "dark"');
+    expect(source).toContain('host: "notes.example.com"');
     expect(source).toContain('icon: "/card/icon.svg"');
     expect(source).toContain('backdrop: rgb("#0d0e0f")');
     expect(source).toContain('surface3: rgb("#e7eae8")');

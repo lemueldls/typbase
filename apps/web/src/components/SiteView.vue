@@ -603,6 +603,7 @@ watch(
     () => site.value.cardTemplate,
     () => site.value.cardTemplates,
     () => site.value.cardTheme,
+    () => site.value.author,
     () => site.value.name,
     () => site.value.description,
     () => site.value.pages,
@@ -1506,6 +1507,14 @@ function copy(value: string): Promise<void> {
                       @update:model-value="
                         updateSite({ cardTheme: $event as SiteSettings['cardTheme'] })
                       "
+                    />
+                  </label>
+                  <label class="site-view__field site-view__field--wide">
+                    <span>{{ $t("site.cardAuthor") }}</span>
+                    <UiTextField
+                      :value="site.author ?? ''"
+                      :placeholder="$t('site.cardAuthorPlaceholder')"
+                      @change="updateSite({ author: ($event.target as HTMLInputElement).value })"
                     />
                   </label>
                   <div class="site-view__field site-view__field--wide">

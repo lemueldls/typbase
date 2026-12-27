@@ -118,6 +118,8 @@ export interface SiteSettings {
   /** Display name. Empty follows the workspace name. */
   name: string;
   description: string;
+  /** Explicit byline for generated cards, such as @alice.example. */
+  author: string;
   /** URL-safe site name, also the wisp.place site rkey. */
   slug: string;
   /** Page shown at `/`. Empty follows the workspace home page. */
@@ -165,6 +167,7 @@ export interface SiteSettings {
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   name: "",
   description: "",
+  author: "",
   slug: "",
   homePageId: null,
   theme: "workspace",

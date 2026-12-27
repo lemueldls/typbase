@@ -7,6 +7,7 @@
   let kind = card.at("kind", default: "")
   let description = card.at("description", default: "")
   let author = card.at("author", default: "")
+  let host = card.at("host", default: "")
   let icon = card.at("icon", default: "")
   let muted = palette.at("textSecondary", default: rgb("#66716f"))
   let star = palette.at("yellow", default: rgb("#b98a2e"))
@@ -52,8 +53,14 @@
     curve.cubic((320pt, 496pt), (540pt, 584pt), (800pt, 540pt)),
     curve.cubic((980pt, 510pt), (1100pt, 528pt), (1200pt, 534pt)),
   ))
-  if author != "" {
-    place(dx: 106pt, dy: 570pt, text(size: 28pt, fill: muted, author))
-  }
-  place(dx: 1040pt, dy: 570pt, text(size: 28pt, weight: "bold")[Typ#text(fill: palette.accent)[base]])
+  place(dx: 106pt, dy: 570pt, block(width: 1032pt, height: 36pt, {
+    if host != "" {
+      place(top + left, text(size: 28pt, fill: muted, host))
+    }
+    if author != "" {
+      place(top + right, text(size: 28pt, fill: muted, author))
+    } else {
+      place(top + right, text(size: 28pt, weight: "bold")[Typ#text(fill: palette.accent)[base]])
+    }
+  }))
 }

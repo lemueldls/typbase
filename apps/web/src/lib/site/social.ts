@@ -51,8 +51,13 @@ export function socialHost(baseUrl?: string): string {
   }
 }
 
-/** Bottom-left card text: only a verified custom domain or subdomain. */
-export function socialCardAuthor(site: SiteSettings, baseUrl?: string): string {
+/** Explicit card byline, such as @alice.example. */
+export function socialCardAuthor(site: Pick<SiteSettings, "author">): string {
+  return typeof site.author === "string" ? site.author.trim() : "";
+}
+
+/** Display host: only a verified custom domain or subdomain, never the shared host. */
+export function socialCardHost(site: SiteSettings, baseUrl?: string): string {
   if (site.wisp.domainStatus !== "verified") return "";
   if (!site.wisp.customDomain.trim() && !site.wisp.subdomain.trim()) return "";
   if (!baseUrl) return "";

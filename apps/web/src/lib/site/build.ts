@@ -31,7 +31,7 @@ import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
   socialCardAuthor,
-  socialHost,
+  socialCardHost,
   socialImageAlt,
   socialImagePath,
   type SocialCardTheme,
@@ -203,8 +203,8 @@ export async function buildSite(
   const socialFonts = socialFont.faces;
   const socialIconGlyph = (settings.icon || "folder").replaceAll("-", "_");
   const socialFiles = new Map<string, Uint8Array>();
-  const cardHost = socialHost(baseUrl);
-  const cardAuthor = socialCardAuthor(site, baseUrl);
+  const cardHost = socialCardHost(site, baseUrl);
+  const cardAuthor = socialCardAuthor(site);
   const cardTheme = cardThemeContext(site, themes);
 
   let siteOgUrl = "";
@@ -736,7 +736,7 @@ export async function renderSiteCardPreview(
   const fontBundle = await collectFonts(store);
   const socialFont = socialFontFor(fontBundle, settings.font);
   const socialIconGlyph = (settings.icon || "folder").replaceAll("-", "_");
-  const host = socialHost(options.baseUrl);
+  const host = socialCardHost(site, options.baseUrl);
   const cardTheme = cardThemeContext(site, themes);
   const page = options.pageId
     ? store.listPages().find((entry) => entry.id === options.pageId)
@@ -754,7 +754,7 @@ export async function renderSiteCardPreview(
     description,
     siteName: name,
     kind: page && title !== name ? name : "",
-    author: socialCardAuthor(site, options.baseUrl),
+    author: socialCardAuthor(site),
     host,
     theme: cardTheme.theme,
     palette: cardTheme.palette,

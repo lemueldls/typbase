@@ -1183,6 +1183,8 @@
     "cardPreview": "Kartenvorschau",
     "cardPreviewLoading": "Vorschau wird gerendert...",
     "cardPreviewUnavailable": "Noch keine Kartenvorschau.",
+    "cardAuthor": "Kartenautor",
+    "cardAuthorPlaceholder": "z. B. alice.example",
     "cardTheme": "Kartenfarbschema",
     "cardThemeDark": "Dunkel",
     "cardThemeLight": "Hell",

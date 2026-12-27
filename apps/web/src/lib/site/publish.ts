@@ -108,8 +108,10 @@ export async function publishSite(
     );
   }
 
+  const handle = atproto.status.profile?.handle?.trim();
   const nextSite: SiteSettings = {
     ...site,
+    author: site.author.trim() || (handle ? `@${handle}` : ""),
     wisp: { ...site.wisp, siteRkey: key },
   };
   const baseUrl =

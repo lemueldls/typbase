@@ -11,7 +11,8 @@ const output = `${root}apps/web/public/og-image.png`;
 const card = {
   title: "Knowledge in Typst.\nYours on the Atmosphere.",
   kind: "Local-first knowledge base",
-  author: "@typbase.at",
+  author: "",
+  host: "typbase.at",
   icon: "/apps/web/public/icon.svg",
   theme: "dark",
   palette: {
@@ -30,6 +31,7 @@ const inputs = [
   ["title", card.title],
   ["kind", card.kind],
   ["author", card.author],
+  ["host", card.host],
   ["icon", card.icon],
   ["theme", card.theme],
   ["surface", card.palette.surface],
