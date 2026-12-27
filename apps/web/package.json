@@ -46,7 +46,6 @@
     "nuxt": "^5.0.0-alpha.0",
     "reka-ui": "^2.12.0",
     "sqlite-wasm-vec": "^0.1.11",
-    "takumi-js": "^2.23.2",
     "turndown": "^7.2.5",
     "turndown-plugin-gfm": "^1.0.2",
     "unifont": "1.1.0",

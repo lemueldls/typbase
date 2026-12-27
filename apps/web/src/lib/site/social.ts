@@ -1,4 +1,4 @@
-import type { ThemePaletteTokens } from "@typbase/typing";
+import type { SiteSettings, ThemePaletteTokens } from "@typbase/typing";
 
 import { siteSlug } from "./slug";
 
@@ -6,17 +6,26 @@ import { siteSlug } from "./slug";
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 
+export interface SocialCardTheme {
+  theme: "light" | "dark";
+  palette: ThemePaletteTokens;
+  palettes: {
+    light: ThemePaletteTokens;
+    dark: ThemePaletteTokens;
+  };
+}
+
 /** A deterministic bundle path for a generated site card. */
 export function socialImagePath(
   key: string,
   title: string,
   description: string,
   siteName: string,
-  palette: ThemePaletteTokens,
+  cardTheme: SocialCardTheme,
   templateKey: string,
 ): string {
   const hash = shortHash(
-    [key, title, description, siteName, JSON.stringify(palette), templateKey].join("\u0000"),
+    [key, title, description, siteName, JSON.stringify(cardTheme), templateKey].join("\u0000"),
   );
 
   return `assets/og/${siteSlug(title)}-${hash}.png`;
@@ -39,6 +48,19 @@ export function socialHost(baseUrl?: string): string {
     return new URL(baseUrl).host;
   } catch {
     return "typbase.at";
+  }
+}
+
+/** Bottom-left card text: only a verified custom domain or subdomain. */
+export function socialCardAuthor(site: SiteSettings, baseUrl?: string): string {
+  if (site.wisp.domainStatus !== "verified") return "";
+  if (!site.wisp.customDomain.trim() && !site.wisp.subdomain.trim()) return "";
+  if (!baseUrl) return "";
+
+  try {
+    return new URL(baseUrl).host;
+  } catch {
+    return "";
   }
 }
 

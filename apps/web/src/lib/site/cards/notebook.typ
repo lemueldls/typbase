@@ -1,4 +1,4 @@
-// Typbase notebook social card. The caller owns the 1200 x 630 page shell.
+// Typbase notebook social card.
 #let render(card) = {
   let palette = card.palette
   let fontFamily = card.at("fontFamily", default: "Iosevka Concrete Text")
@@ -8,7 +8,6 @@
   let description = card.at("description", default: "")
   let author = card.at("author", default: "")
   let icon = card.at("icon", default: "")
-  let iconGlyph = card.at("iconGlyph", default: "")
   let muted = palette.at("textSecondary", default: rgb("#66716f"))
   let star = palette.at("yellow", default: rgb("#b98a2e"))
   let thread = palette.at("orange", default: rgb("#9f5520"))
@@ -33,8 +32,6 @@
 
   if icon != "" {
     place(dx: 94pt, dy: 54pt, image(icon, width: 92pt))
-  } else if iconGlyph != "" {
-    place(dx: 94pt, dy: 54pt, text(font: "Material Symbols Rounded", size: 76pt, fill: palette.accent, iconGlyph))
   }
 
   if kind != "" {
@@ -58,5 +55,5 @@
   if author != "" {
     place(dx: 106pt, dy: 570pt, text(size: 28pt, fill: muted, author))
   }
-  place(dx: 1052pt, dy: 570pt, text(size: 28pt, weight: "bold")[Typ#text(fill: palette.accent)[base]])
+  place(dx: 1042pt, dy: 570pt, text(size: 28pt, weight: "bold")[Typ#text(fill: palette.accent)[base]])
 }

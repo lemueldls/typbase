@@ -1,11 +1,13 @@
-import type { ThemePaletteTokens } from "@typbase/typing";
+import type { SiteSettings, ThemePaletteTokens } from "@typbase/typing";
 
+import { DEFAULT_SITE_SETTINGS } from "@typbase/typing";
 import { describe, expect, it } from "vitest";
 
 import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
   ogLocale,
+  socialCardAuthor,
   socialHost,
   socialImageAlt,
   socialImagePath,
@@ -21,9 +23,9 @@ const palette = {
   text: "#293133",
   textSecondary: "#66716f",
   accent: "#1f6f6b",
-  accentSoft: "#e3e8e7",
+  accentSoft: "#dee8e7",
   ok: "#3f704e",
-  okSoft: "#e3e8e7",
+  okSoft: "#e3e9e4",
   warning: "#85600e",
   warningSoft: "#ebe7dc",
   danger: "#b3443e",
@@ -41,6 +43,20 @@ const palette = {
   overlay: "#000000cc",
 } satisfies ThemePaletteTokens;
 
+const darkPalette = { ...palette, backdrop: "#0d0e0f", surface: "#18191a", text: "#e8e9e8" };
+const cardTheme = {
+  theme: "light" as const,
+  palette,
+  palettes: { light: palette, dark: darkPalette },
+};
+
+function site(overrides: Partial<SiteSettings["wisp"]> = {}): SiteSettings {
+  return {
+    ...DEFAULT_SITE_SETTINGS,
+    wisp: { ...DEFAULT_SITE_SETTINGS.wisp, ...overrides },
+  };
+}
+
 describe("social cards", () => {
   it("uses the standard card dimensions", () => {
     expect(OG_IMAGE_WIDTH).toBe(1200);
@@ -53,30 +69,62 @@ describe("social cards", () => {
     expect(socialImageAlt("", "My site")).toBe("My site");
   });
 
-  it("changes the image path when the page, palette, or template changes", () => {
-    const first = socialImagePath("page-1", "Daily note", "One", "My site", palette, "notebook:1");
-    const second = socialImagePath("page-1", "Daily note", "Two", "My site", palette, "notebook:1");
-    const otherPalette = { ...palette, accent: "#ff0000" };
-    const third = socialImagePath(
+  it("changes the image path when content, palette, variant, or template changes", () => {
+    const first = socialImagePath(
       "page-1",
       "Daily note",
       "One",
       "My site",
-      otherPalette,
-      "notebook:1",
+      cardTheme,
+      "notebook:3:12345678",
     );
+    const second = socialImagePath(
+      "page-1",
+      "Daily note",
+      "Two",
+      "My site",
+      cardTheme,
+      "notebook:3:12345678",
+    );
+    const otherPalette = {
+      ...cardTheme,
+      palette: { ...palette, accent: "#ff0000" },
+    };
+    const otherVariant = {
+      ...cardTheme,
+      palettes: { light: palette, dark: { ...darkPalette, surface: "#000000" } },
+    };
     const otherTemplate = socialImagePath(
       "page-1",
       "Daily note",
       "One",
       "My site",
-      palette,
-      "classic:1",
+      cardTheme,
+      "other:1:12345678",
     );
 
     expect(first).toMatch(/^assets\/og\/daily-note-[0-9a-f]{8}\.png$/);
     expect(first).not.toBe(second);
-    expect(first).not.toBe(third);
+    expect(first).not.toBe(
+      socialImagePath(
+        "page-1",
+        "Daily note",
+        "One",
+        "My site",
+        otherPalette,
+        "notebook:3:12345678",
+      ),
+    );
+    expect(first).not.toBe(
+      socialImagePath(
+        "page-1",
+        "Daily note",
+        "One",
+        "My site",
+        otherVariant,
+        "notebook:3:12345678",
+      ),
+    );
     expect(first).not.toBe(otherTemplate);
   });
 
@@ -85,6 +133,28 @@ describe("social cards", () => {
     expect(socialHost("https://sites.wisp.place/did:plc:abc/notes")).toBe("sites.wisp.place");
     expect(socialHost()).toBe("typbase.at");
     expect(socialHost("not a url")).toBe("typbase.at");
+  });
+
+  it("shows only a verified custom domain or subdomain as card author", () => {
+    expect(
+      socialCardAuthor(
+        site({ domainStatus: "verified", customDomain: "notes.example.com" }),
+        "https://notes.example.com",
+      ),
+    ).toBe("notes.example.com");
+    expect(
+      socialCardAuthor(
+        site({ domainStatus: "verified", subdomain: "notes" }),
+        "https://notes.wisp.place",
+      ),
+    ).toBe("notes.wisp.place");
+    expect(socialCardAuthor(site(), "https://sites.wisp.place/did:plc:abc/notes")).toBe("");
+    expect(
+      socialCardAuthor(
+        site({ domainStatus: "pending", customDomain: "notes.example.com" }),
+        "https://notes.example.com",
+      ),
+    ).toBe("");
   });
 
   it("maps workspace locales to Open Graph locales", () => {

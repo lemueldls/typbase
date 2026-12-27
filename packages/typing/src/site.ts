@@ -20,7 +20,10 @@ export type SiteLayout = "classic" | "docs";
 export type SiteSocialImages = "page" | "site" | "off";
 
 /** Built-in artwork for generated social cards. */
-export type SiteCardTemplateId = "notebook" | "classic";
+export type SiteCardTemplateId = "notebook";
+
+/** Palette mode used for generated cards. "match" follows the site default. */
+export type SiteCardTheme = "match" | "light" | "dark";
 
 export interface SitePageSettings {
   /**
@@ -102,6 +105,8 @@ export interface SiteSettings {
   socialImages: SiteSocialImages;
   /** Built-in artwork for generated social cards. */
   cardTemplate: SiteCardTemplateId;
+  /** Light or dark card palette. "match" follows the site default. */
+  cardTheme: SiteCardTheme;
   /** Visibility for pages without an explicit override. */
   defaultVisibility: SiteVisibility;
   pages: Record<string, SitePageSettings>;
@@ -141,6 +146,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   theme: "workspace",
   socialImages: "page",
   cardTemplate: "notebook",
+  cardTheme: "match",
   defaultVisibility: "private",
   pages: {},
   navigation: "sidebar",

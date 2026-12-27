@@ -62,9 +62,7 @@ function isUrlOnlyWasm(id: string): boolean {
   const path = id.replaceAll("\\", "/");
 
   return (
-    path.endsWith("/engine/pkg/engine_bg.wasm") ||
-    path.endsWith("/@typbase/engine/engine_bg.wasm") ||
-    path.endsWith("/@takumi-rs/wasm/pkg/takumi_wasm_bg.wasm")
+    path.endsWith("/engine/pkg/engine_bg.wasm") || path.endsWith("/@typbase/engine/engine_bg.wasm")
   );
 }
 
@@ -287,7 +285,6 @@ export default defineNuxtConfig({
         "airspace/oauth/browser",
         "d3-force",
         "lru-cache",
-        "takumi-js",
         "unifont",
       ],
       exclude: ["loro-crdt", "sqlite-wasm-vec", "harper.js", "harper.js/binaryInlined"],

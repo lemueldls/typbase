@@ -24,7 +24,7 @@ export interface RenderScope {
   currentPage?: string | null;
 }
 
-export interface RenderWorkerRequest {
+export interface RenderPageWorkerRequest {
   id: number;
   type: "render";
   pagePath: string;
@@ -51,6 +51,19 @@ export interface RenderWorkerRequest {
   /** Site builds: restrict resolved workspace data to the page allowlist. */
   scope?: RenderScope;
 }
+
+/** One Typst social card compile. Template requests are not served. */
+export interface RenderCardWorkerRequest {
+  id: number;
+  type: "card";
+  template: string;
+  source: string;
+  /** App mark for templates that use `card.icon`. */
+  icon?: Uint8Array;
+  iconFormat?: "svg" | "png";
+}
+
+export type RenderWorkerRequest = RenderPageWorkerRequest | RenderCardWorkerRequest;
 
 export interface RenderWorkerResponse {
   id: number;
@@ -85,6 +98,8 @@ export interface RenderOutcome {
  * assume the worker is wedged and restart it instead of hanging the UI.
  */
 const RENDER_IDLE_TIMEOUT_MS = 30_000;
+/** A card must compile quickly or fall back to the HTML mirror. */
+export const CARD_RENDER_TIMEOUT_MS = 10_000;
 
 let worker: Worker | undefined;
 let nextId = 1;
@@ -140,18 +155,18 @@ interface PendingRender {
   reject: (reason: unknown) => void;
   payloads: RequestPayload[];
   timer: ReturnType<typeof setTimeout>;
+  timeoutMs?: number;
   scope?: RenderScope;
   theme?: ThemePaletteTokens;
 }
 
 const pending = new Map<number, PendingRender>();
 
-function keepAlive(entry: PendingRender, id: number): void {
+function keepAlive(entry: PendingRender): void {
   clearTimeout(entry.timer);
   entry.timer = setTimeout(() => {
-    pending.delete(id);
     stopWorker(new Error("Render timed out; the worker was restarted."));
-  }, RENDER_IDLE_TIMEOUT_MS);
+  }, entry.timeoutMs ?? RENDER_IDLE_TIMEOUT_MS);
 }
 
 /**
@@ -187,7 +202,7 @@ function ensureWorker(): Worker {
   worker.addEventListener("message", (event: MessageEvent<RenderWorkerResponse>) => {
     const message = event.data;
     const entry = pending.get(message.id);
-    if (entry) keepAlive(entry, message.id);
+    if (entry) keepAlive(entry);
 
     if (message.type === "request") {
       void answerRequests(message.id, message.requests ?? []);
@@ -313,14 +328,38 @@ export function renderInWorker(input: {
   // forget and get a document that falls back on a bundled font. The call is
   // cheap when nothing changed: `setRenderFonts` compares and returns.
   const run = renderQueue.then(async () => {
-    if (requestStore) setRenderFonts(await customFontPayloads(requestStore));
-    setRenderFallbackFonts(await fontPackPayloads());
+    await syncWorkerFonts();
 
     return renderOnce(input);
   });
   renderQueue = run.catch(() => undefined);
 
   return run;
+}
+
+export async function renderCardInWorker(input: {
+  template: string;
+  source: string;
+  icon?: Uint8Array;
+  iconFormat?: "svg" | "png";
+}): Promise<{ svg: string }> {
+  const run = renderQueue.then(async () => {
+    await syncWorkerFonts();
+
+    return renderCardOnce(input);
+  });
+  renderQueue = run.catch(() => undefined);
+
+  const outcome = await run;
+  const svg = outcome.svg?.[0];
+  if (!svg) throw new Error("The card render produced no SVG.");
+
+  return { svg };
+}
+
+async function syncWorkerFonts(): Promise<void> {
+  if (requestStore) setRenderFonts(await customFontPayloads(requestStore));
+  setRenderFallbackFonts(await fontPackPayloads());
 }
 
 async function renderOnce(input: {
@@ -350,7 +389,7 @@ async function renderOnce(input: {
       theme: input.theme,
     };
     pending.set(id, entry);
-    keepAlive(entry, id);
+    keepAlive(entry);
     const settings = requestStore?.getSettings();
     instance.postMessage({
       id,
@@ -363,6 +402,33 @@ async function renderOnce(input: {
             codeFont: settings.codeFont,
           }
         : {}),
-    } satisfies RenderWorkerRequest);
+    } satisfies RenderPageWorkerRequest);
+  });
+}
+
+async function renderCardOnce(input: {
+  template: string;
+  source: string;
+  icon?: Uint8Array;
+  iconFormat?: "svg" | "png";
+}): Promise<RenderOutcome> {
+  const instance = ensureWorker();
+  const id = nextId++;
+
+  return new Promise<RenderOutcome>((resolve, reject) => {
+    const entry: PendingRender = {
+      resolve,
+      reject,
+      payloads: [],
+      timer: undefined as unknown as ReturnType<typeof setTimeout>,
+      timeoutMs: CARD_RENDER_TIMEOUT_MS,
+    };
+    pending.set(id, entry);
+    keepAlive(entry);
+    instance.postMessage({
+      id,
+      type: "card",
+      ...input,
+    } satisfies RenderCardWorkerRequest);
   });
 }

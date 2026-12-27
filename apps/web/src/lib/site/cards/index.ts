@@ -2,14 +2,16 @@ import type { SiteCardTemplateId } from "@typbase/typing";
 
 import type { SocialCardTemplate } from "./types";
 
-import { classicCardHtml } from "./classic";
-import { notebookCardHtml } from "./notebook";
+import notebookSource from "./notebook.typ?raw";
 
 export const DEFAULT_SOCIAL_CARD_TEMPLATE: SiteCardTemplateId = "notebook";
 
 export const SOCIAL_CARD_TEMPLATES: Record<SiteCardTemplateId, SocialCardTemplate> = {
-  notebook: { id: "notebook", revision: 1, renderHtml: notebookCardHtml },
-  classic: { id: "classic", revision: 1, renderHtml: classicCardHtml },
+  notebook: {
+    id: "notebook",
+    revision: 3,
+    source: notebookSource,
+  },
 };
 
 export function resolveSocialCardTemplate(id: string | null | undefined): SocialCardTemplate {
@@ -21,8 +23,17 @@ export function resolveSocialCardTemplate(id: string | null | undefined): Social
 }
 
 export function socialCardTemplateKey(template: SocialCardTemplate): string {
-  return `${template.id}:${template.revision}`;
+  return `${template.id}:${template.revision}:${hashString(template.source)}`;
 }
 
-export type { SocialCardInput, SocialCardPalette, SocialCardTemplate } from "./types";
-export { socialCardPalette } from "./types";
+function hashString(value: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < value.length; index++) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+export type { SocialCardInput, SocialCardTemplate } from "./types";

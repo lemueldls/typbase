@@ -24,9 +24,11 @@ import { siteRkey, siteSlug } from "./slug";
 import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
+  socialCardAuthor,
   socialHost,
   socialImageAlt,
   socialImagePath,
+  type SocialCardTheme,
 } from "./social";
 import { absoluteUrl } from "./urls";
 
@@ -192,24 +194,12 @@ export async function buildSite(
   const socialMode = options.socialImages ?? site.socialImages ?? "page";
   const cardTemplate = resolveSocialCardTemplate(site.cardTemplate);
   const cardTemplateKey = socialCardTemplateKey(cardTemplate);
-  let socialIconFont: SiteSocialFont | undefined;
-  if (baseUrl && socialMode !== "off") {
-    try {
-      socialIconFont = {
-        name: "Material Symbols Rounded",
-        data: await materialSymbolsBytes(),
-        weight: 400,
-      };
-    } catch {
-      // The app icon remains the fallback when the icon font is unavailable.
-    }
-  }
-  const socialFonts = socialIconFont ? [...socialFont.faces, socialIconFont] : socialFont.faces;
-  const socialIconGlyph = socialIconFont
-    ? (settings.icon || "folder").replaceAll("-", "_")
-    : undefined;
+  const socialFonts = socialFont.faces;
+  const socialIconGlyph = (settings.icon || "folder").replaceAll("-", "_");
   const socialFiles = new Map<string, Uint8Array>();
   const cardHost = socialHost(baseUrl);
+  const cardAuthor = socialCardAuthor(site, baseUrl);
+  const cardTheme = cardThemeContext(site, themes);
 
   let siteOgUrl = "";
   let siteOgAlt = "";
@@ -221,9 +211,10 @@ export async function buildSite(
         description: site.description,
         siteName: name,
         kind: "",
-        author: cardHost,
-        theme: themes.defaultTheme,
-        palette,
+        author: cardAuthor,
+        theme: cardTheme.theme,
+        palette: cardTheme.palette,
+        palettes: cardTheme.palettes,
         host: cardHost,
         iconGlyph: socialIconGlyph,
         fontFamily: socialFont.family,
@@ -234,7 +225,14 @@ export async function buildSite(
       // Social cards are optional. Keep the metadata without an image.
     }
     if (bytes) {
-      const path = socialImagePath("site", name, site.description, name, palette, cardTemplateKey);
+      const path = socialImagePath(
+        "site",
+        name,
+        site.description,
+        name,
+        cardTheme,
+        cardTemplateKey,
+      );
       socialFiles.set(path, bytes);
       siteOgUrl = absoluteUrl(baseUrl, `/${path}`);
       siteOgAlt = socialImageAlt(name, name);
@@ -259,9 +257,10 @@ export async function buildSite(
         description: imageDescription,
         siteName: name,
         kind: title === name ? "" : name,
-        author: cardHost,
-        theme: themes.defaultTheme,
-        palette,
+        author: cardAuthor,
+        theme: cardTheme.theme,
+        palette: cardTheme.palette,
+        palettes: cardTheme.palettes,
         host: cardHost,
         iconGlyph: socialIconGlyph,
         fontFamily: socialFont.family,
@@ -275,7 +274,7 @@ export async function buildSite(
       return siteOgUrl ? { url: siteOgUrl, alt: siteOgAlt, generated: true } : {};
     }
 
-    const path = socialImagePath(pageId, title, imageDescription, name, palette, cardTemplateKey);
+    const path = socialImagePath(pageId, title, imageDescription, name, cardTheme, cardTemplateKey);
     socialFiles.set(path, bytes);
 
     return {
@@ -709,26 +708,15 @@ export async function renderSiteCardPreview(
   site: SiteSettings,
   options: SiteCardPreviewOptions = {},
 ): Promise<Uint8Array | null> {
+  setPublishRequestStore(store);
   const settings = store.getSettings();
   const name = site.name.trim() || settings.name;
   const themes = publishThemePalettes(settings, { theme: site.theme });
   const fontBundle = await collectFonts(store);
   const socialFont = socialFontFor(fontBundle, settings.font);
-  let socialIconFont: SiteSocialFont | undefined;
-  try {
-    socialIconFont = {
-      name: "Material Symbols Rounded",
-      data: await materialSymbolsBytes(),
-      weight: 400,
-    };
-  } catch {
-    // The app icon remains the fallback when the icon font is unavailable.
-  }
-  const socialFonts = socialIconFont ? [...socialFont.faces, socialIconFont] : socialFont.faces;
-  const socialIconGlyph = socialIconFont
-    ? (settings.icon || "folder").replaceAll("-", "_")
-    : undefined;
+  const socialIconGlyph = (settings.icon || "folder").replaceAll("-", "_");
   const host = socialHost(options.baseUrl);
+  const cardTheme = cardThemeContext(site, themes);
   const template = resolveSocialCardTemplate(site.cardTemplate);
   const page = options.pageId
     ? store.listPages().find((entry) => entry.id === options.pageId)
@@ -742,15 +730,28 @@ export async function renderSiteCardPreview(
     description,
     siteName: name,
     kind: page && title !== name ? name : "",
-    author: host,
+    author: socialCardAuthor(site, options.baseUrl),
     host,
-    theme: themes.defaultTheme,
-    palette: themes.palette,
+    theme: cardTheme.theme,
+    palette: cardTheme.palette,
+    palettes: cardTheme.palettes,
     iconGlyph: socialIconGlyph,
     fontFamily: socialFont.family,
-    fonts: socialFonts,
+    fonts: socialFont.faces,
     template: template.id,
   });
+}
+
+function cardThemeContext(
+  site: SiteSettings,
+  themes: ReturnType<typeof publishThemePalettes>,
+): SocialCardTheme {
+  const palettes = { light: themes.light, dark: themes.dark };
+  if (site.cardTheme === "light" || site.cardTheme === "dark") {
+    return { theme: site.cardTheme, palette: palettes[site.cardTheme], palettes };
+  }
+
+  return { theme: themes.defaultTheme, palette: themes.palette, palettes };
 }
 
 function resolveHomePage(

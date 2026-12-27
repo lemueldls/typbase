@@ -1,50 +1,31 @@
 import type { SiteCardTemplateId, ThemePaletteTokens } from "@typbase/typing";
 
-export interface SocialCardPalette {
-  surface: string;
-  surface2: string;
-  border: string;
-  text: string;
-  textSecondary: string;
-  accent: string;
-  orange: string;
-  yellow: string;
-}
-
 export interface SocialCardInput {
   title: string;
   description: string;
-  /** Site or product name. Classic renders it beside the icon. */
   siteName: string;
   /** Kicker above the title. Empty hides it. */
   kind: string;
-  /** Bottom-left attribution, usually the public host. */
+  /** Bottom-left attribution. Empty hides it. */
   author: string;
-  /** Public host. Classic shows it in the footer. */
+  /** Public host for templates that show it. */
   host: string;
+  /** Palette mode selected for this card. */
   theme: "light" | "dark";
-  palette: SocialCardPalette;
+  /** Full resolved palette for the selected mode. */
+  palette: ThemePaletteTokens;
+  /** Both resolved variants, for templates that choose their own mode. */
+  palettes: {
+    light: ThemePaletteTokens;
+    dark: ThemePaletteTokens;
+  };
   icon?: string;
-  iconGlyph?: string;
   fontFamily?: string;
 }
 
 export interface SocialCardTemplate {
   id: SiteCardTemplateId;
-  /** Bump when template output changes; generated image paths hash this. */
+  /** Bump when template behavior changes; generated image paths hash this. */
   revision: number;
-  renderHtml: (input: SocialCardInput) => string;
-}
-
-export function socialCardPalette(palette: ThemePaletteTokens): SocialCardPalette {
-  return {
-    surface: palette.surface,
-    surface2: palette.surface2,
-    border: palette.border,
-    text: palette.text,
-    textSecondary: palette.textSecondary,
-    accent: palette.accent,
-    orange: palette.orange,
-    yellow: palette.yellow,
-  };
+  source: string;
 }

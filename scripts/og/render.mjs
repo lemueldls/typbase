@@ -31,6 +31,7 @@ const inputs = [
   ["kind", card.kind],
   ["author", card.author],
   ["icon", card.icon],
+  ["theme", card.theme],
   ["surface", card.palette.surface],
   ["surface2", card.palette.surface2],
   ["border", card.palette.border],

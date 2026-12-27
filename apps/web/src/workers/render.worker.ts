@@ -2,9 +2,22 @@ import type { TypstRequest } from "@typbase/engine";
 import type { TypstState } from "@typbase/engine";
 
 import type { FontPayload } from "~/lib/customFonts";
-import type { RenderWorkerRequest, RenderWorkerResponse } from "~/lib/renderWorker";
+import type {
+  RenderCardWorkerRequest,
+  RenderWorkerRequest,
+  RenderWorkerResponse,
+} from "~/lib/renderWorker";
 
 import { themeColorsFromPalette } from "~/lib/rendererPalette";
+import {
+  assertCardSvg,
+  assertCardTemplateSource,
+  CARD_ICON_FILES,
+  CARD_MAIN_FILE,
+  CARD_SPACE_ID,
+  CARD_TEMPLATE_FILE,
+  MAX_CARD_ICON_BYTES,
+} from "~/lib/site/cards/typst";
 import { setTypstInputs } from "~/lib/typstInputs";
 import {
   initTypstState,
@@ -76,6 +89,21 @@ self.addEventListener(
         ...(message.error ? { error: message.error } : {}),
       });
 
+      return;
+    }
+
+    if (message.type === "card") {
+      currentId = message.id;
+      try {
+        await renderCard(message);
+      } catch (error) {
+        post({
+          id: currentId,
+          type: "result",
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
       return;
     }
 
@@ -282,6 +310,63 @@ async function requestLoop(requests: TypstRequest[]): Promise<RequestOutcome> {
     requests: fresh,
     repeated: false,
   };
+}
+
+async function renderCard(message: RenderCardWorkerRequest): Promise<void> {
+  assertCardTemplateSource(message.template);
+  if (message.icon && message.icon.length > MAX_CARD_ICON_BYTES) {
+    throw new Error("Card icon is too large.");
+  }
+
+  const typstState = await ensureState();
+
+  const template = typstState.createFileId(CARD_TEMPLATE_FILE);
+  typstState.insertSource(template, message.template);
+  if (message.icon?.length) {
+    const iconFile = CARD_ICON_FILES[message.iconFormat ?? "svg"];
+    if (!iconFile) throw new Error("Unsupported card icon format.");
+    const icon = typstState.createFileId(iconFile);
+    typstState.insertFile(icon, message.icon);
+  }
+
+  const file = typstState.createSourceId(CARD_MAIN_FILE, CARD_SPACE_ID);
+  typstState.setDocumentStyle(file, false);
+  typstState.insertSource(file, message.source);
+  const rendered = typstState.renderSvg(file, message.source, "", false, false);
+
+  if (rendered.requests.length) {
+    throw new Error(
+      `Card templates cannot request workspace files or packages: ${rendered.requests.map(requestLabel).join(", ")}`,
+    );
+  }
+  const error = firstRenderError(rendered.diagnostics);
+  if (error) throw new Error(error);
+  if (rendered.pages.length !== 1) {
+    throw new Error(
+      rendered.pages.length
+        ? "Card templates must render one page."
+        : "Card template produced no page.",
+    );
+  }
+
+  const svg = rendered.pages[0]!;
+  assertCardSvg(svg);
+  post({ id: currentId, type: "result", ok: true, svg: [svg] });
+}
+
+function firstRenderError(diagnostics: unknown[] | undefined): string | null {
+  for (const entry of diagnostics ?? []) {
+    const diagnostic = entry as { severity?: string; message?: string };
+    if (diagnostic.severity === "error" && diagnostic.message) return diagnostic.message;
+  }
+
+  return null;
+}
+
+function requestLabel(request: TypstRequest): string {
+  return request.type === "package"
+    ? `${request.value.namespace}/${request.value.name}:${request.value.version}`
+    : request.value;
 }
 
 function post(response: RenderWorkerResponse): void {

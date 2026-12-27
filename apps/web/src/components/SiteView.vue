@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import type { WorkspaceStore } from "@typbase/storage";
-import type { PageMeta, SitePageSettings, SiteSettings, SiteVisibility } from "@typbase/typing";
+import type {
+  PageMeta,
+  SitePageSettings,
+  SiteSettings,
+  SiteSocialImages,
+  SiteVisibility,
+} from "@typbase/typing";
 import type { MaterialSymbol } from "material-symbols";
 
 import { wispSiteUrl } from "@typbase/spaces";
@@ -12,7 +18,7 @@ import { pushToast } from "~/composables/toasts";
 import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
 import { saveExport } from "~/lib/exportPage";
 import { openExternal } from "~/lib/openExternal";
-import { buildSite, siteBaseUrl, siteRkey } from "~/lib/site/build";
+import { buildSite, renderSiteCardPreview, siteBaseUrl, siteRkey } from "~/lib/site/build";
 import { forkSiteSettings } from "~/lib/site/fork";
 import {
   publishSite,
@@ -150,6 +156,20 @@ const layoutOptions = computed(() => [
   { value: "docs", label: t("site.layoutDocs") },
   { value: "classic", label: t("site.layoutClassic") },
 ]);
+
+const socialImageOptions = computed<Array<{ value: SiteSocialImages; label: string }>>(() => [
+  { value: "page", label: t("site.socialImagesPage") },
+  { value: "site", label: t("site.socialImagesSite") },
+  { value: "off", label: t("site.socialImagesOff") },
+]);
+
+const cardThemeOptions = computed<Array<{ value: SiteSettings["cardTheme"]; label: string }>>(
+  () => [
+    { value: "match", label: t("site.cardThemeMatch") },
+    { value: "light", label: t("site.cardThemeLight") },
+    { value: "dark", label: t("site.cardThemeDark") },
+  ],
+);
 
 const GENERATED_HOME = "__generated";
 
@@ -493,6 +513,85 @@ function base64(bytes: Uint8Array): string {
 
   return btoa(binary);
 }
+
+const cardPreviewUrl = ref("");
+const cardPreviewAlt = ref("");
+const cardPreviewLoading = ref(false);
+const cardPreviewError = ref("");
+const cardPreviewPage = computed(() => {
+  const included = pages.value.filter((page) => visibilityOf(page) !== "private");
+  const homeId = site.value.homePageId || settings.value.homePageId;
+  return included.find((page) => page.id === homeId) ?? included[0] ?? null;
+});
+let cardPreviewRun = 0;
+
+function clearCardPreviewUrl(): void {
+  if (cardPreviewUrl.value) URL.revokeObjectURL(cardPreviewUrl.value);
+  cardPreviewUrl.value = "";
+}
+
+async function refreshCardPreview(): Promise<void> {
+  const run = ++cardPreviewRun;
+  cardPreviewLoading.value = true;
+  cardPreviewError.value = "";
+  try {
+    const prepared: SiteSettings = {
+      ...site.value,
+      wisp: { ...site.value.wisp, siteRkey: siteRkey(site.value, settings.value.name) },
+    };
+    const page = prepared.socialImages === "site" ? null : cardPreviewPage.value;
+    const bytes = await renderSiteCardPreview(props.store, prepared, {
+      baseUrl: siteBaseUrl(prepared, atprotoStatus.value.did),
+      pageId: page?.id ?? null,
+    });
+    if (run !== cardPreviewRun) return;
+    if (!bytes) throw new Error("The card preview could not be rendered.");
+    const name = prepared.name.trim() || settings.value.name;
+    const title = page ? pageSettings(page).title?.trim() || page.title : name;
+    clearCardPreviewUrl();
+    cardPreviewUrl.value = URL.createObjectURL(
+      new Blob([bytes as BlobPart], { type: "image/png" }),
+    );
+    cardPreviewAlt.value = title === name ? name : `${title} · ${name}`;
+  } catch (cause) {
+    if (run !== cardPreviewRun) return;
+    clearCardPreviewUrl();
+    cardPreviewError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    if (run === cardPreviewRun) cardPreviewLoading.value = false;
+  }
+}
+
+watch(
+  [
+    tab,
+    () => site.value.socialImages,
+    () => site.value.cardTemplate,
+    () => site.value.cardTheme,
+    () => site.value.name,
+    () => site.value.description,
+    () => site.value.pages,
+    () => site.value.homePageId,
+    () => settings.value.homePageId,
+    () => site.value.theme,
+    () => pages.value,
+    () => settings.value.icon,
+    () => settings.value.font,
+    () => settings.value.theme,
+    () => settings.value.themeName,
+    () => settings.value.themeCustom,
+    () => atprotoStatus.value.did,
+  ],
+  () => {
+    if (import.meta.client && tab.value === "design") void refreshCardPreview();
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => {
+  cardPreviewRun++;
+  clearCardPreviewUrl();
+});
 
 const subdomainInput = ref("");
 const customDomainInput = ref("");
@@ -1181,6 +1280,60 @@ function copy(value: string): Promise<void> {
                   @update:model-value="updateStandard({ showInDiscover: $event })"
                 />
               </div>
+
+              <section class="site-card-settings">
+                <div class="site-card-settings__head">
+                  <h2>{{ $t("site.socialImages") }}</h2>
+                  <p class="site-view__hint">{{ $t("site.socialImagesHint") }}</p>
+                </div>
+                <div class="site-view__grid">
+                  <label class="site-view__field">
+                    <span>{{ $t("site.socialImages") }}</span>
+                    <UiSelect
+                      :model-value="site.socialImages ?? 'page'"
+                      :options="socialImageOptions"
+                      :label="$t('site.socialImages')"
+                      @update:model-value="
+                        updateSite({ socialImages: $event as SiteSettings['socialImages'] })
+                      "
+                    />
+                  </label>
+                  <label class="site-view__field">
+                    <span>{{ $t("site.cardTheme") }}</span>
+                    <UiSelect
+                      :model-value="site.cardTheme ?? 'match'"
+                      :options="cardThemeOptions"
+                      :label="$t('site.cardTheme')"
+                      @update:model-value="
+                        updateSite({ cardTheme: $event as SiteSettings['cardTheme'] })
+                      "
+                    />
+                  </label>
+                </div>
+                <p class="site-view__hint">{{ $t("site.cardThemeHint") }}</p>
+                <div class="site-card-preview">
+                  <span class="site-card-preview__label">{{ $t("site.cardPreview") }}</span>
+                  <div class="site-card-preview__frame">
+                    <img
+                      v-if="cardPreviewUrl"
+                      :src="cardPreviewUrl"
+                      :alt="cardPreviewAlt"
+                      width="1200"
+                      height="630"
+                    />
+                    <p v-else-if="cardPreviewError" class="site-card-preview__error" role="alert">
+                      {{ cardPreviewError }}
+                    </p>
+                    <p v-else class="site-card-preview__placeholder">
+                      {{
+                        cardPreviewLoading
+                          ? $t("site.cardPreviewLoading")
+                          : $t("site.cardPreviewUnavailable")
+                      }}
+                    </p>
+                  </div>
+                </div>
+              </section>
 
               <UiCollapsible class="site-view__advanced" :label="$t('site.advanced')">
                 <div class="site-view__grid">
@@ -2014,6 +2167,71 @@ function copy(value: string): Promise<void> {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
+}
+
+.site-card-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.site-card-settings__head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.site-card-settings__head p {
+  margin-top: 2px;
+}
+
+.site-card-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.site-card-preview__label {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.site-card-preview__frame {
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 1200 / 630;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.site-card-preview__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.site-card-preview__placeholder,
+.site-card-preview__error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.site-card-preview__error {
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
 }
 
 .site-page__check {
