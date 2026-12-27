@@ -6,6 +6,7 @@ import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
   ogLocale,
+  socialHost,
   socialImageAlt,
   socialImagePath,
 } from "../src/lib/site/social";
@@ -52,15 +53,38 @@ describe("social cards", () => {
     expect(socialImageAlt("", "My site")).toBe("My site");
   });
 
-  it("changes the image path when the page changes", () => {
-    const first = socialImagePath("page-1", "Daily note", "One", "My site", palette);
-    const second = socialImagePath("page-1", "Daily note", "Two", "My site", palette);
+  it("changes the image path when the page, palette, or template changes", () => {
+    const first = socialImagePath("page-1", "Daily note", "One", "My site", palette, "notebook:1");
+    const second = socialImagePath("page-1", "Daily note", "Two", "My site", palette, "notebook:1");
     const otherPalette = { ...palette, accent: "#ff0000" };
-    const third = socialImagePath("page-1", "Daily note", "One", "My site", otherPalette);
+    const third = socialImagePath(
+      "page-1",
+      "Daily note",
+      "One",
+      "My site",
+      otherPalette,
+      "notebook:1",
+    );
+    const otherTemplate = socialImagePath(
+      "page-1",
+      "Daily note",
+      "One",
+      "My site",
+      palette,
+      "classic:1",
+    );
 
     expect(first).toMatch(/^assets\/og\/daily-note-[0-9a-f]{8}\.png$/);
     expect(first).not.toBe(second);
     expect(first).not.toBe(third);
+    expect(first).not.toBe(otherTemplate);
+  });
+
+  it("derives the card host from the public URL", () => {
+    expect(socialHost("https://notes.example.com")).toBe("notes.example.com");
+    expect(socialHost("https://sites.wisp.place/did:plc:abc/notes")).toBe("sites.wisp.place");
+    expect(socialHost()).toBe("typbase.at");
+    expect(socialHost("not a url")).toBe("typbase.at");
   });
 
   it("maps workspace locales to Open Graph locales", () => {

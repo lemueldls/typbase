@@ -1,7 +1,7 @@
-import type { ThemePaletteTokens } from "@typbase/typing";
+import type { SiteCardTemplateId, ThemePaletteTokens } from "@typbase/typing";
 
+import { resolveSocialCardTemplate, socialCardPalette } from "./cards";
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "./social";
-import { socialCardHtml } from "./socialTemplate";
 
 /**
  * Renders a social card from the same palette the published site uses. The
@@ -12,13 +12,19 @@ export interface SiteSocialImageInput {
   title: string;
   description: string;
   siteName: string;
-  palette: ThemePaletteTokens;
+  /** Kicker above the title. Defaults to the site name. */
+  kind?: string;
+  /** Bottom-left attribution. Defaults to the public host. */
+  author?: string;
   host?: string;
+  theme?: "light" | "dark";
+  palette: ThemePaletteTokens;
   /** The workspace Material Symbol name. */
   iconGlyph?: string;
   /** The site's effective text family, with matching face files. */
   fontFamily?: string;
   fonts?: SiteSocialFont[];
+  template?: SiteCardTemplateId;
 }
 
 export interface SiteSocialFont {
@@ -41,22 +47,20 @@ export async function renderSiteSocialImage(
     input.iconGlyph ? Promise.resolve(null) : loadIcon(),
   ]);
   const fonts = input.fonts?.length ? input.fonts : await loadFonts();
+  const template = resolveSocialCardTemplate(input.template);
+  const host = input.host || "typbase.at";
 
-  const html = socialCardHtml({
+  const html = template.renderHtml({
     title: input.title,
     description: input.description,
     siteName: input.siteName,
-    host: input.host || "typbase.at",
+    kind: input.kind ?? input.siteName,
+    author: input.author ?? host,
+    host,
+    theme: input.theme ?? "light",
+    palette: socialCardPalette(input.palette),
     iconGlyph: input.iconGlyph,
     fontFamily: input.fontFamily || "Iosevka Concrete Text",
-    palette: {
-      surface: input.palette.surface,
-      surface2: input.palette.surface2,
-      border: input.palette.border,
-      text: input.palette.text,
-      textSecondary: input.palette.textSecondary,
-      accent: input.palette.accent,
-    },
     icon: icon || undefined,
   });
 
@@ -97,10 +101,10 @@ async function loadIcon(): Promise<string | null> {
   if (iconPromise) return iconPromise;
 
   iconPromise = (async () => {
-    const response = await fetch(new URL("/app-icon.png", window.location.origin));
+    const response = await fetch(new URL("/icon.svg", window.location.origin));
     if (!response.ok) return null;
 
-    return `data:image/png;base64,${base64(new Uint8Array(await response.arrayBuffer()))}`;
+    return `data:image/svg+xml;base64,${base64(new Uint8Array(await response.arrayBuffer()))}`;
   })().catch(() => null);
 
   return iconPromise;

@@ -3,7 +3,7 @@
   "short_name": "Typbase",
   "description": "Local-first knowledge base made for Typst and the Atmosphere.",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#fcfcfc",

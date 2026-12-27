@@ -82,7 +82,11 @@ pub fn run() {
             app.manage(storage::StorageState::load(app.handle())?);
             app.manage(storage::WatchState::default());
 
-            let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default());
+            let win_builder = WebviewWindowBuilder::new(
+                app,
+                "main",
+                WebviewUrl::App("app".into()),
+            );
 
             #[cfg(mobile)]
             let win_builder = win_builder.transparent(true);

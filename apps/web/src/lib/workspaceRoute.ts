@@ -1,13 +1,17 @@
 import type { WorkspaceInfo } from "@typbase/typing";
 
-/**
- * App shell routing. The workspace lives in the path so a reload or a pasted
- * link resolves the same local workspace. Page, mode, and pane state stay in
- * the query because they describe how the workspace is shown.
- */
+import { APP_PATH } from "@typbase/typing";
 
-/** Device-local key for the workspace opened last, used by the root alias. */
+export { APP_PATH };
+
+/** Device-local key for the workspace opened last, used by `/app`. */
 export const LAST_WORKSPACE_KEY = "typbase:lastWorkspace";
+
+/** Set once the user deletes every workspace, so a reload shows the chooser. */
+export const WORKSPACES_EMPTY_KEY = "typbase:workspacesEmpty";
+
+/** Legacy global pre-paint theme cache, written by older builds. */
+export const THEME_CACHE_KEY = "typbase:themeCache";
 
 /**
  * Canonical workspace id in the URL: the atproto space key when one is known,
@@ -40,7 +44,7 @@ export function workspacePath(id: string): string {
   return `/w/${encodeURIComponent(id)}`;
 }
 
-/** Workspace id in a pathname, or "" for the root and unrelated paths. */
+/** Workspace id in a pathname, or "" for `/app` and unrelated paths. */
 export function workspaceIdFromPath(path: string): string {
   const match = /^\/w\/([^/]+)\/?$/.exec(path);
   if (!match?.[1]) return "";
@@ -52,9 +56,9 @@ export function workspaceIdFromPath(path: string): string {
   }
 }
 
-/** True for the app shell's paths: the root alias and `/w/<id>`. */
+/** True for the app shell's paths: `/app` and `/w/<id>`. */
 export function isWorkspaceLocation(path: string): boolean {
-  return path === "/" || /^\/w\/[^/]+\/?$/.test(path);
+  return path === APP_PATH || path === `${APP_PATH}/` || /^\/w\/[^/]+\/?$/.test(path);
 }
 
 /** Workspace opened last on this device. */
@@ -63,6 +67,21 @@ export function lastWorkspaceId(): string {
     return localStorage.getItem(LAST_WORKSPACE_KEY) ?? "";
   } catch {
     return "";
+  }
+}
+
+/** True when the browser has opened the app before and can skip the landing. */
+export function hasReturningAppState(): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    const storage = window.localStorage;
+    if (storage.getItem(WORKSPACES_EMPTY_KEY) !== null) return false;
+
+    return (
+      storage.getItem(LAST_WORKSPACE_KEY) !== null || storage.getItem(THEME_CACHE_KEY) !== null
+    );
+  } catch {
+    return false;
   }
 }
 

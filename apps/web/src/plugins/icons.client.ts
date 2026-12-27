@@ -8,12 +8,20 @@
  * editor's text fonts, which enter use after the first page mounts.
  */
 export default defineNuxtPlugin(() => {
-  void document.fonts
-    .load(`1em "Material Symbols Rounded"`)
-    .catch(() => {
-      // A font that never loads still has to reveal the fallback.
-    })
-    .then(() => {
-      document.documentElement.classList.add("icons-ready");
-    });
+  let started = false;
+
+  function load(): void {
+    if (started) return;
+    started = true;
+    void document.fonts
+      .load(`1em "Material Symbols Rounded"`)
+      .catch(() => {
+        // A font that never loads still has to reveal the fallback.
+      })
+      .then(() => {
+        document.documentElement.classList.add("icons-ready");
+      });
+  }
+
+  load();
 });

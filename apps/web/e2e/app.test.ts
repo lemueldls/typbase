@@ -24,7 +24,7 @@ describe("typbase app", async () => {
   });
 
   /** First run shows the storage chooser, so set the mode before the app boots. */
-  async function openApp(page: NuxtPage, path = "/"): Promise<void> {
+  async function openApp(page: NuxtPage, path = "/app"): Promise<void> {
     await page.addInitScript(() => localStorage.setItem("typbase:storageMode", "opfs"));
     // NuxtPage.goto does not resolve the path. `url()` does.
     await page.goto(url(path), { waitUntil: "load" });

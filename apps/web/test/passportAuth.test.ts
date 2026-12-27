@@ -8,15 +8,15 @@ import {
 
 describe("@passport login", () => {
   it("builds an authentication URL with callback and state", () => {
-    const url = new URL(passportLoginUrl("https://typbase.at/", "state-1", "fr"));
+    const url = new URL(passportLoginUrl("https://typbase.at/app", "state-1", "fr"));
 
     expect(`${url.origin}${url.pathname}`).toBe("https://atpassport.net/fr/authentication");
-    expect(url.searchParams.get("callback")).toBe("https://typbase.at/");
+    expect(url.searchParams.get("callback")).toBe("https://typbase.at/app");
     expect(url.searchParams.get("atpstate")).toBe("state-1");
   });
 
   it("falls back to English for unsupported locales", () => {
-    const url = new URL(passportLoginUrl("https://typbase.at/", "state-1", "zh-CN"));
+    const url = new URL(passportLoginUrl("https://typbase.at/app", "state-1", "zh-CN"));
 
     expect(url.pathname).toBe("/en/authentication");
   });

@@ -98,6 +98,8 @@ function siteRuntimePlugin() {
   };
 }
 
+const appRedirectScript = inlineScript("app-redirect.js");
+const landingThemeScript = inlineScript("landing-theme.js");
 const oauthCallbackScript = inlineScript("oauth-callback.js");
 const themeCacheScript = inlineScript("theme-cache.js");
 const locales: LocaleObject[] = [
@@ -157,11 +159,19 @@ export default defineNuxtConfig({
       ],
       script: [
         {
+          innerHTML: appRedirectScript,
+          tagPosition: "head",
+        },
+        {
           innerHTML: oauthCallbackScript,
           tagPosition: "head",
         },
         {
           innerHTML: themeCacheScript,
+          tagPosition: "head",
+        },
+        {
+          innerHTML: landingThemeScript,
           tagPosition: "head",
         },
       ],
@@ -302,6 +312,8 @@ export default defineNuxtConfig({
     prerender: {
       routes: [
         "/",
+        "/welcome",
+        "/app",
         "/privacy",
         "/oauth-client-metadata.json",
         "/oauth-client-metadata/native.json",

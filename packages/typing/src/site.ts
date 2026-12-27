@@ -16,6 +16,12 @@ export type SiteNavigation = "sidebar" | "top" | "both" | "none";
 /** Published shell layout. Docs keeps navigation in a left rail and context in a right rail. */
 export type SiteLayout = "classic" | "docs";
 
+/** Where generated social cards are used. */
+export type SiteSocialImages = "page" | "site" | "off";
+
+/** Built-in artwork for generated social cards. */
+export type SiteCardTemplateId = "notebook" | "classic";
+
 export interface SitePageSettings {
   /**
    * Public pages appear in navigation, search, feeds, and the sitemap.
@@ -92,6 +98,10 @@ export interface SiteSettings {
   /** Page shown at `/`. Empty follows the workspace home page. */
   homePageId: string | null;
   theme: SiteTheme;
+  /** Generate one card per page, one shared site card, or none. */
+  socialImages: SiteSocialImages;
+  /** Built-in artwork for generated social cards. */
+  cardTemplate: SiteCardTemplateId;
   /** Visibility for pages without an explicit override. */
   defaultVisibility: SiteVisibility;
   pages: Record<string, SitePageSettings>;
@@ -129,6 +139,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   slug: "",
   homePageId: null,
   theme: "workspace",
+  socialImages: "page",
+  cardTemplate: "notebook",
   defaultVisibility: "private",
   pages: {},
   navigation: "sidebar",

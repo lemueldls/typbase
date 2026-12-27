@@ -8,6 +8,7 @@ import PluginCodeEditor from "~/components/studio/PluginCodeEditor.vue";
 import { pushToast } from "~/composables/toasts";
 import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
 import { LOCAL_ID_PREFIX, parseManifest, pluginSlug } from "~/lib/plugins/manifest";
+import { APP_PATH } from "~/lib/workspaceRoute";
 
 // The studio is a client tool: it needs storage and the catalog, and SSR only
 // adds a hydration race for the plugin list.
@@ -511,7 +512,7 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 <template>
   <main class="studio">
     <header class="studio__header">
-      <UiIconButton icon="arrow_back" label="Back" variant="ghost" @click="router.push('/')" />
+      <UiIconButton icon="arrow_back" label="Back" variant="ghost" @click="router.push(APP_PATH)" />
       <div class="studio__heading">
         <h1 class="studio__title">Plugin studio</h1>
         <span class="studio__engine">engine: {{ engineMode }}</span>

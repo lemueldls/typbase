@@ -36,13 +36,16 @@ export const OAUTH_CLIENT_NAME = "typbase";
  */
 export const OAUTH_METADATA_PATH = "/oauth-client-metadata.json";
 
+/** Browser route of the app shell. `/` is the static landing page. */
+export const APP_PATH = "/app";
+
 /**
- * Redirect target for the web client: the app root, not a dedicated route.
- * The browser client only processes a callback when `findRedirectUrl()`
+ * Redirect target for the web client: the app entry, not a dedicated callback
+ * route. The browser client only processes a callback when `findRedirectUrl()`
  * matches the current location against a registered URI, and a server-side
  * bounce would drop the params before that check.
  */
-export const OAUTH_REDIRECT_PATH = "/";
+export const OAUTH_REDIRECT_PATH = APP_PATH;
 
 /**
  * Native (Tauri) client metadata document. A discoverable client's

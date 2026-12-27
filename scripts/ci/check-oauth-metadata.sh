@@ -24,9 +24,9 @@ done
 grep -qF "\"client_id\":\"$origin/oauth-client-metadata.json\"" \
     "$root/oauth-client-metadata.json" ||
     die "web client_id does not point at $origin"
-grep -qF "\"redirect_uris\":[\"$origin/\"]" \
+grep -qF "\"redirect_uris\":[\"$origin/app\"]" \
     "$root/oauth-client-metadata.json" ||
-    die "web redirect_uris do not point at $origin"
+    die "web redirect_uris do not point at $origin/app"
 grep -qF "\"client_id\":\"$native_origin/oauth-client-metadata/native.json\"" \
     "$root/oauth-client-metadata/native.json" ||
     die "native client_id does not point at $native_origin"

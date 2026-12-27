@@ -1,3 +1,4 @@
+import { isLandingPath } from "~/lib/landing/routes";
 import { restoreCachedTheme } from "~/lib/themes";
 
 /**
@@ -8,5 +9,7 @@ import { restoreCachedTheme } from "~/lib/themes";
  * workspace refresh refines it once the doc is open.
  */
 export default defineNuxtPlugin(() => {
+  // The landing head scripts already applied the active or chosen mode.
+  if (isLandingPath(window.location.pathname)) return;
   restoreCachedTheme();
 });

@@ -22,7 +22,7 @@ describe("plugin system", async () => {
     setupTimeout: 300_000,
   });
 
-  async function openApp(page: NuxtPage, path = "/"): Promise<void> {
+  async function openApp(page: NuxtPage, path = "/app"): Promise<void> {
     await page.addInitScript(() => localStorage.setItem("typbase:storageMode", "opfs"));
     await page.goto(url(path), { waitUntil: "load" });
     await page.waitForSelector(".sidebar", { timeout: 180_000 });

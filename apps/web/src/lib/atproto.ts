@@ -26,7 +26,7 @@ import {
   type WorkspaceClient,
 } from "@typbase/spaces";
 import { workspaceNameFromSnapshot } from "@typbase/storage";
-import { OAUTH_SCOPES } from "@typbase/typing";
+import { OAUTH_REDIRECT_PATH, OAUTH_SCOPES } from "@typbase/typing";
 import { NATIVE_OAUTH_METADATA_PATH } from "@typbase/typing";
 
 import type { PublicProfile } from "~/lib/actor";
@@ -341,7 +341,7 @@ export class AtprotoService {
       return;
     }
 
-    window.location.assign(issuePassportLogin(`${this.appUrl}/`, locale));
+    window.location.assign(issuePassportLogin(`${this.appUrl}${OAUTH_REDIRECT_PATH}`, locale));
     await new Promise<never>(() => {});
   }
 

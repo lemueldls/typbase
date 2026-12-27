@@ -32,10 +32,12 @@ import { AtprotoService as Atproto } from "~/lib/atproto";
 import { failEngine } from "~/lib/engineHealth";
 import { clearCachedTheme, clearThemeCaches, resolveTheme } from "~/lib/themes";
 import { withTimeout } from "~/lib/timeout";
-import { LAST_WORKSPACE_KEY, workspaceEntryForRoute } from "~/lib/workspaceRoute";
+import {
+  LAST_WORKSPACE_KEY,
+  WORKSPACES_EMPTY_KEY,
+  workspaceEntryForRoute,
+} from "~/lib/workspaceRoute";
 
-/** Set once the user deletes every workspace, so a reload shows the chooser. */
-const WORKSPACES_EMPTY_KEY = "typbase:workspacesEmpty";
 /** Browser storage choice: OPFS (default) or a picked folder handle. */
 const STORAGE_MODE_KEY = "typbase:storageMode";
 

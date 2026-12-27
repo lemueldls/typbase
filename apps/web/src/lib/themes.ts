@@ -10,7 +10,6 @@ import type {
   UiSize,
 } from "@typbase/typing";
 
-import { ThemeColors } from "@typbase/engine";
 import {
   backdropCssVars,
   backdropFor,
@@ -22,8 +21,7 @@ import {
 import { DEFAULT_BACKDROP } from "@typbase/typing";
 
 import { expandSeeds, normalizeCssColor } from "./palette";
-import { themeColorsFromPalette } from "./rendererPalette";
-import { lastWorkspaceId, workspaceIdFromLocation } from "./workspaceRoute";
+import { lastWorkspaceId, THEME_CACHE_KEY, workspaceIdFromLocation } from "./workspaceRoute";
 
 export interface ThemeDefinition {
   id: string;
@@ -621,13 +619,14 @@ export function applyThemeToDom(resolved: ResolvedTheme, settings?: AppChromeSet
 // load needs it earlier. Every apply writes the workspace's copy, and a client
 // plugin restores it before the first app frame.
 
-const THEME_CACHE_KEY = "typbase:themeCache";
 const THEME_CACHE_PREFIX = `${THEME_CACHE_KEY}:`;
 
 type CachedThemeSettings = Parameters<typeof resolveTheme>[0] &
   AppChromeSettings & {
     vars?: Record<string, string>;
     mode?: "light" | "dark";
+    /** Per-mode token maps so landing routes can switch modes without the store. */
+    modes?: Partial<Record<"light" | "dark", Record<string, string>>>;
   };
 
 /** Storage key for one workspace's pre-paint theme. */
@@ -635,11 +634,23 @@ function themeCacheKey(workspaceId: string): string {
   return `${THEME_CACHE_PREFIX}${workspaceId}`;
 }
 
+function cachedThemeModes(
+  settings: Parameters<typeof resolveTheme>[0] & AppChromeSettings,
+): Partial<Record<"light" | "dark", Record<string, string>>> {
+  const modes: Partial<Record<"light" | "dark", Record<string, string>>> = {};
+  const light = resolveTheme({ ...settings, theme: "light" });
+  if (light.mode === "light") modes.light = themeCssVars(light, settings);
+  const dark = resolveTheme({ ...settings, theme: "dark" });
+  if (dark.mode === "dark") modes.dark = themeCssVars(dark, settings);
+
+  return modes;
+}
+
 /**
  * Writes the applied settings for pre-paint. The workspace copy is what a
  * direct `/w/<id>` link reads, so two tabs on different workspaces cannot
  * overwrite each other's first frame. The global key stays as the fallback
- * for older builds and for the root alias before a workspace opens.
+ * for older builds and for `/app` before a workspace opens.
  */
 export function cacheThemeSettings(settings: CachedThemeSettings, workspaceId = ""): void {
   try {
@@ -658,6 +669,7 @@ export function cacheThemeSettings(settings: CachedThemeSettings, workspaceId = 
       backdrop: settings.backdrop ?? DEFAULT_BACKDROP,
       mode: resolved.mode,
       vars: themeCssVars(resolved, settings),
+      modes: cachedThemeModes(settings),
     } satisfies CachedThemeSettings);
 
     localStorage.setItem(THEME_CACHE_KEY, payload);
@@ -704,16 +716,4 @@ export function clearThemeCaches(): void {
   } catch {
     // Storage can be unavailable. A stale key is only a flash.
   }
-}
-
-// Renderer palette derivation: the Typst theme is built from the same tokens,
-// so a custom theme automatically gets matching rendered pages. The color math
-// lives in ./palette so plugin workers can share it without wasm or the theme
-// registry.
-export function rendererColors(palette: ThemePaletteTokens): ThemeColors {
-  return themeColorsFromPalette(palette);
-}
-
-export function rendererPaletteFor(resolved: ResolvedTheme): ThemeColors {
-  return rendererColors(resolved.palette);
 }

@@ -12,6 +12,20 @@ html {
   background: var(--color-backdrop);
 }
 
+/* Returning visitors paint the boot splash before leaving `/` for `/app`. */
+.app-redirect-splash {
+  display: none;
+  font-family: var(--font-sans);
+}
+
+html[data-app-redirect] .landing {
+  display: none;
+}
+
+html[data-app-redirect] .app-redirect-splash {
+  display: block;
+}
+
 :root {
   accent-color: var(--color-accent);
   caret-color: var(--color-accent);

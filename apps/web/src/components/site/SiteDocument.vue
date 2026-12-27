@@ -3,7 +3,7 @@ import type { SiteSettings } from "@typbase/typing";
 
 import type { SiteBuildNavigationGroup } from "~/lib/site/build";
 
-import { PROJECT_URL } from "~/lib/projectLinks";
+import { WEB_APP_URL } from "~/lib/projectLinks";
 import { ogLocale } from "~/lib/site/social";
 import { absoluteUrl, relativeUrl } from "~/lib/site/urls";
 
@@ -341,11 +341,11 @@ const themeInitScript = computed(
           <p v-if="site.showDates && updated" class="site-updated">Updated {{ updated }}</p>
           <footer v-if="!docs && showFooter" class="site-footer">
             <span v-if="showFooterName" class="site-footer__name" :title="name">{{ name }}</span>
-            <a :href="PROJECT_URL" target="_blank" rel="noopener noreferrer"> Made with Typbase </a>
+            <a :href="WEB_APP_URL" target="_blank" rel="noopener noreferrer"> Made with Typbase </a>
           </footer>
           <footer v-if="docs && showFooter" class="site-footer site-footer--mobile">
             <span v-if="showFooterName" class="site-footer__name" :title="name">{{ name }}</span>
-            <a :href="PROJECT_URL" target="_blank" rel="noopener noreferrer"> Made with Typbase </a>
+            <a :href="WEB_APP_URL" target="_blank" rel="noopener noreferrer"> Made with Typbase </a>
           </footer>
         </main>
 
@@ -378,7 +378,7 @@ const themeInitScript = computed(
 
           <footer v-if="showFooter" class="site-footer">
             <span v-if="showFooterName" class="site-footer__name" :title="name">{{ name }}</span>
-            <a :href="PROJECT_URL" target="_blank" rel="noopener noreferrer"> Made with Typbase </a>
+            <a :href="WEB_APP_URL" target="_blank" rel="noopener noreferrer"> Made with Typbase </a>
           </footer>
         </aside>
       </div>

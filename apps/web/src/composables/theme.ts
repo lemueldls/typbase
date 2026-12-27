@@ -1,10 +1,10 @@
 import type { WorkspaceStore } from "@typbase/storage";
 import type { CustomThemePalettes, ThemeMode } from "@typbase/typing";
 
+import { themeColorsFromPalette } from "~/lib/rendererPalette";
 import {
   applyThemeToDom,
   cacheThemeSettings,
-  rendererPaletteFor,
   resolveTheme,
   type AppChromeSettings,
   type ResolvedTheme,
@@ -89,5 +89,5 @@ export function useTheme(getStore: () => WorkspaceStore | undefined) {
 
 /** ThemeColors for the current settings, used when compiling previews. */
 export function currentThemeColors(settings: Parameters<typeof resolveAppTheme>[0]) {
-  return rendererPaletteFor(resolveAppTheme(settings));
+  return themeColorsFromPalette(resolveAppTheme(settings).palette);
 }

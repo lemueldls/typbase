@@ -299,7 +299,7 @@ export async function moveCursor(page, x, y, { duration = 420 } = {}) {
 }
 
 export async function boot(page) {
-  await page.goto(APP, { waitUntil: "load", timeout: 180_000 });
+  await page.goto(`${APP}/app/`, { waitUntil: "load", timeout: 180_000 });
   await page.waitForSelector(".sidebar", { timeout: 180_000 });
   await page.waitForSelector(".cm-editor", { timeout: 180_000 });
   await page.waitForFunction(() => document.fonts.status === "loaded", null, { timeout: 60_000 });

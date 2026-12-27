@@ -769,6 +769,7 @@ export interface GraphSettings {
 }
 
 export {
+  APP_PATH,
   NATIVE_OAUTH_METADATA_PATH,
   NATIVE_OAUTH_REDIRECT_URI,
   OAUTH_CLIENT_NAME,

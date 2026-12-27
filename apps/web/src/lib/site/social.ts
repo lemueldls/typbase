@@ -13,9 +13,10 @@ export function socialImagePath(
   description: string,
   siteName: string,
   palette: ThemePaletteTokens,
+  templateKey: string,
 ): string {
   const hash = shortHash(
-    [key, title, description, siteName, JSON.stringify(palette)].join("\u0000"),
+    [key, title, description, siteName, JSON.stringify(palette), templateKey].join("\u0000"),
   );
 
   return `assets/og/${siteSlug(title)}-${hash}.png`;
@@ -28,6 +29,17 @@ export function socialImageAlt(title: string, siteName: string): string {
   if (!cleanSite || cleanTitle === cleanSite) return cleanTitle;
 
   return `${cleanTitle} · ${cleanSite}`;
+}
+
+/** Host shown on a card; the product host covers missing or malformed URLs. */
+export function socialHost(baseUrl?: string): string {
+  if (!baseUrl) return "typbase.at";
+
+  try {
+    return new URL(baseUrl).host;
+  } catch {
+    return "typbase.at";
+  }
 }
 
 /** Open Graph locale codes use an underscore, unlike the workspace locale. */

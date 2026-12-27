@@ -1,27 +1,6 @@
-/**
- * Offline shell for the web build.
- *
- * Workspace data already lives in OPFS/IndexedDB, so the only network
- * dependency is the app itself: the document, hashed chunks, fonts, and the
- * Typst wasm. The host caches those for 10 minutes and browsers do not promise
- * stale-on-error, so a cold reload offline fails without this worker.
- *
- * - install precaches the document and the chunks it references.
- * - navigations are network-first, falling back to the cached document.
- * - hashed assets and fonts are cache-first.
- * - everything else same-origin is stale-while-revalidate.
- * - Atmosphere requests, the relay, and the OAuth metadata documents are never cached.
- *
- * The cache name includes the build id from `_nuxt/builds/latest.json`. Install
- * writes the resolved name to IndexedDB, activate publishes it and drops the
- * older caches. Publishing on activate (not install) means the outgoing worker
- * keeps serving its own cache until the last tab closes, so nothing calls
- * skipWaiting and updates land on the next cold start.
- */
-
 const CACHE_PREFIX = "typbase-shell-";
 const FALLBACK_NAME = `${CACHE_PREFIX}fallback`;
-const SHELL = "/";
+const SHELL = "/app";
 const SHELL_ASSET = /(?:src|href)="(\/_nuxt\/[^"]+)"/g;
 
 const DB_NAME = "typbase-sw";

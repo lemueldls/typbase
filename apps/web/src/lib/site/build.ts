@@ -1,5 +1,11 @@
 import type { WorkspaceStore } from "@typbase/storage";
-import type { PageMeta, SitePageSettings, SiteSettings, ThemePaletteTokens } from "@typbase/typing";
+import type {
+  PageMeta,
+  SitePageSettings,
+  SiteSettings,
+  SiteSocialImages,
+  ThemePaletteTokens,
+} from "@typbase/typing";
 
 import { paletteCssVars } from "@typbase/skin";
 import { splitPageTarget } from "@typbase/typing";
@@ -10,11 +16,18 @@ import { pageContext, typstContextBinding } from "~/lib/pageContext";
 import { publishPrelude, publishThemePalettes } from "~/lib/publishPrelude";
 import { renderInWorker, setPublishRequestStore } from "~/lib/renderWorker";
 
+import { resolveSocialCardTemplate, socialCardTemplateKey } from "./cards";
 import { isSiteEmbedAllowed } from "./embeds";
 import { buildSiteNavigation, type SiteNavigationGroup } from "./navigation";
 import { renderSiteSocialImage, type SiteSocialFont } from "./ogImage";
 import { siteRkey, siteSlug } from "./slug";
-import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, socialImageAlt, socialImagePath } from "./social";
+import {
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+  socialHost,
+  socialImageAlt,
+  socialImagePath,
+} from "./social";
 import { absoluteUrl } from "./urls";
 
 export { siteRkey, siteSlug } from "./slug";
@@ -112,7 +125,7 @@ export interface SiteBuildOptions {
   /** Called after each page render for the publish progress UI. */
   onProgress?: (done: number, total: number) => void;
   /** Generate one card per page, one shared site card, or none. */
-  socialImages?: "page" | "site" | "off";
+  socialImages?: SiteSocialImages;
 }
 
 const RESERVED_PATHS = new Set([
@@ -176,7 +189,9 @@ export async function buildSite(
   const palette = themes.palette;
   const fontBundle = await collectFonts(store);
   const socialFont = socialFontFor(fontBundle, settings.font);
-  const socialMode = options.socialImages ?? "page";
+  const socialMode = options.socialImages ?? site.socialImages ?? "page";
+  const cardTemplate = resolveSocialCardTemplate(site.cardTemplate);
+  const cardTemplateKey = socialCardTemplateKey(cardTemplate);
   let socialIconFont: SiteSocialFont | undefined;
   if (baseUrl && socialMode !== "off") {
     try {
@@ -194,14 +209,7 @@ export async function buildSite(
     ? (settings.icon || "folder").replaceAll("-", "_")
     : undefined;
   const socialFiles = new Map<string, Uint8Array>();
-  let socialHost = "typbase.at";
-  if (baseUrl) {
-    try {
-      socialHost = new URL(baseUrl).host;
-    } catch {
-      // Keep the product host for a malformed configured base URL.
-    }
-  }
+  const cardHost = socialHost(baseUrl);
 
   let siteOgUrl = "";
   let siteOgAlt = "";
@@ -212,17 +220,21 @@ export async function buildSite(
         title: name,
         description: site.description,
         siteName: name,
+        kind: "",
+        author: cardHost,
+        theme: themes.defaultTheme,
         palette,
-        host: socialHost,
+        host: cardHost,
         iconGlyph: socialIconGlyph,
         fontFamily: socialFont.family,
         fonts: socialFonts,
+        template: cardTemplate.id,
       });
     } catch {
       // Social cards are optional. Keep the metadata without an image.
     }
     if (bytes) {
-      const path = socialImagePath("site", name, site.description, name, palette);
+      const path = socialImagePath("site", name, site.description, name, palette, cardTemplateKey);
       socialFiles.set(path, bytes);
       siteOgUrl = absoluteUrl(baseUrl, `/${path}`);
       siteOgAlt = socialImageAlt(name, name);
@@ -246,11 +258,15 @@ export async function buildSite(
         title,
         description: imageDescription,
         siteName: name,
+        kind: title === name ? "" : name,
+        author: cardHost,
+        theme: themes.defaultTheme,
         palette,
-        host: socialHost,
+        host: cardHost,
         iconGlyph: socialIconGlyph,
         fontFamily: socialFont.family,
         fonts: socialFonts,
+        template: cardTemplate.id,
       });
     } catch {
       // Fall back to the site card when this page cannot be drawn.
@@ -259,7 +275,7 @@ export async function buildSite(
       return siteOgUrl ? { url: siteOgUrl, alt: siteOgAlt, generated: true } : {};
     }
 
-    const path = socialImagePath(pageId, title, imageDescription, name, palette);
+    const path = socialImagePath(pageId, title, imageDescription, name, palette, cardTemplateKey);
     socialFiles.set(path, bytes);
 
     return {
@@ -678,6 +694,63 @@ export function isSharedWispUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+export interface SiteCardPreviewOptions {
+  /** Public site URL whose host is shown on the card. */
+  baseUrl?: string;
+  /** Page to preview. Omit or pass null for the site card. */
+  pageId?: string | null;
+}
+
+/** Renders one social card for the settings UI without building the whole site. */
+export async function renderSiteCardPreview(
+  store: WorkspaceStore,
+  site: SiteSettings,
+  options: SiteCardPreviewOptions = {},
+): Promise<Uint8Array | null> {
+  const settings = store.getSettings();
+  const name = site.name.trim() || settings.name;
+  const themes = publishThemePalettes(settings, { theme: site.theme });
+  const fontBundle = await collectFonts(store);
+  const socialFont = socialFontFor(fontBundle, settings.font);
+  let socialIconFont: SiteSocialFont | undefined;
+  try {
+    socialIconFont = {
+      name: "Material Symbols Rounded",
+      data: await materialSymbolsBytes(),
+      weight: 400,
+    };
+  } catch {
+    // The app icon remains the fallback when the icon font is unavailable.
+  }
+  const socialFonts = socialIconFont ? [...socialFont.faces, socialIconFont] : socialFont.faces;
+  const socialIconGlyph = socialIconFont
+    ? (settings.icon || "folder").replaceAll("-", "_")
+    : undefined;
+  const host = socialHost(options.baseUrl);
+  const template = resolveSocialCardTemplate(site.cardTemplate);
+  const page = options.pageId
+    ? store.listPages().find((entry) => entry.id === options.pageId)
+    : undefined;
+  const config = page ? (site.pages[page.id] ?? {}) : {};
+  const title = page ? pageTitle(config, page) : name;
+  const description = page ? pageDescription(config, page) : site.description;
+
+  return renderSiteSocialImage({
+    title,
+    description,
+    siteName: name,
+    kind: page && title !== name ? name : "",
+    author: host,
+    host,
+    theme: themes.defaultTheme,
+    palette: themes.palette,
+    iconGlyph: socialIconGlyph,
+    fontFamily: socialFont.family,
+    fonts: socialFonts,
+    template: template.id,
+  });
 }
 
 function resolveHomePage(

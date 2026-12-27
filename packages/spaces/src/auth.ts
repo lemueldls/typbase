@@ -313,6 +313,7 @@ export function nativeClientOptions(input: {
 export function loopbackAppUrl(appUrl: string): string {
   const url = new URL(appUrl);
   if (url.hostname === "localhost") url.hostname = "127.0.0.1";
+  if (url.pathname === "/" || url.pathname === "") url.pathname = OAUTH_REDIRECT_PATH;
 
   return url.toString();
 }

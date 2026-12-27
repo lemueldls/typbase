@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  APP_PATH,
+  hasReturningAppState,
   isWorkspaceLocation,
   workspaceEntryForRoute,
   workspaceIdFromPath,
@@ -9,7 +11,8 @@ import {
 } from "../src/lib/workspaceRoute";
 
 describe("workspaceRoute", () => {
-  it("formats the canonical workspace path", () => {
+  it("formats the canonical app and workspace paths", () => {
+    expect(APP_PATH).toBe("/app");
     expect(workspacePath("abc123")).toBe("/w/abc123");
     expect(workspacePath("local")).toBe("/w/local");
   });
@@ -20,15 +23,18 @@ describe("workspaceRoute", () => {
     expect(workspaceIdFromPath("/w/local")).toBe("local");
   });
 
-  it("returns no id for the root alias and unrelated paths", () => {
+  it("returns no id for the app entry, landing, and unrelated paths", () => {
     expect(workspaceIdFromPath("/")).toBe("");
+    expect(workspaceIdFromPath("/app")).toBe("");
     expect(workspaceIdFromPath("/u/did:plc:test")).toBe("");
     expect(workspaceIdFromPath("/w")).toBe("");
     expect(workspaceIdFromPath("/w/abc/extra")).toBe("");
   });
 
-  it("allows only the root alias and one workspace segment", () => {
-    expect(isWorkspaceLocation("/")).toBe(true);
+  it("allows only the app entry and one workspace segment", () => {
+    expect(isWorkspaceLocation("/app")).toBe(true);
+    expect(isWorkspaceLocation("/app/")).toBe(true);
+    expect(isWorkspaceLocation("/")).toBe(false);
     expect(isWorkspaceLocation("/w/abc123")).toBe(true);
     expect(isWorkspaceLocation("/w/abc123/")).toBe(true);
     expect(isWorkspaceLocation("/w")).toBe(false);
@@ -57,5 +63,38 @@ describe("workspaceRoute", () => {
     expect(workspaceEntryForRoute(entries, "local-id")?.id).toBe("local-id");
     expect(workspaceEntryForRoute(entries, "missing")).toBeUndefined();
     expect(workspaceEntryForRoute(entries, "")).toBeUndefined();
+  });
+});
+
+describe("returning app state", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stubStorage(entries: Record<string, string>): void {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => entries[key] ?? null,
+      },
+    });
+  }
+
+  it("detects a saved workspace or legacy theme cache", () => {
+    stubStorage({ "typbase:lastWorkspace": "work" });
+    expect(hasReturningAppState()).toBe(true);
+
+    stubStorage({ "typbase:themeCache": "{}" });
+    expect(hasReturningAppState()).toBe(true);
+
+    stubStorage({});
+    expect(hasReturningAppState()).toBe(false);
+  });
+
+  it("keeps showing the landing after every workspace was deleted", () => {
+    stubStorage({
+      "typbase:lastWorkspace": "work",
+      "typbase:themeCache": "{}",
+      "typbase:workspacesEmpty": "1",
+    });
+
+    expect(hasReturningAppState()).toBe(false);
   });
 });

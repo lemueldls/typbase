@@ -1,10 +1,14 @@
-import { DEFAULT_HANDLE_RESOLVER, nativeClientOptions } from "@typbase/spaces";
+import { DEFAULT_HANDLE_RESOLVER, loopbackAppUrl, nativeClientOptions } from "@typbase/spaces";
 import { NATIVE_OAUTH_REDIRECT_URI } from "@typbase/typing";
 import { describe, expect, it } from "vitest";
 
 describe("native OAuth client options", () => {
   it("uses the reverse client_id FQDN as the private-use scheme", () => {
     expect(NATIVE_OAUTH_REDIRECT_URI).toBe("at.typbase:/oauth");
+  });
+
+  it("points loopback sign-in at the app entry", () => {
+    expect(loopbackAppUrl("http://localhost:3000")).toBe("http://127.0.0.1:3000/app");
   });
 
   // A packaged shell has no PDS configured, and without a resolver the client

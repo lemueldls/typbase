@@ -1,34 +1,8 @@
-/**
- * The social card markup shared by the committed typbase.at image and the
- * images generated for published sites. Takumi renders this HTML in Node for
- * the app card and in the browser for site cards.
- */
-export interface SocialPalette {
-  surface: string;
-  surface2: string;
-  border: string;
-  text: string;
-  textSecondary: string;
-  accent: string;
-}
+import type { SocialCardInput } from "./types";
 
-export interface SocialCardInput {
-  title: string;
-  description: string;
-  siteName: string;
-  eyebrow?: string;
-  host: string;
-  footerRight?: string;
-  /** Font family used for the card. Defaults to the bundled Iosevka Concrete Text. */
-  fontFamily?: string;
-  palette: SocialPalette;
-  /** A data URI for the app mark. The letter fallback is used when absent. */
-  icon?: string;
-  /** A workspace Material Symbol name, rendered by the icon font. */
-  iconGlyph?: string;
-}
+import { cssFamily, escapeAttribute, escapeHtml } from "./html";
 
-export function socialCardHtml(input: SocialCardInput): string {
+export function classicCardHtml(input: SocialCardInput): string {
   const palette = input.palette;
   const fontFamily = cssFamily(input.fontFamily || "Iosevka Concrete Text");
   const icon = input.iconGlyph
@@ -49,8 +23,8 @@ export function socialCardHtml(input: SocialCardInput): string {
     position: relative;
     display: flex;
     flex-direction: column;
-    width: 100%;
-    height: 100%;
+    width: 1200px;
+    height: 630px;
     padding: 64px 72px 52px;
     overflow: hidden;
     color: ${palette.text};
@@ -105,7 +79,6 @@ export function socialCardHtml(input: SocialCardInput): string {
     font-variant-ligatures: normal;
     line-height: 1;
   }
-  .eyebrow { color: ${palette.textSecondary}; font-size: 17px; font-weight: 700; letter-spacing: .08em; }
   .wordmark { margin-top: 5px; font-size: 38px; font-weight: 700; letter-spacing: -.04em; }
   h1 {
     max-width: 1000px;
@@ -140,7 +113,6 @@ export function socialCardHtml(input: SocialCardInput): string {
     line-height: 1.25;
   }
   .footer-line { width: 54px; height: 3px; background: ${palette.accent}; }
-  .footer-dot { color: ${palette.accent}; }
   .footer-right { margin-left: auto; }
 </style>
 </head>
@@ -164,22 +136,6 @@ export function socialCardHtml(input: SocialCardInput): string {
   </main>
 </body>
 </html>`;
-}
-
-function cssFamily(value: string): string {
-  return `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function escapeAttribute(value: string): string {
-  return escapeHtml(value).replaceAll("'", "&#39;");
 }
 
 /** Expand a six-digit color for the subtle grid and glow. */
