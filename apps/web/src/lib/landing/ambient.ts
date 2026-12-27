@@ -30,14 +30,18 @@ export function setupLandingReveal(root: HTMLElement, reducedMotion: boolean): (
 
 export function renderLandingSky(root: HTMLElement): void {
   const day = Math.floor(Date.now() / 86_400_000);
-  root.querySelectorAll<HTMLElement>(".band, .night").forEach((band, index) => {
+  root.querySelectorAll<HTMLElement>(".band:not(.band-footer)").forEach((band, index) => {
+    const night = band.classList.contains("band-atmosphere");
+    const hero = band.classList.contains("band-hero");
+    const starCount = night ? 130 : hero ? 80 : 54;
+    const constellationCount = night ? 8 : hero ? 1 : 0;
     let seed = day * 7 + index * 131 + 1;
     const random = () => (seed = (seed * 48271) % 2_147_483_647) / 2_147_483_647;
     let shapes = "";
-    for (let k = 0; k < 130; k++) {
+    for (let k = 0; k < starCount; k++) {
       shapes += `<circle cx="${random() * 1600}" cy="${random() * 900}" r="${random() * random() * 3 + 0.7}" opacity="${0.3 + random() * 0.6}"/>`;
     }
-    for (let c = 0; c < 8; c++) {
+    for (let c = 0; c < constellationCount; c++) {
       const x = random() * 1500;
       const y = random() * 840;
       const points: Array<[number, number]> = [[x, y]];

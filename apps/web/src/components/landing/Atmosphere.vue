@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import CloudSticker from "./stickers/Cloud.vue";
+// import CloudSticker from "./stickers/Cloud.vue";
 // import GoldStarsSticker from "./stickers/GoldStars.vue";
 import CometSticker from "./stickers/Comet.vue";
-import CraterMoonSticker from "./stickers/CraterMoon.vue";
+// import CraterMoonSticker from "./stickers/CraterMoon.vue";
 import SatelliteSticker from "./stickers/Satellite.vue";
-import TealPlanetSticker from "./stickers/TealPlanet.vue";
+// import TealPlanetSticker from "./stickers/TealPlanet.vue";
 </script>
 
 <template>
-  <section class="night" id="atmosphere" data-theme="dark">
+  <section class="band band-atmosphere night" id="atmosphere">
+    <span class="band-paper" aria-hidden="true"><span class="band-paper-deep" /></span>
     <div class="wrap split">
       <!-- <TealPlanetSticker class="pos float" style="width: 126px; left: -14px; top: -4px" /> -->
       <!-- <CraterMoonSticker class="pos float" style="width: 82px; right: 3%; top: 2px" /> -->

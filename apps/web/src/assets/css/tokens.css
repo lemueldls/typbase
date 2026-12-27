@@ -25,6 +25,8 @@
   --space-12: calc(3rem * var(--ui-density));
   --space-14: calc(3.5rem * var(--ui-density));
   --space-16: calc(4rem * var(--ui-density));
+  --space-18: calc(4.5rem * var(--ui-density));
+  --space-20: calc(5rem * var(--ui-density));
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);

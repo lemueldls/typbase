@@ -3,7 +3,8 @@ import LogoSticker from "./stickers/LogoSticker.vue";
 </script>
 
 <template>
-  <footer>
+  <footer class="band band-footer" data-theme="dark">
+    <span class="band-paper" aria-hidden="true"><span class="band-paper-deep" /></span>
     <div class="wrap">
       <LogoSticker class="footer-logo" />
       <div class="cols">

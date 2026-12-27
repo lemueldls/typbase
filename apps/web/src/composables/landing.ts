@@ -2,8 +2,11 @@ import type { Ref } from "vue";
 
 import { onBeforeUnmount, onMounted } from "vue";
 
-import { pauseAutoplayVideos, renderLandingSky, setupLandingReveal } from "~/lib/landing/ambient";
-// import { setupLandingThread } from "~/lib/landing/thread";
+import {
+  pauseAutoplayVideos,
+  // renderLandingSky,
+  // setupLandingReveal,
+} from "~/lib/landing/ambient";
 import { setupLandingTour } from "~/lib/landing/tour";
 
 export function useLandingPage(root: Readonly<Ref<HTMLElement | null>>): void {
@@ -20,10 +23,9 @@ export function useLandingPage(root: Readonly<Ref<HTMLElement | null>>): void {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) pauseAutoplayVideos(element);
-    cleanups.push(setupLandingReveal(element, reducedMotion));
-    renderLandingSky(element);
+    // cleanups.push(setupLandingReveal(element, reducedMotion));
+    // renderLandingSky(element);
     cleanups.push(setupLandingTour(element, reducedMotion));
-    // cleanups.push(setupLandingThread(element, reducedMotion));
   });
 
   onBeforeUnmount(() => {
