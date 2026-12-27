@@ -45,7 +45,10 @@ const open = ref<string>();
           <template #trigger>Do I need to know Typst?</template>
           <p>
             Not much. The basics take a few minutes to learn, and the
-            <a href="https://typst.app/docs">Typst docs</a> cover the rest.
+            <a href="https://typst.app/docs" target="_blank" rel="noopener noreferrer"
+              >Typst docs</a
+            >
+            cover the rest.
           </p>
         </UiAccordionItem>
         <UiAccordionItem value="plugins">

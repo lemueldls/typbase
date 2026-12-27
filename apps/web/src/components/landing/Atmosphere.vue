@@ -26,7 +26,14 @@ import SatelliteSticker from "./stickers/Satellite.vue";
         </p>
         <div class="buttons">
           <UiButton as="a" href="/app" variant="primary" size="large">Sign in to sync</UiButton>
-          <UiButton as="a" href="https://atproto.com" variant="plain" size="large">
+          <UiButton
+            as="a"
+            href="https://atproto.com"
+            variant="plain"
+            size="large"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             About the AT Protocol
           </UiButton>
         </div>

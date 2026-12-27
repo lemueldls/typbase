@@ -17,10 +17,14 @@ import RingedPlanetSticker from "./stickers/RingedPlanet.vue";
     <div class="wrap hero2">
       <div class="hero-head">
         <div class="hero-copy">
-          <h1>A local-first knowledge base built on <a href="https://typst.app">Typst</a></h1>
+          <h1>
+            A local-first knowledge base built on
+            <a href="https://typst.app" target="_blank" rel="noopener noreferrer">Typst</a>
+          </h1>
           <p class="lead">
             Write notes in plain text. Typbase renders them as you go, links them together, and
-            keeps them on your device. Sync over the <a href="https://atproto.com">Atmosphere</a>
+            keeps them on your device. Sync over the
+            <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">Atmosphere</a>
             when you need it.
           </p>
           <div class="buttons">
@@ -31,6 +35,8 @@ import RingedPlanetSticker from "./stickers/RingedPlanet.vue";
               as="a"
               href="https://github.com/lemueldls/typbase/releases/latest"
               size="large"
+              target="_blank"
+              rel="noopener noreferrer"
             >
               Download
             </UiButton>

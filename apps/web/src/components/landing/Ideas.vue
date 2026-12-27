@@ -17,7 +17,11 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
       <div class="xps">
         <article class="xp">
           <TypstGlyphSticker style="width: 72px" />
-          <h3><a href="https://typst.app/docs">Typst documents</a></h3>
+          <h3>
+            <a href="https://typst.app/docs" target="_blank" rel="noopener noreferrer"
+              >Typst documents</a
+            >
+          </h3>
           <p>
             Typst is a document language. Write headings, math, and figures in plain text, and it
             handles the layout.
@@ -30,7 +34,11 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
         </article>
         <article class="xp">
           <AtMarkSticker style="width: 72px" />
-          <h3><a href="https://atproto.com">Atmosphere sync</a></h3>
+          <h3>
+            <a href="https://atproto.com" target="_blank" rel="noopener noreferrer"
+              >Atmosphere sync</a
+            >
+          </h3>
           <p>
             Sign in with an Atmosphere account to sync or publish. The same account works across any
             app built on the AT Protocol.
@@ -38,7 +46,11 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
         </article>
         <article class="xp">
           <ConstellationSticker style="width: 72px" />
-          <h3><a href="https://docs.typbase.at">Live queries</a></h3>
+          <h3>
+            <a href="https://docs.typbase.at" target="_blank" rel="noopener noreferrer"
+              >Live queries</a
+            >
+          </h3>
           <p>
             Queries read pages, daily notes, backlinks, and sections, so index pages stay up to date
             automatically.

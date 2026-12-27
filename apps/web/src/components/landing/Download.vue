@@ -56,14 +56,27 @@ onMounted(() => {
         <h2>Download or try Typbase</h2>
         <p>Get Typbase for macOS, Windows, Linux, or Android, or try it in your browser first.</p>
         <p class="download-links">
-          <a class="more" :href="RELEASES_URL">All downloads</a>
+          <a class="more" :href="RELEASES_URL" target="_blank" rel="noopener noreferrer"
+            >All downloads</a
+          >
           <span aria-hidden="true">·</span>
-          <a class="more" href="https://github.com/lemueldls/typbase/blob/main/CHANGELOG.md"
+          <a
+            class="more"
+            href="https://github.com/lemueldls/typbase/blob/main/CHANGELOG.md"
+            target="_blank"
+            rel="noopener noreferrer"
             >See what’s new</a
           >
         </p>
         <div class="buttons">
-          <UiButton as="a" :href="downloadHref" variant="primary" size="large">
+          <UiButton
+            as="a"
+            :href="downloadHref"
+            variant="primary"
+            size="large"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {{ downloadLabel }}
           </UiButton>
           <UiButton as="a" href="/app" size="large">Try in your browser</UiButton>
@@ -81,22 +94,45 @@ onMounted(() => {
                 class="download-options__group"
               >
                 <strong>{{ group.label }}</strong>
-                <a v-for="link in group.links" :key="link.href" :href="link.href">{{
-                  link.label
-                }}</a>
+                <a
+                  v-for="link in group.links"
+                  :key="link.href"
+                  :href="link.href"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >{{ link.label }}</a
+                >
               </div>
               <div class="download-options__group">
                 <strong>Package managers</strong>
-                <a href="https://github.com/lemueldls/typbase#windows-winget">winget</a>
-                <a href="https://aur.archlinux.org/packages/typbase-bin">AUR (typbase-bin)</a>
-                <a href="https://github.com/lemueldls/typbase#void-linux">Void Linux repository</a>
+                <a
+                  href="https://github.com/lemueldls/typbase#windows-winget"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >winget</a
+                >
+                <a
+                  href="https://aur.archlinux.org/packages/typbase-bin"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >AUR (typbase-bin)</a
+                >
+                <a
+                  href="https://github.com/lemueldls/typbase#void-linux"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Void Linux repository</a
+                >
               </div>
             </div>
             <p v-if="downloadGroups.length === 0" class="download-options__fallback">
-              Latest installers are listed on <a :href="RELEASES_URL">GitHub Releases</a>.
+              Latest installers are listed on
+              <a :href="RELEASES_URL" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
             </p>
             <p class="download-options__all">
-              <a :href="RELEASES_URL">All files and checksums on GitHub Releases</a>
+              <a :href="RELEASES_URL" target="_blank" rel="noopener noreferrer"
+                >All files and checksums on GitHub Releases</a
+              >
             </p>
           </div>
         </UiCollapsible>
