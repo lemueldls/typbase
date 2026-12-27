@@ -1,15 +1,11 @@
-import type { SiteCardTemplateId, ThemePaletteTokens } from "@typbase/typing";
+import type { ThemePaletteTokens } from "@typbase/typing";
 
 import { renderCardInWorker } from "~/lib/renderWorker";
 
 import type { SocialCardInput, SocialCardTemplate } from "./cards";
 import type { CardIconFormat } from "./cards/typst";
 
-import {
-  DEFAULT_SOCIAL_CARD_TEMPLATE,
-  resolveSocialCardTemplate,
-  socialCardTemplateKey,
-} from "./cards";
+import { defaultSocialCardTemplate, socialCardTemplateKey } from "./cards";
 import { rasterizeCardSvg } from "./cards/raster";
 import { assertCardSvg, typstCardSource } from "./cards/typst";
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "./social";
@@ -36,7 +32,9 @@ export interface SiteSocialImageInput {
   fontFamily?: string;
   /** Font faces that key cached cards. */
   fonts?: SiteSocialFont[];
-  template?: SiteCardTemplateId;
+  template: SocialCardTemplate;
+  /** Fall back to the built-in notebook card when Typst compilation fails. */
+  fallback?: boolean;
 }
 
 export interface SiteSocialFont {
@@ -65,7 +63,7 @@ export async function renderSiteSocialImage(
 ): Promise<Uint8Array | null> {
   if (typeof window === "undefined") return null;
 
-  const template = resolveSocialCardTemplate(input.template);
+  const template = input.template;
   const icon = await loadCardIcon(input.iconGlyph, input.palette.accent);
   const host = input.host || "typbase.at";
   const card: SocialCardInput = {
@@ -84,8 +82,8 @@ export async function renderSiteSocialImage(
   try {
     return await renderTypstCard(template, card, icon, input.fonts);
   } catch (cause) {
-    const fallback = resolveSocialCardTemplate(DEFAULT_SOCIAL_CARD_TEMPLATE);
-    if (fallback.id === template.id) throw cause;
+    const fallback = defaultSocialCardTemplate();
+    if (input.fallback === false || fallback.id === template.id) throw cause;
     console.warn("[site] Card template failed; using fallback:", cause);
     return renderTypstCard(fallback, card, icon, input.fonts);
   }

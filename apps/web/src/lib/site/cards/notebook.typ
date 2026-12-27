@@ -10,7 +10,7 @@
   let icon = card.at("icon", default: "")
   let muted = palette.at("textSecondary", default: rgb("#66716f"))
   let star = palette.at("yellow", default: rgb("#b98a2e"))
-  let thread = palette.at("orange", default: rgb("#9f5520"))
+  let thread = palette.at("violet", default: rgb("#6b538f"))
 
   // notebook spine and stitches
   place(dx: 0pt, dy: 0pt, rect(width: 44pt, height: 630pt, fill: palette.accent))
@@ -55,5 +55,5 @@
   if author != "" {
     place(dx: 106pt, dy: 570pt, text(size: 28pt, fill: muted, author))
   }
-  place(dx: 1042pt, dy: 570pt, text(size: 28pt, weight: "bold")[Typ#text(fill: palette.accent)[base]])
+  place(dx: 1040pt, dy: 570pt, text(size: 28pt, weight: "bold")[Typ#text(fill: palette.accent)[base]])
 }

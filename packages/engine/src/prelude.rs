@@ -201,7 +201,7 @@ const TYPBASE_LIB_BODY: &str = r##"
 /// Typst source for the stdlib module with this style's theme and fonts.
 pub(crate) fn typbase_lib(theme: &ThemeColors, fonts: &FontFamilies) -> String {
     format!(
-        "// Active workspace theme colors.\n#let theme = {theme}\n// Active workspace fonts.\n#let fonts = (text: {}, math: {}, code: {})\n{TYPBASE_LIB_BODY}",
+        "// Active workspace theme colors.\n#let palette = {theme}\n// Active workspace fonts.\n#let fonts = (text: {}, math: {}, code: {})\n{TYPBASE_LIB_BODY}",
         typst_string(&fonts.text),
         typst_string(&fonts.math),
         typst_string(&fonts.code),
@@ -303,7 +303,7 @@ fn style_prelude(
     formatdoc!(
         r#"
             #import "/{typbase_lib}" as typbase
-            #import typbase: theme, fonts
+            #import typbase: palette as theme, fonts
 
             #set text(fill:theme.text,size:{text_size}pt,lang:"{locale}",font:fonts.text,ligatures:{ligatures},kerning:{kerning})
 

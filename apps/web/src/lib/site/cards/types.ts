@@ -1,4 +1,4 @@
-import type { SiteCardTemplateId, ThemePaletteTokens } from "@typbase/typing";
+import type { SiteCardTemplateRef, ThemePaletteTokens } from "@typbase/typing";
 
 export interface SocialCardInput {
   title: string;
@@ -24,7 +24,7 @@ export interface SocialCardInput {
 }
 
 export interface SocialCardTemplate {
-  id: SiteCardTemplateId;
+  id: SiteCardTemplateRef;
   /** Bump when template behavior changes; generated image paths hash this. */
   revision: number;
   source: string;

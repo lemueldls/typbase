@@ -3,12 +3,15 @@ import type { ThemePaletteTokens } from "@typbase/typing";
 import { DEFAULT_SITE_SETTINGS } from "@typbase/typing";
 import { describe, expect, it } from "vitest";
 
-import type { SocialCardInput } from "../src/lib/site/cards";
+import type { SocialCardInput, SocialCardTemplate } from "../src/lib/site/cards";
 
 import {
+  customCardTemplateId,
+  customCardTemplateRef,
+  findCustomCardTemplate,
   resolveSocialCardTemplate,
-  SOCIAL_CARD_TEMPLATES,
   socialCardTemplateKey,
+  STARTER_CARD_TEMPLATE,
 } from "../src/lib/site/cards";
 import {
   assertCardSvg,
@@ -79,22 +82,45 @@ describe("social card templates", () => {
   });
 
   it("resolves the notebook template and falls back from unknown ids", () => {
-    expect(resolveSocialCardTemplate("notebook").id).toBe("notebook");
-    expect(resolveSocialCardTemplate("classic").id).toBe("notebook");
-    expect(resolveSocialCardTemplate("removed").id).toBe("notebook");
-    expect(resolveSocialCardTemplate(undefined).id).toBe("notebook");
+    expect(resolveSocialCardTemplate(DEFAULT_SITE_SETTINGS, "notebook").id).toBe("notebook");
+    expect(resolveSocialCardTemplate(DEFAULT_SITE_SETTINGS, "classic").id).toBe("notebook");
+    expect(resolveSocialCardTemplate(DEFAULT_SITE_SETTINGS, "removed").id).toBe("notebook");
+    expect(resolveSocialCardTemplate(DEFAULT_SITE_SETTINGS, undefined).id).toBe("notebook");
+  });
+
+  it("resolves local templates and falls back to the site template", () => {
+    const custom = STARTER_CARD_TEMPLATE;
+    const site = {
+      ...DEFAULT_SITE_SETTINGS,
+      cardTemplate: "notebook" as const,
+      cardTemplates: { abc: { name: "Custom", source: custom } },
+    };
+    const ref = customCardTemplateRef("abc");
+
+    expect(customCardTemplateId(ref)).toBe("abc");
+    expect(customCardTemplateId("notebook")).toBeNull();
+    expect(findCustomCardTemplate(site, ref)?.template.source).toBe(custom);
+    expect(resolveSocialCardTemplate(site, ref)).toMatchObject({ id: ref, source: custom });
+    expect(resolveSocialCardTemplate(site, "custom:missing").id).toBe("notebook");
+    expect(resolveSocialCardTemplate({ ...site, cardTemplate: ref }, "custom:missing").id).toBe(
+      ref,
+    );
   });
 
   it("includes template revisions and source hashes in cache keys", () => {
-    const notebook = SOCIAL_CARD_TEMPLATES.notebook;
+    const notebook = resolveSocialCardTemplate(DEFAULT_SITE_SETTINGS);
     expect(notebook.source).toContain("#let render(card)");
     expect(socialCardTemplateKey(notebook)).toMatch(/^notebook:3:[0-9a-f]{8}$/);
-    expect(socialCardTemplateKey({ ...notebook, revision: 4 })).not.toBe(
-      socialCardTemplateKey(notebook),
-    );
+    const changed: SocialCardTemplate = { ...notebook, revision: 4 };
+    expect(socialCardTemplateKey(changed)).not.toBe(socialCardTemplateKey(notebook));
     expect(socialCardTemplateKey({ ...notebook, source: `${notebook.source}\n// edit` })).not.toBe(
       socialCardTemplateKey(notebook),
     );
+  });
+
+  it("keeps the starter template within the source cap", () => {
+    expect(() => assertCardTemplateSource(STARTER_CARD_TEMPLATE)).not.toThrow();
+    expect(STARTER_CARD_TEMPLATE).toContain("#let render(card)");
   });
 });
 

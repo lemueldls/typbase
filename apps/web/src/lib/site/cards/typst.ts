@@ -1,6 +1,8 @@
 import type { ThemePaletteTokens } from "@typbase/typing";
 
-import { THEME_PALETTE_TOKEN_KEYS } from "@typbase/typing";
+import { MAX_CARD_TEMPLATE_BYTES, THEME_PALETTE_TOKEN_KEYS } from "@typbase/typing";
+
+export { MAX_CARD_TEMPLATE_BYTES };
 
 import type { SocialCardInput } from "./types";
 
@@ -20,7 +22,6 @@ export const CARD_ICON_IMPORTS = {
 } as const;
 export type CardIconFormat = keyof typeof CARD_ICON_FILES;
 
-export const MAX_CARD_TEMPLATE_BYTES = 64 * 1024;
 export const MAX_CARD_TEXT_LENGTH = 2000;
 export const MAX_CARD_ICON_BYTES = 1024 * 1024;
 export const MAX_CARD_SVG_BYTES = 2 * 1024 * 1024;

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { WorkspaceStore } from "@typbase/storage";
 import type {
   PageMeta,
+  SiteCardTemplateRef,
   SitePageSettings,
   SiteSettings,
   SiteSocialImages,
@@ -10,6 +10,7 @@ import type {
 import type { MaterialSymbol } from "material-symbols";
 
 import { wispSiteUrl } from "@typbase/spaces";
+import { createId, type WorkspaceStore } from "@typbase/storage";
 
 import type { SitePublishProgress } from "~/lib/site/publish";
 
@@ -18,7 +19,21 @@ import { pushToast } from "~/composables/toasts";
 import { grantedScopeGroups, scopesForGroups } from "~/lib/accountScopes";
 import { saveExport } from "~/lib/exportPage";
 import { openExternal } from "~/lib/openExternal";
-import { buildSite, renderSiteCardPreview, siteBaseUrl, siteRkey } from "~/lib/site/build";
+import {
+  buildSite,
+  renderSiteCardPreview,
+  siteBaseUrl,
+  siteRkey,
+  validateSiteCardTemplate,
+} from "~/lib/site/build";
+import {
+  customCardTemplateRef,
+  editCustomCardTemplate,
+  findCustomCardTemplate,
+  MAX_CARD_TEMPLATE_NAME,
+  MAX_SITE_CARD_TEMPLATES,
+  STARTER_CARD_TEMPLATE,
+} from "~/lib/site/cards/local";
 import { forkSiteSettings } from "~/lib/site/fork";
 import {
   publishSite,
@@ -38,6 +53,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { confirm } = useConfirm();
 const accountDialog = useAccountDialog();
 const { atproto, atprotoStatus, localState } = useWorkspace();
 const runtimeConfig = useRuntimeConfig();
@@ -169,6 +185,24 @@ const cardThemeOptions = computed<Array<{ value: SiteSettings["cardTheme"]; labe
     { value: "light", label: t("site.cardThemeLight") },
     { value: "dark", label: t("site.cardThemeDark") },
   ],
+);
+
+const cardTemplateOptions = computed<Array<{ value: SiteCardTemplateRef; label: string }>>(() => [
+  { value: "notebook", label: t("site.cardTemplateNotebook") },
+  ...Object.entries(site.value.cardTemplates ?? {}).map(([id, template]) => ({
+    value: customCardTemplateRef(id),
+    label: template.name?.trim() || t("site.cardTemplateUntitled"),
+  })),
+]);
+
+const PAGE_CARD_TEMPLATE_SITE = "__site__";
+const pageCardTemplateOptions = computed(() => [
+  { value: PAGE_CARD_TEMPLATE_SITE, label: t("site.pageCardTemplateSite") },
+  ...cardTemplateOptions.value,
+]);
+
+const selectedCustomCardTemplate = computed(() =>
+  findCustomCardTemplate(site.value, site.value.cardTemplate),
 );
 
 const GENERATED_HOME = "__generated";
@@ -567,6 +601,7 @@ watch(
     tab,
     () => site.value.socialImages,
     () => site.value.cardTemplate,
+    () => site.value.cardTemplates,
     () => site.value.cardTheme,
     () => site.value.name,
     () => site.value.description,
@@ -592,6 +627,156 @@ onBeforeUnmount(() => {
   cardPreviewRun++;
   clearCardPreviewUrl();
 });
+
+const cardCatalogOpen = ref(false);
+const cardCatalogPageId = computed(() =>
+  site.value.socialImages === "site" ? null : (cardPreviewPage.value?.id ?? null),
+);
+const cardTemplateDialogOpen = ref(false);
+const cardTemplateFileInput = useTemplateRef<HTMLInputElement>("cardTemplateFileInput");
+const editingCardTemplateId = ref<string | null>(null);
+const cardTemplateName = ref("");
+const cardTemplateSource = ref("");
+const cardTemplateError = ref("");
+const cardTemplateBusy = ref(false);
+
+function openNewCardTemplate(): void {
+  editingCardTemplateId.value = null;
+  cardTemplateName.value = t("site.cardTemplateNewName");
+  cardTemplateSource.value = STARTER_CARD_TEMPLATE;
+  cardTemplateError.value = "";
+  cardTemplateDialogOpen.value = true;
+}
+
+function editCardTemplate(ref: string): void {
+  const found = findCustomCardTemplate(site.value, ref);
+  if (!found) return;
+  editingCardTemplateId.value = found.id;
+  cardTemplateName.value = found.template.name || t("site.cardTemplateUntitled");
+  cardTemplateSource.value = found.template.source;
+  cardTemplateError.value = "";
+  cardTemplateDialogOpen.value = true;
+}
+
+function editCatalogCardTemplate(ref: string): void {
+  cardCatalogOpen.value = false;
+  editCardTemplate(ref);
+}
+
+function importCardTemplate(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+
+  void file
+    .text()
+    .then((source) => {
+      editingCardTemplateId.value = null;
+      cardTemplateName.value =
+        file.name
+          .replace(/\.[^.]+$/, "")
+          .replace(/[_-]+/g, " ")
+          .trim() || t("site.cardTemplateNewName");
+      cardTemplateSource.value = source;
+      cardTemplateError.value = "";
+      cardTemplateDialogOpen.value = true;
+    })
+    .catch((cause: unknown) => {
+      pushToast({
+        title: cause instanceof Error ? cause.message : String(cause),
+        variant: "danger",
+        duration: 5000,
+      });
+    });
+}
+
+async function saveCardTemplate(): Promise<void> {
+  if (cardTemplateBusy.value) return;
+  const name = cardTemplateName.value.trim();
+  const source = cardTemplateSource.value;
+  cardTemplateError.value = "";
+  if (!name) {
+    cardTemplateError.value = t("site.cardTemplateNameRequired");
+    return;
+  }
+  if (name.length > MAX_CARD_TEMPLATE_NAME) {
+    cardTemplateError.value = t("site.cardTemplateNameTooLong", { max: MAX_CARD_TEMPLATE_NAME });
+    return;
+  }
+  if (!source.trim()) {
+    cardTemplateError.value = t("site.cardTemplateSourceRequired");
+    return;
+  }
+
+  const templates = { ...(site.value.cardTemplates ?? {}) };
+  const editingId = editingCardTemplateId.value;
+  if (!editingId && Object.keys(templates).length >= MAX_SITE_CARD_TEMPLATES) {
+    cardTemplateError.value = t("site.cardTemplateLimit", { count: MAX_SITE_CARD_TEMPLATES });
+    return;
+  }
+
+  cardTemplateBusy.value = true;
+  try {
+    await validateSiteCardTemplate(props.store, site.value, source);
+    if (editingId) {
+      const previous = templates[editingId];
+      templates[editingId] = previous
+        ? editCustomCardTemplate(previous, name, source)
+        : { name, source };
+      updateSite({ cardTemplates: templates });
+    } else {
+      const id = createId((candidate) => Boolean(templates[candidate]));
+      templates[id] = { name, source };
+      updateSite({ cardTemplates: templates, cardTemplate: customCardTemplateRef(id) });
+    }
+    cardTemplateDialogOpen.value = false;
+  } catch (cause) {
+    cardTemplateError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    cardTemplateBusy.value = false;
+  }
+}
+
+async function deleteCardTemplate(): Promise<void> {
+  const id = editingCardTemplateId.value;
+  if (!id) return;
+  const ref = customCardTemplateRef(id);
+  const name = site.value.cardTemplates?.[id]?.name?.trim() || t("site.cardTemplateUntitled");
+  const confirmed = await confirm({
+    title: t("site.cardTemplateDeleteTitle"),
+    description: t("site.cardTemplateDeleteConfirm", { name }),
+    confirmLabel: t("site.cardTemplateDelete"),
+  });
+  if (!confirmed) return;
+
+  const templates = { ...(site.value.cardTemplates ?? {}) };
+  delete templates[id];
+  const nextPages = { ...site.value.pages };
+  for (const [pageId, config] of Object.entries(nextPages)) {
+    if (config.cardTemplate !== ref) continue;
+    const { cardTemplate: _inherited, ...rest } = config;
+    nextPages[pageId] = rest;
+  }
+  updateSite({
+    cardTemplate: site.value.cardTemplate === ref ? "notebook" : site.value.cardTemplate,
+    cardTemplates: templates,
+    pages: nextPages,
+  });
+  cardTemplateDialogOpen.value = false;
+}
+
+function setPageCardTemplate(page: PageMeta, value: string): void {
+  const next = { ...pageSettings(page) };
+  if (value) next.cardTemplate = value as SiteCardTemplateRef;
+  else delete next.cardTemplate;
+  updateSite({
+    pages: {
+      ...site.value.pages,
+      [page.id]: next,
+    },
+  });
+}
 
 const subdomainInput = ref("");
 const customDomainInput = ref("");
@@ -1097,6 +1282,20 @@ function copy(value: string): Promise<void> {
                           "
                         />
                       </label>
+                      <label class="site-view__field">
+                        <span>{{ $t("site.pageCardTemplate") }}</span>
+                        <UiSelect
+                          :model-value="pageSettings(page).cardTemplate ?? PAGE_CARD_TEMPLATE_SITE"
+                          :options="pageCardTemplateOptions"
+                          :label="$t('site.pageCardTemplate')"
+                          @update:model-value="
+                            setPageCardTemplate(
+                              page,
+                              $event === PAGE_CARD_TEMPLATE_SITE ? '' : $event,
+                            )
+                          "
+                        />
+                      </label>
                       <div class="site-view__field">
                         <span>{{ $t("site.pageTags") }}</span>
                         <UiTagsInput
@@ -1309,8 +1508,50 @@ function copy(value: string): Promise<void> {
                       "
                     />
                   </label>
+                  <div class="site-view__field site-view__field--wide">
+                    <span>{{ $t("site.cardTemplate") }}</span>
+                    <div class="site-card-template-row">
+                      <UiSelect
+                        :model-value="site.cardTemplate ?? 'notebook'"
+                        :options="cardTemplateOptions"
+                        :label="$t('site.cardTemplate')"
+                        @update:model-value="
+                          updateSite({ cardTemplate: $event as SiteSettings['cardTemplate'] })
+                        "
+                      />
+                      <!-- <UiButton variant="plain" icon="storefront" @click="cardCatalogOpen = true">
+                        {{ $t("site.cardTemplateBrowse") }}
+                      </UiButton> -->
+                      <UiButton variant="plain" icon="add" @click="openNewCardTemplate">
+                        {{ $t("site.cardTemplateNew") }}
+                      </UiButton>
+                      <UiButton
+                        variant="plain"
+                        icon="upload_file"
+                        @click="cardTemplateFileInput?.click()"
+                      >
+                        {{ $t("site.cardTemplateImport") }}
+                      </UiButton>
+                      <UiButton
+                        v-if="selectedCustomCardTemplate"
+                        variant="plain"
+                        icon="edit"
+                        @click="editCardTemplate(site.cardTemplate)"
+                      >
+                        {{ $t("site.cardTemplateEdit") }}
+                      </UiButton>
+                    </div>
+                    <input
+                      ref="cardTemplateFileInput"
+                      class="site-card-template-file"
+                      type="file"
+                      accept=".typ,text/plain,.txt"
+                      hidden
+                      @change="importCardTemplate"
+                    />
+                  </div>
                 </div>
-                <p class="site-view__hint">{{ $t("site.cardThemeHint") }}</p>
+                <p class="site-view__hint">{{ $t("site.cardTemplateHint") }}</p>
                 <div class="site-card-preview">
                   <span class="site-card-preview__label">{{ $t("site.cardPreview") }}</span>
                   <div class="site-card-preview__frame">
@@ -1821,6 +2062,72 @@ function copy(value: string): Promise<void> {
       <p class="site-preview-note">{{ $t("site.previewStatic") }}</p>
       <iframe class="site-preview-frame" :srcdoc="previewHtml" sandbox="" title="Site preview" />
     </UiDialog>
+
+    <SiteCardCatalogDialog
+      v-model:open="cardCatalogOpen"
+      :store="props.store"
+      :page-id="cardCatalogPageId"
+      @edit="editCatalogCardTemplate"
+    />
+
+    <UiDialog
+      v-model:open="cardTemplateDialogOpen"
+      class="site-card-template-dialog"
+      :title="
+        editingCardTemplateId ? $t('site.cardTemplateEditTitle') : $t('site.cardTemplateNewTitle')
+      "
+    >
+      <div class="site-card-template-form">
+        <label class="site-view__field">
+          <span>{{ $t("site.cardTemplateName") }}</span>
+          <UiTextField
+            v-model="cardTemplateName"
+            :disabled="cardTemplateBusy"
+            :maxlength="MAX_CARD_TEMPLATE_NAME"
+          />
+        </label>
+        <div class="site-view__field">
+          <span>{{ $t("site.cardTemplateSource") }}</span>
+          <TypstSourceField
+            :value="cardTemplateSource"
+            :aria-label="$t('site.cardTemplateSource')"
+            :readonly="cardTemplateBusy"
+            @change="cardTemplateSource = $event"
+          />
+        </div>
+        <!-- <p class="site-view__hint">{{ $t("site.cardTemplateEditorHint") }}</p> -->
+        <p v-if="cardTemplateError" class="site-view__error" role="alert">
+          {{ cardTemplateError }}
+        </p>
+        <div class="site-card-template-actions">
+          <UiButton
+            v-if="editingCardTemplateId"
+            class="site-card-template-delete"
+            variant="danger"
+            icon="delete"
+            :disabled="cardTemplateBusy"
+            @click="deleteCardTemplate"
+          >
+            {{ $t("site.cardTemplateDelete") }}
+          </UiButton>
+          <UiButton
+            variant="plain"
+            :disabled="cardTemplateBusy"
+            @click="cardTemplateDialogOpen = false"
+          >
+            {{ $t("common.cancel") }}
+          </UiButton>
+          <UiButton
+            variant="primary"
+            icon="check"
+            :disabled="cardTemplateBusy"
+            @click="saveCardTemplate"
+          >
+            {{ $t("common.save") }}
+          </UiButton>
+        </div>
+      </div>
+    </UiDialog>
   </section>
 </template>
 
@@ -2232,6 +2539,55 @@ function copy(value: string): Promise<void> {
 .site-card-preview__error {
   color: var(--color-danger);
   overflow-wrap: anywhere;
+}
+
+.site-card-template-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.site-card-template-row .ui-select__trigger {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.site-card-template-row .button {
+  flex: none;
+}
+
+.site-card-template-file {
+  display: none;
+}
+
+.dialog.site-card-template-dialog {
+  width: min(820px, calc(100vw - var(--space-8)));
+}
+
+.site-card-template-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.site-card-template-form .source-field {
+  height: min(45dvh, 22rem);
+}
+
+.site-card-template-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.site-card-template-delete {
+  margin-right: auto;
 }
 
 .site-page__check {

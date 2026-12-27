@@ -14,9 +14,15 @@ import { fontFacesOf } from "~/lib/customFonts";
 import { fontFiles } from "~/lib/exportPage";
 import { pageContext, typstContextBinding } from "~/lib/pageContext";
 import { publishPrelude, publishThemePalettes } from "~/lib/publishPrelude";
-import { renderInWorker, setPublishRequestStore } from "~/lib/renderWorker";
+import { renderCardInWorker, renderInWorker, setPublishRequestStore } from "~/lib/renderWorker";
 
-import { resolveSocialCardTemplate, socialCardTemplateKey } from "./cards";
+import {
+  resolveSocialCardTemplate,
+  socialCardTemplateKey,
+  type SocialCardInput,
+  type SocialCardTemplate,
+} from "./cards";
+import { assertCardSvg, assertCardTemplateSource, typstCardSource } from "./cards/typst";
 import { isSiteEmbedAllowed } from "./embeds";
 import { buildSiteNavigation, type SiteNavigationGroup } from "./navigation";
 import { renderSiteSocialImage, type SiteSocialFont } from "./ogImage";
@@ -192,7 +198,7 @@ export async function buildSite(
   const fontBundle = await collectFonts(store);
   const socialFont = socialFontFor(fontBundle, settings.font);
   const socialMode = options.socialImages ?? site.socialImages ?? "page";
-  const cardTemplate = resolveSocialCardTemplate(site.cardTemplate);
+  const cardTemplate = resolveSocialCardTemplate(site, site.cardTemplate);
   const cardTemplateKey = socialCardTemplateKey(cardTemplate);
   const socialFonts = socialFont.faces;
   const socialIconGlyph = (settings.icon || "folder").replaceAll("-", "_");
@@ -219,7 +225,7 @@ export async function buildSite(
         iconGlyph: socialIconGlyph,
         fontFamily: socialFont.family,
         fonts: socialFonts,
-        template: cardTemplate.id,
+        template: cardTemplate,
       });
     } catch {
       // Social cards are optional. Keep the metadata without an image.
@@ -243,6 +249,7 @@ export async function buildSite(
     pageId: string,
     title: string,
     description: string,
+    template: SocialCardTemplate,
   ): Promise<{ url?: string; alt?: string; generated?: boolean }> => {
     if (!baseUrl || socialMode === "off") return {};
     if (socialMode === "site") {
@@ -265,7 +272,7 @@ export async function buildSite(
         iconGlyph: socialIconGlyph,
         fontFamily: socialFont.family,
         fonts: socialFonts,
-        template: cardTemplate.id,
+        template,
       });
     } catch {
       // Fall back to the site card when this page cannot be drawn.
@@ -274,7 +281,14 @@ export async function buildSite(
       return siteOgUrl ? { url: siteOgUrl, alt: siteOgAlt, generated: true } : {};
     }
 
-    const path = socialImagePath(pageId, title, imageDescription, name, cardTheme, cardTemplateKey);
+    const path = socialImagePath(
+      pageId,
+      title,
+      imageDescription,
+      name,
+      cardTheme,
+      socialCardTemplateKey(template),
+    );
     socialFiles.set(path, bytes);
 
     return {
@@ -375,7 +389,12 @@ export async function buildSite(
     const cover = pageCoverUrl(page.cover);
     const social = cover
       ? { url: cover, alt: title, generated: false }
-      : await pageSocial(page.id, title, description);
+      : await pageSocial(
+          page.id,
+          title,
+          description,
+          resolveSocialCardTemplate(site, config.cardTemplate),
+        );
     const html = await renderShell({
       site,
       settings,
@@ -700,6 +719,8 @@ export interface SiteCardPreviewOptions {
   baseUrl?: string;
   /** Page to preview. Omit or pass null for the site card. */
   pageId?: string | null;
+  /** Render this source instead of the saved template, surfacing compile errors. */
+  templateSource?: string;
 }
 
 /** Renders one social card for the settings UI without building the whole site. */
@@ -717,13 +738,16 @@ export async function renderSiteCardPreview(
   const socialIconGlyph = (settings.icon || "folder").replaceAll("-", "_");
   const host = socialHost(options.baseUrl);
   const cardTheme = cardThemeContext(site, themes);
-  const template = resolveSocialCardTemplate(site.cardTemplate);
   const page = options.pageId
     ? store.listPages().find((entry) => entry.id === options.pageId)
     : undefined;
   const config = page ? (site.pages[page.id] ?? {}) : {};
   const title = page ? pageTitle(config, page) : name;
   const description = page ? pageDescription(config, page) : site.description;
+  const template =
+    options.templateSource !== undefined
+      ? { id: "custom:preview" as const, revision: 1, source: options.templateSource }
+      : resolveSocialCardTemplate(site, page ? config.cardTemplate : site.cardTemplate);
 
   return renderSiteSocialImage({
     title,
@@ -738,8 +762,38 @@ export async function renderSiteCardPreview(
     iconGlyph: socialIconGlyph,
     fontFamily: socialFont.family,
     fonts: socialFont.faces,
-    template: template.id,
+    template,
+    ...(options.templateSource !== undefined ? { fallback: false } : {}),
   });
+}
+
+/** Compiles a local card source against the current site context before saving. */
+export async function validateSiteCardTemplate(
+  store: WorkspaceStore,
+  site: SiteSettings,
+  source: string,
+): Promise<void> {
+  assertCardTemplateSource(source);
+  setPublishRequestStore(store);
+  const settings = store.getSettings();
+  const themes = publishThemePalettes(settings, { theme: site.theme });
+  const cardTheme = cardThemeContext(site, themes);
+  const title = site.name.trim() || settings.name || "Untitled site";
+  const card: SocialCardInput = {
+    title,
+    description: site.description.trim(),
+    siteName: title,
+    kind: title,
+    author: "",
+    host: "typbase.at",
+    theme: cardTheme.theme,
+    palette: cardTheme.palette,
+    palettes: cardTheme.palettes,
+    fontFamily: settings.font,
+  };
+  const wrapper = typstCardSource(card, null);
+  const { svg } = await renderCardInWorker({ template: source, source: wrapper });
+  assertCardSvg(svg);
 }
 
 function cardThemeContext(

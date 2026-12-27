@@ -5,6 +5,7 @@ export * from "./assets";
 export * from "./auth";
 export * from "./base64";
 export * from "./client";
+export * from "./cardRegistry";
 export * from "./collections";
 export { default as lexicons } from "./lexicons";
 export * from "./pluginRegistry";

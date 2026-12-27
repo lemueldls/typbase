@@ -856,7 +856,7 @@ impl TypstState {
                     offset: raw_lines.byte_to_utf16(raw_offset)?,
                     completions: completions
                         .into_iter()
-                        .map(TypstCompletion::single_line_detail)
+                        .map(TypstCompletion::normalize_detail)
                         .collect::<Box<[_]>>(),
                 });
             }

@@ -320,8 +320,12 @@ pub struct TypstCompletion {
 }
 
 impl TypstCompletion {
-    /// Flattens docs, labels, and value reprs into one detail line.
-    pub(crate) fn single_line_detail(mut self) -> Self {
+    /// Flattens prose details into one line. Constant value reprs keep their
+    /// code formatting.
+    pub(crate) fn normalize_detail(mut self) -> Self {
+        if matches!(self.kind, TypstCompletionKind::Constant) {
+            return self;
+        }
         self.detail = self.detail.and_then(|detail| {
             let line = detail.split_whitespace().collect::<Vec<_>>().join(" ");
 
@@ -351,7 +355,7 @@ impl From<typst_ide::Completion> for TypstCompletion {
             apply: value.apply.map(|s| s.to_string()),
             detail: value.detail.map(|s| s.to_string()),
         }
-        .single_line_detail()
+        .normalize_detail()
     }
 }
 

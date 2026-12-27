@@ -22,8 +22,28 @@ export type SiteSocialImages = "page" | "site" | "off";
 /** Built-in artwork for generated social cards. */
 export type SiteCardTemplateId = "notebook";
 
+/** Reference to a built-in or workspace-local card template. */
+export type SiteCardTemplateRef = SiteCardTemplateId | `custom:${string}`;
+
 /** Palette mode used for generated cards. "match" follows the site default. */
 export type SiteCardTheme = "match" | "light" | "dark";
+
+/** A Typst card template stored in the workspace. */
+export interface SiteCustomCardTemplate {
+  name: string;
+  source: string;
+  /** Present while this copy tracks a published registry listing. */
+  registry?: {
+    listingUri: string;
+    releaseUri: string;
+    version: string;
+    sha256: string;
+  };
+  /** Listing this copy was forked from; stops automatic registry updates. */
+  forkedFrom?: string;
+  /** True after a tracked copy is edited locally. */
+  modified?: boolean;
+}
 
 export interface SitePageSettings {
   /**
@@ -41,6 +61,8 @@ export interface SitePageSettings {
   hiddenFromNav?: boolean;
   includeInSearch?: boolean;
   includeInFeed?: boolean;
+  /** Card template override; unset inherits the site template. */
+  cardTemplate?: SiteCardTemplateRef;
 }
 
 export interface SiteDeployState {
@@ -103,8 +125,10 @@ export interface SiteSettings {
   theme: SiteTheme;
   /** Generate one card per page, one shared site card, or none. */
   socialImages: SiteSocialImages;
-  /** Built-in artwork for generated social cards. */
-  cardTemplate: SiteCardTemplateId;
+  /** Site-wide artwork for generated social cards. */
+  cardTemplate: SiteCardTemplateRef;
+  /** Workspace-local Typst card templates keyed by id. */
+  cardTemplates: Record<string, SiteCustomCardTemplate>;
   /** Light or dark card palette. "match" follows the site default. */
   cardTheme: SiteCardTheme;
   /** Visibility for pages without an explicit override. */
@@ -146,6 +170,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   theme: "workspace",
   socialImages: "page",
   cardTemplate: "notebook",
+  cardTemplates: {},
   cardTheme: "match",
   defaultVisibility: "private",
   pages: {},

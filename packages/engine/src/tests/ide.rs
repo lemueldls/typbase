@@ -1377,7 +1377,7 @@ fn docs_examples_render_to_html_and_fail_gracefully() {
 }
 
 #[test]
-fn completion_details_stay_on_one_line() {
+fn prose_completion_details_stay_on_one_line() {
     let text = "Before.\n\n#";
     let mut state = harness::state();
     let id = harness::page(&mut state, "completion_detail_lines");
@@ -1387,6 +1387,12 @@ fn completion_details_stay_on_one_line() {
         .expect("completion missing");
 
     for completion in result.completions.iter() {
+        if matches!(
+            completion.kind,
+            crate::bindings::TypstCompletionKind::Constant
+        ) {
+            continue;
+        }
         if let Some(detail) = &completion.detail {
             assert!(
                 !detail.contains(['\n', '\r']),
@@ -1416,8 +1422,8 @@ fn completion_details_stay_on_one_line() {
         theme
             .detail
             .as_deref()
-            .is_some_and(|detail| detail.starts_with("( surface:")),
-        "dict repr should flatten onto one line: {:?}",
+            .is_some_and(|detail| detail.starts_with("(\n  surface:")),
+        "dict repr should keep its code line breaks: {:?}",
         theme.detail
     );
 }

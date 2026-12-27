@@ -16,7 +16,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./plugin-registry": "./src/pluginRegistry.ts",
-    "./theme-registry": "./src/themeRegistry.ts"
+    "./theme-registry": "./src/themeRegistry.ts",
+    "./card-registry": "./src/cardRegistry.ts"
   },
   "publishConfig": {
     "main": "./dist/index.mjs",
@@ -33,6 +34,10 @@
       "./theme-registry": {
         "types": "./src/themeRegistry.ts",
         "default": "./dist/themeRegistry.mjs"
+      },
+      "./card-registry": {
+        "types": "./src/cardRegistry.ts",
+        "default": "./dist/cardRegistry.mjs"
       }
     },
     "access": "public",

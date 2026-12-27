@@ -2,6 +2,7 @@
 import path from "node:path";
 import { parseArgs } from "node:util";
 
+import { forkCard, initCard, installCardUri, publishCardTarget, verifyCard } from "./card";
 import { initPlugin, initTheme } from "./init";
 import {
   buildPluginFolder,
@@ -22,6 +23,11 @@ Usage:
   typbase plugin verify <dir|file.tbplugin> [--json]
   typbase plugin build <dir> [--out <dir>]
   typbase plugin publish <dir> --identifier <handle> [--slug <slug>]
+  typbase card init [dir] [--name <name>] [--force]
+  typbase card verify <dir|file.typ> [--json]
+  typbase card publish <dir|file.typ> --identifier <handle> [--name <name>] [--slug <slug>] [--release 1.0.0]
+  typbase card install <card-uri> [dir] [--force]
+  typbase card fork <card-uri> --identifier <handle> [--slug <slug>] [--name <name>] [--release <version>]
   typbase release publish --tag <tag> [--project typbase] [--channel latest] [--repo owner/name] [--dry-run]
 
 Publishing accepts --password or ATP_PASSWORD, and --service or ATP_SERVICE.
@@ -43,6 +49,12 @@ const { values, positionals } = parseArgs({
     strict: { type: "boolean" },
     force: { type: "boolean" },
     name: { type: "string" },
+    description: { type: "string" },
+    license: { type: "string" },
+    tags: { type: "string" },
+    homepage: { type: "string" },
+    repository: { type: "string" },
+    "forked-from": { type: "string" },
     out: { type: "string" },
     identifier: { type: "string" },
     password: { type: "string" },
@@ -79,7 +91,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const [group, action, target] = positionals;
+  const [group, action, target, destination] = positionals;
   if (group === "theme") {
     if (action === "init") {
       const dir = target ?? ".";
@@ -189,6 +201,106 @@ async function main(): Promise<void> {
     }
 
     fail(`unknown plugin command "${String(action)}"`);
+  }
+
+  if (group === "card") {
+    const tags = values.tags
+      ?.split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+
+    if (action === "init") {
+      const dir = target ?? ".";
+      const name = values.name ?? (path.basename(path.resolve(dir)) || "My card");
+      await initCard(dir, name, values.force === true);
+      console.log(`card scaffold written to ${dir}`);
+      return;
+    }
+
+    if (action === "verify") {
+      if (!target) fail("card verify needs a .typ file or package directory");
+      const result = await verifyCard(target);
+      if (values.json) printJson(result);
+      else {
+        console.log(`${result.ok ? "ok" : "failed"}  ${result.target}`);
+        console.log(`name: ${result.name || "-"}`);
+        console.log(`source: ${result.sourcePath || "-"}`);
+        console.log(`size: ${result.size} bytes`);
+        console.log(`sha256: ${result.hash || "-"}`);
+        for (const warning of result.warnings) console.log(`warning: ${warning}`);
+        for (const error of result.errors) console.error(`error: ${error}`);
+      }
+      if (!result.ok) process.exitCode = 1;
+      return;
+    }
+
+    if (action === "publish") {
+      if (!target) fail("card publish needs a .typ file or package directory");
+      const result = await publishCardTarget(target, {
+        identifier: values.identifier,
+        password: values.password,
+        service: values.service,
+        slug: values.slug,
+        name: values.name,
+        description: values.description,
+        license: values.license,
+        tags,
+        homepage: values.homepage,
+        repository: values.repository,
+        forkedFrom: values["forked-from"],
+        version: values.release,
+        changelog: values.changelog,
+      });
+      if (values.json) printJson(result);
+      else {
+        console.log(`published ${result.listingUri}`);
+        console.log(`release ${result.releaseUri}`);
+        console.log(`version ${result.version}`);
+        console.log(`sha256 ${result.sha256}`);
+      }
+      return;
+    }
+
+    if (action === "install") {
+      if (!target) fail("card install needs a card listing URI");
+      const result = await installCardUri(target, destination, {
+        force: values.force === true,
+        service: values.service,
+      });
+      if (values.json) printJson(result);
+      else {
+        console.log(`installed ${result.listingUri}`);
+        console.log(`release ${result.releaseUri}`);
+        console.log(`version ${result.version}`);
+        console.log(`sha256 ${result.sha256}`);
+        console.log(`wrote ${result.file}`);
+      }
+      return;
+    }
+
+    if (action === "fork") {
+      if (!target) fail("card fork needs a card listing URI");
+      const result = await forkCard(target, {
+        identifier: values.identifier,
+        password: values.password,
+        service: values.service,
+        slug: values.slug,
+        name: values.name,
+        version: values.release,
+        changelog: values.changelog,
+      });
+      if (values.json) printJson(result);
+      else {
+        console.log(`published ${result.listingUri}`);
+        console.log(`release ${result.releaseUri}`);
+        console.log(`version ${result.version}`);
+        console.log(`sha256 ${result.sha256}`);
+        console.log(`forked from ${result.forkedFrom}`);
+      }
+      return;
+    }
+
+    fail(`unknown card command "${String(action)}"`);
   }
 
   if (group === "release") {
