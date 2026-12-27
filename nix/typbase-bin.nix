@@ -15,11 +15,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "typbase";
-  version = "0.7.0";
+  version = "0.7.1";
 
   src = fetchurl {
     url = "https://github.com/lemueldls/typbase/releases/download/typbase-v${finalAttrs.version}/Typbase_${finalAttrs.version}_amd64.deb";
-    sha256 = "sha256-AcE/kghHwAmssgyxOb5jnmlkk13ytx+AM2WON/lvlNo=";
+    sha256 = "sha256-mz+UMhgsePa5lp5HbV3xypsbM8TZSOFbfjLws1wAjP8=";
   };
 
   dontConfigure = true;
