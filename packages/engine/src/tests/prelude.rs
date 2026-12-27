@@ -262,7 +262,7 @@ fn callout_paged_colors_follow_the_theme() {
         "prelude did not import the styled library: {prelude}",
     );
     assert!(
-        prelude.contains("#import typbase: theme, fonts"),
+        prelude.contains("#import typbase: palette as theme, fonts"),
         "prelude did not take theme and fonts from the library: {prelude}",
     );
 
@@ -270,7 +270,7 @@ fn callout_paged_colors_follow_the_theme() {
         &mut state,
         &id,
         concat!(
-            "#assert(theme.warning == typbase.theme.warning)\n",
+            "#assert(theme.warning == typbase.palette.warning)\n",
             "#assert(fonts.text == typbase.fonts.text)\n",
             "#typbase.callout(kind: \"warning\", title: \"Careful\")[Body]\n",
         ),

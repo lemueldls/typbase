@@ -40,7 +40,7 @@ export interface RequestScope {
 // needs the generated library imports written in. The resolver picks the path
 // for the active theme and fonts.
 function modulePrelude(typbaseLibPath = "typbase/lib.typ"): string {
-  return `#import "/${typbaseLibPath}" as typbase\n#import typbase: theme, fonts\n`;
+  return `#import "/${typbaseLibPath}" as typbase\n#import typbase: palette as theme, fonts\n`;
 }
 
 function embedPrelude(typbaseLibPath = "typbase/lib.typ", context = ""): string {

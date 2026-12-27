@@ -161,14 +161,14 @@ const TYPBASE_LIB_BODY: &str = r##"
     )
   } else {
     let kind-colors = (
-      note: (accent: theme.accent, soft: theme.accent-soft),
-      info: (accent: theme.info, soft: theme.info-soft),
-      tip: (accent: theme.ok, soft: theme.ok-soft),
-      success: (accent: theme.ok, soft: theme.ok-soft),
-      warning: (accent: theme.warning, soft: theme.warning-soft),
-      danger: (accent: theme.danger, soft: theme.danger-soft),
-      question: (accent: theme.violet, soft: theme.surface-2),
-      quote: (accent: theme.text-secondary, soft: theme.surface-2),
+      note: (accent: palette.accent, soft: palette.accent-soft),
+      info: (accent: palette.info, soft: palette.info-soft),
+      tip: (accent: palette.ok, soft: palette.ok-soft),
+      success: (accent: palette.ok, soft: palette.ok-soft),
+      warning: (accent: palette.warning, soft: palette.warning-soft),
+      danger: (accent: palette.danger, soft: palette.danger-soft),
+      question: (accent: palette.violet, soft: palette.surface-2),
+      quote: (accent: palette.text-secondary, soft: palette.surface-2),
     )
     let colors = kind-colors.at(kind, default: kind-colors.note)
     block(

@@ -52,7 +52,7 @@ describe("resolveRequestPayloads embedded pages", () => {
     if (payload.type !== "source") return;
 
     expect(payload.text).toContain('#import "/typbase/lib-test.typ" as typbase');
-    expect(payload.text).toContain("#import typbase: theme, fonts");
+    expect(payload.text).toContain("#import typbase: palette as theme, fonts");
     expect(payload.text).toContain("#let note = (");
     expect(payload.text).toContain('id: "target"');
     expect(payload.text).toContain('title: "Target"');
@@ -98,7 +98,7 @@ describe("page imports", () => {
     if (payload.type !== "source") return;
 
     expect(payload.text).toContain('#import "/typbase/lib-test.typ" as typbase');
-    expect(payload.text).toContain("#import typbase: theme, fonts");
+    expect(payload.text).toContain("#import typbase: palette as theme, fonts");
     expect(payload.text).not.toContain("#let note");
     expect(payload.text.endsWith("= Target\n")).toBe(true);
   });
