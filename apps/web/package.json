@@ -24,7 +24,8 @@
     "@internationalized/date": "^3.12.4",
     "@intlify/h3": "^3.0.0",
     "@lezer/highlight": "^1.2.5",
-    "@nuxtjs/i18n": "npm:@nuxtjs/i18n-edge@10.8.0-29958372.5c21dfb",
+    "@nuxt/fonts": "1.2.2",
+    "@nuxtjs/i18n": "npm:@nuxtjs/i18n-edge@10.8.0-29967394.8973d7d",
     "@replit/codemirror-vim": "^6.4.0",
     "@typbase/codemirror": "workspace:*",
     "@typbase/engine": "workspace:*",
@@ -37,20 +38,20 @@
     "@vueuse/router": "^15.1.0",
     "airspace": "^0.2.0",
     "d3-force": "^3.0.1",
-    "h3": "2.1.1",
+    "h3": "2.1.2",
     "harper.js": "^3.2.0",
     "lru-cache": "^11.6.0",
     "material-symbols": "^0.51.0",
     "mathml-to-latex": "^1.8.0",
-    "nitro": "^3.0.261211-rc",
-    "nuxt": "^5.0.0-alpha.0",
+    "nitro": "^3.0.26122300",
+    "nuxt": "^5.0.0-alpha.1",
     "reka-ui": "^2.12.0",
     "sqlite-wasm-vec": "^0.1.11",
     "turndown": "^7.2.5",
     "turndown-plugin-gfm": "^1.0.2",
     "unifont": "1.1.0",
-    "vue": "^3.5.47",
-    "vue-router": "^5.7.5"
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
     "@atproto/dev-env": "0.0.0-spaces-alpha-20261124235736",
@@ -60,7 +61,7 @@
     "@nuxt/test-utils": "^4.5.0",
     "@types/d3-force": "^3.0.10",
     "@types/turndown": "^5.0.6",
-    "rolldown": "^1.5.1",
+    "rolldown": "^1.6.0",
     "vitest": "^5.1.2"
   }
 }

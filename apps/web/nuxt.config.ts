@@ -113,7 +113,7 @@ export default defineNuxtConfig({
   srcDir: "src",
   compatibilityDate: "2026-11-23",
   devtools: { enabled: false },
-  modules: ["@nuxtjs/i18n", "@vueuse/nuxt/module", "reka-ui/nuxt"],
+  modules: ["@nuxt/fonts", "@nuxtjs/i18n", "@vueuse/nuxt/module", "reka-ui/nuxt"],
   typescript: {
     tsConfig: {
       compilerOptions: {
