@@ -2,11 +2,11 @@
 
 Local-first knowledge base made for [Typst](https://typst.app) and the [Atmosphere](https://atproto.com/).
 
-[![A one-minute walkthrough: inline editing, workspace queries, math, themes, and backlinks.](docs/images/hero.gif)](https://github.com/user-attachments/assets/853de722-1375-4dd9-af4a-5e2644c164a0)
+[![A one-minute walkthrough: inline editing, workspace queries, math, themes, and backlinks.](docs/images/hero.gif)](https://github.com/user-attachments/assets/8d9166b2-dbf5-4f62-9b11-38ac20bd29b4)
 
 ## Features
 
-- **Inline WYSIWYG:** Edit text, math, and code with live previews and inline rendering.
+- **Inline editor:** Typst output appears in place, while the text and code you're editing stays plain source.
 - **Workspace queries:** Use `#typbase.query` to read pages, categories, daily notes, backlinks, and sections.
 - **Notebook pages:** Line comment markers can split a page into text, code, and hidden notebook cells.
 - **Plugins in Typst:** Sidebar widgets, panes, and windows written in the same language as your notes.
