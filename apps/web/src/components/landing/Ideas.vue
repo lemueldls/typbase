@@ -2,13 +2,13 @@
 import AtMarkSticker from "./stickers/AtMark.vue";
 import ConstellationSticker from "./stickers/Constellation.vue";
 import HouseSticker from "./stickers/House.vue";
-import RingedPlanetSticker from "./stickers/RingedPlanet.vue";
+import TealPlanetSticker from "./stickers/TealPlanet.vue";
 import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
 </script>
 
 <template>
   <section class="wrap" id="explain">
-    <RingedPlanetSticker class="pos float" style="width: 118px; top: 8px; left: 2%" />
+    <!-- <TealPlanetSticker class="pos float" style="width: 118px; top: 8px; left: 2%" /> -->
     <h2>How Typbase works</h2>
     <div class="xps">
       <article class="xp">

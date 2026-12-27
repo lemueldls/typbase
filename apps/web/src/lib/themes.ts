@@ -625,25 +625,11 @@ type CachedThemeSettings = Parameters<typeof resolveTheme>[0] &
   AppChromeSettings & {
     vars?: Record<string, string>;
     mode?: "light" | "dark";
-    /** Per-mode token maps so landing routes can switch modes without the store. */
-    modes?: Partial<Record<"light" | "dark", Record<string, string>>>;
   };
 
 /** Storage key for one workspace's pre-paint theme. */
 function themeCacheKey(workspaceId: string): string {
   return `${THEME_CACHE_PREFIX}${workspaceId}`;
-}
-
-function cachedThemeModes(
-  settings: Parameters<typeof resolveTheme>[0] & AppChromeSettings,
-): Partial<Record<"light" | "dark", Record<string, string>>> {
-  const modes: Partial<Record<"light" | "dark", Record<string, string>>> = {};
-  const light = resolveTheme({ ...settings, theme: "light" });
-  if (light.mode === "light") modes.light = themeCssVars(light, settings);
-  const dark = resolveTheme({ ...settings, theme: "dark" });
-  if (dark.mode === "dark") modes.dark = themeCssVars(dark, settings);
-
-  return modes;
 }
 
 /**
@@ -669,7 +655,6 @@ export function cacheThemeSettings(settings: CachedThemeSettings, workspaceId = 
       backdrop: settings.backdrop ?? DEFAULT_BACKDROP,
       mode: resolved.mode,
       vars: themeCssVars(resolved, settings),
-      modes: cachedThemeModes(settings),
     } satisfies CachedThemeSettings);
 
     localStorage.setItem(THEME_CACHE_KEY, payload);

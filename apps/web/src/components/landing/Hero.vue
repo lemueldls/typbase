@@ -43,11 +43,11 @@ import SunSticker from "./stickers/Sun.vue";
           <source :src="heroVideo" type="video/mp4" />
         </video>
       </div>
-      <!-- <NeedleSticker class="pos float" style="width: 104px; top: -60px; left: -40px" /> -->
-      <SunSticker class="pos float only-light" style="width: 100px; top: -56px; right: -28px" />
-      <MoonSticker class="pos float only-dark" style="width: 90px; top: -50px; right: -24px" />
-      <CloudSticker class="pos float" style="width: 150px; bottom: -56px; left: -52px" />
-      <!-- <KiteSticker class="pos float" style="width: 116px; bottom: -60px; right: -34px" /> -->
+      <!-- <NeedleSticker class="pos float" style="width: 104px; top: -60px; right: -40px" /> -->
+      <SunSticker class="pos float only-light" style="width: 100px; top: -46px; left: -28px" />
+      <MoonSticker class="pos float only-dark" style="width: 90px; top: -40px; left: -24px" />
+      <CloudSticker class="pos float" style="width: 150px; bottom: -56px; right: -52px" />
+      <!-- <KiteSticker class="pos float" style="width: 116px; bottom: -60px; left: -34px" /> -->
     </div>
     <ul class="chap chaps">
       <li>

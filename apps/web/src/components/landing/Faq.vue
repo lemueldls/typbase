@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
-import CometSticker from "./stickers/Comet.vue";
+import RingedPlanetSticker from "./stickers/RingedPlanet.vue";
 
 const open = ref<string>();
 </script>
 
 <template>
   <section class="wrap" id="faq">
-    <CometSticker class="pos float" style="width: 140px; top: 0; right: 3%" />
+    <RingedPlanetSticker class="pos float" style="width: 140px; top: 0; right: 3%" />
     <h2>Common questions</h2>
     <UiAccordion v-model:open="open" class="faq">
       <UiAccordionItem value="account">

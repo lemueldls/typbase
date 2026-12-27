@@ -13,7 +13,8 @@ html.landing-page {
   }
 }
 
-.landing {
+.landing,
+.landing .night {
   --bg: var(--color-surface);
   --card: var(--color-surface-2);
   --edge: var(--color-text-secondary);
@@ -370,7 +371,7 @@ html.landing-page {
 
 .landing .frame {
   position: relative;
-  z-index: 3;
+  /* z-index: 3; */
   max-width: 960px;
   margin: 0 auto;
   border: 3px solid var(--edge);
@@ -1094,8 +1095,8 @@ html[data-theme="dark"] .landing .only-dark {
 } */
 
 .landing .devices-cloud {
-  left: calc(var(--space-12) * -1);
-  bottom: calc(var(--space-8) * -1);
+  right: calc(var(--space-12) * -1);
+  top: calc(var(--space-8) * -1);
   width: clamp(96px, 20%, 120px);
 }
 
@@ -1613,7 +1614,7 @@ html[data-theme="dark"] .landing .only-dark {
 
 @media (max-width: 900px) {
   .landing .devices-cloud {
-    left: calc(var(--space-4) * -1);
+    right: calc(var(--space-4) * -1);
   }
 }
 
@@ -1622,7 +1623,7 @@ html[data-theme="dark"] .landing .only-dark {
     right: 0;
   }
   .landing .devices-cloud {
-    bottom: calc(var(--space-6) * -1);
+    top: calc(var(--space-6) * -1);
   }
 }
 

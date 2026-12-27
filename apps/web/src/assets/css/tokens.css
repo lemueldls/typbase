@@ -145,7 +145,8 @@
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+[data-theme="dark"] {
   --color-backdrop: #0d0e0f;
   --color-surface: #18191a;
   --color-surface-2: #202223;

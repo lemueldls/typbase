@@ -30,7 +30,7 @@ useSeoMeta({
     <main id="top">
       <LandingHero />
       <LandingIdeas />
-      <LandingOwnership />
+      <!-- <LandingOwnership /> -->
       <LandingAtmosphere />
       <LandingFaq />
       <LandingDownload />
