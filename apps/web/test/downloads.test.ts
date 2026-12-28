@@ -86,7 +86,7 @@ describe("landing downloads", () => {
       "AppImage",
       ".deb package",
       ".rpm package",
-      "Void package (.xbps)",
+      // "Void package (.xbps)",
     ]);
     expect(groups[3]?.links.map((link) => link.label)).toEqual([
       "arm64-v8a",

@@ -11,7 +11,7 @@ import PaperPlaneSticker from "./stickers/PaperPlane.vue";
         <HouseSticker class="pos closing__house" />
         <PaperPlaneSticker class="pos closing__plane" />
         <div class="closing__copy">
-          <h2>Saved on your device</h2>
+          <h2>Give your notes a home</h2>
           <p>Export any time. No account needed.</p>
         </div>
       </div>
