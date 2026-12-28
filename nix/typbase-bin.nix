@@ -19,7 +19,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   src = fetchurl {
     url = "https://github.com/lemueldls/typbase/releases/download/typbase-v${finalAttrs.version}/Typbase_${finalAttrs.version}_amd64.deb";
-    sha256 = "sha256-mz+UMhgsePa5lp5HbV3xypsbM8TZSOFbfjLws1wAjP8=";
+    sha256 = "sha256-QVhEhgkVK7372BX/WIWznr9QVa/Cxk1jhFAR+/VizpE=";
   };
 
   dontConfigure = true;
