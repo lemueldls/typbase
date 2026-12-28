@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.2] - 2026-12-28
+
+### New
+
+- Backdrop texture settings
+- Category color management
+- Landing page
+- Typst social card generation
+- Custom card templates in site settings
+- Author and host fields to social card templates
+
 ## [0.7.1] - 2026-12-25
 
 ### New
