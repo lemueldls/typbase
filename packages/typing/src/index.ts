@@ -142,9 +142,9 @@ export function resolvePagePathRef(fromPagePath: string, specifier: string): str
 
 /** Minimal relative Typst path from one page to another. */
 export function relativePagePathRef(fromPagePath: string, targetPath: string): string {
-  const fromParts = fromPagePath.split("/");
+  const fromParts = fromPagePath.normalize("NFC").split("/");
   fromParts.pop();
-  const targetParts = targetPath.split("/").filter(Boolean);
+  const targetParts = targetPath.normalize("NFC").split("/").filter(Boolean);
   let common = 0;
   while (
     common < fromParts.length &&
@@ -168,7 +168,7 @@ export function rewritePagePathRef(
   targetPath: string,
 ): string {
   const trimmed = specifier.trim();
-  if (trimmed.startsWith("/")) return `/${targetPath}`;
+  if (trimmed.startsWith("/")) return `/${targetPath.normalize("NFC")}`;
 
   const relative = relativePagePathRef(fromPagePath, targetPath);
   return trimmed.startsWith("./") && !relative.startsWith("..") ? `./${relative}` : relative;

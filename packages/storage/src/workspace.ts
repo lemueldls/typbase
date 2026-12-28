@@ -433,6 +433,16 @@ function normalizeCover(value: string | null | undefined): string | null {
   return cover || null;
 }
 
+/** NFC form used to compare page paths with filesystem names. */
+function canonicalPath(path: string): string {
+  return path.normalize("NFC");
+}
+
+/** Lowercased NFC key for page path collisions. */
+function pathKey(path: string): string {
+  return canonicalPath(path).toLowerCase();
+}
+
 /**
  * The local-first core: one workspace Loro doc plus one doc per page,
  * snapshotted to the storage backend on a debounce.
@@ -585,8 +595,14 @@ export class WorkspaceStore {
   }
 
   private async loadSourceHashes(): Promise<Record<string, SourceHashRecord>> {
-    this.sourceHashes ??=
-      (await this.sourceSync?.get<Record<string, SourceHashRecord>>(SOURCE_HASHES_KEY)) ?? {};
+    if (!this.sourceHashes) {
+      const stored =
+        (await this.sourceSync?.get<Record<string, SourceHashRecord>>(SOURCE_HASHES_KEY)) ?? {};
+      this.sourceHashes = {};
+      for (const [path, record] of Object.entries(stored)) {
+        this.sourceHashes[canonicalPath(path)] = record;
+      }
+    }
 
     return this.sourceHashes;
   }
@@ -609,15 +625,17 @@ export class WorkspaceStore {
     const aliases: Record<string, string> = {};
     for (const key of map.keys() as string[]) {
       const value = map.get(key);
-      if (typeof value === "string") aliases[key] = value;
+      if (typeof value === "string") aliases[canonicalPath(key)] = value;
     }
     return aliases;
   }
 
   private clearPathAliases(paths: Iterable<string>): void {
+    const clear = new Set(Array.from(paths, canonicalPath));
     const map = this.doc.getMap("pathAliases");
     let changed = false;
-    for (const path of paths) {
+    for (const path of map.keys() as string[]) {
+      if (!clear.has(canonicalPath(path))) continue;
       if (map.get(path) === undefined) continue;
       map.delete(path);
       changed = true;
@@ -640,7 +658,7 @@ export class WorkspaceStore {
     const stat = await this.writeSourceFile(page, text);
 
     const hashes = await this.loadSourceHashes();
-    hashes[page.path] = {
+    hashes[canonicalPath(page.path)] = {
       pageId,
       hash: hashText(text),
       size: stat?.size,
@@ -656,8 +674,11 @@ export class WorkspaceStore {
     return bytes ? new TextDecoder().decode(bytes) : null;
   }
 
-  /** Mirrored `.typ` files as `virtual path -> stat`, without reading. */
-  private async listSourceFiles(relative = ""): Promise<Map<string, SourceFileInfo>> {
+  /** Mirrored `.typ` files as NFC virtual path -> stat, without reading. */
+  private async listSourceFiles(
+    relative = "",
+    virtualRelative = relative,
+  ): Promise<Map<string, SourceFileInfo>> {
     const files = new Map<string, SourceFileInfo>();
     const dir = relative ? `${this.root}/${relative}` : this.root;
     let entries: string[] = [];
@@ -675,13 +696,24 @@ export class WorkspaceStore {
       // `state/` and `blobs/` are internal, `artifacts/` exists in exports.
       if (!relative && (RESERVED_ROOTS as readonly string[]).includes(name)) continue;
 
-      const path = `${dir}/${name}`;
-      const stat = await this.backend.stat(path).catch(() => null);
-      if (!stat) continue;
-      const virtual = relative ? `${relative}/${name}` : name;
+      const canonicalName = canonicalPath(name);
+      const virtual = virtualRelative ? `${virtualRelative}/${canonicalName}` : canonicalName;
+      let entryRelative = relative ? `${relative}/${name}` : name;
+      let path = `${dir}/${name}`;
+      let stat = await this.backend.stat(path).catch(() => null);
+      if (!stat) {
+        const fallbackPath = canonicalPath(path);
+        if (fallbackPath === path) continue;
+        stat = await this.backend.stat(fallbackPath).catch(() => null);
+        if (!stat) continue;
+        path = fallbackPath;
+        entryRelative = canonicalPath(entryRelative);
+      }
 
       if (stat.kind === "directory") {
-        for (const [key, info] of await this.listSourceFiles(virtual)) files.set(key, info);
+        for (const [key, info] of await this.listSourceFiles(entryRelative, virtual)) {
+          files.set(key, info);
+        }
       } else if (name.endsWith(".typ")) {
         files.set(virtual, {
           path,
@@ -696,9 +728,9 @@ export class WorkspaceStore {
 
   /**
    * Mirrors the page tree and the page docs:
-   * - a file with no page creates one;
-   * - a changed file imports when the doc has not changed since the last export;
-   * - when both changed, the doc wins and the file is re-exported;
+   * - a file with no page creates one.
+   * - a changed file imports when the doc has not changed since the last export.
+   * - when both changed, the doc wins and the file is re-exported.
    * - pages with no file are exported, so the tree is complete.
    *
    * Deleting a file never deletes a page. Remove those in the app.
@@ -729,7 +761,7 @@ export class WorkspaceStore {
     const hashes = await this.loadSourceHashes();
     const files = await this.listSourceFiles();
     const pages = this.listPages();
-    const pagesByPath = new Map(pages.map((page) => [page.path, page]));
+    const pagesByPath = new Map(pages.map((page) => [canonicalPath(page.path), page]));
 
     for (const [virtualPath, file] of files) {
       const page = pagesByPath.get(virtualPath);
@@ -754,7 +786,9 @@ export class WorkspaceStore {
 
       if (!page) {
         // A page may be created while the source read is in flight.
-        const currentPage = this.listPages().find((entry) => entry.path === virtualPath);
+        const currentPage = this.listPages().find(
+          (entry) => canonicalPath(entry.path) === virtualPath,
+        );
         if (currentPage) {
           hashes[virtualPath] = {
             pageId: currentPage.id,
@@ -839,11 +873,12 @@ export class WorkspaceStore {
     // Pages with no file (new or externally deleted) get one exported.
     const known = new Set(files.keys());
     for (const page of pages) {
-      if (known.has(page.path)) continue;
+      const pageKey = canonicalPath(page.path);
+      if (known.has(pageKey)) continue;
 
       const text = await this.loadPageText(page.id);
       const stat = await this.writeSourceFile(page, text);
-      hashes[page.path] = {
+      hashes[pageKey] = {
         pageId: page.id,
         hash: hashText(text),
         size: stat?.size,
@@ -1046,10 +1081,11 @@ export class WorkspaceStore {
    * rename.
    */
   listPagesByPath(path: string): PageMeta[] {
-    const canonical = this.listPages().filter((page) => page.path === path);
+    const key = canonicalPath(path);
+    const canonical = this.listPages().filter((page) => canonicalPath(page.path) === key);
     if (canonical.length > 0) return canonical;
 
-    const pageId = this.doc.getMap("pathAliases").get(path);
+    const pageId = this.readPathAliases()[key];
     if (typeof pageId !== "string") return [];
     const page = this.getPage(pageId);
 
@@ -1232,8 +1268,9 @@ export class WorkspaceStore {
     const oldPath = meta.path;
     const moving = nextPath !== oldPath;
     if (moving) {
+      const nextKey = pathKey(nextPath);
       const collision = this.listPages().find(
-        (page) => page.id !== id && page.path.toLowerCase() === nextPath.toLowerCase(),
+        (page) => page.id !== id && pathKey(page.path) === nextKey,
       );
       if (collision) {
         throw new Error(
@@ -1258,16 +1295,20 @@ export class WorkspaceStore {
     };
     if (!moving && aliasKeys.size === 0) return plan;
 
-    const canonicalPaths = new Set(pages.map((page) => page.path));
+    const canonicalPaths = new Set(pages.map((page) => canonicalPath(page.path)));
     const redirects = new Map<string, string>();
     for (const [aliasPath, pageId] of Object.entries(aliases)) {
+      const alias = canonicalPath(aliasPath);
       const target = this.getPage(pageId);
-      if (moving && aliasPath === nextPath) continue;
-      if (target && aliasPath !== target.path && !canonicalPaths.has(aliasPath)) {
-        redirects.set(aliasPath, target.path);
+      if (moving && alias === nextPath) continue;
+      if (target) {
+        const targetPath = canonicalPath(target.path);
+        if (alias !== targetPath && !canonicalPaths.has(alias)) {
+          redirects.set(alias, targetPath);
+        }
       }
     }
-    if (moving) redirects.set(oldPath, nextPath);
+    if (moving) redirects.set(canonicalPath(oldPath), nextPath);
 
     const followRedirect = (path: string): string | null => {
       let current = path;
@@ -1332,12 +1373,13 @@ export class WorkspaceStore {
     if (!moving && aliasKeys.size === 0) return meta;
 
     if (moving) {
-      this.doc.getMap("pathAliases").set(oldPath, id);
+      const aliasPath = canonicalPath(oldPath);
+      this.doc.getMap("pathAliases").set(aliasPath, id);
       this.doc.commit();
       try {
         await this.saveWorkspaceSnapshot();
       } catch (cause) {
-        this.doc.getMap("pathAliases").delete(oldPath);
+        this.doc.getMap("pathAliases").delete(aliasPath);
         this.doc.commit();
         throw cause;
       }
@@ -1362,7 +1404,8 @@ export class WorkspaceStore {
       for (const pageId of changedPages) await this.exportPageSource(pageId);
 
       if (moving) {
-        const remaining = this.listPages().find((page) => page.path === oldPath);
+        const oldKey = canonicalPath(oldPath);
+        const remaining = this.listPages().find((page) => canonicalPath(page.path) === oldKey);
         if (remaining) {
           await this.exportPageSource(remaining.id);
         } else {
@@ -1370,7 +1413,7 @@ export class WorkspaceStore {
             // A missing mirror is fine. The workspace doc is the source of truth.
           });
           const hashes = await this.loadSourceHashes();
-          delete hashes[oldPath];
+          delete hashes[oldKey];
           // Deleting the old casing can remove the new file on a
           // case-insensitive backend.
           if ((await this.backend.read(this.sourcePathFor(nextPath))) === null) {
@@ -1477,7 +1520,9 @@ export class WorkspaceStore {
 
     this.doc.getMap("pages").delete(id);
     this.doc.commit();
-    const remaining = meta ? this.listPages().find((page) => page.path === meta.path) : undefined;
+    const remaining = meta
+      ? this.listPages().find((page) => canonicalPath(page.path) === canonicalPath(meta.path))
+      : undefined;
 
     // Keep workspace and chat context on the surviving record.
     if (this.getSettings().homePageId === id) {
@@ -1504,7 +1549,7 @@ export class WorkspaceStore {
         });
       }
       if (this.sourceHashes && !remaining) {
-        delete this.sourceHashes[meta.path];
+        delete this.sourceHashes[canonicalPath(meta.path)];
         await this.saveSourceHashes();
       }
     }
@@ -1516,8 +1561,8 @@ export class WorkspaceStore {
       throw new Error(`Page paths cannot start with ${root}/; that directory belongs to the app.`);
     }
 
-    const existing = new Set(this.listPages().map((page) => page.path.toLowerCase()));
-    if (!existing.has(path.toLowerCase())) return path;
+    const existing = new Set(this.listPages().map((page) => pathKey(page.path)));
+    if (!existing.has(pathKey(path))) return path;
 
     const dot = path.lastIndexOf(".");
     const stem = dot === -1 ? path : path.slice(0, dot);
@@ -1525,7 +1570,7 @@ export class WorkspaceStore {
 
     for (let i = 2; ; i++) {
       const candidate = `${stem}-${i}${ext}`;
-      if (!existing.has(candidate.toLowerCase())) return candidate;
+      if (!existing.has(pathKey(candidate))) return candidate;
     }
   }
 
