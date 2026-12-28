@@ -9,7 +9,7 @@ import SatelliteSticker from "./stickers/Satellite.vue";
 
 <template>
   <section class="band band-atmosphere night" id="atmosphere">
-    <span class="band-paper" aria-hidden="true"><span class="band-paper-deep" /></span>
+    <span class="band-paper" aria-hidden="true" />
     <div class="wrap split">
       <!-- <TealPlanetSticker class="pos float" style="width: 126px; left: -14px; top: -4px" /> -->
       <!-- <CraterMoonSticker class="pos float" style="width: 82px; right: 3%; top: 2px" /> -->

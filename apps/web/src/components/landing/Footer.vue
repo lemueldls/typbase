@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import LogoSticker from "./stickers/LogoSticker.vue";
+import HouseSticker from "./stickers/House.vue";
+import PaperPlaneSticker from "./stickers/PaperPlane.vue";
 </script>
 
 <template>
   <footer class="band band-footer" data-theme="dark">
-    <span class="band-paper" aria-hidden="true"><span class="band-paper-deep" /></span>
+    <span class="band-paper" aria-hidden="true" />
     <div class="wrap">
-      <LogoSticker class="footer-logo" />
+      <div class="closing">
+        <HouseSticker class="pos closing__house" />
+        <PaperPlaneSticker class="pos closing__plane" />
+        <div class="closing__copy">
+          <h2>Saved on your device</h2>
+          <p>Export any time. No account needed.</p>
+        </div>
+      </div>
       <div class="cols">
         <div>
           <strong>Get Typbase</strong>

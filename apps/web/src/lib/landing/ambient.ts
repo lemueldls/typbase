@@ -31,6 +31,7 @@ export function setupLandingReveal(root: HTMLElement, reducedMotion: boolean): (
 export function renderLandingSky(root: HTMLElement): void {
   const day = Math.floor(Date.now() / 86_400_000);
   root.querySelectorAll<HTMLElement>(".band:not(.band-footer)").forEach((band, index) => {
+    if (band.classList.contains("band-faq") || band.classList.contains("band-download")) return;
     const night = band.classList.contains("band-atmosphere");
     const hero = band.classList.contains("band-hero");
     const starCount = night ? 130 : hero ? 80 : 54;
@@ -52,9 +53,9 @@ export function renderLandingSky(root: HTMLElement): void {
         py += random() * 130 - 65;
         points.push([px, py]);
       }
-      shapes +=
-        `<polyline points="${points.join(" ")}"/>` +
-        points.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="5"/>`).join("");
+      // shapes +=
+      //   `<polyline points="${points.join(" ")}"/>` +
+      //   points.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="5"/>`).join("");
     }
     band.insertAdjacentHTML(
       "afterbegin",

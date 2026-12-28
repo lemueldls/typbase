@@ -1,60 +1,63 @@
 <script setup lang="ts">
 import AtMarkSticker from "./stickers/AtMark.vue";
 import ConstellationSticker from "./stickers/Constellation.vue";
-// import CraterMoonSticker from "./stickers/CraterMoon.vue";
-import HouseSticker from "./stickers/House.vue";
-// import TealPlanetSticker from "./stickers/TealPlanet.vue";
+import MoonSticker from "./stickers/Moon.vue";
+import SunSticker from "./stickers/Sun.vue";
 import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
 </script>
 
 <template>
-  <section class="band band-ideas" id="explain">
-    <span class="band-paper" aria-hidden="true"><span class="band-paper-deep" /></span>
+  <section class="band band-ideas" id="features">
+    <span class="band-paper" aria-hidden="true" />
     <div class="wrap">
-      <!-- <TealPlanetSticker class="pos float" style="width: 118px; top: 8px; left: 2%" /> -->
-      <!-- <CraterMoonSticker class="pos float" style="width: 118px; top: 8px; right: 2%" /> -->
-      <h2>How it works</h2>
+      <!-- <RingedPlanetSticker class="pos float" style="width: 118px; top: 8px; left: 2%" /> -->
+      <SunSticker class="pos float only-light" style="width: 100px; top: 2px; left: 20px" />
+      <MoonSticker class="pos float only-dark" style="width: 90px; top: 8px; left: 24px" />
+
+      <h2>Why Typbase</h2>
+      <!-- <p class="ideas-lead">Plain-text notes on your device, connected when you want them.</p> -->
       <div class="xps">
         <article class="xp">
-          <TypstGlyphSticker style="width: 72px" />
           <h3>
             <a href="https://typst.app/docs" target="_blank" rel="noopener noreferrer"
-              >Typst documents</a
+              >Write in Typst</a
             >
           </h3>
           <p>
             Typst is a document language. Write headings, math, and figures in plain text, and it
             handles the layout.
           </p>
+          <TypstGlyphSticker
+            class="pos"
+            style="width: 80px; top: -36px; right: -8px; rotate: -6deg"
+          />
         </article>
         <article class="xp">
-          <HouseSticker style="width: 72px" />
-          <h3>Local-first storage</h3>
-          <p>Typbase saves notes on your device first, so they keep working offline.</p>
-        </article>
-        <article class="xp">
-          <AtMarkSticker style="width: 72px" />
           <h3>
             <a href="https://atproto.com" target="_blank" rel="noopener noreferrer"
-              >Atmosphere sync</a
+              >Sync and publish</a
             >
           </h3>
           <p>
             Sign in with an Atmosphere account to sync or publish. The same account works across any
             app built on the AT Protocol.
           </p>
+          <AtMarkSticker class="pos" style="width: 80px; top: -36px; right: -8px; rotate: 7deg" />
         </article>
         <article class="xp">
-          <ConstellationSticker style="width: 72px" />
           <h3>
             <a href="https://docs.typbase.at" target="_blank" rel="noopener noreferrer"
-              >Live queries</a
+              >Live pages</a
             >
           </h3>
           <p>
             Queries read pages, daily notes, backlinks, and sections, so index pages stay up to date
             automatically.
           </p>
+          <ConstellationSticker
+            class="pos"
+            style="width: 80px; top: -36px; right: -8px; rotate: -6deg"
+          />
         </article>
       </div>
     </div>

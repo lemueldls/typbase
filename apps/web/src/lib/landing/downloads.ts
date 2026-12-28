@@ -192,9 +192,9 @@ export function groupReleaseDownloads(release: LatestRelease | null): DownloadGr
     ...assets
       .filter((asset) => asset.name.endsWith(".rpm"))
       .map((asset) => link(asset, ".rpm package")),
-    ...assets
-      .filter((asset) => asset.name.endsWith(".xbps"))
-      .map((asset) => link(asset, "Void package (.xbps)")),
+    // ...assets
+    //   .filter((asset) => asset.name.endsWith(".xbps"))
+    //   .map((asset) => link(asset, "Void package (.xbps)")),
   ]);
 
   const android = assets

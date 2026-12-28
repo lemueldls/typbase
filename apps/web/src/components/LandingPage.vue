@@ -6,11 +6,6 @@ import { useLandingPage } from "~/composables/landing";
 
 import StickerDefs from "./landing/stickers/Defs.vue";
 
-/**
- * Shared landing view for `/` and `/welcome`. Keep workspace, engine, and sync
- * imports out so both routes prerender as static pages.
- */
-
 const root = useTemplateRef<HTMLElement>("root");
 useLandingPage(root);
 
@@ -30,7 +25,6 @@ useSeoMeta({
     <main id="top">
       <LandingHero />
       <LandingIdeas />
-      <!-- <LandingOwnership /> -->
       <LandingAtmosphere />
       <LandingFaq />
       <LandingDownload />

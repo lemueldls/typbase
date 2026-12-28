@@ -63,6 +63,30 @@
           <feMergeNode in="SourceGraphic" />
         </feMerge>
       </filter>
+      <filter id="paper-edge" x="-3%" y="-50%" width="106%" height="220%">
+        <feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="2" seed="3" result="t" />
+        <feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="d" />
+        <feDisplacementMap
+          in="d"
+          in2="t"
+          scale="5"
+          xChannelSelector="R"
+          yChannelSelector="G"
+          result="m"
+        />
+        <feFlood style="flood-color: var(--paper-edge, #fbf7ec)" />
+        <feComposite in2="m" operator="in" result="p" />
+        <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="1" />
+        <feColorMatrix values="0 0 0 0 .55 0 0 0 0 .47 0 0 0 0 .36 0 0 0 .3 0" />
+        <feComposite in2="m" operator="in" />
+        <feBlend in2="p" mode="multiply" />
+        <feDropShadow dx="0.45" dy="1.125" stdDeviation="0.63" flood-opacity=".35" />
+        <feDropShadow dx="1.8" dy="5.85" stdDeviation="4.05" flood-opacity=".2" result="q" />
+        <feMerge>
+          <feMergeNode in="q" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
       <filter id="st2" x="-40%" y="-40%" width="180%" height="180%">
         <feTurbulence
           type="fractalNoise"
