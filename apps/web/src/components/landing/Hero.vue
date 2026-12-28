@@ -1,7 +1,37 @@
 <script setup lang="ts">
 import heroPoster from "../../../../../docs/images/hero-poster.png?url";
+import heroMarkers from "../../../../../docs/video/hero-markers.json";
 import heroVideo from "../../../../../docs/video/hero.mp4?url";
 import LogoSticker from "./stickers/LogoSticker.vue";
+
+type HeroChapterId = keyof typeof heroMarkers.chapters;
+
+const chapterCopy: Array<{ id: HeroChapterId; title: string; body: string }> = [
+  {
+    id: "write",
+    title: "Write",
+    body: "Edit prose, math, and code inline. Typbase renders it as you type.",
+  },
+  {
+    id: "link",
+    title: "Link",
+    body: "Type a page title to link it. Autocomplete finds the target for you.",
+  },
+  {
+    id: "compute",
+    title: "Compute and format",
+    body: "Change a value and tables update. Restyle headings with one Typst rule.",
+  },
+  {
+    id: "backlinks",
+    title: "Backlinks and graph",
+    body: "See what links here, then open the graph to explore your workspace.",
+  },
+];
+
+const chapters = chapterCopy
+  .map((chapter) => ({ ...chapter, ...heroMarkers.chapters[chapter.id] }))
+  .sort((a, b) => a.start - b.start);
 </script>
 
 <template>
@@ -53,28 +83,10 @@ import LogoSticker from "./stickers/LogoSticker.vue";
         </div>
       </div>
       <ul class="chap chaps">
-        <li>
-          <UiButton data-a="17.5" data-b="28" aria-pressed="false">
-            <b>Write</b>
-            <span>Edit prose, math, and code inline. Typbase renders it as you type.</span>
-          </UiButton>
-        </li>
-        <li>
-          <UiButton data-a="6" data-b="14" aria-pressed="false">
-            <b>Link</b>
-            <span>Type a page title to link it. Autocomplete finds the target for you.</span>
-          </UiButton>
-        </li>
-        <li>
-          <UiButton data-a="29" data-b="39" aria-pressed="false">
-            <b>Compute and format</b>
-            <span>Change a value and tables update. Restyle headings with one Typst rule.</span>
-          </UiButton>
-        </li>
-        <li>
-          <UiButton data-a="41" data-b="55.8" aria-pressed="false">
-            <b>Backlinks and graph</b>
-            <span>See what links here, then open the graph to explore your workspace.</span>
+        <li v-for="chapter in chapters" :key="chapter.id">
+          <UiButton :data-a="chapter.start" :data-b="chapter.end" aria-pressed="false">
+            <b>{{ chapter.title }}</b>
+            <span>{{ chapter.body }}</span>
           </UiButton>
         </li>
       </ul>

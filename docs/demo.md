@@ -11,7 +11,7 @@ The demo scripts seed one deterministic workspace through `scripts/demo/seed.mjs
 ## Scripts
 
 - `node scripts/demo/capture.mjs`: `wysiwyg.png` in `docs/images/`.
-- `node scripts/demo/hero.mjs`: `docs/video/hero.mp4`, `docs/images/hero.gif`, and `docs/images/hero-poster.png`.
+- `node scripts/demo/hero.mjs`: `docs/video/hero.mp4`, `docs/images/hero.gif`, `docs/images/hero-poster.png`, and `docs/video/hero-markers.json` (chapter timestamps derived from recording markers).
 - `node scripts/demo/store.mjs`: Play Store screenshots under `docs/store/play-phone`, `play-tablet-7`, and `play-tablet-10`. Use `--device=` or `--only=` to narrow a run.
 - `node scripts/demo/devices.mjs`: `device-desktop.jpg` and `device-phone.jpg` in `apps/web/public/landing/`.
 

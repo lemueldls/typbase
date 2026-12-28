@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { stat } from "node:fs/promises";
+import { stat, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { chromium } from "playwright";
 
@@ -37,8 +37,14 @@ import {
 
 const exec = promisify(execFile);
 const RAW = "/tmp/typbase/demo-video";
+const MARKERS = `${VIDEOS}hero-markers.json`;
+const CHAPTER_IDS = ["link", "write", "compute", "backlinks"];
+const TRIM_LEAD = 0.35;
+const TRIM_TAIL = 1.2;
 
 const pause = (page, ms) => page.waitForTimeout(ms);
+
+const round = (seconds) => Math.round(seconds * 100) / 100;
 
 async function clickMode(page, name) {
   await clickWithCursor(page, page.getByRole("tab", { name }));
@@ -235,6 +241,9 @@ async function main() {
   await pause(page, 400);
 
   const start = Date.now();
+  const marks = new Map();
+  const mark = (name) => marks.set(name, Date.now());
+  let completed = false;
 
   try {
     // await titleCard(page);
@@ -264,6 +273,7 @@ async function main() {
     // await pause(page, 350);
     await page.keyboard.type(".", { delay: 100 });
     await pause(page, 350);
+    mark("link:start");
     await page.keyboard.type("page-link(", { delay: 110 });
     // await pause(page, 600);
     await page.keyboard.type("next", { delay: 80 });
@@ -288,8 +298,10 @@ async function main() {
     );
     await page.waitForSelector(".cm-content .typst-render", { timeout: 30_000 });
     await pause(page, 700);
+    mark("link:end");
 
     // Math tooltip on the display equation.
+    mark("write:start");
     await showMathTooltip(page, 2);
 
     // Broken math while typing: the document keeps rendering, then heals.
@@ -314,6 +326,7 @@ async function main() {
     await pause(page, 300);
     await page.keyboard.press("Enter");
     await pause(page, 800);
+    mark("write:end");
 
     // Follow the link to Fibonacci before moving on.
     const fibonacciLink = page
@@ -328,6 +341,7 @@ async function main() {
     );
     await page.waitForSelector(".cm-content .typst-render", { timeout: 30_000 });
     await pause(page, 700);
+    mark("compute:start");
 
     // Edit the example: count 8 to 12, table recomputes.
     const countLine = page.locator(".cm-line").filter({ hasText: "#let count = 8" }).first();
@@ -370,6 +384,8 @@ async function main() {
     // await pause(page, 700);
     // await clickEditorEnd(page);
     await pause(page, 500);
+    mark("compute:end");
+    mark("backlinks:start");
 
     await clickSidebar(page, "Finished reading");
 
@@ -445,6 +461,8 @@ async function main() {
     // Drop focus so the final frame has no active-line tint behind the cursor.
     await page.evaluate(() => window.__typbase.view.contentDOM.blur());
     await pause(page, 300);
+    mark("backlinks:end");
+    completed = true;
 
     await page.screenshot({ path: `${IMAGES}/hero-poster.png` });
   } finally {
@@ -456,8 +474,9 @@ async function main() {
     await video.saveAs(`${RAW}/hero.webm`);
     await browser.close();
 
-    const ss = Math.max(0, (start - videoStart) / 1000 - 0.35);
-    const t = (end - start) / 1000 + 0.35 + 1.2;
+    const clipStart = Math.max(0, (start - videoStart) / 1000 - TRIM_LEAD);
+    const ss = clipStart;
+    const t = (end - start) / 1000 + TRIM_LEAD + TRIM_TAIL;
     await exec("ffmpeg", [
       "-y",
       "-ss",
@@ -491,6 +510,37 @@ async function main() {
       "0",
       `${IMAGES}/hero.gif`,
     ]);
+
+    if (completed) {
+      const toOutput = (wall) => round(Math.max(0, (wall - videoStart) / 1000 - clipStart));
+      const chapters = {};
+      for (const id of CHAPTER_IDS) {
+        const startWall = marks.get(`${id}:start`);
+        const endWall = marks.get(`${id}:end`);
+        if (startWall === undefined || endWall === undefined) {
+          throw new Error(`missing hero marker for ${id}`);
+        }
+        const chapterStart = toOutput(startWall);
+        const chapterEnd = toOutput(endWall);
+        if (chapterEnd <= chapterStart) {
+          throw new Error(`invalid hero marker range for ${id}`);
+        }
+        chapters[id] = { start: chapterStart, end: chapterEnd };
+      }
+      const ordered = Object.entries(chapters).sort(([, a], [, b]) => a.start - b.start);
+      for (let index = 0; index < ordered.length; index++) {
+        const [id, chapter] = ordered[index];
+        const previous = ordered[index - 1]?.[1];
+        if (previous && chapter.start < previous.end) {
+          throw new Error(`overlapping hero markers before ${id}`);
+        }
+        if (chapter.end > t) {
+          throw new Error(`hero marker ${id} ends past the clip`);
+        }
+      }
+      await writeFile(MARKERS, `${JSON.stringify({ duration: round(t), chapters }, null, 2)}\n`);
+      console.log(`wrote hero markers: ${ordered.map(([id]) => id).join(" -> ")}`);
+    }
 
     const size = (await stat(`${VIDEOS}/hero.mp4`)).size / 1024 / 1024;
     const gifSize = (await stat(`${IMAGES}/hero.gif`)).size / 1024 / 1024;
