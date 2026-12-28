@@ -74,7 +74,7 @@ onBeforeUnmount(() => {
         />
         <UiIconButton
           class="nav-toggle"
-          variant="plain"
+          variant="ghost"
           :icon="menuOpen ? 'close' : 'menu'"
           :label="menuOpen ? 'Close navigation' : 'Open navigation'"
           :size="20"

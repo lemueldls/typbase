@@ -35,15 +35,31 @@ import PaperPlaneSticker from "./stickers/PaperPlane.vue";
         <div>
           <strong>Learn</strong>
           <a href="https://docs.typbase.at" target="_blank" rel="noopener noreferrer">Docs</a>
-          <a href="https://typst.app/docs" target="_blank" rel="noopener noreferrer">Typst</a>
+          <a href="https://typst.app/docs" target="_blank" rel="noopener noreferrer">Typst docs</a>
+          <a href="#faq">FAQ</a>
         </div>
         <div>
           <strong>Community</strong>
           <a href="https://github.com/lemueldls/typbase" target="_blank" rel="noopener noreferrer"
             >GitHub</a
           >
+          <a
+            href="https://github.com/lemueldls/typbase/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Issues</a
+          >
           <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">Atmosphere</a>
+        </div>
+        <div>
+          <strong>Legal</strong>
           <a href="/privacy">Privacy</a>
+          <a
+            href="https://github.com/lemueldls/typbase/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener noreferrer"
+            >License</a
+          >
         </div>
       </div>
     </div>
