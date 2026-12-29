@@ -9,6 +9,7 @@ import {
   type LayoutLink,
   type LayoutNode,
 } from "../src/lib/graph/engine";
+import { selectNonOverlappingLabels } from "../src/lib/graph/presentation";
 
 interface Node extends LayoutNode {
   x: number;
@@ -59,5 +60,33 @@ describe("shared graph engine", () => {
     expect(hitTestGraph(nodes, camera, 100, 100, 50, 50)?.id).toBe("a");
     expect(hitTestGraph(nodes, camera, 100, 100, 52, 50)?.id).toBe("b");
     expect(hitTestGraph(nodes, camera, 100, 100, 10, 50)).toBeNull();
+  });
+});
+
+describe("graph label placement", () => {
+  it("keeps high-priority labels and skips colliding labels", () => {
+    const visible = selectNonOverlappingLabels(
+      [
+        { id: "ordinary", text: "Nearby page", x: 50, y: 20, priority: 1 },
+        { id: "root", text: "Root", x: 51, y: 20, priority: 5 },
+        { id: "clear", text: "Clear", x: 150, y: 20, priority: 1 },
+      ],
+      (text) => text.length * 7,
+      12,
+      { width: 200, height: 60 },
+    );
+
+    expect(visible).toEqual(new Set(["root", "clear"]));
+  });
+
+  it("omits labels outside the viewport", () => {
+    const visible = selectNonOverlappingLabels(
+      [{ id: "offscreen", text: "Outside", x: 250, y: 20, priority: 5 }],
+      (text) => text.length * 7,
+      12,
+      { width: 200, height: 60 },
+    );
+
+    expect(visible.size).toBe(0);
   });
 });

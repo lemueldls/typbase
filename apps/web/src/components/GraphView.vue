@@ -129,6 +129,10 @@ const labelOptions = computed(() => [
   { value: "always", label: t("graph.labelsAlways") },
   { value: "never", label: t("graph.labelsNever") },
 ]);
+const groupOptions = computed(() => [
+  { value: "none", label: t("graph.groupNone") },
+  { value: "category", label: t("graph.groupCategory") },
+]);
 
 function update(patch: Partial<GraphSettings>): void {
   const value = workspace.value;
@@ -162,6 +166,10 @@ const labelsChoice = computed({
   set: (value: string) =>
     update({ labels: value === "always" || value === "never" ? value : "auto" }),
 });
+const groupChoice = computed({
+  get: () => settings.value.groupBy,
+  set: (value: string) => update({ groupBy: value === "category" ? "category" : "none" }),
+});
 
 /**
  * Non-default filter count for the toolbar badge. Scope depth counts only
@@ -173,6 +181,7 @@ const activeFilters = computed(() => {
   if (value.categoryId) count += 1;
   if (value.tag) count += 1;
   if (value.labels !== "auto") count += 1;
+  if (value.groupBy !== "none") count += 1;
   if (!value.showOrphans) count += 1;
   if (value.local && value.localDepth !== 1) count += 1;
 
@@ -325,6 +334,16 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="graph__filter">
+          <span class="graph__filter-label">{{ t("graph.groupBy") }}</span>
+          <UiSelect
+            v-model="groupChoice"
+            class="graph__filter-control"
+            :options="groupOptions"
+            :label="t('graph.groupBy')"
+          />
+        </div>
+
+        <div class="graph__filter">
           <span class="graph__filter-label">{{ t("graph.orphans") }}</span>
           <UiSwitch v-model="orphansChoice" :aria-label="t('graph.orphans')" />
         </div>
@@ -339,6 +358,9 @@ onBeforeUnmount(() => {
         :categories="categories"
         :palette="palette"
         :labels="settings.labels"
+        :group-by="settings.groupBy"
+        :group-labels="{ general: t('graph.groupGeneral'), orphans: t('graph.groupOrphans') }"
+        :root-id="settings.local ? props.pageId : null"
         :match-ids="matchIds"
         :selected-id="selectedId"
         @open="emit('openPage', $event)"

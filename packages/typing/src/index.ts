@@ -715,6 +715,7 @@ export const DEFAULT_SETTINGS: WorkspaceSettings = {
     local: false,
     localDepth: 1,
     showOrphans: true,
+    groupBy: "none",
     categoryId: null,
     tag: null,
     labels: "auto",
@@ -761,6 +762,8 @@ export interface GraphSettings {
   localDepth: number;
   /** Keep pages with no visible links. */
   showOrphans: boolean;
+  /** Arrange connected nodes into category clusters. */
+  groupBy: "none" | "category";
   /** Only pages in this category. Null shows every category. */
   categoryId: string | null;
   /** Only pages with this tag. Null shows every tag. */

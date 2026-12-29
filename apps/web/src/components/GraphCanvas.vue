@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Category, ThemePaletteTokens } from "@typbase/typing";
 
-import { type ForceLink, type SimulationNodeDatum } from "d3-force";
+import { forceX, forceY, type ForceLink, type SimulationNodeDatum } from "d3-force";
 
 import type { GraphData, GraphEdge, GraphNode } from "~/lib/graph";
 
@@ -14,6 +14,7 @@ import {
   linkEndpoints,
   type LayoutLink,
 } from "~/lib/graph/engine";
+import { selectNonOverlappingLabels } from "~/lib/graph/presentation";
 import { testApi } from "~/lib/testApi";
 
 interface SimNode extends GraphNode, SimulationNodeDatum {}
@@ -27,11 +28,21 @@ const props = withDefaults(
     categories: Category[];
     palette: ThemePaletteTokens;
     labels?: "auto" | "always" | "never";
+    groupBy?: "none" | "category";
+    groupLabels?: { general: string; orphans: string };
+    rootId?: string | null;
     /** Title-search matches. Null means no search is active. */
     matchIds?: Set<string> | null;
     selectedId?: string | null;
   }>(),
-  { labels: "auto", matchIds: null, selectedId: null },
+  {
+    labels: "auto",
+    groupBy: "none",
+    groupLabels: () => ({ general: "General", orphans: "Unlinked pages" }),
+    rootId: null,
+    matchIds: null,
+    selectedId: null,
+  },
 );
 
 const emit = defineEmits<{
@@ -43,12 +54,12 @@ const host = useTemplateRef<HTMLDivElement>("host");
 const canvas = useTemplateRef<HTMLCanvasElement>("canvas");
 const reducedMotion = usePreferredReducedMotion();
 
-/** Zoom range. Below 0.15 the graph is a dot cloud, above 4 labels overlap. */
+/** Zoom range. Below 0.15 the graph is a dot cloud. */
 const MIN_ZOOM = 0.15;
 const MAX_ZOOM = 4;
 /** Fit-to-view stops here so a two-node graph does not fill the pane. */
 const FIT_MAX_ZOOM = 1.35;
-/** Auto labels stay hidden until this zoom. Below it the halo text is unreadable. */
+/** Automatic page labels appear above this zoom; priority labels remain visible below. */
 const AUTO_LABEL_ZOOM = 0.7;
 /** Pointer travel under this counts as a click, not a drag. */
 const CLICK_SLOP = 6;
@@ -62,6 +73,7 @@ const CAMERA_ANIM_MAX_MS = 1000;
 const FIT_ALPHA = 0.15;
 /** Node-set changes within this window coalesce into one refit. */
 const FIT_QUIET_MS = 250;
+const clusterCenters = new Map<string, { x: number; y: number }>();
 
 const simulation = createGraphSimulation<SimNode, SimLink>();
 simulation.on("tick", () => {
@@ -114,6 +126,48 @@ interface DragState {
 }
 let drag: DragState | null = null;
 let pinch: { distance: number; x: number; y: number } | null = null;
+
+function clusterKey(node: GraphNode): string {
+  if (node.degree === 0) return "orphans";
+  return node.categoryId ? `category:${node.categoryId}` : "general";
+}
+
+function updateClusterForces(): void {
+  clusterCenters.clear();
+  if (props.groupBy === "category") {
+    const groups = new Map<string, number>();
+    for (const node of nodeById.values()) {
+      const key = clusterKey(node);
+      groups.set(key, (groups.get(key) ?? 0) + 1);
+    }
+    const keys = [...groups.keys()].sort((a, b) => {
+      if (a === "orphans") return 1;
+      if (b === "orphans") return -1;
+      return a.localeCompare(b);
+    });
+    const spread = Math.max(100, Math.sqrt(nodeById.size) * 26, keys.length * 38);
+    keys.forEach((key, index) => {
+      const angle = (index / keys.length) * Math.PI * 2 - Math.PI / 2;
+      clusterCenters.set(key, {
+        x: keys.length === 1 ? 0 : Math.cos(angle) * spread,
+        y: keys.length === 1 ? 0 : Math.sin(angle) * spread,
+      });
+    });
+  }
+
+  simulation.force(
+    "cluster-x",
+    forceX<SimNode>((node) => clusterCenters.get(clusterKey(node))?.x ?? 0).strength(
+      props.groupBy === "category" ? 0.035 : 0,
+    ),
+  );
+  simulation.force(
+    "cluster-y",
+    forceY<SimNode>((node) => clusterCenters.get(clusterKey(node))?.y ?? 0).strength(
+      props.groupBy === "category" ? 0.035 : 0,
+    ),
+  );
+}
 
 function categoryColor(node: GraphNode): string {
   const hue = accentHue(node, props.categories);
@@ -208,6 +262,7 @@ watch(
     }));
     simulation.nodes([...nodeById.values()]);
     (simulation.force("link") as ForceLink<SimNode, SimLink> | null)?.links(links);
+    updateClusterForces();
 
     // Refit only when the node set changed. Edge-only updates (a mention
     // added elsewhere, a resolution pass landing) keep the current framing
@@ -233,8 +288,22 @@ watch(
     () => props.labels,
     () => props.matchIds,
     () => props.selectedId,
+    () => props.rootId,
   ],
   () => scheduleDraw(),
+);
+
+watch(
+  () => props.groupBy,
+  () => {
+    updateClusterForces();
+    if (!cameraTouched && nodeById.size > 0) {
+      lastNodeChangeAt = performance.now();
+      pendingFit = true;
+    }
+    simulation.alpha(0.5).restart();
+    scheduleDraw();
+  },
 );
 
 function worldX(screenX: number): number {
@@ -343,35 +412,117 @@ function draw(): void {
   context.scale(camera.k, camera.k);
   context.translate(-camera.x, -camera.y);
 
-  const focus = hoverId ?? props.selectedId ?? null;
+  const rootId = props.rootId;
+  const focus = hoverId ?? props.selectedId ?? rootId ?? null;
   const focusNeighbors = focus ? neighborsOf(focus) : null;
   const matched = props.matchIds;
   const selected = props.selectedId;
+  const searchNeighbors = new Set<string>();
+  if (matched) {
+    for (const id of matched) {
+      for (const neighbor of neighborsOf(id)) searchNeighbors.add(neighbor);
+    }
+  }
 
   const nodeAlpha = (node: SimNode): number => {
-    if (matched && !matched.has(node.id) && node.id !== selected) return 0.12;
-    if (!focusNeighbors || node.id === focus || focusNeighbors.has(node.id)) return 1;
+    if (node.id === rootId || node.id === selected || node.id === hoverId) return 1;
+    if (matched) {
+      if (matched.has(node.id)) return 1;
+      if (searchNeighbors.has(node.id)) return 0.38;
 
-    return 0.15;
+      return 0.1;
+    }
+    if (props.groupBy === "category" && node.degree === 0) return 0.5;
+    if (!focusNeighbors || node.id === focus) return 1;
+    if (focusNeighbors.has(node.id)) return 0.55;
+
+    return 0.16;
   };
+  const labelCandidates: Array<{
+    id: string;
+    text: string;
+    x: number;
+    y: number;
+    priority: number;
+    alpha: number;
+  }> = [];
+  const clusterLabelCandidates: typeof labelCandidates = [];
+
+  if (props.groupBy === "category") {
+    const grouped = new Map<string, SimNode[]>();
+    for (const node of nodeById.values()) {
+      const key = clusterKey(node);
+      const group = grouped.get(key);
+      if (group) group.push(node);
+      else grouped.set(key, [node]);
+    }
+
+    for (const [key, nodes] of grouped) {
+      const center = clusterCenters.get(key);
+      if (!center) continue;
+      const radius = Math.max(
+        64,
+        ...nodes.map((node) =>
+          node.x === undefined || node.y === undefined
+            ? 0
+            : Math.hypot(node.x - center.x, node.y - center.y) + 38,
+        ),
+      );
+      const isOrphans = key === "orphans";
+      const color = isOrphans
+        ? props.palette.textSecondary
+        : key === "general"
+          ? props.palette.borderStrong
+          : categoryColor(nodes[0]!);
+      context.beginPath();
+      context.arc(center.x, center.y, radius, 0, Math.PI * 2);
+      context.fillStyle = color;
+      context.globalAlpha = isOrphans ? 0.025 : 0.055;
+      context.fill();
+      context.lineWidth = 1 / camera.k;
+      context.strokeStyle = color;
+      context.globalAlpha = isOrphans ? 0.08 : 0.16;
+      context.stroke();
+
+      const categoryId = key.startsWith("category:") ? key.slice("category:".length) : null;
+      const groupTitle =
+        key === "orphans"
+          ? props.groupLabels.orphans
+          : categoryId
+            ? (props.categories.find((category) => category.id === categoryId)?.name ??
+              props.groupLabels.general)
+            : props.groupLabels.general;
+      clusterLabelCandidates.push({
+        id: `group:${key}`,
+        text: groupTitle,
+        x: viewport.width / 2 + (center.x - camera.x) * camera.k,
+        y: viewport.height / 2 + (center.y - camera.y) * camera.k - radius * camera.k + 12,
+        priority: 0,
+        alpha: isOrphans ? 0.5 : 0.75,
+      });
+    }
+  }
 
   // Edges first so nodes sit on top.
-  context.lineWidth = 1 / camera.k;
   for (const link of links) {
     const ends = endpoints(link);
     if (!ends || ends.source.x === undefined || ends.source.y === undefined) continue;
     if (ends.target.x === undefined || ends.target.y === undefined) continue;
 
     const touchesFocus = focus !== null && (ends.source.id === focus || ends.target.id === focus);
-    context.strokeStyle = touchesFocus ? props.palette.accent : props.palette.borderStrong;
-    context.globalAlpha = touchesFocus ? 0.8 : matched ? 0.12 : 0.3;
+    const touchesMatch = matched
+      ? matched.has(ends.source.id) || matched.has(ends.target.id)
+      : false;
+    context.strokeStyle =
+      touchesFocus || touchesMatch ? props.palette.accent : props.palette.borderStrong;
+    context.globalAlpha = touchesFocus ? 0.8 : matched ? (touchesMatch ? 0.35 : 0.06) : 0.3;
+    context.lineWidth = (link.weight > 1 ? 1 + Math.min(link.weight - 1, 3) * 0.35 : 1) / camera.k;
     context.beginPath();
     context.moveTo(ends.source.x, ends.source.y);
     context.lineTo(ends.target.x, ends.target.y);
     context.stroke();
   }
 
-  context.font = `${font.size}px ${font.family}`;
   const showLabels =
     props.labels === "always" || (props.labels === "auto" && camera.k > AUTO_LABEL_ZOOM);
 
@@ -379,38 +530,81 @@ function draw(): void {
     if (node.x === undefined || node.y === undefined) continue;
 
     const alpha = nodeAlpha(node);
+    const isRoot = node.id === rootId;
     const isFocus = node.id === focus;
     context.globalAlpha = alpha;
-    context.fillStyle = isFocus ? props.palette.accent : categoryColor(node);
+    context.fillStyle = isFocus || isRoot ? props.palette.accent : categoryColor(node);
     context.beginPath();
     context.arc(node.x, node.y, graphRadius(node), 0, Math.PI * 2);
     context.fill();
 
-    if (isFocus || selected === node.id) {
+    if (isFocus || selected === node.id || isRoot) {
       context.globalAlpha = 1;
       context.lineWidth = 2 / camera.k;
       context.strokeStyle = props.palette.text;
       context.stroke();
     }
+    if (isRoot) {
+      context.beginPath();
+      context.arc(node.x, node.y, graphRadius(node) + 4 / camera.k, 0, Math.PI * 2);
+      context.lineWidth = 1.5 / camera.k;
+      context.strokeStyle = props.palette.accent;
+      context.stroke();
+    }
 
     const label = node.title.length > 26 ? `${node.title.slice(0, 25)}…` : node.title;
-    const labelVisible =
-      isFocus || selected === node.id || (props.labels !== "never" && showLabels);
-    if (labelVisible && label) {
-      context.globalAlpha = Math.max(alpha, 0.85);
-      context.textAlign = "center";
-      context.textBaseline = "top";
-      const y = node.y + graphRadius(node) + 3 / camera.k;
-      context.lineWidth = 3 / camera.k;
-      context.strokeStyle = props.palette.surface;
-      context.strokeText(label, node.x, y);
-      context.fillStyle = props.palette.text;
-      context.fillText(label, node.x, y);
-    }
+    const priority = isRoot
+      ? 6
+      : selected === node.id
+        ? 5
+        : hoverId === node.id
+          ? 4
+          : matched?.has(node.id)
+            ? 3
+            : searchNeighbors.has(node.id)
+              ? 2
+              : 1;
+    const labelVisible = priority > 1 || (props.labels !== "never" && showLabels && alpha >= 0.3);
+    if (!label || !labelVisible) continue;
+
+    labelCandidates.push({
+      id: node.id,
+      text: label,
+      x: viewport.width / 2 + (node.x - camera.x) * camera.k,
+      y: viewport.height / 2 + (node.y - camera.y) * camera.k + graphRadius(node) * camera.k + 4,
+      priority,
+      alpha,
+    });
+  }
+
+  context.restore();
+  context.font = `${font.size}px ${font.family}`;
+  context.textAlign = "center";
+  context.textBaseline = "top";
+  const groupLabelIds = new Set(clusterLabelCandidates.map((label) => label.id));
+  const allLabels = [...labelCandidates, ...clusterLabelCandidates];
+  const automaticLabels =
+    props.labels === "auto"
+      ? selectNonOverlappingLabels(
+          allLabels,
+          (text) => context.measureText(text).width,
+          font.size,
+          viewport,
+        )
+      : null;
+
+  for (const label of allLabels) {
+    if (automaticLabels && !automaticLabels.has(label.id)) continue;
+    if (props.labels === "never" && !groupLabelIds.has(label.id) && label.priority <= 1) continue;
+    context.globalAlpha = label.alpha;
+    context.lineWidth = 3;
+    context.strokeStyle = props.palette.surface;
+    context.strokeText(label.text, label.x, label.y);
+    context.fillStyle = props.palette.text;
+    context.fillText(label.text, label.x, label.y);
   }
 
   context.globalAlpha = 1;
-  context.restore();
 }
 
 function localPoint(event: PointerEvent | WheelEvent): {
