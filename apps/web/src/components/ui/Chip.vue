@@ -54,12 +54,13 @@ const emit = defineEmits<{ (e: "remove"): void }>();
 
 <style>
 .ui-chip {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
 
-  max-width: 100%;
-  padding: var(--space-0-5) var(--space-2);
+  max-inline-size: 100%;
+  padding-block: var(--space-0-5);
+  padding-inline: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
 
@@ -74,7 +75,8 @@ const emit = defineEmits<{ (e: "remove"): void }>();
 }
 
 .ui-chip--small {
-  padding: 0 var(--space-1-5);
+  padding-block: 0;
+  padding-inline: var(--space-1-5);
   font-size: var(--text-2xs);
 }
 
@@ -95,19 +97,19 @@ const emit = defineEmits<{ (e: "remove"): void }>();
 
 .ui-chip__text {
   overflow: hidden;
-  min-width: 0;
+  min-inline-size: 0;
   text-overflow: ellipsis;
 }
 
 .ui-chip__remove {
   cursor: pointer;
 
-  display: inline-grid;
+  display: inline grid;
   flex: none;
   place-content: center;
 
-  width: 1rem;
-  height: 1rem;
+  inline-size: 1rem;
+  block-size: 1rem;
   padding: 0;
   border: 0;
   border-radius: 50%;

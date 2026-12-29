@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
 
 <style>
 .rename-symbol-popup__form {
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: center;
   padding: var(--space-1);
@@ -115,8 +115,8 @@ onBeforeUnmount(() => {
 
 .rename-symbol-popup__form .ui-text-field {
   flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
+  inline-size: auto;
+  min-inline-size: 0;
 }
 
 .rename-symbol-popup__form .ui-text-field__input {
@@ -133,7 +133,9 @@ onBeforeUnmount(() => {
 
 .rename-symbol-popup__error {
   margin: 0;
-  padding: 0 var(--space-2-5) var(--space-1-5);
+  padding-block: 0 var(--space-1-5);
+  padding-inline: var(--space-2-5);
+
   font-size: var(--text-xs);
   color: var(--color-danger);
 }

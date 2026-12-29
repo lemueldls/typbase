@@ -19,7 +19,7 @@ html.icons-ready {
 
 .material-symbols-rounded {
   direction: ltr;
-  display: inline-block;
+  display: inline flow-root;
 
   font-family: "Material Symbols Rounded", sans-serif;
   font-size: 24px;

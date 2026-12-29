@@ -896,16 +896,14 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 
 <style>
 .paged-preview {
-  /* Always reserve the scrollbar. The frame width is compiled from the pane
-     box, so the available width must not toggle a reflow. */
-  overflow-y: scroll;
-  height: 100%;
-  min-height: 0;
+  overflow-block: scroll;
+  block-size: 100%;
+  min-block-size: 0;
   background: var(--color-surface);
 }
 
 .paged-preview::-webkit-scrollbar {
-  width: 10px;
+  inline-size: 10px;
 }
 
 .paged-preview::-webkit-scrollbar-track {
@@ -929,18 +927,17 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 }
 
 .paged-preview__inner {
-  padding: var(--pane-body-pad) var(--space-5) var(--space-12);
+  padding-block: var(--pane-body-pad) var(--space-12);
+  padding-inline: var(--space-5);
 }
 
-/* Same column as the editor, so switching modes does not move the text. The
-   scroller keeps the full pane and its scrollbar. Only the content narrows. */
 .paged-preview--measure .paged-preview__inner {
-  max-width: var(--doc-measure);
+  max-inline-size: var(--doc-measure);
   margin-inline: auto;
 }
 
 .paged-preview__html {
-  display: flow-root;
+  display: block flow-root;
 }
 
 .paged-preview__item {
@@ -960,21 +957,20 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 
   /* The frames are absolutely positioned at their source-aligned offsets, so
      the flow needs an explicit height to keep the scrollbar honest. */
-  min-height: 100%;
+  min-block-size: 100%;
 }
 
 @container page-view (max-width: 48rem) {
   .paged-preview__inner {
-    padding: var(--space-3) var(--space-3) var(--space-8);
+    padding-block: var(--space-3) var(--space-8);
+    padding-inline: var(--space-3);
   }
 }
 
 .paged-preview__frame {
   cursor: text;
-
   position: absolute;
-  right: 0;
-  left: 0;
+  inset-inline: 0;
 
   /* Clip a render that is wider than the pane (mid-resize) instead of
      stretching it or growing a horizontal scrollbar. */
@@ -982,13 +978,13 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 }
 
 .paged-preview__frame svg {
-  display: block;
-  width: var(--frame-w) !important;
+  display: block flow;
+  inline-size: var(--frame-w) !important;
 
   /* The reset's media max-width would scale the page down while a resize is
      in flight. The frame clips the overflow instead. */
-  max-width: none !important;
-  height: var(--frame-h) !important;
+  max-inline-size: none !important;
+  block-size: var(--frame-h) !important;
 }
 
 .paged-preview__frame--flash {

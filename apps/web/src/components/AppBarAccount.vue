@@ -166,12 +166,12 @@ const label = computed(() => {
 .app-bar-account {
   z-index: 65;
 
-  overflow-y: auto;
-  display: flex;
+  overflow-block: auto;
+  display: block flex;
   flex-direction: column;
 
-  width: min(360px, calc(100vw - var(--space-4)));
-  max-height: calc(100dvh - var(--app-bar-height) - var(--space-8));
+  inline-size: min(360px, calc(100vi - var(--space-4)));
+  max-block-size: calc(100dvb - var(--app-bar-height) - var(--space-8));
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -183,13 +183,13 @@ const label = computed(() => {
 }
 
 .app-bar-account__card {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .app-bar-account__identity {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: center;
 }
@@ -197,8 +197,8 @@ const label = computed(() => {
 .app-bar-account__card-avatar {
   flex: none;
 
-  width: 40px;
-  height: 40px;
+  inline-size: 40px;
+  block-size: 40px;
   border-radius: 50%;
 
   object-fit: cover;
@@ -209,9 +209,9 @@ const label = computed(() => {
 }
 
 .app-bar-account__copy {
-  display: flex;
+  display: block flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .app-bar-account__name {
@@ -234,17 +234,17 @@ const label = computed(() => {
 }
 
 .app-bar-account__tags {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1);
 }
 
 .app-bar-account__wide {
-  width: 100%;
+  inline-size: 100%;
 }
 
 .app-bar-account__links {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
 }
@@ -252,12 +252,12 @@ const label = computed(() => {
 .app-bar-account__trigger {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   align-items: center;
   justify-content: center;
 
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   border: none;
   border-radius: var(--radius-md);
 
@@ -284,8 +284,8 @@ const label = computed(() => {
 }
 
 .app-bar-account__avatar {
-  width: 75%;
-  height: 75%;
+  inline-size: 75%;
+  block-size: 75%;
   border-radius: 50%;
   object-fit: cover;
 }

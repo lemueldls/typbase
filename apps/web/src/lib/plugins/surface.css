@@ -3,7 +3,7 @@
 :host {
   scrollbar-color: var(--color-border-strong, #c6ccc8) transparent;
 
-  display: block;
+  display: block flow;
 
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: var(--text-md, 0.875rem);
@@ -54,15 +54,15 @@
 }
 
 :where(textarea) {
-  resize: vertical;
+  resize: block;
 }
 
 :where(img, svg, video, canvas) {
-  max-width: 100%;
+  max-inline-size: 100%;
 }
 
 :where(img, video) {
-  height: auto;
+  block-size: auto;
 }
 
 :where(table) {
@@ -80,7 +80,7 @@
 
 :where(hr) {
   border: 0;
-  border-top: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--color-border);
 }
 
 :where(summary) {
@@ -101,7 +101,7 @@ samp {
 }
 
 pre {
-  overflow-x: auto;
+  overflow-inline: auto;
   padding: var(--space-2, 0.5rem);
   border-radius: var(--radius-sm, 6px);
   background: var(--color-code, #f1f4f2);
@@ -115,12 +115,12 @@ pre code {
 #tb-root {
   container-type: inline-size;
   overflow: auto;
-  height: 100%;
+  block-size: 100%;
   padding: 2px;
 }
 
 .tb-surface > * + * {
-  margin-top: var(--space-3, 0.75rem);
+  margin-block-start: var(--space-3, 0.75rem);
 }
 
 h1,
@@ -129,12 +129,14 @@ h3,
 h4,
 h5,
 h6 {
-  margin: 0.4em 0 0.2em;
+  margin-block: 0.4em 0.2em;
+  margin-inline: 0;
   line-height: var(--leading-tight, 1.25);
 }
 
 p {
-  margin: 0.25em 0;
+  margin-block: 0.25em;
+  margin-inline: 0;
 }
 
 a {
@@ -165,10 +167,10 @@ a {
   user-select: none;
 
   direction: ltr;
-  display: inline-block;
+  display: inline flow-root;
 
-  width: 1em;
-  height: 1em;
+  inline-size: 1em;
+  block-size: 1em;
 
   font-family: "Material Symbols Rounded", sans-serif;
   font-size: 1.25em;
@@ -193,8 +195,8 @@ a {
 }
 
 .tb-swatch {
-  width: var(--control-xs, 1.5rem);
-  height: var(--control-xs, 1.5rem);
+  inline-size: var(--control-xs, 1.5rem);
+  block-size: var(--control-xs, 1.5rem);
   padding: 0;
   border: 1px solid var(--color-border-strong, #d1d5db);
   border-radius: var(--radius-full, 999px);
@@ -209,10 +211,11 @@ a {
 }
 
 .tb-input {
-  width: 100%;
-  height: var(--control-md, 2.25rem);
-  min-height: var(--control-md, 2.25rem);
-  padding: 0 var(--space-3, 0.75rem);
+  inline-size: 100%;
+  block-size: var(--control-md, 2.25rem);
+  min-block-size: var(--control-md, 2.25rem);
+  padding-block: 0;
+  padding-inline: var(--space-3, 0.75rem);
   border: 1px solid var(--color-border, #e5e7eb);
   border-radius: var(--radius-sm, 6px);
 
@@ -226,7 +229,8 @@ a {
 .tb-input[type="date"],
 .tb-input[type="time"],
 .tb-input[type="datetime-local"] {
-  padding: 0 var(--space-2, 0.5rem);
+  padding-block: 0;
+  padding-inline: var(--space-2, 0.5rem);
 }
 
 .tb-input:focus {
@@ -242,10 +246,12 @@ a {
 }
 
 .tb-textarea {
-  resize: vertical;
-  height: auto;
-  min-height: var(--space-12, 3rem);
-  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+  resize: block;
+
+  block-size: auto;
+  min-block-size: var(--space-12, 3rem);
+  padding-block: var(--space-2, 0.5rem);
+  padding-inline: var(--space-3, 0.75rem);
 }
 
 .tb-select {
@@ -253,7 +259,7 @@ a {
 }
 
 .tb-field {
-  display: grid;
+  display: block grid;
   gap: var(--space-1, 0.25rem);
 }
 
@@ -263,7 +269,7 @@ a {
 }
 
 .tb-check {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-2, 0.5rem);
   align-items: center;
   font-size: var(--text-md, 0.875rem);
@@ -272,8 +278,8 @@ a {
 .tb-check input[type="checkbox"] {
   cursor: pointer;
 
-  width: calc(1.15rem * var(--ui-size));
-  height: calc(1.15rem * var(--ui-size));
+  inline-size: calc(1.15rem * var(--ui-size));
+  block-size: calc(1.15rem * var(--ui-size));
   margin: 0;
 
   accent-color: var(--color-accent, #1f6f6b);
@@ -285,7 +291,7 @@ a {
 }
 
 .tb-panel {
-  display: grid;
+  display: block grid;
   gap: var(--space-2, 0.5rem);
 
   padding: var(--space-3, 0.75rem);
@@ -306,12 +312,12 @@ a {
 }
 
 .tb-stack {
-  display: flex;
+  display: block flex;
   flex-direction: column;
 }
 
 .tb-row {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   align-items: flex-end;
 }
@@ -324,13 +330,15 @@ a {
 }
 
 .tb-grid {
-  display: grid;
+  display: block grid;
 }
 
 .tb-card {
-  padding: var(--space-2, 0.5rem) var(--space-2-5, 0.625rem);
+  padding-block: var(--space-2, 0.5rem);
+  padding-inline: var(--space-2-5, 0.625rem);
   border: 1px solid var(--color-border, #e5e7eb);
   border-radius: var(--radius-sm, 6px);
+
   background: var(--color-surface-2, #f1f3f2);
 }
 
@@ -340,7 +348,8 @@ a {
 }
 
 .tb-error {
-  padding: var(--space-2, 0.5rem) var(--space-2-5, 0.625rem);
+  padding-block: var(--space-2, 0.5rem);
+  padding-inline: var(--space-2-5, 0.625rem);
   border-radius: var(--radius-sm, 6px);
 
   font-size: var(--text-sm, 0.8125rem);
@@ -360,7 +369,7 @@ a {
 }
 
 .tb-form {
-  width: 100%;
+  inline-size: 100%;
 }
 
 .tb-board {
@@ -427,9 +436,9 @@ a {
   position: relative;
 
   overflow: hidden;
-  display: block;
+  display: block flow;
 
-  width: 100%;
+  inline-size: 100%;
   border: 1px solid var(--color-border, #e5e7eb);
   border-radius: var(--radius-md, 8px);
 
@@ -438,7 +447,7 @@ a {
 
 .tb-canvas {
   touch-action: none;
-  display: block;
+  display: block flow;
 }
 
 /* The shadow root does not inherit the document stylesheet. Plugin markup
@@ -452,13 +461,14 @@ a {
 
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--button-gap);
   align-items: center;
   justify-content: center;
 
-  height: var(--control-md);
-  padding: 0 var(--button-pad-x) 0 var(--button-pad-start);
+  block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--button-pad-start) var(--button-pad-x);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -505,18 +515,18 @@ a {
   --button-icon-inset: var(--space-2-5);
   --button-gap: var(--space-2);
 
-  height: var(--control-lg);
+  block-size: var(--control-lg);
   border-radius: var(--radius-md);
 }
 
 .button--icon {
-  display: inline-flex;
+  display: inline flex;
   gap: 0;
   align-items: center;
   justify-content: center;
 
-  width: var(--control-md);
-  height: var(--control-md);
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
   padding: 0;
 
   line-height: var(--leading-none);
@@ -536,7 +546,7 @@ a {
   --button-icon-inset: var(--space-1-5);
   --button-gap: var(--space-1);
 
-  height: var(--control-xs);
+  block-size: var(--control-xs);
   font-size: var(--text-sm);
 }
 
@@ -545,25 +555,25 @@ a {
   --button-icon-inset: var(--space-2);
   --button-gap: var(--space-1-5);
 
-  height: var(--control-sm);
+  block-size: var(--control-sm);
   font-size: var(--text-sm);
 }
 
 .button--large.button--icon {
-  width: var(--control-lg);
-  height: var(--control-lg);
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
   padding: 0;
 }
 
 .button--small.button--icon {
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   padding: 0;
 }
 
 .button--tiny.button--icon {
-  width: var(--control-xs);
-  height: var(--control-xs);
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
   padding: 0;
 }
 
@@ -600,13 +610,14 @@ a {
 }
 
 .ui-badge {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   gap: var(--space-1);
   align-items: center;
   justify-content: center;
 
-  padding: 0 var(--space-1-5);
+  padding-block: 0;
+  padding-inline: var(--space-1-5);
   border-radius: var(--radius-full);
 
   font-size: var(--text-2xs);
@@ -616,7 +627,8 @@ a {
 }
 
 .ui-badge--default {
-  padding: var(--space-0-5) var(--space-1-5);
+  padding-block: var(--space-0-5);
+  padding-inline: var(--space-1-5);
   font-size: var(--text-xs);
 }
 
@@ -722,27 +734,27 @@ a {
 .tb-math-html {
   position: absolute;
   inset: 0;
-  display: block;
+  display: block flow;
   line-height: 0;
 }
 
 .tb-math-inline {
-  display: inline;
+  display: inline flow;
 }
 
 .tb-math-inline > .tb-math-html {
   position: static;
-  display: inline;
+  display: inline flow;
 }
 
 .tb-math-piece {
   position: relative;
-  display: inline-block;
+  display: inline flow-root;
   line-height: 0;
 }
 
 .tb-math-space {
-  display: inline-block;
+  display: inline flow-root;
 }
 
 .tb-math-g {
@@ -772,8 +784,8 @@ a {
 
   overflow: hidden;
 
-  width: 1px;
-  height: 1px;
+  inline-size: 1px;
+  block-size: 1px;
 
   white-space: nowrap;
 
@@ -782,6 +794,6 @@ a {
 
 .tb-math-g:not(.tb-math-path)::before {
   content: "";
-  display: inline-block;
-  height: 1em;
+  display: inline flow-root;
+  block-size: 1em;
 }

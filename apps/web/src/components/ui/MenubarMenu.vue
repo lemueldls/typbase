@@ -40,11 +40,12 @@ function keepSwitchFromClosing(event: PointerEvent): void {
 .menubar__trigger {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   align-items: center;
 
-  height: var(--control-sm);
-  padding: 0 var(--space-2);
+  block-size: var(--control-sm);
+  padding-block: 0;
+  padding-inline: var(--space-2);
   border: none;
   border-radius: var(--radius-sm);
 
@@ -76,6 +77,6 @@ function keepSwitchFromClosing(event: PointerEvent): void {
 /* The dropdown is a menu bar's, so it sits closer to the bar than a row's menu
    and starts at its left edge. */
 .menubar__content {
-  min-width: 12rem;
+  min-inline-size: 12rem;
 }
 </style>

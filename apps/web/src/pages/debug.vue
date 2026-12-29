@@ -435,18 +435,20 @@ definePageMeta({ ssr: false });
 
 <style>
 .lab {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-5);
 
-  max-width: 900px;
-  min-height: 100vh;
-  margin: 0 auto;
+  max-inline-size: 900px;
+  min-block-size: 100vb;
+  margin-block: 0;
+  margin-inline: auto;
   padding: var(--space-6);
 }
 
 .lab__header h1 {
-  margin: 0 0 var(--space-1);
+  margin-block: 0 var(--space-1);
+  margin-inline: 0;
   font-size: var(--text-3xl);
 }
 
@@ -467,9 +469,10 @@ definePageMeta({ ssr: false });
 }
 
 .lab__facts {
-  display: flex;
+  display: block flex;
   gap: var(--space-6);
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
 }
 
 .lab__facts dt {
@@ -487,10 +490,10 @@ definePageMeta({ ssr: false });
 }
 
 .lab__field {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
-  margin-bottom: var(--space-3);
+  margin-block-end: var(--space-3);
 }
 
 .lab__field span {
@@ -499,7 +502,7 @@ definePageMeta({ ssr: false });
 }
 
 .lab__input {
-  resize: vertical;
+  resize: block;
 
   padding: var(--space-2-5);
   border: 1px solid var(--color-border);
@@ -510,13 +513,13 @@ definePageMeta({ ssr: false });
 }
 
 .lab__actions {
-  display: flex;
+  display: block flex;
   gap: var(--space-2-5);
   align-items: center;
 }
 
 .lab__actions h2 {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .lab__check {
@@ -544,16 +547,18 @@ definePageMeta({ ssr: false });
 
 .lab__table {
   border-collapse: collapse;
-  width: 100%;
-  margin-top: var(--space-3);
+  inline-size: 100%;
+  margin-block-start: var(--space-3);
   font-size: var(--text-md);
 }
 
 .lab__table th,
 .lab__table td {
-  padding: var(--space-1-5) var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+
+  text-align: start;
   vertical-align: top;
 }
 
@@ -575,11 +580,11 @@ definePageMeta({ ssr: false });
 
 .lab__diags,
 .lab__requests {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  padding-left: var(--space-5);
+  padding-inline-start: var(--space-5);
 
   font-size: var(--text-md);
 }
@@ -600,7 +605,7 @@ definePageMeta({ ssr: false });
 .lab__pre {
   overflow: auto;
 
-  max-height: 22rem;
+  max-block-size: 22rem;
   padding: var(--space-3);
   border-radius: var(--radius-sm);
 
@@ -612,7 +617,7 @@ definePageMeta({ ssr: false });
 }
 
 .lab__plugins {
-  display: grid;
+  display: block grid;
   gap: var(--space-3);
 }
 </style>

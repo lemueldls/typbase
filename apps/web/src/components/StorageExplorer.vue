@@ -812,7 +812,7 @@ onBeforeUnmount(() => {
 
 <style>
 .explorer {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 
@@ -833,7 +833,7 @@ onBeforeUnmount(() => {
 }
 
 .explorer__header {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
@@ -846,7 +846,7 @@ onBeforeUnmount(() => {
 }
 
 .explorer__tabs {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   gap: var(--space-0-5);
   align-items: center;
@@ -860,8 +860,9 @@ onBeforeUnmount(() => {
 .explorer__tab {
   cursor: pointer;
 
-  height: var(--control-sm);
-  padding: 0 var(--space-2-5);
+  block-size: var(--control-sm);
+  padding-block: 0;
+  padding-inline: var(--space-2-5);
   border: 0;
   border-radius: max(0px, calc(var(--radius-md) - var(--space-0-5)));
 
@@ -884,7 +885,7 @@ onBeforeUnmount(() => {
 }
 
 .explorer__refresh {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .explorer__refresh:disabled .ms-icon {
@@ -898,20 +899,20 @@ onBeforeUnmount(() => {
 }
 
 .explorer__meta {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
 
 .explorer__location {
-  display: flex;
+  display: block flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
   margin: 0;
 
   font-size: var(--text-sm);
@@ -925,13 +926,13 @@ onBeforeUnmount(() => {
 
 .explorer__path {
   overflow: hidden;
-  max-width: 100%;
+  max-inline-size: 100%;
   font-family: var(--font-mono, monospace);
   text-overflow: ellipsis;
 }
 
 .explorer__panel {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
 }
@@ -950,22 +951,24 @@ onBeforeUnmount(() => {
 }
 
 .explorer__workspace:not(:last-child) {
-  border-bottom: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--color-border);
 }
 
 .explorer__workspace .ui-accordion__header {
-  padding: var(--space-1) 0;
+  padding-block: var(--space-1);
+  padding-inline: 0;
 }
 
 .explorer__node {
   position: relative;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-1-5);
   align-items: center;
 
-  min-width: 0;
-  padding: var(--space-1) 0 var(--space-1) calc(var(--space-1-5) + var(--depth, 0) * var(--space-4));
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  padding-inline: calc(var(--space-1-5) + var(--depth, 0) * var(--space-4)) 0;
 }
 
 /* One line per ancestor. Positioned over the row's indent, so the lines run
@@ -974,27 +977,25 @@ onBeforeUnmount(() => {
   pointer-events: none;
 
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--space-1-5);
+  inset-block: 0;
+  inset-inline-start: var(--space-1-5);
 
-  display: flex;
+  display: block flex;
 }
 
 .explorer__guide {
   position: relative;
-  width: var(--space-4);
+  inline-size: var(--space-4);
 }
 
 .explorer__guide::before {
   content: "";
 
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
+  inset-block: 0;
+  inset-inline-start: 50%;
 
-  width: 1px;
+  inline-size: 1px;
 
   background: var(--color-border);
 }
@@ -1003,12 +1004,12 @@ onBeforeUnmount(() => {
 .explorer__expand--file {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   align-items: center;
   justify-content: center;
 
-  width: 1.3rem;
+  inline-size: 1.3rem;
   padding: 0;
   border: none;
 
@@ -1022,13 +1023,13 @@ onBeforeUnmount(() => {
 }
 
 .explorer__name {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-0-5);
   align-items: flex-start;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .explorer__name-main {
@@ -1045,7 +1046,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-md);
   text-overflow: ellipsis;
@@ -1064,7 +1065,7 @@ onBeforeUnmount(() => {
 
   font-family: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -1080,41 +1081,45 @@ onBeforeUnmount(() => {
 }
 
 .explorer__actions {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-0-5);
 }
 
 .explorer__pages {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
 
   margin: 0;
-  padding: 0 0 var(--space-1-5) var(--space-6);
+  padding-block: 0 var(--space-1-5);
+  padding-inline: var(--space-6) 0;
 
   list-style: none;
 }
 
 .explorer__duplicates {
-  margin: var(--space-1) 0;
-  padding: var(--space-1-5) 0;
+  margin-block: var(--space-1);
+  margin-inline: 0;
+  padding-block: var(--space-1-5);
+  padding-inline: 0;
   border-block: 1px solid var(--color-border);
 }
 
 .explorer__duplicates-title {
-  margin: 0 0 var(--space-1);
+  margin-block: 0 var(--space-1);
+  margin-inline: 0;
   font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .explorer__duplicate + .explorer__duplicate {
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .explorer__duplicate-heading,
 .explorer__duplicate-record-heading {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   align-items: center;
@@ -1125,14 +1130,16 @@ onBeforeUnmount(() => {
 }
 
 .explorer__duplicate-review {
-  margin: var(--space-1) 0 var(--space-1) var(--space-2);
+  margin-block: var(--space-1);
+  margin-inline: var(--space-2) 0;
   padding-inline-start: var(--space-2);
   border-inline-start: 2px solid var(--color-border);
 }
 
 .explorer__duplicate-status,
 .explorer__duplicate-hint {
-  margin: 0 0 var(--space-1);
+  margin-block: 0 var(--space-1);
+  margin-inline: 0;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
@@ -1144,7 +1151,7 @@ onBeforeUnmount(() => {
 }
 
 .explorer__duplicate-record + .explorer__duplicate-record {
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .explorer__duplicate-record-heading code,
@@ -1157,8 +1164,9 @@ onBeforeUnmount(() => {
 .explorer__duplicate-preview {
   overflow: auto;
 
-  max-height: 7rem;
-  margin: var(--space-0-5) 0;
+  max-block-size: 7rem;
+  margin-block: var(--space-0-5);
+  margin-inline: 0;
   padding: var(--space-1);
 
   font-family: var(--font-mono, monospace);
@@ -1171,15 +1179,15 @@ onBeforeUnmount(() => {
 }
 
 .explorer__duplicate-hint {
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .explorer__page {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-sm);
 }
@@ -1191,7 +1199,7 @@ onBeforeUnmount(() => {
 
 .explorer__page-id {
   overflow: hidden;
-  max-width: 7rem;
+  max-inline-size: 7rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1200,7 +1208,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   flex: none;
 
-  max-width: 11rem;
+  max-inline-size: 11rem;
 
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1210,7 +1218,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-xs);
   color: var(--color-text-secondary);

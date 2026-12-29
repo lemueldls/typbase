@@ -242,28 +242,29 @@ definePageMeta({ ssr: false });
 
 <style>
 .post {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: calc(var(--space-4) + var(--safe-top)) calc(var(--space-4) + var(--safe-right))
-    calc(var(--space-12) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
+  max-inline-size: 60rem;
+  margin-block: 0;
+  margin-inline: auto;
+  padding-block: calc(var(--space-4) + var(--safe-top)) calc(var(--space-12) + var(--safe-bottom));
+  padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
 }
 
 .post__topbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
 
-  margin-bottom: var(--space-3);
+  margin-block-end: var(--space-3);
 }
 
 .post__brand,
 .post__author {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-sm);
   font-weight: 500;
@@ -289,8 +290,8 @@ definePageMeta({ ssr: false });
 .post__avatar {
   flex: none;
 
-  width: 28px;
-  height: 28px;
+  inline-size: 28px;
+  block-size: 28px;
   border-radius: 50%;
 
   object-fit: cover;
@@ -302,7 +303,7 @@ definePageMeta({ ssr: false });
 
 .post__meta,
 .post__tags {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 
@@ -311,11 +312,11 @@ definePageMeta({ ssr: false });
 }
 
 .post__meta {
-  margin-bottom: var(--space-2);
+  margin-block-end: var(--space-2);
 }
 
 .post__tags {
-  margin-bottom: var(--space-3);
+  margin-block-end: var(--space-3);
 }
 
 .post__tag {
@@ -324,10 +325,10 @@ definePageMeta({ ssr: false });
 
 .post__frame {
   overflow: hidden;
-  display: block;
+  display: block flow;
 
-  width: 100%;
-  min-height: 8rem;
+  inline-size: 100%;
+  min-block-size: 8rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
@@ -335,30 +336,31 @@ definePageMeta({ ssr: false });
 }
 
 .post__source {
-  margin-top: var(--space-4);
+  margin-block-start: var(--space-4);
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .post__source-actions {
-  display: flex;
+  display: block flex;
   justify-content: flex-end;
 }
 
 .post__source .source-field {
-  resize: vertical;
+  resize: block;
 
   overflow: auto;
 
-  height: var(--source-height, 12rem);
-  min-height: 6rem;
-  max-height: 32rem;
-  margin-top: var(--space-2);
+  block-size: var(--source-height, 12rem);
+  min-block-size: 6rem;
+  max-block-size: 32rem;
+  margin-block-start: var(--space-2);
 }
 
 .post__status,
 .post__error {
-  margin: var(--space-6) 0;
+  margin-block: var(--space-6);
+  margin-inline: 0;
   color: var(--color-text-secondary);
   text-align: center;
 }
@@ -369,11 +371,11 @@ definePageMeta({ ssr: false });
 
 @media (width <= 48rem) {
   .post {
-    padding-top: calc(var(--space-3) + var(--safe-top));
+    padding-block-start: calc(var(--space-3) + var(--safe-top));
   }
 
   .post__frame {
-    min-height: 8rem;
+    min-block-size: 8rem;
   }
 }
 </style>

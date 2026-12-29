@@ -89,9 +89,9 @@
   position: relative;
 
   overflow: visible;
-  display: inline-block;
+  display: inline flow-root;
 
-  max-width: 100%;
+  max-inline-size: 100%;
 
   vertical-align: top;
 
@@ -99,10 +99,10 @@
 }
 
 .typst-render:not(.typst-html) svg {
-  display: block;
-  width: var(--render-w) !important;
-  max-width: none !important;
-  height: var(--render-h) !important;
+  display: block flow;
+  inline-size: var(--render-w) !important;
+  max-inline-size: none !important;
+  block-size: var(--render-h) !important;
 }
 
 .cm-content[contenteditable="true"] .typst-render {
@@ -132,7 +132,7 @@
 }
 
 .cm-editor .cm-content {
-  padding-right: var(--typst-space-3) !important;
+  padding-inline-end: var(--typst-space-3) !important;
 }
 
 .cm-content[contenteditable="true"] .typst-html {
@@ -162,27 +162,27 @@
 
 .typst-render.typst-html {
   overflow: visible;
-  display: block;
-  max-width: 100%;
+  display: block flow;
+  max-inline-size: 100%;
 }
 
 .typst-html--frame {
   contain: inline-size;
   overflow: visible;
 
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .typst-html--frame svg {
-  width: var(--render-w, 100%) !important;
-  max-width: none !important;
-  height: var(--render-h, auto) !important;
+  inline-size: var(--render-w, 100%) !important;
+  max-inline-size: none !important;
+  block-size: var(--render-h, auto) !important;
 }
 
 .cm-content .typst-html--frame {
-  min-height: var(--render-h, 0);
+  min-block-size: var(--render-h, 0);
 }
 
 .typst-html :where(p, h1, h2, h3, h4, h5, h6, ul, ol, dl, dt, dd, pre, blockquote, figure, table) {
@@ -215,7 +215,7 @@
 
 .typst-html :where(hr) {
   border: 0;
-  border-top: 1px solid var(--typst-color-border);
+  border-block-start: 1px solid var(--typst-color-border);
 }
 
 .typst-html :where(sub, sup) {
@@ -250,7 +250,8 @@
 }
 
 .typst-html--decorated :where(th, td) {
-  padding: 0.25em 0.5em;
+  padding-block: 0.25em;
+  padding-inline: 0.5em;
   border: 1px solid var(--typst-color-border);
 }
 
@@ -278,7 +279,8 @@
 
 .typst-html--decorated :where(.callout) {
   margin-block: 0.75em;
-  padding: 0.55em 0.75em;
+  padding-block: 0.55em;
+  padding-inline: 0.75em;
   border-inline-start: 3px solid var(--typst-color-accent);
   border-radius: var(--typst-radius-sm);
 
@@ -334,27 +336,27 @@
 .typst-html .tb-math-html {
   position: absolute;
   inset: 0;
-  display: block;
+  display: block flow;
   line-height: 0;
 }
 
 .typst-html .tb-math-inline {
-  display: inline;
+  display: inline flow;
 }
 
 .typst-html .tb-math-inline > .tb-math-html {
   position: static;
-  display: inline;
+  display: inline flow;
 }
 
 .typst-html .tb-math-piece {
   position: relative;
-  display: inline-block;
+  display: inline flow-root;
   line-height: 0;
 }
 
 .typst-html .tb-math-space {
-  display: inline-block;
+  display: inline flow-root;
 }
 
 .typst-html .tb-math-g {
@@ -378,8 +380,8 @@
 
 .typst-html span.tb-math-g:not(.tb-math-path)::before {
   content: "";
-  display: inline-block;
-  height: 1em;
+  display: inline flow-root;
+  block-size: 1em;
 }
 
 .typst-html span.tb-math-path.typst-html-find-mark,
@@ -396,12 +398,12 @@
 }
 
 .typst-html :where(img, svg) {
-  max-width: 100%;
+  max-inline-size: 100%;
 }
 
 .cm-editor .cm-content .cm-lintRange,
 .typst-html-lint {
-  padding-bottom: 0;
+  padding-block-end: 0;
 
   text-decoration-line: underline;
   text-decoration-style: wavy;
@@ -441,13 +443,13 @@
 }
 
 .typst-html .tb-html-item {
-  display: flow-root;
+  display: block flow-root;
 }
 
 .typst-popup-render.typst-html {
   overflow: auto;
-  min-width: 0;
-  max-width: min(70vw, 48rem);
+  min-inline-size: 0;
+  max-inline-size: min(70vi, 48rem);
 }
 
 /* Equation popup rendered above the caret. The inner div is positioned by the
@@ -455,7 +457,7 @@
 .typst-popup-render {
   overflow: auto;
   overscroll-behavior: contain;
-  max-height: min(70vh, 32rem);
+  max-block-size: min(70vb, 32rem);
   padding: var(--typst-space-4);
 }
 
@@ -464,14 +466,16 @@
 }
 
 .typst-popup-render svg:not(.tb-math-g) {
-  width: 100% !important;
-  height: 100% !important;
+  inline-size: 100% !important;
+  block-size: 100% !important;
 }
 
 /* Hints under a diagnostic message. */
 .typst-hints {
-  margin: var(--typst-space-1) 0 0;
+  margin-block: var(--typst-space-1) 0;
+  margin-inline: 0;
   padding-inline-start: var(--typst-space-4);
+
   font-size: var(--typst-text-sm);
   color: var(--typst-color-text-secondary);
 }
@@ -624,13 +628,13 @@
 .tb-cell-rail {
   user-select: none;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--typst-space-1);
   align-items: center;
 
-  width: auto;
-  min-height: 1.6rem;
-  margin-right: var(--typst-space-1);
+  inline-size: auto;
+  min-block-size: 1.6rem;
+  margin-inline-end: var(--typst-space-1);
 
   font-size: var(--typst-text-xs);
   line-height: 1;
@@ -657,13 +661,13 @@
 .tb-cell-number {
   flex: none;
 
-  min-width: 1.25rem;
+  min-inline-size: 1.25rem;
 
   font-family: var(--typst-font-mono);
   font-size: var(--typst-text-xs);
   font-variant-numeric: tabular-nums;
   color: var(--typst-color-text-secondary);
-  text-align: right;
+  text-align: end;
 }
 
 .tb-cell-rail--active .tb-cell-number {
@@ -673,13 +677,14 @@
 .tb-cell-chip {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--typst-space-1);
   align-items: center;
 
-  min-width: 0;
-  max-width: min(18rem, 60vw);
-  padding: var(--typst-space-0-5) var(--typst-space-1-5);
+  min-inline-size: 0;
+  max-inline-size: min(18rem, 60vi);
+  padding-block: var(--typst-space-0-5);
+  padding-inline: var(--typst-space-1-5);
   border: none;
   border-radius: var(--typst-radius-sm);
 
@@ -719,7 +724,7 @@
 .tb-cell-name {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   color: var(--typst-color-text-secondary);
   text-overflow: ellipsis;
@@ -728,7 +733,7 @@
 
 .tb-cell-name::before {
   content: "·";
-  margin-right: var(--typst-space-1);
+  margin-inline-end: var(--typst-space-1);
 }
 
 .tb-cell-rail--active .tb-cell-name {
@@ -747,7 +752,8 @@
 .tb-cell-held {
   flex: none;
 
-  padding: var(--typst-space-0-5) var(--typst-space-1-5);
+  padding-block: var(--typst-space-0-5);
+  padding-inline: var(--typst-space-1-5);
   border-radius: var(--typst-radius-full);
 
   font-size: var(--typst-text-xs);
@@ -760,12 +766,12 @@
 .tb-cell-btn {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   align-items: center;
   justify-content: center;
 
-  width: 1.5rem;
-  height: 1.5rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
   padding: 0;
   border: none;
   border-radius: var(--typst-radius-sm);
@@ -797,14 +803,15 @@
 }
 
 .tb-cell-separator {
-  height: calc(var(--typst-space-3) + var(--typst-space-2));
-  margin-right: var(--typst-space-3);
-  border-top: 1px solid var(--typst-color-border);
+  block-size: calc(var(--typst-space-3) + var(--typst-space-2));
+  margin-inline-end: var(--typst-space-3);
+  border-block-start: 1px solid var(--typst-color-border);
 }
 
 .tb-cell-output {
   margin: 0;
-  padding: var(--typst-space-1) 0 var(--typst-space-3);
+  padding-block: var(--typst-space-1) var(--typst-space-3);
+  padding-inline: 0;
 
   /* border-left: 2px solid var(--typst-color-border); */
 }
@@ -815,14 +822,14 @@
 }
 
 .tb-cell-output--offscreen {
-  height: 0;
+  block-size: 0;
   margin: 0;
   padding: 0;
   border: none;
 }
 
 .tb-cell-output-body {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--typst-space-1);
 }
@@ -842,25 +849,28 @@
 }
 
 .tb-cell-stale {
-  display: flex;
+  display: block flex;
   gap: var(--typst-space-1);
   align-items: center;
 
-  margin-top: var(--typst-space-1);
+  margin-block-start: var(--typst-space-1);
 
   font-size: var(--typst-text-xs);
   color: var(--typst-color-text-secondary);
 }
 
 .tb-cell-diagnostics {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--typst-space-1);
-  padding: var(--typst-space-1) 0 var(--typst-space-2);
+
+  padding-block: var(--typst-space-1) var(--typst-space-2);
+  padding-inline: 0;
 }
 
 .tb-cell-diagnostic {
-  padding: var(--typst-space-1-5) var(--typst-space-2);
+  padding-block: var(--typst-space-1-5);
+  padding-inline: var(--typst-space-2);
   border-radius: var(--typst-radius-sm);
 
   font-size: var(--typst-text-sm);
@@ -886,23 +896,24 @@
 }
 
 .tb-cell-diagnostic ul {
-  margin: var(--typst-space-1) 0 0;
-  padding-left: var(--typst-space-4);
+  margin-block: var(--typst-space-1) 0;
+  margin-inline: 0;
+  padding-inline-start: var(--typst-space-4);
   color: var(--typst-color-text-secondary);
 }
 
 .tb-cell-menu {
   z-index: var(--typst-z-menu);
 
-  overflow-y: auto;
+  overflow-block: auto;
   overscroll-behavior: contain;
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--typst-space-0-5);
 
-  min-width: 10rem;
-  max-width: calc(100vw - var(--typst-space-4));
-  max-height: calc(100dvh - var(--typst-space-8));
+  min-inline-size: 10rem;
+  max-inline-size: calc(100vi - var(--typst-space-4));
+  max-block-size: calc(100dvb - var(--typst-space-8));
   padding: var(--typst-space-1);
   border: 1px solid var(--typst-color-border);
   border-radius: var(--typst-radius-md);
@@ -916,13 +927,14 @@
 }
 
 .tb-cell-menu .menu__separator {
-  height: 1px;
-  margin: var(--typst-space-0-5) 0;
+  block-size: 1px;
+  margin-block: var(--typst-space-0-5);
+  margin-inline: 0;
   background: var(--typst-color-border);
 }
 
 .tb-cell-menu-check {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--typst-color-accent);
 }
 
@@ -937,18 +949,18 @@
 .tb-cell-menu :where(.menu__item) {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--typst-space-2);
   align-items: center;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--typst-space-2);
   border: none;
   border-radius: var(--typst-radius-sm);
 
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -962,7 +974,7 @@
 .tb-cell-rail .material-symbols-rounded,
 .tb-cell-menu .material-symbols-rounded {
   direction: ltr;
-  display: inline-block;
+  display: inline flow-root;
 
   font-family: var(--typst-icon-font);
   font-feature-settings: "liga";

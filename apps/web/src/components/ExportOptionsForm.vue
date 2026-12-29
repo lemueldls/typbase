@@ -44,19 +44,19 @@ function applyOptions(value: ExportOptions): void {
 
 <style>
 .export-form {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
 .export-section {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .export-section__heading {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
 }

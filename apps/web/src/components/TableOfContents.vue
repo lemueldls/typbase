@@ -209,35 +209,36 @@ function onKeydown(event: KeyboardEvent): void {
 
 <style>
 .toc {
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  width: 100%;
-  min-width: 0;
-  max-height: min(65vh, 28rem);
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-block-size: min(65vb, 28rem);
 
   outline: none;
 }
 
 .toc__header {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-2);
   align-items: center;
 
-  padding: var(--space-2-5) var(--space-2) var(--space-2-5) var(--space-3);
-  border-bottom: 1px solid var(--color-border);
+  padding-block: var(--space-2-5);
+  padding-inline: var(--space-3) var(--space-2);
+  border-block-end: 1px solid var(--color-border);
 
   background: var(--color-surface-2);
 }
 
 .toc__icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-items: center;
 
-  width: 2rem;
-  height: 2rem;
+  inline-size: 2rem;
+  block-size: 2rem;
   border-radius: var(--radius-md);
 
   color: var(--color-accent);
@@ -246,12 +247,12 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .toc__heading {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: 1px;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .toc__title {
@@ -271,7 +272,7 @@ function onKeydown(event: KeyboardEvent): void {
 .toc__clear {
   cursor: pointer;
 
-  display: grid;
+  display: block grid;
   flex: none;
   place-items: center;
 
@@ -285,8 +286,8 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .toc__close {
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
 }
 
 .toc__close:hover,
@@ -303,14 +304,16 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .toc__search {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-1-5);
   align-items: center;
 
-  height: var(--control-md);
-  margin: var(--space-2) var(--space-2) 0;
-  padding: 0 var(--space-2);
+  block-size: var(--control-md);
+  margin-block: var(--space-2) 0;
+  margin-inline: var(--space-2);
+  padding-block: 0;
+  padding-inline: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
@@ -332,8 +335,8 @@ function onKeydown(event: KeyboardEvent): void {
 .toc__search input {
   flex: 1;
 
-  min-width: 0;
-  height: 100%;
+  min-inline-size: 0;
+  block-size: 100%;
   padding: 0;
   border: 0;
 
@@ -349,20 +352,20 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .toc__clear {
-  width: 1.5rem;
-  height: 1.5rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
 }
 
 .toc__list {
   scrollbar-width: thin;
 
-  overflow-y: auto;
+  overflow-block: auto;
   overscroll-behavior: contain;
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 1px;
 
-  min-height: 0;
+  min-block-size: 0;
   padding: var(--space-1-5);
 }
 
@@ -370,14 +373,15 @@ function onKeydown(event: KeyboardEvent): void {
   cursor: pointer;
 
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-1-5);
   align-items: center;
 
-  width: 100%;
-  padding: var(--space-2) var(--space-2);
-  padding-left: calc(var(--space-2) + var(--toc-indent) * var(--space-3));
+  inline-size: 100%;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+  padding-inline-start: calc(var(--space-2) + var(--toc-indent) * var(--space-3));
   border: none;
   border-radius: var(--radius-md);
 
@@ -385,7 +389,7 @@ function onKeydown(event: KeyboardEvent): void {
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
   color: var(--color-text-secondary);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 
@@ -417,7 +421,7 @@ function onKeydown(event: KeyboardEvent): void {
   overflow: hidden;
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -442,22 +446,23 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .toc__empty {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-2);
   align-items: center;
   justify-content: center;
 
-  min-height: 8rem;
-  padding: var(--space-5) var(--space-4);
+  min-block-size: 8rem;
+  padding-block: var(--space-5);
+  padding-inline: var(--space-4);
 
   color: var(--color-text-secondary);
   text-align: center;
 }
 
 .toc__empty p {
-  max-width: 18rem;
+  max-inline-size: 18rem;
   margin: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-normal);

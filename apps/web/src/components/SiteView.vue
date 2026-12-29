@@ -2147,76 +2147,78 @@ function copy(value: string): Promise<void> {
   container-name: site-view;
   container-type: inline-size;
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
 
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .site-view__body {
   overflow: auto;
   flex: 1;
-  min-height: 0;
-  padding: var(--space-2) calc(var(--space-2) + var(--safe-right))
-    calc(var(--space-2) + var(--safe-bottom)) calc(var(--space-2) + var(--safe-left));
+
+  min-block-size: 0;
+  padding-block: var(--space-2);
+  padding-inline: calc(var(--space-2) + var(--safe-right)) calc(var(--space-2) + var(--safe-bottom))
+    calc(var(--space-2) + var(--safe-left));
 }
 
 .site-view__content {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
-  width: 100%;
-  max-width: var(--site-content-width);
+  inline-size: 100%;
+  max-inline-size: var(--site-content-width);
   margin-inline: auto;
 }
 
 .site-view__header {
-  width: 100%;
-  min-height: var(--pane-header-height);
+  inline-size: 100%;
+  min-block-size: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
   background: var(--color-surface-2);
 }
 
 .site-view__header-inner {
-  display: flex;
+  display: block flex;
   flex-wrap: nowrap;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
 
-  width: 100%;
+  inline-size: 100%;
 
   /* max-width: var(--site-content-width); */
   margin-inline: auto;
 }
 
 .site-view__heading {
-  display: flex;
+  display: block flex;
   flex: 1 1 auto;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-view__title-group {
-  display: flex;
+  display: block flex;
   flex: 1;
   gap: var(--space-3);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-view__heading > .site-view__title-group:first-child {
-  margin-left: var(--space-2);
+  margin-inline-start: var(--space-2);
 }
 
 .site-view__title-copy {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-view__title {
@@ -2229,20 +2231,20 @@ function copy(value: string): Promise<void> {
 .site-publish__live-dot {
   flex: none;
 
-  width: 0.45rem;
-  height: 0.45rem;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
   border-radius: 50%;
 
   background: var(--color-ok);
 }
 
 .site-view__address {
-  display: grid;
+  display: block grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -2255,10 +2257,10 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__address-copy {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 1px;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-view__address-label {
@@ -2269,7 +2271,7 @@ function copy(value: string): Promise<void> {
 .site-view__address-url {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -2278,7 +2280,7 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__address-actions {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-0-5);
 }
@@ -2288,53 +2290,53 @@ function copy(value: string): Promise<void> {
 .site-view__copy-row,
 .site-view__inline-form,
 .site-publish__actions {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
 
 .site-view__layout {
-  display: grid;
+  display: block grid;
   grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
 
 .site-view__main {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-view__tabs {
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
-  width: 100%;
+  inline-size: 100%;
 }
 
 .site-view__tab {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  width: 100%;
-  min-width: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
   font: inherit;
   color: var(--color-text-secondary);
-  text-align: left;
+  text-align: start;
 
   background: var(--color-surface);
 
@@ -2357,7 +2359,7 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__tab-icon {
-  display: inline-grid;
+  display: inline grid;
   flex: none;
   place-items: center;
   color: var(--color-text-secondary);
@@ -2372,12 +2374,12 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__tab-copy {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: 2px;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-view__tab-label {
@@ -2393,12 +2395,12 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__panel {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 
-  width: 100%;
-  min-width: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .site-view__toolbar {
@@ -2415,8 +2417,10 @@ function copy(value: string): Promise<void> {
 .site-view__note,
 .site-view__error {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
 }
 
@@ -2432,12 +2436,12 @@ function copy(value: string): Promise<void> {
 }
 
 .site-signin {
-  display: flex;
+  display: block flex;
   gap: var(--space-4);
   align-items: center;
   justify-content: space-between;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -2446,16 +2450,16 @@ function copy(value: string): Promise<void> {
 }
 
 .site-signin__intro {
-  display: flex;
+  display: block flex;
   flex: 1 1 22rem;
   gap: var(--space-2);
   align-items: flex-start;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-signin__icon {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   color: var(--color-accent);
 }
@@ -2466,23 +2470,25 @@ function copy(value: string): Promise<void> {
 }
 
 .site-signin__intro p {
-  max-width: 40rem;
-  margin: 2px 0 0;
+  max-inline-size: 40rem;
+  margin-block: 2px 0;
+  margin-inline: 0;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .site-signin .atproto-signin {
   flex: 1 1 20rem;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-view__field {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-sm);
 }
@@ -2498,7 +2504,7 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__grid {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
@@ -2508,13 +2514,13 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__switches {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
 .site-card-settings {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 
@@ -2531,11 +2537,11 @@ function copy(value: string): Promise<void> {
 }
 
 .site-card-settings__head p {
-  margin-top: 2px;
+  margin-block-start: 2px;
 }
 
 .site-card-preview {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
@@ -2548,7 +2554,7 @@ function copy(value: string): Promise<void> {
 
 .site-card-preview__frame {
   overflow: hidden;
-  display: grid;
+  display: block grid;
 
   aspect-ratio: 1200 / 630;
   border: 1px solid var(--color-border);
@@ -2558,19 +2564,19 @@ function copy(value: string): Promise<void> {
 }
 
 .site-card-preview__frame img {
-  display: block;
-  width: 100%;
-  height: 100%;
+  display: block flow;
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: contain;
 }
 
 .site-card-preview__placeholder,
 .site-card-preview__error {
-  display: flex;
+  display: block flex;
   align-items: center;
   justify-content: center;
 
-  min-height: 100%;
+  min-block-size: 100%;
   margin: 0;
   padding: var(--space-4);
 
@@ -2585,7 +2591,7 @@ function copy(value: string): Promise<void> {
 }
 
 .site-card-template-row {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
@@ -2593,7 +2599,7 @@ function copy(value: string): Promise<void> {
 
 .site-card-template-row .ui-select__trigger {
   flex: 1 1 12rem;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-card-template-row .button {
@@ -2605,37 +2611,37 @@ function copy(value: string): Promise<void> {
 }
 
 .dialog.site-card-template-dialog {
-  width: min(820px, calc(100vw - var(--space-8)));
+  inline-size: min(820px, calc(100vi - var(--space-8)));
 }
 
 .site-card-template-form {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .site-card-template-form .source-field {
-  height: min(45dvh, 22rem);
+  block-size: min(45dvb, 22rem);
 }
 
 .site-card-template-actions {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
   justify-content: flex-end;
 
-  margin-top: var(--space-1);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  margin-block-start: var(--space-1);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .site-card-template-delete {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .site-page__check {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
@@ -2644,7 +2650,7 @@ function copy(value: string): Promise<void> {
 }
 
 .site-pages__toolbar {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
@@ -2655,7 +2661,7 @@ function copy(value: string): Promise<void> {
 }
 
 .site-pages__filters {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-0-5);
 }
@@ -2663,11 +2669,12 @@ function copy(value: string): Promise<void> {
 .site-pages__filter {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1-5);
   align-items: center;
 
-  padding: var(--space-1) var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-full);
 
@@ -2695,18 +2702,18 @@ function copy(value: string): Promise<void> {
 }
 
 .site-pages__bulk {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-border);
 }
 
 .site-pages__defaults {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
@@ -2718,7 +2725,8 @@ function copy(value: string): Promise<void> {
 
 .site-pages__empty {
   margin: 0;
-  padding: var(--space-8) var(--space-4);
+  padding-block: var(--space-8);
+  padding-inline: var(--space-4);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
 
@@ -2729,21 +2737,24 @@ function copy(value: string): Promise<void> {
 
 .site-pages__footer {
   flex: none;
-  padding: var(--space-2) calc(var(--space-4) + var(--safe-right))
-    calc(var(--space-2) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
-  border-top: 1px solid var(--color-border);
+
+  padding-block: var(--space-2);
+  padding-inline: calc(var(--space-4) + var(--safe-right)) calc(var(--space-2) + var(--safe-bottom))
+    calc(var(--space-4) + var(--safe-left));
+  border-block-start: 1px solid var(--color-border);
+
   background: var(--color-surface-2);
 }
 
 .site-pages__footer-inner {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
 
-  width: 100%;
-  max-width: var(--site-content-width);
+  inline-size: 100%;
+  max-inline-size: var(--site-content-width);
   margin-inline: auto;
 }
 
@@ -2754,28 +2765,28 @@ function copy(value: string): Promise<void> {
 }
 
 .site-page__advanced {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .site-page__advanced .ui-collapsible__trigger {
   gap: var(--space-1);
   justify-content: flex-start;
-  width: auto;
-  padding-top: var(--space-1);
+  inline-size: auto;
+  padding-block-start: var(--space-1);
 }
 
 .site-page__advanced .ui-collapsible__content {
-  padding-top: var(--space-2);
+  padding-block-start: var(--space-2);
 }
 
 .site-view__advanced .ui-collapsible__content {
-  padding-top: var(--space-3);
+  padding-block-start: var(--space-3);
 }
 
 .site-pages {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
@@ -2797,7 +2808,7 @@ function copy(value: string): Promise<void> {
 }
 
 .site-page__main {
-  display: grid;
+  display: block grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: center;
@@ -2805,22 +2816,22 @@ function copy(value: string): Promise<void> {
 
 .site-page__include {
   align-items: flex-start;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-page__include .ui-checkbox__box {
-  margin-top: 2px;
+  margin-block-start: 2px;
 }
 
 .site-page__include .ui-checkbox__label {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-page__identity {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-page__title {
@@ -2842,33 +2853,35 @@ function copy(value: string): Promise<void> {
 }
 
 .site-page__controls {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-2);
   align-items: center;
 }
 
 .site-page__controls .ui-select__trigger {
-  min-width: 8.5rem;
+  min-inline-size: 8.5rem;
 }
 
 .site-page__grid {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
-  margin: var(--space-2) 0;
+
+  margin-block: var(--space-2);
+  margin-inline: 0;
 }
 
 .site-page__checks {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .site-domain-card,
 .site-publish-card {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 
@@ -2890,18 +2903,18 @@ function copy(value: string): Promise<void> {
 }
 
 .site-domain-card__head {
-  display: flex;
+  display: block flex;
   gap: var(--space-2-5);
   align-items: flex-start;
 }
 
 .site-domain-card__icon {
-  display: inline-grid;
+  display: inline grid;
   flex: none;
   place-items: center;
 
-  width: var(--control-md);
-  height: var(--control-md);
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
   border-radius: var(--radius-sm);
 
   color: var(--color-accent);
@@ -2911,18 +2924,21 @@ function copy(value: string): Promise<void> {
 
 .site-domain-card__copy {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-domain-card__head .site-domain__status {
   flex: none;
-  margin-top: 2px;
+  margin-block-start: 2px;
 }
 
 .site-view__copy-row {
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3) var(--space-1);
   border-radius: var(--radius-sm);
+
   overflow-wrap: anywhere;
+
   background: var(--color-surface-2);
 }
 
@@ -2943,7 +2959,7 @@ function copy(value: string): Promise<void> {
 
 .site-view__inline-form .ui-text-field {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-domain__suffix {
@@ -2953,29 +2969,30 @@ function copy(value: string): Promise<void> {
 }
 
 .site-domain__record {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .site-domain__claim {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 .site-domain__steps {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .site-domain__step {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1-5);
   align-items: center;
 
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1) var(--space-2);
   border-radius: var(--radius-full);
 
   font-size: var(--text-xs);
@@ -2985,11 +3002,11 @@ function copy(value: string): Promise<void> {
 }
 
 .site-domain__step-mark {
-  display: inline-grid;
+  display: inline grid;
   place-items: center;
 
-  width: 1.25rem;
-  height: 1.25rem;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
   border: 1px solid currentcolor;
   border-radius: 50%;
 
@@ -3006,7 +3023,7 @@ function copy(value: string): Promise<void> {
 }
 
 .site-domain__dns {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
@@ -3022,18 +3039,20 @@ function copy(value: string): Promise<void> {
 }
 
 .site-domain__dns-head p {
-  margin: 2px 0 0;
+  margin-block: 2px 0;
+  margin-inline: 0;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
 
 .site-domain__dns-row {
-  display: grid;
+  display: block grid;
   grid-template-columns: 3.5rem minmax(0, 1fr) auto;
   gap: var(--space-2);
   align-items: center;
 
-  padding: var(--space-1-5) var(--space-2);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -3047,14 +3066,14 @@ function copy(value: string): Promise<void> {
 }
 
 .site-domain__dns-row code {
-  min-width: 0;
+  min-inline-size: 0;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
 
 .site-selection-card {
-  display: flex;
+  display: block flex;
   gap: var(--space-4);
   align-items: flex-start;
   justify-content: space-between;
@@ -3071,23 +3090,24 @@ function copy(value: string): Promise<void> {
 }
 
 .site-selection-card__copy {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-selection-card__copy h2 {
-  margin: 0 0 var(--space-1);
+  margin-block: 0 var(--space-1);
+  margin-inline: 0;
   font-size: var(--text-md);
 }
 
 .site-selection-card__chips {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-top: var(--space-2);
+  margin-block-start: var(--space-2);
 }
 
 .site-selection-chip {
-  max-width: 16rem;
+  max-inline-size: 16rem;
 }
 
 .site-publish-card--hero {
@@ -3104,26 +3124,26 @@ function copy(value: string): Promise<void> {
 }
 
 .site-publish__owner {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
 }
 
 .site-publish__owner-copy {
-  display: flex;
+  display: block flex;
   gap: var(--space-2-5);
   align-items: flex-start;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-publish__owner-icon {
-  display: inline-grid;
+  display: inline grid;
   flex: none;
   place-items: center;
 
-  width: var(--control-md);
-  height: var(--control-md);
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
   border-radius: var(--radius-sm);
 
   color: var(--color-warning);
@@ -3132,33 +3152,33 @@ function copy(value: string): Promise<void> {
 }
 
 .site-publish__owner p {
-  margin-top: 2px;
+  margin-block-start: 2px;
 }
 
 .site-publish__hero {
-  display: flex;
+  display: block flex;
   gap: var(--space-4);
   align-items: center;
 }
 
 .site-publish__hero-copy {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: center;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-publish__hero-copy > div {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .site-publish__hero-icon {
-  display: inline-grid;
+  display: inline grid;
   flex: none;
   place-items: center;
 
-  width: var(--control-lg);
-  height: var(--control-lg);
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
   border-radius: var(--radius-md);
 
   color: var(--color-accent);
@@ -3167,7 +3187,7 @@ function copy(value: string): Promise<void> {
 }
 
 .site-publish__hero p {
-  margin-top: 2px;
+  margin-block-start: 2px;
 }
 
 .site-publish__blocked {
@@ -3177,13 +3197,13 @@ function copy(value: string): Promise<void> {
 }
 
 .site-publish__live {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
 .site-publish__live-label {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1-5);
   align-items: center;
 
@@ -3195,13 +3215,13 @@ function copy(value: string): Promise<void> {
   gap: var(--space-3);
   justify-content: space-between;
 
-  margin-top: var(--space-1);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  margin-block-start: var(--space-1);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .site-publish__secondary-actions {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
@@ -3215,7 +3235,7 @@ function copy(value: string): Promise<void> {
   /* min-width: 12rem; */
 
   /* min-height: var(--control-lg); */
-  margin-left: auto;
+  margin-inline-start: auto;
 
   /* padding-inline: var(--space-6); */
 
@@ -3223,11 +3243,12 @@ function copy(value: string): Promise<void> {
 }
 
 .site-publish__progress {
-  display: grid;
+  display: block grid;
   grid-template-columns: 1fr auto;
   gap: var(--space-1) var(--space-2);
 
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border-radius: var(--radius-sm);
 
   font-size: var(--text-sm);
@@ -3239,40 +3260,41 @@ function copy(value: string): Promise<void> {
   overflow: hidden;
   grid-column: 1 / -1;
 
-  height: 4px;
+  block-size: 4px;
   border-radius: 999px;
 
   background: color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 
 .site-publish__bar span {
-  display: block;
+  display: block flow;
 
-  height: 100%;
+  block-size: 100%;
   border-radius: inherit;
 
   background: var(--color-accent);
 
-  transition: width var(--motion-base);
+  transition: inline-size var(--motion-base);
 }
 
 .site-publish__actions {
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .dialog.site-preview-dialog {
-  width: min(980px, calc(100vw - var(--space-8)));
+  inline-size: min(980px, calc(100vi - var(--space-8)));
 }
 
 .site-preview-note {
-  margin: 0 0 var(--space-2);
+  margin-block: 0 var(--space-2);
+  margin-inline: 0;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .site-preview-frame {
-  width: 100%;
-  height: min(70vh, 720px);
+  inline-size: 100%;
+  block-size: min(70vb, 720px);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -3291,13 +3313,13 @@ function copy(value: string): Promise<void> {
 
   .site-view__heading {
     flex: 1 1 0;
-    min-width: 0;
+    min-inline-size: 0;
   }
 
   .site-view__close {
     flex: none;
     order: 2;
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .site-view__address {
@@ -3319,7 +3341,7 @@ function copy(value: string): Promise<void> {
   .site-view__address-actions {
     grid-column: 2;
     grid-row: 1;
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .site-view__layout {
@@ -3330,18 +3352,18 @@ function copy(value: string): Promise<void> {
   .site-view__tabs {
     position: sticky;
     z-index: 3;
-    top: calc(-1 * var(--space-2));
+    inset-block-start: calc(-1 * var(--space-2));
 
-    display: grid;
+    display: block grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-1);
 
-    width: calc(100% + 2 * var(--space-2) + var(--safe-left) + var(--safe-right));
+    inline-size: calc(100% + 2 * var(--space-2) + var(--safe-left) + var(--safe-right));
     margin-inline: calc(-1 * var(--space-2) - var(--safe-left))
       calc(-1 * var(--space-2) - var(--safe-right));
-    padding: var(--space-1) calc(var(--space-2) + var(--safe-right)) var(--space-1)
-      calc(var(--space-2) + var(--safe-left));
-    border-bottom: 1px solid var(--color-border);
+    padding-block: var(--space-1);
+    padding-inline: calc(var(--space-2) + var(--safe-right)) calc(var(--space-2) + var(--safe-left));
+    border-block-end: 1px solid var(--color-border);
 
     background: var(--color-surface);
   }
@@ -3352,7 +3374,8 @@ function copy(value: string): Promise<void> {
     align-items: center;
     justify-content: center;
 
-    padding: var(--space-1-5) var(--space-1);
+    padding-block: var(--space-1-5);
+    padding-inline: var(--space-1);
     border: 0;
     border-radius: var(--radius-sm);
 
@@ -3367,8 +3390,8 @@ function copy(value: string): Promise<void> {
   }
 
   .site-view__tab-icon {
-    width: auto;
-    height: auto;
+    inline-size: auto;
+    block-size: auto;
   }
 
   .site-view__tab-label {
@@ -3398,12 +3421,12 @@ function copy(value: string): Promise<void> {
 
   .site-page__controls {
     justify-content: flex-end;
-    width: 100%;
+    inline-size: 100%;
   }
 
   .site-page__controls .ui-select__trigger {
     flex: 1;
-    min-width: 0;
+    min-inline-size: 0;
   }
 
   .site-view__grid,
@@ -3433,7 +3456,7 @@ function copy(value: string): Promise<void> {
   }
 
   .site-domain-card__head .site-domain__status {
-    margin-left: calc(var(--control-md) + var(--space-2-5));
+    margin-inline-start: calc(var(--control-md) + var(--space-2-5));
   }
 
   .site-domain__dns-row {
@@ -3465,8 +3488,8 @@ function copy(value: string): Promise<void> {
 
   .site-publish__cta {
     justify-content: center;
-    width: 100%;
-    margin-left: 0;
+    inline-size: 100%;
+    margin-inline-start: 0;
   }
 
   .site-pages__footer-inner {

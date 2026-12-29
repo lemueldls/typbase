@@ -106,7 +106,7 @@ function update<K extends keyof ExportOptions>(key: K, value: ExportOptions[K]):
 
 <style>
 .export-formats {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: var(--space-2-5);
   align-items: start;
@@ -114,14 +114,14 @@ function update<K extends keyof ExportOptions>(key: K, value: ExportOptions[K]):
 
 .export-formats .ui-checkbox-card__body > .export-field {
   flex: 1 1 14rem;
-  max-width: 24rem;
+  max-inline-size: 24rem;
 }
 
 .export-field {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .export-field--compact {
@@ -142,6 +142,6 @@ function update<K extends keyof ExportOptions>(key: K, value: ExportOptions[K]):
 }
 
 .export-field--compact .ui-select__trigger {
-  width: 100%;
+  inline-size: 100%;
 }
 </style>

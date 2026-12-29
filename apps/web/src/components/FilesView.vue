@@ -21,20 +21,20 @@ const emit = defineEmits<{ (e: "close"): void }>();
 
 <style>
 .files-view {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
 
-  min-width: 0;
-  min-height: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 
 .files-view__toolbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  min-height: var(--pane-header-height);
+  min-block-size: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
 
   background: var(--color-surface-2);
@@ -43,7 +43,7 @@ const emit = defineEmits<{ (e: "close"): void }>();
 .files-view__title {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-xl);
   font-weight: 600;
@@ -52,27 +52,28 @@ const emit = defineEmits<{ (e: "close"): void }>();
 }
 
 .files-view__toolbar .files-view__title:first-child {
-  margin-left: var(--space-2);
+  margin-inline-start: var(--space-2);
 }
 
 .files-view__actions {
-  display: inline-flex;
+  display: inline flex;
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .files-view__body {
-  overflow-y: auto;
+  overflow-block: auto;
   flex: 1;
 
-  min-height: 0;
+  min-block-size: 0;
   padding: var(--pane-header-pad-x);
 
   background: var(--color-surface);
 }
 
 .files-view__body .explorer {
-  max-width: 64rem;
-  margin: 0 auto;
+  max-inline-size: 64rem;
+  margin-block: 0;
+  margin-inline: auto;
 }
 </style>

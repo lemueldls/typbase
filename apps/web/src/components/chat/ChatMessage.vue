@@ -159,11 +159,12 @@ async function copySource(): Promise<void> {
 
 <style>
 .chat-message {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
-  padding: var(--space-3) var(--space-3-5);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3-5);
   border-radius: var(--radius-md);
 
   overflow-wrap: anywhere;
@@ -171,7 +172,7 @@ async function copySource(): Promise<void> {
 
 .chat-message--user {
   align-self: flex-end;
-  max-width: min(85%, 42rem);
+  max-inline-size: min(85%, 42rem);
   border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
   background: var(--color-accent-soft);
 }
@@ -188,7 +189,7 @@ async function copySource(): Promise<void> {
 }
 
 .chat-message__render > * + * {
-  margin-top: 0.6em;
+  margin-block-start: 0.6em;
 }
 
 .chat-message__render ul,
@@ -223,11 +224,11 @@ async function copySource(): Promise<void> {
 }
 
 .chat-message__source {
-  max-height: 20rem;
+  max-block-size: 20rem;
 }
 
 .chat-message__thinking {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-2);
   align-items: center;
 
@@ -238,10 +239,10 @@ async function copySource(): Promise<void> {
 .chat-message__spinner {
   flex: none;
 
-  width: 0.85rem;
-  height: 0.85rem;
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
   border: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
-  border-top-color: var(--color-accent);
+  border-block-start-color: var(--color-accent);
   border-radius: 50%;
 
   animation: chat-spin 0.7s linear infinite;
@@ -263,14 +264,15 @@ async function copySource(): Promise<void> {
 }
 
 .chat-message__tool {
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .chat-message__tool pre {
   overflow: auto;
 
-  max-height: 12rem;
-  margin: var(--space-1) 0 0;
+  max-block-size: 12rem;
+  margin-block: var(--space-1) 0;
+  margin-inline: 0;
   padding: var(--space-1-5);
   border-radius: var(--radius-xs);
 
@@ -282,7 +284,8 @@ async function copySource(): Promise<void> {
 }
 
 .chat-message__error {
-  padding: var(--space-1-5) var(--space-2);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
   border-radius: var(--radius-sm);
 
   font-size: var(--text-sm);
@@ -293,13 +296,13 @@ async function copySource(): Promise<void> {
 
 .chat-message__diagnostics {
   margin: 0;
-  padding-left: var(--space-4);
+  padding-inline-start: var(--space-4);
   font-size: var(--text-sm);
   color: var(--color-danger);
 }
 
 .chat-message__footer {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   align-items: center;
@@ -310,7 +313,7 @@ async function copySource(): Promise<void> {
 }
 
 .chat-message__status {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
 

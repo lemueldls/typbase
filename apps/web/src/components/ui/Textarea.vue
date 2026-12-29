@@ -49,13 +49,14 @@ function onInput(event: Event): void {
 
 <style>
 .ui-textarea {
-  resize: vertical;
+  resize: block;
 
-  display: block;
+  display: block flow;
 
-  width: 100%;
-  min-height: 4.5rem;
-  padding: var(--space-2) var(--space-3);
+  inline-size: 100%;
+  min-block-size: 4.5rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 

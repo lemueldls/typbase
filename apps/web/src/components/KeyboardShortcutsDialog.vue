@@ -42,23 +42,25 @@ const groups = computed<Array<{ id: string; title: string; items: KeyboardShortc
 
 <style>
 .dialog.shortcuts-dialog {
-  width: min(44rem, calc(100vw - var(--space-8)));
+  inline-size: min(44rem, calc(100vi - var(--space-8)));
 }
 
 .shortcuts__hint {
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .shortcuts__groups {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
   gap: var(--space-4);
 }
 
 .shortcuts__group-title {
-  margin: 0 0 var(--space-2);
+  margin-block: 0 var(--space-2);
+  margin-inline: 0;
 
   font-size: var(--text-xs);
   font-weight: 600;
@@ -72,22 +74,23 @@ const groups = computed<Array<{ id: string; title: string; items: KeyboardShortc
 }
 
 .shortcuts__row {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
 
-  min-height: var(--control-sm);
-  padding: var(--space-1) 0;
-  border-bottom: 1px solid var(--color-border);
+  min-block-size: var(--control-sm);
+  padding-block: var(--space-1);
+  padding-inline: 0;
+  border-block-end: 1px solid var(--color-border);
 }
 
 .shortcuts__row:last-child {
-  border-bottom: none;
+  border-block-end: none;
 }
 
 .shortcuts__label {
-  min-width: 0;
+  min-inline-size: 0;
   font-size: var(--text-sm);
   color: var(--color-text);
 }

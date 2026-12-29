@@ -78,7 +78,7 @@ function ago(timestamp: number): string {
 
 <style>
 .sync-status {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2-5);
 
@@ -96,19 +96,19 @@ function ago(timestamp: number): string {
 }
 
 .sync-status__head {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
-  min-height: 1.25rem;
+  min-inline-size: 0;
+  min-block-size: 1.25rem;
 }
 
 .sync-status__dot {
   flex: none;
 
-  width: 8px;
-  height: 8px;
+  inline-size: 8px;
+  block-size: 8px;
   border-radius: 50%;
 
   background: var(--color-ok);
@@ -131,33 +131,33 @@ function ago(timestamp: number): string {
 }
 
 .sync-status__label {
-  min-width: 0;
+  min-inline-size: 0;
   font-size: var(--text-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .sync-status__count {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .sync-status__meta {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: var(--space-1-5) var(--space-3);
 
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
 
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
 
 .sync-status__meta-item {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .sync-status__meta-item .ms-icon {

@@ -175,28 +175,30 @@ async function remove(pack: FontPack): Promise<void> {
 
 <style>
 .dialog.font-packs {
-  width: min(34rem, calc(100vw - var(--space-8)));
+  inline-size: min(34rem, calc(100vi - var(--space-8)));
 }
 
 .font-packs__hint {
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .font-packs__list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
   padding: 0;
 
   list-style: none;
 }
 
 .font-packs__row {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: center;
 
@@ -206,10 +208,10 @@ async function remove(pack: FontPack): Promise<void> {
 }
 
 .font-packs__text {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .font-packs__label {
@@ -222,7 +224,8 @@ async function remove(pack: FontPack): Promise<void> {
 }
 
 .font-packs__error {
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
   font-size: var(--text-sm);
   color: var(--color-danger);
 }

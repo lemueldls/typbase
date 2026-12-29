@@ -157,33 +157,36 @@ async function addSelected(): Promise<void> {
 
 <style>
 .dialog.system-fonts-dialog {
-  width: min(38rem, calc(100vw - var(--space-8)));
+  inline-size: min(38rem, calc(100vi - var(--space-8)));
 }
 
 .system-fonts__hint {
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .system-fonts__list {
-  overflow-y: auto;
+  overflow-block: auto;
 
-  max-height: min(50vh, 26rem);
-  margin-top: var(--space-3);
+  max-block-size: min(50vb, 26rem);
+  margin-block-start: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
 .system-fonts__row {
-  display: flex;
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
+  display: block flex;
+
+  inline-size: 100%;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border-radius: 0;
 }
 
 .system-fonts__row + .system-fonts__row {
-  border-top: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .system-fonts__row:hover {
@@ -191,10 +194,10 @@ async function addSelected(): Promise<void> {
 }
 
 .system-fonts__copy {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 1px;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .system-fonts__name {
@@ -212,14 +215,17 @@ async function addSelected(): Promise<void> {
 }
 
 .system-fonts__empty {
-  margin: var(--space-6) 0;
+  margin-block: var(--space-6);
+  margin-inline: 0;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-align: center;
 }
 
 .system-fonts__error {
-  margin: var(--space-3) 0 0;
+  margin-block: var(--space-3) 0;
+  margin-inline: 0;
   padding: var(--space-2);
   border-radius: var(--radius-sm);
 
@@ -230,13 +236,13 @@ async function addSelected(): Promise<void> {
 }
 
 .system-fonts__footer {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
 
-  margin-top: var(--space-4);
+  margin-block-start: var(--space-4);
 }
 
 .system-fonts__count {
@@ -245,7 +251,7 @@ async function addSelected(): Promise<void> {
 }
 
 .system-fonts__actions {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 }

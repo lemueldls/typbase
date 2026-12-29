@@ -42,7 +42,7 @@ withDefaults(
 .ui-checkbox {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-2);
   align-items: center;
 
@@ -57,12 +57,12 @@ withDefaults(
 .ui-checkbox__box {
   cursor: pointer;
 
-  display: grid;
+  display: block grid;
   flex: none;
   place-content: center;
 
-  width: calc(1.15rem * var(--ui-size));
-  height: calc(1.15rem * var(--ui-size));
+  inline-size: calc(1.15rem * var(--ui-size));
+  block-size: calc(1.15rem * var(--ui-size));
   padding: 0;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-xs);
@@ -97,7 +97,7 @@ withDefaults(
 }
 
 .ui-checkbox__indicator {
-  display: grid;
+  display: block grid;
   place-content: center;
 }
 

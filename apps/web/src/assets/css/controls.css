@@ -6,13 +6,14 @@
 
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--button-gap);
   align-items: center;
   justify-content: center;
 
-  height: var(--control-md);
-  padding: 0 var(--button-pad-x) 0 var(--button-pad-start);
+  block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--button-pad-start) var(--button-pad-x);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -62,18 +63,18 @@
   --button-icon-inset: var(--space-2-5);
   --button-gap: var(--space-2);
 
-  height: var(--control-lg);
+  block-size: var(--control-lg);
   border-radius: var(--radius-md);
 }
 
 .button--icon {
-  display: inline-flex;
+  display: inline flex;
   gap: 0;
   align-items: center;
   justify-content: center;
 
-  width: var(--control-md);
-  height: var(--control-md);
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
   padding: 0;
 
   line-height: var(--leading-none);
@@ -93,7 +94,7 @@
   --button-icon-inset: var(--space-1-5);
   --button-gap: var(--space-1);
 
-  height: var(--control-xs);
+  block-size: var(--control-xs);
   font-size: var(--text-sm);
 }
 
@@ -102,25 +103,25 @@
   --button-icon-inset: var(--space-2);
   --button-gap: var(--space-1-5);
 
-  height: var(--control-sm);
+  block-size: var(--control-sm);
   font-size: var(--text-sm);
 }
 
 .button--large.button--icon {
-  width: var(--control-lg);
-  height: var(--control-lg);
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
   padding: 0;
 }
 
 .button--small.button--icon {
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   padding: 0;
 }
 
 .button--tiny.button--icon {
-  width: var(--control-xs);
-  height: var(--control-xs);
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
   padding: 0;
 }
 
@@ -157,13 +158,14 @@
 }
 
 .ui-badge {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   gap: var(--space-1);
   align-items: center;
   justify-content: center;
 
-  padding: 0 var(--space-1-5);
+  padding-block: 0;
+  padding-inline: var(--space-1-5);
   border-radius: var(--radius-full);
 
   font-size: var(--text-2xs);
@@ -173,7 +175,8 @@
 }
 
 .ui-badge--default {
-  padding: var(--space-0-5) var(--space-1-5);
+  padding-block: var(--space-0-5);
+  padding-inline: var(--space-1-5);
   font-size: var(--text-xs);
 }
 

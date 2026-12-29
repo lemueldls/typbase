@@ -126,7 +126,7 @@ useEventListener(document, "keydown", onKeydown, { capture: true });
 
 <style>
 .menubar {
-  display: flex;
+  display: block flex;
   gap: var(--space-0-5);
   align-items: center;
 }

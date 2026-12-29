@@ -526,39 +526,39 @@ async function reconnect(): Promise<void> {
 
 <style>
 .dialog.theme-browser-dialog {
-  width: min(70rem, calc(100vw - var(--space-8)));
-  max-height: min(56rem, calc(100dvh - var(--space-10)));
+  inline-size: min(70rem, calc(100vi - var(--space-8)));
+  max-block-size: min(56rem, calc(100dvb - var(--space-10)));
 }
 
 .theme-browser {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .theme-browser__section {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-border);
 }
 
 .theme-browser__section:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
+  padding-block-end: 0;
+  border-block-end: 0;
 }
 
 .theme-browser__section-head {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: baseline;
 }
 
 .theme-browser__scope {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
@@ -575,7 +575,7 @@ async function reconnect(): Promise<void> {
 .theme-browser__source {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
@@ -598,7 +598,8 @@ async function reconnect(): Promise<void> {
 
 .theme-browser__error {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border-radius: var(--radius-sm);
 
   font-size: var(--text-sm);
@@ -609,7 +610,8 @@ async function reconnect(): Promise<void> {
 
 .theme-browser__notice {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border-radius: var(--radius-sm);
 
   font-size: var(--text-sm);
@@ -619,46 +621,46 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-preview {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
 .theme-preview--small {
   flex: none;
-  width: 8rem;
+  inline-size: 8rem;
 }
 
 .theme-preview__card {
   position: relative;
 
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  min-height: 4.5rem;
+  min-block-size: 4.5rem;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
 .theme-preview__bar {
-  display: block;
-  width: 70%;
-  height: 0.5rem;
+  display: block flow;
+  inline-size: 70%;
+  block-size: 0.5rem;
   border-radius: var(--radius-full);
 }
 
 .theme-preview__accent {
-  display: block;
-  width: 40%;
-  height: 1.25rem;
+  display: block flow;
+  inline-size: 40%;
+  block-size: 1.25rem;
   border-radius: var(--radius-sm);
 }
 
 .theme-preview__label {
-  margin-top: auto;
+  margin-block-start: auto;
   font-size: var(--text-2xs);
   opacity: 0.75;
 }
@@ -666,7 +668,7 @@ async function reconnect(): Promise<void> {
 .theme-browser__actions,
 .theme-browser__uri,
 .theme-browser__update {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
@@ -674,11 +676,11 @@ async function reconnect(): Promise<void> {
 
 .theme-browser__uri .ui-text-field {
   flex: 1;
-  min-width: 14rem;
+  min-inline-size: 14rem;
 }
 
 .theme-browser__list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
@@ -689,7 +691,7 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-browser__item {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: center;
 
@@ -701,12 +703,12 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-browser__item-body {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: 2px;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .theme-browser__item-body p {
@@ -716,7 +718,7 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-browser__item-title {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: baseline;
 }
@@ -727,7 +729,7 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-browser__item-actions {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-1);
   align-items: center;
@@ -739,7 +741,7 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-browser__form {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
@@ -750,9 +752,9 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-browser__changelog {
-  resize: vertical;
+  resize: block;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -785,7 +787,7 @@ async function reconnect(): Promise<void> {
   }
 
   .theme-browser__item-actions {
-    width: 100%;
+    inline-size: 100%;
   }
 }
 </style>

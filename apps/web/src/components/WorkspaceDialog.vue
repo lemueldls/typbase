@@ -154,52 +154,53 @@ async function submit() {
 
 <style>
 .dialog.workspace-dialog--create {
-  width: min(38rem, calc(100vw - var(--space-8)));
+  inline-size: min(38rem, calc(100vi - var(--space-8)));
 }
 
 .workspace-dialog__tabs {
-  margin-bottom: var(--space-4);
+  margin-block-end: var(--space-4);
 }
 
 .workspace-dialog__pane {
-  display: flex;
+  display: block flex;
   flex-direction: column;
 }
 
 .workspace-dialog__pane--create {
-  min-height: 27rem;
+  min-block-size: 27rem;
 }
 
 .workspace-dialog__pane > .workspace-dialog__form,
 .workspace-dialog__pane > .import-form {
   flex: 1;
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .workspace-dialog__form {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .workspace-dialog__actions {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: flex-end;
 
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .ws-dialog__preview {
-  display: flex;
+  display: block flex;
   gap: var(--space-2-5);
   align-items: center;
 
-  margin-bottom: var(--space-4);
-  padding: var(--space-2-5) var(--space-3);
+  margin-block-end: var(--space-4);
+  padding-block: var(--space-2-5);
+  padding-inline: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
@@ -207,12 +208,12 @@ async function submit() {
 }
 
 .ws-dialog__preview-icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-content: center;
 
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   border-radius: var(--radius-sm);
 
   color: var(--color-accent);
@@ -223,7 +224,7 @@ async function submit() {
 .ws-dialog__preview-name {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-xl);
   font-weight: 600;

@@ -45,14 +45,15 @@ const tags = defineModel<string[]>({ default: () => [] });
   --field-pad-start: var(--field-pad-x);
   --field-icon-inset: var(--space-1-5);
 
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
   align-items: center;
 
-  width: 100%;
-  min-height: var(--control-md);
-  padding: 0 var(--field-pad-x) 0 var(--field-pad-start);
+  inline-size: 100%;
+  min-block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--field-pad-start) var(--field-pad-x);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -76,12 +77,13 @@ const tags = defineModel<string[]>({ default: () => [] });
 }
 
 .ui-tags-input__item {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-0-5);
   align-items: center;
 
-  max-width: 100%;
-  padding: var(--space-0-5) var(--space-0-5) var(--space-0-5) var(--space-2);
+  max-inline-size: 100%;
+  padding-block: var(--space-0-5);
+  padding-inline: var(--space-2) var(--space-0-5);
   border-radius: 999px;
 
   font-size: var(--text-sm);
@@ -97,7 +99,7 @@ const tags = defineModel<string[]>({ default: () => [] });
 
 .ui-tags-input__text {
   overflow: hidden;
-  min-width: 0;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -105,12 +107,12 @@ const tags = defineModel<string[]>({ default: () => [] });
 .ui-tags-input__delete {
   cursor: pointer;
 
-  display: inline-grid;
+  display: inline grid;
   flex: none;
   place-content: center;
 
-  width: 1.25rem;
-  height: 1.25rem;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -130,8 +132,9 @@ const tags = defineModel<string[]>({ default: () => [] });
 .ui-tags-input__input {
   flex: 1;
 
-  min-width: 6rem;
-  padding: var(--space-0-5) 0;
+  min-inline-size: 6rem;
+  padding-block: var(--space-0-5);
+  padding-inline: 0;
   border: 0;
 
   font: inherit;

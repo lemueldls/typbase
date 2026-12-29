@@ -175,19 +175,19 @@ function focusField(event: MouseEvent): void {
 
 <style>
 .actor-typeahead {
-  display: flex;
+  display: block flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .actor-typeahead__field {
-  width: 100%;
+  inline-size: 100%;
 }
 
 .actor-typeahead__suggestions {
   z-index: var(--z-menu);
 
-  width: var(--reka-combobox-trigger-width);
+  inline-size: var(--reka-combobox-trigger-width);
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -203,27 +203,27 @@ function focusField(event: MouseEvent): void {
 }
 
 .actor-typeahead__list {
-  overflow-y: auto;
-  display: flex;
+  overflow-block: auto;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
 
-  max-height: 14rem;
+  max-block-size: 14rem;
 }
 
 .actor-typeahead__suggestion {
   cursor: pointer;
   user-select: none;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-2);
   border-radius: var(--radius-xs);
 
-  text-align: left;
+  text-align: start;
 }
 
 .actor-typeahead__suggestion:hover,
@@ -234,8 +234,8 @@ function focusField(event: MouseEvent): void {
 .actor-typeahead__avatar {
   flex: none;
 
-  width: 28px;
-  height: 28px;
+  inline-size: 28px;
+  block-size: 28px;
   border-radius: 50%;
 
   object-fit: cover;
@@ -246,9 +246,9 @@ function focusField(event: MouseEvent): void {
 }
 
 .actor-typeahead__copy {
-  display: flex;
+  display: block flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .actor-typeahead__name {

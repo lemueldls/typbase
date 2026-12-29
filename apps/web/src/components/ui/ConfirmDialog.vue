@@ -84,16 +84,17 @@ const describedBy = computed(() =>
 }
 
 .dialog--confirm .dialog__description {
-  margin-bottom: var(--space-3);
+  margin-block-end: var(--space-3);
 }
 
 .dialog__details {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  margin: 0 0 var(--space-4);
-  padding-left: 1.25rem;
+  margin-block: 0 var(--space-4);
+  margin-inline: 0;
+  padding-inline-start: 1.25rem;
 
   font-size: var(--text-sm);
   line-height: var(--leading-normal);

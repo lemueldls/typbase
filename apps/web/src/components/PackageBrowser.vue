@@ -471,77 +471,75 @@ function openRepository(entry: PackageEntry) {
 </template>
 
 <style>
-/* Wide enough for the list and the per-row actions. */
 .dialog.package-dialog {
-  /* The list, the skeleton, and the empty and error states all reserve the same
-     height, so switching between them does not resize the dialog. */
-  --package-list-height: min(60vh, 26rem);
+  --package-list-height: min(60vb, 26rem);
 
-  width: min(760px, calc(100vw - var(--space-8)));
+  inline-size: min(760px, calc(100vi - var(--space-8)));
 }
 
 .package-browser__toolbar {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2-5);
   align-items: center;
 
-  margin-bottom: var(--space-1-5);
+  margin-block-end: var(--space-1-5);
 }
 
 .package-browser__search {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .package-browser__count {
-  margin: 0 0 var(--space-1-5);
+  margin-block: 0 var(--space-1-5);
+  margin-inline: 0;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .package-browser__list {
-  overflow-y: auto;
-  height: var(--package-list-height);
+  overflow-block: auto;
+  block-size: var(--package-list-height);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 }
 
 .package-browser__row {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: end;
   justify-content: space-between;
 
   box-sizing: border-box;
-  height: var(--package-row-height);
+  block-size: var(--package-row-height);
   padding: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--color-border);
 }
 
 .package-browser__info {
-  display: flex;
+  display: block flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-1);
 
-  min-width: 0;
-  height: 100%;
+  min-inline-size: 0;
+  block-size: 100%;
 }
 
 .package-browser__title {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: start;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .package-browser__name {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-xl);
   font-weight: 600;
@@ -563,11 +561,11 @@ function openRepository(entry: PackageEntry) {
 
 .package-browser__meta {
   overflow: hidden;
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
@@ -575,12 +573,13 @@ function openRepository(entry: PackageEntry) {
 }
 
 .package-browser__chip {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   gap: var(--space-0-5);
   align-items: center;
 
-  padding: 0 var(--space-0-5) 0 var(--space-1-5);
+  padding-block: 0;
+  padding-inline: var(--space-1-5) var(--space-0-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
 }
@@ -590,7 +589,7 @@ function openRepository(entry: PackageEntry) {
 }
 
 .package-browser__actions {
-  display: flex;
+  display: block flex;
   flex-shrink: 0;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -600,15 +599,15 @@ function openRepository(entry: PackageEntry) {
 .package-browser__action {
   flex: 1;
   justify-content: center;
-  min-width: 6.2rem;
+  min-inline-size: 6.2rem;
 }
 
 .package-browser__spinner {
-  width: 0.8rem;
-  height: 0.8rem;
-  margin-right: var(--space-1);
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  margin-inline-end: var(--space-1);
   border: 2px solid var(--color-text-secondary);
-  border-top-color: transparent;
+  border-block-start-color: transparent;
   border-radius: 50%;
 
   animation: package-browser-spin 0.7s linear infinite;
@@ -621,13 +620,13 @@ function openRepository(entry: PackageEntry) {
 }
 
 .package-browser__state {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
   align-items: center;
   justify-content: center;
 
-  height: var(--package-list-height);
+  block-size: var(--package-list-height);
   padding: var(--space-4);
 
   text-align: center;
@@ -641,8 +640,10 @@ function openRepository(entry: PackageEntry) {
 }
 
 .package-browser__banner {
-  margin: 0 0 var(--space-1-5);
-  padding: var(--space-1-5) var(--space-2-5);
+  margin-block: 0 var(--space-1-5);
+  margin-inline: 0;
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2-5);
   border: 1px solid color-mix(in srgb, var(--color-danger, #b42828) 35%, transparent);
   border-radius: var(--radius-xs);
 
@@ -657,7 +658,7 @@ function openRepository(entry: PackageEntry) {
 }
 
 .package-browser__skeleton {
-  border-bottom: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--color-border);
 }
 
 .package-browser__name mark,

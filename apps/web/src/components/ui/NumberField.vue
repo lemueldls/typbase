@@ -39,12 +39,12 @@ const model = defineModel<number | null>({ required: true });
 
 <style>
 .ui-number {
-  display: grid;
+  display: block grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
 
-  min-width: 0;
-  height: var(--control-md);
+  min-inline-size: 0;
+  block-size: var(--control-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -57,8 +57,9 @@ const model = defineModel<number | null>({ required: true });
 }
 
 .ui-number__input {
-  min-width: 0;
-  padding: 0 var(--space-3);
+  min-inline-size: 0;
+  padding-block: 0;
+  padding-inline: var(--space-3);
   border: none;
 
   font-family: inherit;
@@ -70,47 +71,49 @@ const model = defineModel<number | null>({ required: true });
 }
 
 .ui-number--small {
-  height: var(--control-sm);
+  block-size: var(--control-sm);
 }
 
 .ui-number--small .ui-number__input {
-  padding: 0 var(--space-2-5);
+  padding-block: 0;
+  padding-inline: var(--space-2-5);
   font-size: var(--text-sm);
 }
 
 .ui-number--large {
-  height: var(--control-lg);
+  block-size: var(--control-lg);
   border-radius: var(--radius-md);
 }
 
 .ui-number--large .ui-number__step:first-child {
-  border-top-right-radius: calc(var(--radius-md) - 1px);
+  border-start-end-radius: calc(var(--radius-md) - 1px);
 }
 
 .ui-number--large .ui-number__step:last-child {
-  border-bottom-right-radius: calc(var(--radius-md) - 1px);
+  border-end-end-radius: calc(var(--radius-md) - 1px);
 }
 
 .ui-number--large .ui-number__input {
-  padding: 0 var(--space-4);
+  padding-block: 0;
+  padding-inline: var(--space-4);
   font-size: var(--text-lg);
 }
 
 .ui-number__steps {
-  display: flex;
+  display: block flex;
   flex-direction: column;
-  border-left: 1px solid var(--color-border);
+  border-inline-start: 1px solid var(--color-border);
 }
 
 .ui-number__step {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   flex: 1;
   align-items: center;
   justify-content: center;
 
-  width: 1.6rem;
+  inline-size: 1.6rem;
   padding: 0;
   border: none;
 
@@ -120,11 +123,11 @@ const model = defineModel<number | null>({ required: true });
 }
 
 .ui-number__step:first-child {
-  border-top-right-radius: calc(var(--radius-sm) - 1px);
+  border-start-end-radius: calc(var(--radius-sm) - 1px);
 }
 
 .ui-number__step:last-child {
-  border-bottom-right-radius: calc(var(--radius-sm) - 1px);
+  border-end-end-radius: calc(var(--radius-sm) - 1px);
 }
 
 .ui-number__step:hover:not(:disabled) {

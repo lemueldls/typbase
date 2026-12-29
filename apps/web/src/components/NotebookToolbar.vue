@@ -42,12 +42,13 @@ const emit = defineEmits<{
 .notebook-toolbar {
   scrollbar-width: none;
 
-  overflow-x: auto;
-  display: flex;
+  overflow-inline: auto;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  padding: 0 var(--pane-header-pad-x) var(--space-2);
+  padding-block: 0 var(--space-2);
+  padding-inline: var(--pane-header-pad-x);
 
   background: var(--color-surface-2);
 }
@@ -61,9 +62,9 @@ const emit = defineEmits<{
 }
 
 .notebook-toolbar__actions {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 </style>

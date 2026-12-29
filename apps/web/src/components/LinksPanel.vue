@@ -181,22 +181,20 @@ function mentionCount(group: BacklinkGroup): string {
 
 <style>
 .links {
-  display: flex;
+  display: block flex;
   flex: none;
   flex-direction: column;
 
-  /* One height whenever the panel is open: a content-sized panel resized on
-     every extraction and moved the editor while typing. */
-  height: min(40%, 22rem);
-  min-height: 0;
-  border-top: 1px solid var(--color-border);
+  block-size: min(40%, 22rem);
+  min-block-size: 0;
+  border-block-start: 1px solid var(--color-border);
 
   background: var(--color-surface);
 }
 
 .links--rail {
-  height: 100%;
-  border-top: 0;
+  block-size: 100%;
+  border-block-start: 0;
 }
 
 .links--rail .links__body {
@@ -208,18 +206,18 @@ function mentionCount(group: BacklinkGroup): string {
 }
 
 .links__header {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: center;
 
-  min-height: var(--pane-header-height);
+  min-block-size: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
 
   background: var(--color-surface-2);
 }
 
 .links__title {
-  margin-left: var(--space-2);
+  margin-inline-start: var(--space-2);
   font-size: var(--text-lg);
   font-weight: 600;
   color: var(--color-text);
@@ -228,7 +226,7 @@ function mentionCount(group: BacklinkGroup): string {
 .links__context {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
@@ -239,7 +237,7 @@ function mentionCount(group: BacklinkGroup): string {
 .links__counts {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
@@ -250,7 +248,7 @@ function mentionCount(group: BacklinkGroup): string {
 .links__resolving {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
@@ -265,33 +263,34 @@ function mentionCount(group: BacklinkGroup): string {
 }
 
 .links__actions {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-0-5);
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .links__body {
-  overflow-y: auto;
-  display: grid;
+  overflow-block: auto;
+  display: block grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--space-2);
 
-  min-height: 0;
+  min-block-size: 0;
   padding: var(--space-2);
 }
 
 .links__section {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .links__section-title {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: baseline;
   justify-content: space-between;
 
-  margin: 0 0 var(--space-1);
+  margin-block: 0 var(--space-1);
+  margin-inline: 0;
 
   font-size: var(--text-xs);
   font-weight: 600;
@@ -317,18 +316,18 @@ function mentionCount(group: BacklinkGroup): string {
 .links__row {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: flex-start;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-1);
   border: none;
   border-radius: var(--radius-sm);
 
   font-family: inherit;
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -338,27 +337,27 @@ function mentionCount(group: BacklinkGroup): string {
 }
 
 .links__row--mention {
-  padding-left: var(--space-4);
+  padding-inline-start: var(--space-4);
 }
 
 .links__row-icon {
   flex: none;
-  margin-top: 2px;
+  margin-block-start: 2px;
   color: var(--color-text-secondary);
 }
 
 .links__row-body {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .links__row-head {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: baseline;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .links__row-title,
@@ -383,9 +382,9 @@ function mentionCount(group: BacklinkGroup): string {
 
 .links__snippet {
   overflow: hidden;
-  display: block;
+  display: block flow;
 
-  max-width: 100%;
+  max-inline-size: 100%;
 
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
@@ -394,27 +393,30 @@ function mentionCount(group: BacklinkGroup): string {
 }
 
 .links__mark {
-  padding: 0 2px;
+  padding-block: 0;
+  padding-inline: 2px;
   border-radius: var(--radius-sm);
+
   color: var(--color-text);
+
   background: var(--color-accent-soft);
 }
 
 .links__group-head {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: center;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-1);
   border: none;
   border-radius: var(--radius-sm);
 
   font-family: inherit;
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -425,10 +427,7 @@ function mentionCount(group: BacklinkGroup): string {
 
 .links__mentions {
   flex: none;
-
-  margin-right: var(--space-1);
-  margin-left: auto;
-
+  margin-inline: auto var(--space-1);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }

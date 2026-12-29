@@ -174,16 +174,16 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 <style>
 .storage-setup {
   overflow: auto;
-  display: grid;
+  display: block grid;
   flex: 1;
   place-content: center;
 
-  padding: calc(var(--space-4) + var(--safe-top)) calc(var(--space-4) + var(--safe-right))
-    calc(var(--space-4) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
+  padding-block: calc(var(--space-4) + var(--safe-top)) calc(var(--space-4) + var(--safe-bottom));
+  padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
 }
 
 .storage-setup__card {
-  display: grid;
+  display: block grid;
 
   /* A path under an option is one long unbreakable token. An auto track sizes
      to its min-content and pushes the card wider than the viewport, which
@@ -191,7 +191,7 @@ async function run(choice: StorageSetupChoice): Promise<void> {
      card to its width so the path ellipsizes instead. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3-5);
-  width: min(30rem, calc(100vw - var(--space-8) - var(--safe-left) - var(--safe-right)));
+  inline-size: min(30rem, calc(100vi - var(--space-8) - var(--safe-left) - var(--safe-right)));
 }
 
 .storage-setup__title {
@@ -208,7 +208,7 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 }
 
 .storage-setup__options {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
@@ -216,17 +216,17 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 .storage-option {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: flex-start;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
   color: inherit;
-  text-align: left;
+  text-align: start;
 
   background: var(--color-surface);
 }
@@ -247,12 +247,12 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 }
 
 .storage-option__icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-content: center;
 
-  width: var(--control-md);
-  height: var(--control-md);
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
   border-radius: var(--radius-md);
 
   color: var(--color-accent);
@@ -261,10 +261,10 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 }
 
 .storage-option__body {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .storage-option__name {
@@ -274,7 +274,7 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 .storage-option__path {
   overflow: hidden;
 
-  max-width: 100%;
+  max-inline-size: 100%;
 
   font-size: var(--text-sm);
   color: var(--color-text-secondary);

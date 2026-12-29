@@ -496,7 +496,7 @@ function buildWorkspaceIndex(entries: Array<{ title: string; href: string }>): s
     <title>Workspace export</title>
     <style>
       body { margin: 0; padding: 2rem; font-family: system-ui, sans-serif; background: #f3f4f6; color: #1f2328; }
-      ul { margin: 0; padding-left: 1.2rem; }
+      ul { margin: 0; padding-inline-start: 1.2rem; }
       li { margin-bottom: 0.35rem; }
     </style>
   </head>

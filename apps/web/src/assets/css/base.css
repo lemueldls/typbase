@@ -5,11 +5,12 @@
 html,
 body,
 #__nuxt {
-  height: 100%;
+  block-size: 100%;
 }
 
 html {
   background: var(--color-backdrop);
+  transition: background var(--motion-base);
 }
 
 /* Returning visitors paint the boot splash before leaving `/` for `/app`. */
@@ -23,7 +24,7 @@ html[data-app-redirect] .landing {
 }
 
 html[data-app-redirect] .app-redirect-splash {
-  display: block;
+  display: block flow;
 }
 
 :root {
@@ -60,7 +61,7 @@ body::before {
 
 @media (hover: hover) and (pointer: fine) and (width >= 56.001rem) {
   body::before {
-    display: block;
+    display: block flow;
   }
 }
 

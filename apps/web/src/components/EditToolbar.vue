@@ -211,7 +211,7 @@ function run(item: ToolbarItem) {
 
 <style>
 .edit-toolbar {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-0-5);
   align-items: center;
 }
@@ -219,12 +219,12 @@ function run(item: ToolbarItem) {
 .edit-toolbar__button {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   align-items: center;
   justify-content: center;
 
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -245,15 +245,17 @@ function run(item: ToolbarItem) {
 }
 
 .edit-toolbar__separator {
-  width: 1px;
-  height: calc(1.2rem * var(--ui-size));
-  margin: 0 var(--space-1);
+  inline-size: 1px;
+  block-size: calc(1.2rem * var(--ui-size));
+  margin-block: 0;
+  margin-inline: var(--space-1);
+
   background: var(--color-border);
 }
 
 /* Page-link autocomplete: width only. UiCombobox provides the surface, input,
    list, and empty state, so only the picker's width differs from the base. */
 .combobox.edit-toolbar__picker {
-  width: min(280px, calc(100vw - var(--space-8)));
+  inline-size: min(280px, calc(100vi - var(--space-8)));
 }
 </style>

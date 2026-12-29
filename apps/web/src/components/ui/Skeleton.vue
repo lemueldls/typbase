@@ -18,7 +18,7 @@ withDefaults(
 
 <style>
 .ui-skeleton {
-  display: block;
+  display: block flow;
   background: linear-gradient(
     90deg,
     transparent 0%,

@@ -25,22 +25,22 @@ const percent = computed(() =>
 <style>
 .ui-progress {
   overflow: hidden;
-  display: block;
+  display: block flow;
 
-  height: 2px;
+  block-size: 2px;
   border-radius: 2px;
 
   background: var(--color-border);
 }
 
 .ui-progress__indicator {
-  height: 100%;
+  block-size: 100%;
   background: var(--color-accent);
-  transition: width var(--motion-base);
+  transition: inline-size var(--motion-base);
 }
 
 .ui-progress[data-state="indeterminate"] .ui-progress__indicator {
-  width: 35%;
+  inline-size: 35%;
   animation: ui-progress-indeterminate 1.1s ease-in-out infinite;
 }
 
@@ -51,6 +51,20 @@ const percent = computed(() =>
 
   to {
     transform: translateX(300%);
+  }
+}
+
+:dir(rtl) .ui-progress[data-state="indeterminate"] .ui-progress__indicator {
+  animation-name: ui-progress-indeterminate-rtl;
+}
+
+@keyframes ui-progress-indeterminate-rtl {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(-300%);
   }
 }
 </style>

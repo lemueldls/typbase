@@ -263,13 +263,13 @@ async function pruneUnused(): Promise<void> {
 
 <style>
 .assets {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
 }
 
 .assets__toolbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-1-5);
   align-items: center;
 }
@@ -296,7 +296,7 @@ async function pruneUnused(): Promise<void> {
 }
 
 .assets__list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
@@ -309,16 +309,17 @@ async function pruneUnused(): Promise<void> {
 .assets__row {
   cursor: grab;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2-5);
   align-items: center;
 
-  padding: var(--space-1) 0;
-  border-bottom: 1px solid var(--color-border);
+  padding-block: var(--space-1);
+  padding-inline: 0;
+  border-block-end: 1px solid var(--color-border);
 }
 
 .assets__row:last-child {
-  border-bottom: none;
+  border-block-end: none;
 }
 
 .assets__row:active {
@@ -327,13 +328,13 @@ async function pruneUnused(): Promise<void> {
 
 .assets__preview {
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex: none;
   align-items: center;
   justify-content: center;
 
-  width: 3.5rem;
-  height: 2.6rem;
+  inline-size: 3.5rem;
+  block-size: 2.6rem;
   border-radius: var(--radius-sm);
 
   color: var(--color-text-secondary);
@@ -342,18 +343,18 @@ async function pruneUnused(): Promise<void> {
 }
 
 .assets__preview img {
-  max-width: 100%;
-  max-height: 100%;
+  max-inline-size: 100%;
+  max-block-size: 100%;
   object-fit: contain;
 }
 
 .assets__meta {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-0-5);
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .assets__name {
@@ -376,7 +377,7 @@ async function pruneUnused(): Promise<void> {
 }
 
 .assets__actions {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-0-5);
 }

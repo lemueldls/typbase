@@ -214,11 +214,11 @@ function endDrag(event: PointerEvent): void {
 .aux-rail {
   position: relative;
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  height: 100%;
-  min-height: 0;
+  block-size: 100%;
+  min-block-size: 0;
 
   background: var(--color-surface);
 }
@@ -228,15 +228,13 @@ function endDrag(event: PointerEvent): void {
 .aux-rail--floating {
   position: fixed;
   z-index: var(--z-drawer);
-  top: 0;
-  bottom: 0;
+  inset-block: 0;
 
   overflow: hidden;
   overscroll-behavior: contain;
 
-  width: min(92vw, 380px);
-  padding-top: var(--safe-top);
-  padding-bottom: var(--safe-bottom);
+  inline-size: min(92vi, 380px);
+  padding-block: var(--safe-top) var(--safe-bottom);
 
   box-shadow: var(--shadow-3);
 
@@ -244,13 +242,13 @@ function endDrag(event: PointerEvent): void {
 }
 
 .aux-rail--floating.aux-rail--left {
-  left: 0;
+  inset-inline-start: 0;
   transform: translateX(calc(-100% + var(--drawer-swipe-x, 0px)));
   border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
 }
 
 .aux-rail--floating.aux-rail--right {
-  right: 0;
+  inset-inline-end: 0;
   transform: translateX(calc(100% + var(--drawer-swipe-x, 0px)));
   border-radius: var(--radius-lg) 0 0 var(--radius-lg);
 }
@@ -305,24 +303,24 @@ function endDrag(event: PointerEvent): void {
 
   position: absolute;
   z-index: 3;
-  top: 0;
-  left: 50%;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
   transform: translateX(-50%);
 
-  width: 44px;
-  height: 12px;
+  inline-size: 44px;
+  block-size: 12px;
 }
 
 .aux-rail__grip::before {
   content: "";
 
   position: absolute;
-  top: 4px;
-  left: 50%;
+  inset-block-start: 4px;
+  inset-inline-start: 50%;
   transform: translateX(-50%);
 
-  width: 24px;
-  height: 2px;
+  inline-size: 24px;
+  block-size: 2px;
   border-radius: var(--radius-full);
 
   opacity: 0;
@@ -337,13 +335,14 @@ function endDrag(event: PointerEvent): void {
 }
 
 .aux-rail__tabs {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-1);
   align-items: center;
 
-  min-height: var(--control-md);
-  padding: var(--space-1) var(--space-2);
+  min-block-size: var(--control-md);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
 
   background: var(--color-surface-2);
 }
@@ -351,12 +350,13 @@ function endDrag(event: PointerEvent): void {
 .aux-rail__tab {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1-5);
   align-items: center;
 
-  height: var(--control-sm);
-  padding: 0 var(--space-2);
+  block-size: var(--control-sm);
+  padding-block: 0;
+  padding-inline: var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
 
@@ -379,19 +379,19 @@ function endDrag(event: PointerEvent): void {
 }
 
 .aux-rail__move {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .aux-rail__body {
-  display: flex;
+  display: block flex;
   flex: 1;
-  min-width: 0;
-  min-height: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 
 .aux-rail__body > * {
   flex: 1;
-  min-width: 0;
-  min-height: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 </style>

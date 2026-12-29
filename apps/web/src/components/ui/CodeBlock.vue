@@ -36,13 +36,14 @@ const copyLabel = computed(() => (copied.value ? t("common.copied") : props.labe
 
 <style>
 .ui-code-block {
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: center;
 
-  width: 100%;
-  min-height: var(--control-md);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--control-md);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3) var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -52,7 +53,7 @@ const copyLabel = computed(() => (copied.value ? t("common.copied") : props.labe
 .ui-code-block__text {
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-family: var(--font-mono);
   font-size: var(--text-xs);

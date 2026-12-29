@@ -82,10 +82,10 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
 
 <style>
 .icon-picker {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .icon-picker__search-icon {
@@ -93,14 +93,14 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
 }
 
 .icon-picker__grid {
-  overflow-y: auto;
-  display: grid;
+  overflow-block: auto;
+  display: block grid;
   grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
   gap: var(--space-1);
   align-content: start;
   align-items: start;
 
-  height: 14rem;
+  block-size: 14rem;
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -108,13 +108,13 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
 
 .icon-picker--compact .icon-picker__grid,
 .icon-picker--compact .icon-picker__empty {
-  height: 8rem;
+  block-size: 8rem;
 }
 
 .icon-picker__cell {
   cursor: pointer;
 
-  display: grid;
+  display: block grid;
   place-content: center;
 
   aspect-ratio: 1;
@@ -144,13 +144,13 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
 
 /* Search came back empty: same box as the grid so the dialog does not resize. */
 .icon-picker__empty {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
   align-items: center;
   justify-content: center;
 
-  height: 14rem;
+  block-size: 14rem;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);

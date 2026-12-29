@@ -234,13 +234,14 @@ defineExpose({ focus, hasFocus });
 
 <style>
 .page-find {
-  display: flex;
+  display: block flex;
   flex: none;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 
-  padding: 0 var(--space-2) var(--space-2);
+  padding-block: 0 var(--space-2);
+  padding-inline: var(--space-2);
 
   background: var(--color-surface-2);
 
@@ -249,7 +250,7 @@ defineExpose({ focus, hasFocus });
 
 .page-find__input {
   flex: 1 1 22rem;
-  max-width: 34rem;
+  max-inline-size: 34rem;
 }
 
 .page-find__input:has(input[aria-invalid="true"]) {
@@ -257,13 +258,14 @@ defineExpose({ focus, hasFocus });
 }
 
 .page-find__options {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-1);
   align-items: center;
 
-  height: var(--control-md);
-  padding: 0 var(--space-1);
+  block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
@@ -271,8 +273,8 @@ defineExpose({ focus, hasFocus });
 }
 
 .page-find__options .page-find__option {
-  width: calc(var(--control-md) - var(--space-2));
-  height: calc(var(--control-md) - var(--space-2));
+  inline-size: calc(var(--control-md) - var(--space-2));
+  block-size: calc(var(--control-md) - var(--space-2));
   border-radius: var(--radius-xs);
   color: var(--color-text-secondary);
 }
@@ -285,27 +287,27 @@ defineExpose({ focus, hasFocus });
 }
 
 .page-find__nav {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-0-5);
   align-items: center;
 }
 
 .page-find__tools {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-0-5);
   align-items: center;
 
-  margin-left: auto;
-  padding-left: var(--space-1);
-  border-left: 1px solid var(--color-border);
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-1);
+  border-inline-start: 1px solid var(--color-border);
 }
 
 .page-find__count {
   flex: none;
 
-  min-width: 5.5rem;
+  min-inline-size: 5.5rem;
 
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
@@ -326,7 +328,7 @@ defineExpose({ focus, hasFocus });
 }
 
 .page-find__replace {
-  display: flex;
+  display: block flex;
   flex: 1 1 100%;
   gap: var(--space-1-5);
   align-items: center;
@@ -334,14 +336,14 @@ defineExpose({ focus, hasFocus });
 
 .page-find__replace-input {
   flex: 1 1 22rem;
-  max-width: 34rem;
+  max-inline-size: 34rem;
 }
 
 @media (width <= 40rem) {
   .page-find__input {
     flex: 1 1 100%;
     order: 0;
-    max-width: none;
+    max-inline-size: none;
   }
 
   .page-find__options {
@@ -350,9 +352,9 @@ defineExpose({ focus, hasFocus });
 
   .page-find__count {
     order: 2;
-    min-width: 0;
-    margin-right: auto;
-    text-align: left;
+    min-inline-size: 0;
+    margin-inline-end: auto;
+    text-align: start;
   }
 
   .page-find__note {
@@ -365,9 +367,9 @@ defineExpose({ focus, hasFocus });
 
   .page-find__tools {
     order: 5;
-    margin-left: 0;
-    padding-left: 0;
-    border-left: none;
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+    border-inline-start: none;
   }
 
   .page-find__replace {
@@ -376,7 +378,7 @@ defineExpose({ focus, hasFocus });
 
   .page-find__replace-input {
     flex: 1 1 100%;
-    max-width: none;
+    max-inline-size: none;
   }
 }
 </style>

@@ -363,20 +363,20 @@ function applySuggestion(text: string): void {
 
 <style>
 .chat-pane {
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
+  min-inline-size: 0;
+  block-size: 100%;
+  min-block-size: 0;
 }
 
 .chat-pane__toolbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  min-height: var(--pane-header-height);
+  min-block-size: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
 
   background: var(--color-surface-2);
@@ -385,7 +385,7 @@ function applySuggestion(text: string): void {
 .chat-pane__title {
   flex: 1 1 auto;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-xl);
   font-weight: 600;
@@ -395,21 +395,22 @@ function applySuggestion(text: string): void {
 /* With no nav toggle or crumb before it, keep the inset the toolbar gap
    gives when they are present. */
 .chat-pane__toolbar .chat-pane__title:first-child {
-  margin-left: var(--space-2);
+  margin-inline-start: var(--space-2);
 }
 
 .chat-pane__context {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   flex: 0 1 auto;
   gap: var(--space-1);
   align-items: center;
 
-  min-width: 0;
-  max-width: 16rem;
-  margin-left: var(--space-2);
-  padding: var(--space-0-5) var(--space-1-5);
+  min-inline-size: 0;
+  max-inline-size: 16rem;
+  margin-inline-start: var(--space-2);
+  padding-block: var(--space-0-5);
+  padding-inline: var(--space-1-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
@@ -438,19 +439,19 @@ function applySuggestion(text: string): void {
 }
 
 .chat-pane--docked .chat-pane__context {
-  max-width: 10rem;
+  max-inline-size: 10rem;
 }
 
 .chat-pane__actions {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-2);
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .chat-pane__thread-name {
   overflow: hidden;
-  max-width: 16rem;
+  max-inline-size: 16rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -466,12 +467,12 @@ function applySuggestion(text: string): void {
 
 .chat-pane--docked .chat-composer__field {
   flex: 1 1 7rem;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .chat-pane--docked .chat-composer__field--model {
   flex: 1 1 9rem;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .chat-pane--docked .chat-composer__spacer {
@@ -479,23 +480,24 @@ function applySuggestion(text: string): void {
 }
 
 .chat-pane__body {
-  overflow-y: auto;
-  display: flex;
+  overflow-block: auto;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-3);
 
-  min-width: 0;
-  min-height: 0;
-  padding: var(--space-3-5) var(--space-4);
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding-block: var(--space-3-5);
+  padding-inline: var(--space-4);
 }
 
 .chat-pane__empty {
-  display: grid;
+  display: block grid;
   gap: var(--space-2);
   justify-items: center;
 
-  max-width: 100%;
+  max-inline-size: 100%;
   margin: auto;
 
   color: var(--color-text-secondary);
@@ -509,24 +511,25 @@ function applySuggestion(text: string): void {
 }
 
 .chat-pane__empty-hint {
-  max-width: 28rem;
+  max-inline-size: 28rem;
   margin: 0;
   font-size: var(--text-sm);
 }
 
 .chat-pane__suggestions {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
   justify-content: center;
 
-  margin-top: var(--space-2);
+  margin-block-start: var(--space-2);
 }
 
 .chat-pane__suggestion {
   cursor: pointer;
 
-  padding: var(--space-1-5) var(--space-2-5);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
 

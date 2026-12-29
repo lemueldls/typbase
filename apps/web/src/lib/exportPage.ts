@@ -526,7 +526,7 @@ function buildIndex(
     <title>${escapeHtml(title)}</title>
     <style>
       body { margin: 0; padding: 2rem; font-family: system-ui, sans-serif; background: #f3f4f6; color: #1f2328; }
-      ul { margin: 0 0 2rem; padding-left: 1.2rem; }
+      ul { margin: 0 0 2rem; padding-inline-start: 1.2rem; }
       img { display: block; max-width: 100%; margin: 0 auto 1.5rem; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
     </style>
   </head>

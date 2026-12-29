@@ -258,23 +258,24 @@ watch(
 <style>
 /* Wide enough for the tag fields without filling a phone screen. */
 .dialog.publish-dialog {
-  width: min(30rem, calc(100vw - var(--space-8)));
+  inline-size: min(30rem, calc(100vi - var(--space-8)));
 }
 
 .publish__options {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 .publish__scope {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -295,14 +296,14 @@ watch(
 }
 
 .publish__field {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
   font-size: var(--text-sm);
 }
 
 .publish__options-footer {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
@@ -314,11 +315,11 @@ watch(
 
 /* Published state, above the options. */
 .publish__status {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  margin-bottom: var(--space-3);
+  margin-block-end: var(--space-3);
   padding: var(--space-2);
   border-radius: var(--radius-sm);
 
@@ -335,11 +336,12 @@ watch(
 
 /* Failures belong in the dialog, where the message can wrap. */
 .publish__error {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: flex-start;
 
-  margin: var(--space-2) 0 0;
+  margin-block: var(--space-2) 0;
+  margin-inline: 0;
   padding: var(--space-2);
   border-radius: var(--radius-sm);
 
@@ -352,6 +354,6 @@ watch(
 
 .publish__error .ms-icon {
   flex: none;
-  margin-top: 0.1rem;
+  margin-block-start: 0.1rem;
 }
 </style>

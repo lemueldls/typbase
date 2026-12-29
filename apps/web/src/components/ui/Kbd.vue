@@ -16,12 +16,13 @@ withDefaults(
 
 <style>
 .ui-kbd {
-  display: inline-flex;
+  display: inline flex;
   align-items: center;
   justify-content: center;
 
-  min-width: 1.35em;
-  padding: 1px var(--space-1);
+  min-inline-size: 1.35em;
+  padding-block: 1px;
+  padding-inline: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xs);
 

@@ -379,24 +379,25 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 
 <style>
 .dialog.workspace-switcher-dialog {
-  width: min(460px, calc(100vw - var(--space-8)));
+  inline-size: min(460px, calc(100vi - var(--space-8)));
 }
 
 .ws-quick {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
 .ws-quick__section {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
 }
 
 .ws-quick__heading {
   margin: 0;
-  padding: 0 var(--space-1);
+  padding-block: 0;
+  padding-inline: var(--space-1);
 
   font-size: var(--text-xs);
   font-weight: 600;
@@ -406,13 +407,13 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 }
 
 .ws-quick__list {
-  overflow-y: auto;
+  overflow-block: auto;
   overscroll-behavior: contain;
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  max-height: min(45dvh, 22rem);
+  max-block-size: min(45dvb, 22rem);
   margin: 0;
   padding: 0;
 
@@ -420,11 +421,11 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 }
 
 .ws-quick__row {
-  display: flex;
+  display: block flex;
   gap: var(--space-0-5);
   align-items: center;
 
-  padding-right: var(--space-2);
+  padding-inline-end: var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
 }
@@ -442,19 +443,19 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 .ws-quick__open {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex: 1;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
   padding: var(--space-2);
   border: none;
   border-radius: inherit;
 
   font: inherit;
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -492,12 +493,12 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 }
 
 .ws-quick__icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-content: center;
 
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   border-radius: var(--radius-sm);
 
   color: var(--ws-accent, var(--color-accent));
@@ -511,12 +512,12 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 }
 
 .ws-quick__text {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: 1px;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ws-quick__name {
@@ -540,10 +541,10 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 .ws-quick__spinner {
   flex: none;
 
-  width: 1rem;
-  height: 1rem;
+  inline-size: 1rem;
+  block-size: 1rem;
   border: 2px solid currentcolor;
-  border-right-color: transparent;
+  border-inline-end-color: transparent;
   border-radius: 50%;
 
   color: var(--color-accent);
@@ -554,7 +555,8 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 .ws-quick__hint,
 .ws-quick__error {
   margin: 0;
-  padding: 0 var(--space-1);
+  padding-block: 0;
+  padding-inline: var(--space-1);
 
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
@@ -567,7 +569,7 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 
 .ws-quick__create {
   justify-content: flex-start;
-  width: 100%;
+  inline-size: 100%;
   font-weight: 600;
   color: var(--color-accent);
 }

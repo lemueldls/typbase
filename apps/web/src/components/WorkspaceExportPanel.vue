@@ -253,7 +253,7 @@ async function run(): Promise<void> {
 
 <style>
 .workspace-export {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
 }
@@ -265,21 +265,21 @@ async function run(): Promise<void> {
 }
 
 .workspace-export__body {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3);
 }
 
 .workspace-export__toolbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 }
 
 .workspace-export__search {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .workspace-export__search-icon {
@@ -287,7 +287,7 @@ async function run(): Promise<void> {
 }
 
 .workspace-export__filters {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2-5);
   align-items: center;
@@ -300,12 +300,12 @@ async function run(): Promise<void> {
 }
 
 .workspace-export__pages {
-  overflow-y: auto;
-  display: flex;
+  overflow-block: auto;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
 
-  height: min(34vh, 16rem);
+  block-size: min(34vb, 16rem);
   margin: 0;
   padding: var(--space-1);
   border: 1px solid var(--color-border);
@@ -322,8 +322,10 @@ async function run(): Promise<void> {
 
 .workspace-export__pages .ui-checkbox {
   align-items: flex-start;
-  width: 100%;
-  padding: var(--space-1-5) var(--space-2);
+
+  inline-size: 100%;
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
   border-radius: var(--radius-xs);
 }
 
@@ -332,18 +334,18 @@ async function run(): Promise<void> {
 }
 
 .workspace-export__page-title {
-  display: block;
+  display: block flow;
   font-weight: 500;
 }
 
 .workspace-export__page-meta {
-  display: block;
+  display: block flow;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
 
 .workspace-export__empty {
-  display: flex;
+  display: block flex;
   flex: 1;
   align-items: center;
   justify-content: center;
@@ -362,9 +364,9 @@ async function run(): Promise<void> {
 }
 
 .workspace-export__actions {
-  display: flex;
+  display: block flex;
   justify-content: flex-end;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
 }
 </style>

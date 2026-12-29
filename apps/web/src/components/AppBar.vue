@@ -256,12 +256,12 @@ async function openToday(): Promise<void> {
 
 <style>
 .app-bar {
-  display: grid;
+  display: block grid;
   grid-template-columns: 1fr 2fr 1fr;
   gap: var(--space-2);
   align-items: center;
 
-  min-height: var(--app-bar-height);
+  min-block-size: var(--app-bar-height);
 }
 
 /* Showing and hiding collapse the bar's row instead of dropping it in one
@@ -271,10 +271,10 @@ async function openToday(): Promise<void> {
 .app-bar-leave-active {
   overflow: hidden;
   align-content: center;
-  min-height: 0;
+  min-block-size: 0;
   transition:
-    height var(--motion-base),
-    margin-bottom var(--motion-base),
+    block-size var(--motion-base),
+    margin-block-end var(--motion-base),
     opacity var(--motion-fast);
 }
 
@@ -284,23 +284,23 @@ async function openToday(): Promise<void> {
 
 .app-bar-enter-from,
 .app-bar-leave-to {
-  height: 0;
-  margin-bottom: calc(-1 * var(--island-gap));
+  block-size: 0;
+  margin-block-end: calc(-1 * var(--island-gap));
   opacity: 0;
 }
 
 .app-bar-enter-to,
 .app-bar-leave-from {
-  height: var(--app-bar-height);
-  margin-bottom: 0;
+  block-size: var(--app-bar-height);
+  margin-block-end: 0;
   opacity: 1;
 }
 
 .app-bar__side {
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: center;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .app-bar__side--end {
@@ -308,18 +308,18 @@ async function openToday(): Promise<void> {
 }
 
 .app-bar__presence {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   align-items: center;
 }
 
 .app-bar__center {
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: center;
   justify-content: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .app-bar__nav {
@@ -336,22 +336,23 @@ async function openToday(): Promise<void> {
 .app-bar__search {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex: 0 1 var(--app-bar-search-width);
   gap: var(--space-2);
   align-items: center;
 
-  min-width: var(--control-md);
-  height: var(--control-sm);
-  margin-left: var(--space-1);
-  padding: 0 var(--space-0-5) 0 var(--space-2);
+  min-inline-size: var(--control-md);
+  block-size: var(--control-sm);
+  margin-inline-start: var(--space-1);
+  padding-block: 0;
+  padding-inline: var(--space-2) var(--space-0-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
   font-family: inherit;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  text-align: left;
+  text-align: start;
 
   background: var(--color-surface);
 
@@ -377,28 +378,28 @@ async function openToday(): Promise<void> {
 
 .app-bar__search-label {
   overflow: hidden;
-  min-width: 0;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .app-bar__search-hint {
   flex: none;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .app-bar__menu-label {
   overflow: hidden;
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .app-bar__menu-key {
-  margin-left: var(--space-1);
+  margin-inline-start: var(--space-1);
 }
 
 @media (hover: none) and (pointer: coarse) {

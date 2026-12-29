@@ -45,7 +45,7 @@ const iconName = computed(() => props.icon ?? ICONS[props.tone]);
   --notice-bg: var(--color-surface-2);
   --notice-border: var(--color-border);
 
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: flex-start;
@@ -81,17 +81,17 @@ const iconName = computed(() => props.icon ?? ICONS[props.tone]);
 
 .ui-notice__icon {
   flex: none;
-  margin-top: 1px;
+  margin-block-start: 1px;
   color: var(--notice-color);
 }
 
 .ui-notice__body {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-1);
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ui-notice__title {
@@ -100,16 +100,16 @@ const iconName = computed(() => props.icon ?? ICONS[props.tone]);
 }
 
 .ui-notice__content {
-  min-width: 0;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
 .ui-notice__actions {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-2);
   align-items: center;
 
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 </style>

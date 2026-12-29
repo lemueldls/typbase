@@ -49,11 +49,11 @@ function onDrawerOpen(open: boolean) {
   z-index: var(--z-menu);
   inset: 0;
 
-  display: flex;
+  display: block flex;
   align-items: flex-start;
   justify-content: center;
 
-  padding-top: 10dvh;
+  padding-block-start: 10dvb;
 
   background: var(--color-overlay);
 
@@ -63,13 +63,13 @@ function onDrawerOpen(open: boolean) {
 .search-palette__box {
   /* The input and footer stay put. Only the results scroll. */
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  width: min(560px, calc(100vw - var(--space-8)));
+  inline-size: min(560px, calc(100vi - var(--space-8)));
 
   /* One height, so results do not resize the box under the pointer. */
-  height: min(62dvh, 520px);
+  block-size: min(62dvb, 520px);
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -110,21 +110,22 @@ function onDrawerOpen(open: boolean) {
 
   position: fixed;
   z-index: var(--z-dialog);
+  inset-block-end: 0;
   inset-inline: 0;
-  bottom: 0;
   transform: translateY(var(--drawer-swipe-movement-y, 0));
 
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
   /* Same reasoning as the desktop box: a stable height beats resizing under
      the thumb as results stream in. */
-  height: 88dvh;
-  margin-bottom: calc(-1 * var(--bleed));
-  padding: var(--space-1) var(--space-2) calc(var(--safe-bottom) + var(--space-2) + var(--bleed));
+  block-size: 88dvb;
+  margin-block-end: calc(-1 * var(--bleed));
+  padding-block: var(--space-1) calc(var(--safe-bottom) + var(--space-2) + var(--bleed));
+  padding-inline: var(--space-2);
   border: 1px solid var(--color-border);
-  border-bottom: 0;
+  border-block-end: 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 
   background: var(--color-surface);
@@ -147,9 +148,10 @@ function onDrawerOpen(open: boolean) {
 .search-palette__handle {
   flex: none;
 
-  width: 40px;
-  height: 4px;
-  margin: 0 auto var(--space-1-5);
+  inline-size: 40px;
+  block-size: 4px;
+  margin-block: 0 var(--space-1-5);
+  margin-inline: auto;
   border-radius: 2px;
 
   background: var(--color-border-strong);

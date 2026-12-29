@@ -323,24 +323,24 @@ function formatSize(bytes: number): string {
 <style>
 /* Wider than the default dialog so the thumbnail grid breathes. */
 .dialog.asset-dialog {
-  width: min(680px, calc(100vw - var(--space-8)));
+  inline-size: min(680px, calc(100vi - var(--space-8)));
 }
 
 .picker {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2-5);
 }
 
 .picker__toolbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 }
 
 .picker__search {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .picker__upload {
@@ -348,12 +348,12 @@ function formatSize(bytes: number): string {
 }
 
 .picker__grid {
-  overflow-y: auto;
-  display: grid;
+  overflow-block: auto;
+  display: block grid;
   grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   gap: var(--space-2);
 
-  max-height: min(50vh, 22rem);
+  max-block-size: min(50vb, 22rem);
   margin: 0;
   padding: 0;
 
@@ -363,18 +363,18 @@ function formatSize(bytes: number): string {
 .picker__card {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-1-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
   font-family: inherit;
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: var(--color-surface-2);
 }
@@ -391,8 +391,8 @@ function formatSize(bytes: number): string {
 
 .picker__menu {
   position: absolute;
-  top: var(--space-1);
-  right: var(--space-1);
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
 }
 
 /* The trigger sits over the thumbnail. A surface fill keeps it legible. */
@@ -404,11 +404,11 @@ function formatSize(bytes: number): string {
 
 .picker__thumb {
   overflow: hidden;
-  display: flex;
+  display: block flex;
   align-items: center;
   justify-content: center;
 
-  height: 4.2rem;
+  block-size: 4.2rem;
   border-radius: max(0px, calc(var(--radius-md) - var(--space-1-5)));
 
   color: var(--color-text-secondary);
@@ -417,13 +417,13 @@ function formatSize(bytes: number): string {
 }
 
 .picker__thumb img {
-  max-width: 100%;
-  max-height: 100%;
+  max-inline-size: 100%;
+  max-block-size: 100%;
   object-fit: contain;
 }
 
 .picker__meta {
-  display: flex;
+  display: block flex;
   gap: var(--space-1-5);
   justify-content: space-between;
 

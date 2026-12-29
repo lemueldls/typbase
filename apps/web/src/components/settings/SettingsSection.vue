@@ -66,10 +66,12 @@ defineProps<{
 }
 
 .settings-section__header {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--row-pad-y) var(--row-pad-x) 0;
+
+  padding-block: var(--row-pad-y) 0;
+  padding-inline: var(--row-pad-x);
 }
 
 .settings-section__title {
@@ -88,11 +90,11 @@ defineProps<{
 }
 
 .settings-section__rows {
-  display: flex;
+  display: block flex;
   flex-direction: column;
 }
 
 .settings-section__rows > * + * {
-  border-top: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--color-border);
 }
 </style>

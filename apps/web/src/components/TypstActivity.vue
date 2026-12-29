@@ -69,12 +69,13 @@ const title = computed(() => (props.activity.kind !== "package" ? props.activity
 
 <style>
 .typst-activity {
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  width: fit-content;
-  max-width: 100%;
-  padding: var(--space-1) var(--space-2-5);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
 
@@ -86,24 +87,25 @@ const title = computed(() => (props.activity.kind !== "package" ? props.activity
 
 .typst-activity--package {
   gap: var(--space-1-5);
-  padding: var(--space-1-5) var(--space-2-5) var(--space-2);
+  padding-block: var(--space-1-5) var(--space-2);
+  padding-inline: var(--space-2-5);
   border-radius: var(--radius-md);
 }
 
 .typst-activity__row {
-  display: flex;
+  display: block flex;
   gap: var(--space-1-5);
   align-items: center;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .typst-activity__spinner {
   flex: none;
 
-  width: calc(0.8rem * var(--ui-size));
-  height: calc(0.8rem * var(--ui-size));
+  inline-size: calc(0.8rem * var(--ui-size));
+  block-size: calc(0.8rem * var(--ui-size));
   border: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
-  border-top-color: var(--color-accent);
+  border-block-start-color: var(--color-accent);
   border-radius: 50%;
 
   animation: typst-activity-spin 0.7s linear infinite;
@@ -111,7 +113,7 @@ const title = computed(() => (props.activity.kind !== "package" ? props.activity
 
 .typst-activity__text {
   overflow: hidden;
-  min-width: 0;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -119,7 +121,7 @@ const title = computed(() => (props.activity.kind !== "package" ? props.activity
 .typst-activity__percent {
   flex: none;
 
-  min-width: 5ch;
+  min-inline-size: 5ch;
 
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
@@ -127,8 +129,8 @@ const title = computed(() => (props.activity.kind !== "package" ? props.activity
 }
 
 .typst-activity__progress {
-  width: 100%;
-  height: 3px;
+  inline-size: 100%;
+  block-size: 3px;
 }
 
 @keyframes typst-activity-spin {

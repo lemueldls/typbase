@@ -616,41 +616,41 @@ onBeforeUnmount(() => {
 <style>
 .dialog.symbol-docs-dialog {
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex-direction: column;
-  width: min(54rem, calc(100vw - var(--space-8)));
+  inline-size: min(54rem, calc(100vi - var(--space-8)));
 }
 
 .dialog.symbol-docs-dialog .dialog__body {
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex-direction: column;
 }
 
 .symbol-docs {
-  display: flex;
+  display: block flex;
   flex: 1 1 auto;
   flex-direction: column;
 
   /* gap: var(--space-3); */
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .symbol-docs__layout {
-  overflow-y: auto;
+  overflow-block: auto;
   overscroll-behavior: contain;
-  display: flex;
+  display: block flex;
   flex: 1 1 auto;
   gap: var(--space-3);
 
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .symbol-docs__sidebar {
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
 
-  display: flex;
+  display: block flex;
   flex: 0 0 14rem;
   flex-direction: column;
   gap: var(--space-2);
@@ -664,14 +664,15 @@ onBeforeUnmount(() => {
 }
 
 .symbol-docs__search {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-1);
   align-items: center;
 
-  height: var(--control-md);
-  min-height: var(--control-md);
-  padding: 0 var(--space-2);
+  block-size: var(--control-md);
+  min-block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
@@ -688,8 +689,9 @@ onBeforeUnmount(() => {
 .symbol-docs__search-input {
   flex: 1 1 auto;
 
-  min-width: 0;
-  padding: var(--space-1) 0;
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  padding-inline: 0;
   border: 0;
 
   font: inherit;
@@ -705,7 +707,7 @@ onBeforeUnmount(() => {
 }
 
 .symbol-docs__search-status {
-  margin-top: calc(var(--space-1) * -1);
+  margin-block-start: calc(var(--space-1) * -1);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
@@ -713,12 +715,12 @@ onBeforeUnmount(() => {
 .symbol-docs__search-nav {
   cursor: pointer;
 
-  display: grid;
+  display: block grid;
   flex: none;
   place-items: center;
 
-  width: 1.5rem;
-  height: 1.5rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
   padding: 0;
   border: 0;
   border-radius: var(--radius-xs);
@@ -738,7 +740,9 @@ onBeforeUnmount(() => {
 }
 
 .symbol-docs__outline-section .ui-collapsible__trigger {
-  padding: 2px 0;
+  padding-block: 2px;
+  padding-inline: 0;
+
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-text-secondary);
@@ -749,50 +753,52 @@ onBeforeUnmount(() => {
 }
 
 .symbol-docs__outline-label {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
 }
 
 .symbol-docs__outline {
-  display: flex;
+  display: block flex;
   flex-direction: column;
-  padding-top: var(--space-1);
+  padding-block-start: var(--space-1);
 }
 
 .symbol-docs__outline-list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 1px;
 
   margin: 0;
-  padding: 0 0 0 var(--space-2);
-  border-left: 1px solid var(--color-border);
+  padding-block: 0;
+  padding-inline: var(--space-2) 0;
+  border-inline-start: 1px solid var(--color-border);
 
   list-style: none;
 }
 
 .symbol-docs__outline > .symbol-docs__outline-list {
-  overflow-y: auto;
-  max-height: min(40vh, 16rem);
-  padding-right: var(--space-1);
+  overflow-block: auto;
+  max-block-size: min(40vb, 16rem);
+  padding-inline-end: var(--space-1);
 }
 
 .symbol-docs__outline-node {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .symbol-docs__outline-node > .symbol-docs__outline-list {
-  margin-top: 1px;
+  margin-block-start: 1px;
 }
 
 .symbol-docs__outline-item {
   cursor: pointer;
 
-  display: block;
+  display: block flow;
 
-  width: 100%;
-  padding: 2px var(--space-1);
+  inline-size: 100%;
+  padding-block: 2px;
+  padding-inline: var(--space-1);
   border: 0;
   border-radius: var(--radius-xs);
 
@@ -800,7 +806,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-sm);
   line-height: 1.3;
   color: var(--color-text-secondary);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -818,7 +824,8 @@ onBeforeUnmount(() => {
 .symbol-docs__name {
   align-self: flex-start;
 
-  padding: var(--space-1) var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -830,13 +837,13 @@ onBeforeUnmount(() => {
 }
 
 .symbol-docs__body {
-  display: flex;
+  display: block flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-4);
 
-  min-width: 0;
-  padding-right: var(--space-1);
+  min-inline-size: 0;
+  padding-inline-end: var(--space-1);
 }
 
 .symbol-docs__body :where(.symbol-docs-match) {
@@ -852,8 +859,8 @@ onBeforeUnmount(() => {
 }
 
 .symbol-docs__section {
-  scroll-margin-top: var(--space-2);
-  display: flex;
+  scroll-margin-block-start: var(--space-2);
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
@@ -869,46 +876,46 @@ onBeforeUnmount(() => {
 }
 
 .symbol-docs__params {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
   margin: 0;
 }
 
 .symbol-docs__param {
-  scroll-margin-top: var(--space-2);
+  scroll-margin-block-start: var(--space-2);
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  padding-bottom: var(--space-3);
+  padding-block-end: var(--space-3);
 }
 
 .symbol-docs__definitions {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
 .symbol-docs__definition {
-  scroll-margin-top: var(--space-2);
+  scroll-margin-block-start: var(--space-2);
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .symbol-docs__definition:first-child {
-  padding-top: 0;
-  border-top: 0;
+  padding-block-start: 0;
+  border-block-start: 0;
 }
 
 .symbol-docs__definition-head {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: baseline;
@@ -927,7 +934,7 @@ onBeforeUnmount(() => {
 }
 
 .symbol-docs__param-name {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: baseline;
@@ -940,7 +947,8 @@ onBeforeUnmount(() => {
 }
 
 .symbol-docs__tag {
-  padding: 0 var(--space-1);
+  padding-block: 0;
+  padding-inline: var(--space-1);
   border-radius: var(--radius-xs);
 
   font-size: var(--text-xs);
@@ -961,9 +969,9 @@ onBeforeUnmount(() => {
 
 .symbol-docs__actions {
   flex: none;
-  margin-top: 0;
-  padding-top: var(--space-2-5);
-  border-top: 1px solid var(--color-border);
+  margin-block-start: 0;
+  padding-block-start: var(--space-2-5);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .typst-docs-html {
@@ -978,16 +986,18 @@ onBeforeUnmount(() => {
 }
 
 .typst-docs-html :where(p) {
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
 }
 
 .typst-docs-html :where(ul, ol) {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  margin: 0 0 var(--space-3);
-  padding-left: 1.25rem;
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
+  padding-inline-start: 1.25rem;
 }
 
 .typst-docs-html :where(li) {
@@ -995,8 +1005,11 @@ onBeforeUnmount(() => {
 }
 
 .typst-docs-html :where(h1, h2, h3, h4, h5, h6) {
-  scroll-margin-top: var(--space-2);
-  margin: var(--space-4) 0 var(--space-2);
+  scroll-margin-block-start: var(--space-2);
+
+  margin-block: var(--space-4) var(--space-2);
+  margin-inline: 0;
+
   font-weight: 600;
   line-height: var(--leading-tight);
 }
@@ -1027,11 +1040,11 @@ onBeforeUnmount(() => {
 }
 
 .typst-docs-html > :first-child {
-  margin-top: 0;
+  margin-block-start: 0;
 }
 
 .typst-docs-html > :last-child {
-  margin-bottom: 0;
+  margin-block-end: 0;
 }
 
 .typst-docs-html :where(a) {
@@ -1054,7 +1067,8 @@ onBeforeUnmount(() => {
 }
 
 .typst-docs-html :where(:not(pre) > code) {
-  padding: 0.1em 0.35em;
+  padding-block: 0.1em;
+  padding-inline: 0.35em;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xs);
 
@@ -1065,9 +1079,10 @@ onBeforeUnmount(() => {
 }
 
 .typst-docs-html :where(pre) {
-  overflow-x: auto;
+  overflow-inline: auto;
 
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -1086,15 +1101,20 @@ onBeforeUnmount(() => {
 
 .typst-docs-html :where(table) {
   border-collapse: collapse;
-  width: 100%;
-  margin: 0 0 var(--space-3);
+
+  inline-size: 100%;
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
+
   font-size: var(--text-sm);
 }
 
 .typst-docs-html :where(th, td) {
-  padding: var(--space-1) var(--space-3) var(--space-1) 0;
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
+  padding-block: var(--space-1);
+  padding-inline: 0 var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+
+  text-align: start;
   vertical-align: top;
 }
 
@@ -1103,22 +1123,27 @@ onBeforeUnmount(() => {
 }
 
 .typst-docs-html :where(img, svg) {
-  max-width: 100%;
+  max-inline-size: 100%;
 }
 
 .typst-docs-html :where(blockquote) {
-  margin: 0 0 var(--space-3);
-  padding-left: var(--space-3);
-  border-left: 3px solid var(--color-border-strong);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-border-strong);
+
   color: var(--color-text-secondary);
 }
 
 .typst-docs-html .docs-example {
-  margin: 0 0 var(--space-4);
+  margin-block: 0 var(--space-4);
+  margin-inline: 0;
 }
 
 .typst-docs-html .docs-example-title {
-  margin: 0 0 var(--space-1);
+  margin-block: 0 var(--space-1);
+  margin-inline: 0;
+
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--color-text);
@@ -1129,9 +1154,9 @@ onBeforeUnmount(() => {
 }
 
 .typst-docs-html .docs-example-preview {
-  overflow-x: auto;
+  overflow-inline: auto;
 
-  margin-top: var(--space-2);
+  margin-block-start: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -1140,7 +1165,8 @@ onBeforeUnmount(() => {
 }
 
 .typst-docs-html .docs-example-preview__label {
-  margin: 0 0 var(--space-2);
+  margin-block: 0 var(--space-2);
+  margin-inline: 0;
 
   font-size: var(--text-xs);
   font-weight: 600;
@@ -1150,15 +1176,16 @@ onBeforeUnmount(() => {
 }
 
 .typst-docs-html--example :where(h1, h2, h3, h4, h5, h6) {
-  margin: var(--space-2) 0;
+  margin-block: var(--space-2);
+  margin-inline: 0;
 }
 
 .typst-docs-html--example > :first-child {
-  margin-top: 0;
+  margin-block-start: 0;
 }
 
 .typst-docs-html--example > :last-child {
-  margin-bottom: 0;
+  margin-block-end: 0;
 }
 
 @media (width <= 44rem) {
@@ -1170,12 +1197,12 @@ onBeforeUnmount(() => {
   .symbol-docs__sidebar {
     position: static;
     flex: none;
-    width: 100%;
+    inline-size: 100%;
   }
 
   .symbol-docs__outline > .symbol-docs__outline-list {
-    overflow-y: auto;
-    max-height: 8rem;
+    overflow-block: auto;
+    max-block-size: 8rem;
   }
 }
 </style>

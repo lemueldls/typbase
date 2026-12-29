@@ -23,7 +23,7 @@ const open = ref(false);
 
 <style>
 .lichen-section {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
@@ -33,7 +33,7 @@ const open = ref(false);
 }
 
 .lichen-section__hint {
-  max-width: 34rem;
+  max-inline-size: 34rem;
   margin: 0;
 
   font-size: var(--text-sm);

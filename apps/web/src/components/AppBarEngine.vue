@@ -100,7 +100,7 @@ const heapText = computed(() =>
 .app-bar-engine {
   z-index: 65;
 
-  width: min(280px, calc(100vw - var(--space-4)));
+  inline-size: min(280px, calc(100vi - var(--space-4)));
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -115,12 +115,13 @@ const heapText = computed(() =>
 .app-bar-engine__trigger {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
 
-  height: var(--control-sm);
-  padding: 0 var(--space-2);
+  block-size: var(--control-sm);
+  padding-block: 0;
+  padding-inline: var(--space-2);
   border: none;
   border-radius: var(--radius-md);
 
@@ -153,13 +154,13 @@ const heapText = computed(() =>
 }
 
 .app-bar-engine__panel {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 .app-bar-engine__status {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
@@ -175,7 +176,7 @@ const heapText = computed(() =>
 }
 
 .app-bar-engine__facts {
-  display: grid;
+  display: block grid;
   grid-template-columns: auto 1fr;
   gap: var(--space-1) var(--space-2);
 
@@ -190,7 +191,7 @@ const heapText = computed(() =>
 
 .app-bar-engine__facts dd {
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
 }
 
 .app-bar-engine__reason {

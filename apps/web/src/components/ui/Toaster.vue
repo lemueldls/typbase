@@ -64,15 +64,15 @@ function onOpenChange(id: string, open: boolean) {
 .ui-toast {
   --toast-max-height: min(
     20rem,
-    calc(100dvh - var(--space-8) - var(--safe-top) - var(--safe-bottom))
+    calc(100dvb - var(--space-8) - var(--safe-top) - var(--safe-bottom))
   );
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  width: min(22rem, calc(100vw - var(--space-8)));
-  max-height: var(--toast-max-height);
+  inline-size: min(22rem, calc(100vi - var(--space-8)));
+  max-block-size: var(--toast-max-height);
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -109,15 +109,15 @@ function onOpenChange(id: string, open: boolean) {
 }
 
 .ui-toast__body {
-  overflow-y: auto;
+  overflow-block: auto;
   overscroll-behavior: contain;
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-1);
 
-  min-width: 0;
-  max-height: calc(var(--toast-max-height) - 2 * var(--space-3) - 2px);
+  min-inline-size: 0;
+  max-block-size: calc(var(--toast-max-height) - 2 * var(--space-3) - 2px);
 
   overflow-wrap: anywhere;
 }
@@ -133,45 +133,45 @@ function onOpenChange(id: string, open: boolean) {
 }
 
 .ui-toast__progress {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .ui-progress.ui-toast__bar {
   flex: 1;
-  height: 3px;
+  block-size: 3px;
 }
 
 .ui-toast__percent {
   flex: none;
 
-  min-width: 3ch;
+  min-inline-size: 3ch;
 
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
-  text-align: right;
+  text-align: end;
 }
 
 .ui-toast__actions {
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .ui-toast__close {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   align-items: center;
   align-self: flex-start;
   justify-content: center;
 
-  width: var(--control-xs);
-  height: var(--control-xs);
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -189,10 +189,10 @@ function onOpenChange(id: string, open: boolean) {
 .ui-toast__viewport {
   position: fixed;
   z-index: var(--z-toast);
-  right: calc(var(--space-4) + var(--safe-right));
-  bottom: calc(var(--space-4) + var(--safe-bottom));
+  inset-block-end: calc(var(--space-4) + var(--safe-bottom));
+  inset-inline-end: calc(var(--space-4) + var(--safe-right));
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 

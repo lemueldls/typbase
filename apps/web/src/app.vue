@@ -5,6 +5,9 @@ import { requestSave } from "~/lib/saveRequest";
 
 const noHover = useCoarsePointer();
 
+const textDirection = useTextDirection();
+const dir = computed(() => (textDirection.value === "rtl" ? "rtl" : "ltr"));
+
 function onKeydown(event: KeyboardEvent): void {
   if (!matchesShortcut(event, "save")) return;
 
@@ -33,16 +36,18 @@ useEventListener("keydown", onKeydown, { capture: true });
 
 <template>
   <NuxtRouteAnnouncer />
-  <TooltipProvider
-    :delay-duration="500"
-    :skip-delay-duration="300"
-    :disabled="noHover"
-    ignore-non-keyboard-focus
-  >
-    <NuxtLayout>
-      <NuxtPage />
-    </NuxtLayout>
-    <ConfirmDialogHost />
-    <UiToaster />
-  </TooltipProvider>
+  <ConfigProvider :dir="dir">
+    <TooltipProvider
+      :delay-duration="500"
+      :skip-delay-duration="300"
+      :disabled="noHover"
+      ignore-non-keyboard-focus
+    >
+      <NuxtLayout>
+        <NuxtPage />
+      </NuxtLayout>
+      <ConfirmDialogHost />
+      <UiToaster />
+    </TooltipProvider>
+  </ConfigProvider>
 </template>

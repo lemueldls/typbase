@@ -39,18 +39,18 @@ const emit = defineEmits<{ (e: "select"): void }>();
 .ui-option-card {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2-5);
   align-items: flex-start;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
 
   background: var(--color-surface);
 
@@ -80,12 +80,12 @@ const emit = defineEmits<{ (e: "select"): void }>();
 }
 
 .ui-option-card__icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-items: center;
 
-  width: var(--control-md);
-  height: var(--control-md);
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
   border-radius: var(--radius-sm);
 
   color: var(--color-text-secondary);
@@ -99,12 +99,12 @@ const emit = defineEmits<{ (e: "select"): void }>();
 }
 
 .ui-option-card__copy {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: 2px;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ui-option-card__label {
@@ -121,7 +121,7 @@ const emit = defineEmits<{ (e: "select"): void }>();
 
 .ui-option-card__check {
   flex: none;
-  margin-top: 2px;
+  margin-block-start: 2px;
   color: var(--color-accent);
 }
 </style>

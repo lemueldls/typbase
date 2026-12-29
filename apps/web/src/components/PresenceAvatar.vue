@@ -46,13 +46,13 @@ const showImage = computed(() => Boolean(props.avatar) && !failed.value);
   --presence-avatar-size: 1.25rem;
 
   overflow: hidden;
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   align-items: center;
   justify-content: center;
 
-  width: var(--presence-avatar-size);
-  height: var(--presence-avatar-size);
+  inline-size: var(--presence-avatar-size);
+  block-size: var(--presence-avatar-size);
   border-radius: 50%;
 
   font-family: var(--font-mono);
@@ -79,9 +79,9 @@ const showImage = computed(() => Boolean(props.avatar) && !failed.value);
 }
 
 .presence-avatar__image {
-  display: block;
-  width: 100%;
-  height: 100%;
+  display: block flow;
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: cover;
 }
 

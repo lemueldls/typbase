@@ -233,23 +233,24 @@ definePageMeta({ ssr: false });
 
 <style>
 .profile {
-  max-width: 780px;
-  margin: 0 auto;
-  padding: calc(var(--space-4) + var(--safe-top)) calc(var(--space-4) + var(--safe-right))
-    calc(var(--space-12) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
+  max-inline-size: 780px;
+  margin-block: 0;
+  margin-inline: auto;
+  padding-block: calc(var(--space-4) + var(--safe-top)) calc(var(--space-12) + var(--safe-bottom));
+  padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
 }
 
 .profile__topbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  margin-bottom: var(--space-3);
+  margin-block-end: var(--space-3);
 }
 
 .profile__brand {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
 
@@ -271,17 +272,17 @@ definePageMeta({ ssr: false });
 }
 
 .profile__banner {
-  display: block;
+  display: block flow;
 
-  width: 100%;
-  height: 132px;
+  inline-size: 100%;
+  block-size: 132px;
 
   object-fit: cover;
   background: var(--color-surface-2);
 }
 
 .profile__body {
-  display: flex;
+  display: block flex;
   gap: var(--space-4);
   align-items: flex-start;
   padding: var(--space-5);
@@ -290,8 +291,8 @@ definePageMeta({ ssr: false });
 .profile__avatar {
   flex: none;
 
-  width: 88px;
-  height: 88px;
+  inline-size: 88px;
+  block-size: 88px;
   border-radius: 50%;
 
   object-fit: cover;
@@ -303,10 +304,10 @@ definePageMeta({ ssr: false });
 }
 
 .profile__identity {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .profile__identity h1 {
@@ -330,8 +331,9 @@ definePageMeta({ ssr: false });
 }
 
 .profile__bio {
-  max-width: 42rem;
-  margin: var(--space-1) 0 0;
+  max-inline-size: 42rem;
+  margin-block: var(--space-1) 0;
+  margin-inline: 0;
 
   font-size: var(--text-md);
   line-height: var(--leading-normal);
@@ -340,12 +342,12 @@ definePageMeta({ ssr: false });
 }
 
 .profile__actions {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
 
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .profile__link {
@@ -364,31 +366,35 @@ definePageMeta({ ssr: false });
 }
 
 .profile__status {
-  margin: var(--space-6) 0 0;
+  margin-block: var(--space-6) 0;
+  margin-inline: 0;
+
   font-size: var(--text-md);
   color: var(--color-text-secondary);
   text-align: center;
 }
 
 .profile__error {
-  margin: var(--space-6) 0 0;
+  margin-block: var(--space-6) 0;
+  margin-inline: 0;
   color: var(--color-danger);
   text-align: center;
 }
 
 .profile__sites,
 .profile__posts {
-  margin-top: var(--space-6);
+  margin-block-start: var(--space-6);
 }
 
 .profile__section-title {
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
   font-size: var(--text-xl);
   font-weight: 600;
 }
 
 .profile__site-list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
@@ -399,7 +405,7 @@ definePageMeta({ ssr: false });
 }
 
 .profile__site-link {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: flex-start;
 
@@ -418,12 +424,12 @@ definePageMeta({ ssr: false });
 }
 
 .profile__site-icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-content: center;
 
-  width: var(--control-md);
-  height: var(--control-md);
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
   border-radius: var(--radius-sm);
 
   color: var(--color-accent);
@@ -432,12 +438,12 @@ definePageMeta({ ssr: false });
 }
 
 .profile__site-copy {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: 2px;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .profile__site-name {
@@ -452,7 +458,7 @@ definePageMeta({ ssr: false });
 }
 
 .profile__site-description {
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 
   /* color: var(--color-text-secondary); */
   font-size: var(--text-sm);
@@ -467,11 +473,11 @@ definePageMeta({ ssr: false });
 }
 
 .profile__posts {
-  display: block;
+  display: block flow;
 }
 
 .profile__post + .profile__post {
-  margin-top: var(--space-3);
+  margin-block-start: var(--space-3);
 }
 
 .profile__post {
@@ -482,7 +488,7 @@ definePageMeta({ ssr: false });
 }
 
 .profile__post-head {
-  display: flex;
+  display: block flex;
   gap: var(--space-4);
   align-items: baseline;
   justify-content: space-between;
@@ -504,7 +510,7 @@ definePageMeta({ ssr: false });
 }
 
 .profile__meta {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
@@ -515,16 +521,17 @@ definePageMeta({ ssr: false });
 }
 
 .profile__summary {
-  margin: var(--space-1-5) 0;
+  margin-block: var(--space-1-5);
+  margin-inline: 0;
   font-size: var(--text-md);
   color: var(--color-text-secondary);
 }
 
 .profile__tags {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
-  margin-bottom: var(--space-2-5);
+  margin-block-end: var(--space-2-5);
 }
 
 .profile__tag {
@@ -534,16 +541,16 @@ definePageMeta({ ssr: false });
 
 .profile__post-read {
   align-self: flex-start;
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 @media (width <= 48rem) {
   .profile {
-    padding-top: calc(var(--space-3) + var(--safe-top));
+    padding-block-start: calc(var(--space-3) + var(--safe-top));
   }
 
   .profile__banner {
-    height: 104px;
+    block-size: 104px;
   }
 
   .profile__body {
@@ -553,8 +560,8 @@ definePageMeta({ ssr: false });
   }
 
   .profile__avatar {
-    width: 64px;
-    height: 64px;
+    inline-size: 64px;
+    block-size: 64px;
   }
 
   .profile__identity h1 {

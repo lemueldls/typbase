@@ -73,23 +73,23 @@ function update<K extends keyof ExportOptions>(key: K, value: ExportOptions[K]):
 
 <style>
 .export-rendering {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .export-fields {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: var(--space-3);
   align-items: start;
 }
 
 .export-field {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .export-field__label {
@@ -99,11 +99,11 @@ function update<K extends keyof ExportOptions>(key: K, value: ExportOptions[K]):
 }
 
 .export-field .ui-select__trigger {
-  width: 100%;
+  inline-size: 100%;
 }
 
 .export-toggles {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: var(--space-2-5);
   align-items: stretch;

@@ -185,14 +185,14 @@ onBeforeUnmount(() => {
 .studio-editor {
   overflow: hidden;
 
-  height: 100%;
-  min-height: 0;
+  block-size: 100%;
+  min-block-size: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
 .studio-editor .cm-editor {
-  height: 100%;
+  block-size: 100%;
 }
 
 .studio-editor .cm-scroller {

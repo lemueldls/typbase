@@ -57,19 +57,20 @@ function onRowClick(event: MouseEvent) {
 .settings-row {
   scroll-margin-block: var(--space-4);
 
-  display: grid;
+  display: block grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
   gap: var(--space-4);
   align-items: center;
 
-  padding: var(--row-pad-y) var(--row-pad-x);
+  padding-block: var(--row-pad-y);
+  padding-inline: var(--row-pad-x);
 }
 
 .settings-row__text {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .settings-row:focus {
@@ -100,16 +101,16 @@ function onRowClick(event: MouseEvent) {
 }
 
 .settings-row__control {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: flex-end;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .settings-row__control .ui-select__trigger {
-  width: 100%;
+  inline-size: 100%;
 }
 
 .settings-row--stacked {

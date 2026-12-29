@@ -32,7 +32,8 @@ withDefaults(
 .ui-tooltip {
   z-index: var(--z-tooltip);
 
-  padding: var(--space-1) var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 

@@ -827,12 +827,12 @@ defineExpose({ fit: fitView });
 
   overflow: hidden;
 
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
 }
 
 .graph-canvas canvas {
-  display: block;
+  display: block flow;
 }
 </style>

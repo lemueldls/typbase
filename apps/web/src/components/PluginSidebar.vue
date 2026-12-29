@@ -188,13 +188,13 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
 
 <style>
 .plugin-sidebar {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
 }
 
 .plugin-sidebar__body {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
 }
@@ -202,15 +202,16 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
 .plugin-sidebar__header {
   position: sticky;
   z-index: 1;
-  top: 0;
+  inset-block-start: 0;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  margin-bottom: calc(-1 * var(--space-1-5));
-  padding: var(--space-2) 0 var(--space-1-5) var(--space-2);
+  margin-block-end: calc(-1 * var(--space-1-5));
+  padding-block: var(--space-2) var(--space-1-5);
+  padding-inline: var(--space-2) 0;
 
   font-size: var(--text-md);
   font-weight: 600;
@@ -226,7 +227,7 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
 @media (width >= 48.0625rem) {
   .plugin-sidebar {
     flex: 1 1 auto;
-    min-height: 0;
+    min-block-size: 0;
   }
 
   .plugin-sidebar__header {
@@ -235,14 +236,14 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
   }
 
   .plugin-sidebar__body {
-    overflow-y: auto;
+    overflow-block: auto;
     flex: 1 1 auto;
-    min-height: 0;
+    min-block-size: 0;
   }
 }
 
 .plugin-sidebar__widget {
-  margin-bottom: var(--space-1);
+  margin-block-end: var(--space-1);
 }
 
 .plugin-sidebar__list {
@@ -252,11 +253,11 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
 }
 
 .plugin-sidebar__item {
-  display: flex;
+  display: block flex;
   gap: var(--space-0-5);
   align-items: center;
 
-  padding-right: var(--space-1-5);
+  padding-inline-end: var(--space-1-5);
   border-radius: var(--radius-sm);
 
   transition: background var(--motion-fast);
@@ -297,13 +298,13 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
 .plugin-sidebar__row {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex: 1;
   gap: var(--space-2);
   align-items: center;
 
-  width: 100%;
-  min-width: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
   padding: var(--space-2);
   border: none;
   border-radius: var(--radius-sm);
@@ -311,7 +312,7 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -323,32 +324,32 @@ async function removeInstance(instance: PluginInstance): Promise<void> {
 
 .plugin-sidebar__label {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .plugin-sidebar__problem {
   flex: none;
 
-  width: 6px;
-  height: 6px;
+  inline-size: 6px;
+  block-size: 6px;
   border-radius: var(--radius-full);
 
   background: var(--color-danger);
 }
 
 .dialog.plugin-sidebar__dialog {
-  overflow-y: auto;
-  width: min(44rem, 92vw);
-  max-height: 82dvh;
+  overflow-block: auto;
+  inline-size: min(44rem, 92vi);
+  max-block-size: 82dvb;
 }
 
 .plugin-sidebar__rename {
-  display: grid;
+  display: block grid;
   gap: var(--space-3);
 }
 
 .plugin-sidebar__rename-actions {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   justify-content: flex-end;
 }

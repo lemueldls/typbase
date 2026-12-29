@@ -188,15 +188,16 @@ async function submit(): Promise<void> {
 
 <style>
 .page-details-dialog {
-  width: min(32rem, calc(100vw - var(--space-8)));
+  inline-size: min(32rem, calc(100vi - var(--space-8)));
 }
 
 .page-details-dialog__textarea {
-  resize: vertical;
+  resize: block;
 
-  width: 100%;
-  min-height: 4.5rem;
-  padding: var(--space-2) var(--space-3);
+  inline-size: 100%;
+  min-block-size: 4.5rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -223,9 +224,9 @@ async function submit(): Promise<void> {
 }
 
 .page-details-dialog__cover {
-  width: 100%;
-  max-height: 9rem;
-  margin-top: var(--space-1);
+  inline-size: 100%;
+  max-block-size: 9rem;
+  margin-block-start: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 

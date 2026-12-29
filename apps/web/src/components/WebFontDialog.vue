@@ -340,26 +340,28 @@ async function addSelected(): Promise<void> {
 
 <style>
 .dialog.web-fonts-dialog {
-  width: min(56rem, calc(100vw - var(--space-8)));
+  inline-size: min(56rem, calc(100vi - var(--space-8)));
 }
 
 .web-fonts__hint {
-  margin: 0 0 var(--space-3);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .web-fonts__filters {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-0-5);
-  margin-top: var(--space-2);
+  margin-block-start: var(--space-2);
 }
 
 .web-fonts__filter {
   cursor: pointer;
 
-  padding: var(--space-1) var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-full);
 
@@ -381,23 +383,23 @@ async function addSelected(): Promise<void> {
 }
 
 .web-fonts__layout {
-  display: grid;
+  display: block grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: var(--space-3);
 
-  height: min(52vh, 28rem);
-  min-height: 16rem;
-  margin-top: var(--space-3);
+  block-size: min(52vb, 28rem);
+  min-block-size: 16rem;
+  margin-block-start: var(--space-3);
 }
 
 .web-fonts__placeholder {
   overflow: auto;
-  display: grid;
+  display: block grid;
   place-items: center;
 
-  height: min(52vh, 28rem);
-  min-height: 16rem;
-  margin-top: var(--space-3);
+  block-size: min(52vb, 28rem);
+  min-block-size: 16rem;
+  margin-block-start: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -406,9 +408,9 @@ async function addSelected(): Promise<void> {
 .web-fonts__list {
   position: relative;
 
-  overflow-y: auto;
+  overflow-block: auto;
 
-  height: 100%;
+  block-size: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
@@ -421,23 +423,23 @@ async function addSelected(): Promise<void> {
   cursor: pointer;
 
   position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
+  inset-block-start: 0;
+  inset-inline: 0;
 
-  display: flex;
+  display: block flex;
   align-items: center;
 
-  width: 100%;
-  height: 36px;
-  padding: 0 var(--space-2);
+  inline-size: 100%;
+  block-size: 36px;
+  padding-block: 0;
+  padding-inline: var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
 
   font: inherit;
   font-size: var(--text-sm);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -453,12 +455,12 @@ async function addSelected(): Promise<void> {
 
 .web-fonts__detail {
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 
-  min-width: 0;
-  min-height: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
   padding: var(--space-3);
   border-radius: var(--radius-md);
 
@@ -485,20 +487,20 @@ async function addSelected(): Promise<void> {
 }
 
 .web-fonts__properties {
-  overflow-y: auto;
-  display: grid;
+  overflow-block: auto;
+  display: block grid;
   flex: 1;
   gap: var(--space-1);
   align-content: start;
 
-  min-height: 0;
+  min-block-size: 0;
   margin: 0;
 
   font-size: var(--text-xs);
 }
 
 .web-fonts__properties div {
-  display: grid;
+  display: block grid;
   grid-template-columns: 6rem minmax(0, 1fr);
   gap: var(--space-2);
 }
@@ -520,7 +522,8 @@ async function addSelected(): Promise<void> {
 }
 
 .web-fonts__state {
-  padding: var(--space-4) var(--space-2);
+  padding-block: var(--space-4);
+  padding-inline: var(--space-2);
   text-align: center;
 }
 
@@ -536,14 +539,14 @@ async function addSelected(): Promise<void> {
 }
 
 .web-fonts__detail-footer {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
   align-items: flex-end;
 
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .web-fonts__detail-footer .button {
@@ -554,18 +557,18 @@ async function addSelected(): Promise<void> {
   .web-fonts__layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 0.42fr) minmax(0, 0.58fr);
-    height: min(68vh, 36rem);
-    min-height: 0;
+    block-size: min(68vb, 36rem);
+    min-block-size: 0;
   }
 
   .web-fonts__placeholder {
-    height: min(68vh, 36rem);
-    min-height: 0;
+    block-size: min(68vb, 36rem);
+    min-block-size: 0;
   }
 
   .web-fonts__detail-footer .button {
     justify-content: center;
-    width: 100%;
+    inline-size: 100%;
   }
 }
 </style>

@@ -67,26 +67,26 @@ withDefaults(
 
 .ui-checkbox-card__check {
   align-items: flex-start;
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-3);
 }
 
 .ui-checkbox-card__check .ui-checkbox__label {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ui-checkbox-card__content {
-  display: flex;
+  display: block flex;
   gap: var(--space-2-5);
   align-items: flex-start;
 
-  width: 100%;
-  min-width: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .ui-checkbox-card__icon {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   color: var(--color-text-secondary);
 }
@@ -96,12 +96,12 @@ withDefaults(
 }
 
 .ui-checkbox-card__copy {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: 0.15rem;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ui-checkbox-card__title {
@@ -117,12 +117,12 @@ withDefaults(
 }
 
 .ui-checkbox-card__body {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2-5) var(--space-4);
   align-items: center;
 
   padding: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--color-border);
 }
 </style>

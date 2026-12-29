@@ -805,24 +805,25 @@ function onCreated(page: PageMeta) {
 
 <style>
 .sidebar {
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  height: 100%;
-  min-height: 0;
-  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  block-size: 100%;
+  min-block-size: 0;
+  padding-block: var(--safe-top) var(--safe-bottom);
+  padding-inline: var(--safe-left) var(--safe-right);
 
   background: transparent;
 }
 
 /* Matches the page toolbar's min-height so the app chrome lines up. */
 .sidebar__header {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  min-height: var(--pane-header-height);
+  min-block-size: var(--pane-header-height);
   padding: var(--space-2);
 
   background: transparent;
@@ -831,14 +832,15 @@ function onCreated(page: PageMeta) {
 .sidebar__workspace {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   flex: 1;
   gap: var(--space-3);
   align-items: center;
 
-  min-width: 0;
-  height: var(--control-md);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  min-inline-size: 0;
+  block-size: var(--control-md);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1) var(--space-2);
   border: none;
   border-radius: var(--radius-sm);
 
@@ -855,12 +857,12 @@ function onCreated(page: PageMeta) {
 }
 
 .sidebar__icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-content: center;
 
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   border-radius: var(--radius-sm);
 
   color: var(--color-accent);
@@ -877,46 +879,48 @@ function onCreated(page: PageMeta) {
   overflow: hidden;
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-lg);
   font-weight: 650;
-  text-align: left;
+  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sidebar__header-actions {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
 }
 
 .sidebar__sections {
-  overflow-y: auto;
-  display: flex;
+  overflow-block: auto;
+  display: block flex;
   flex: 1;
   flex-direction: column;
 
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .sidebar__section {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
-  padding: 0 var(--space-2) var(--space-2);
+
+  padding-block: 0 var(--space-2);
+  padding-inline: var(--space-2);
 }
 
 /* .sidebar__section:not(:last-child) {
   border-bottom: 1px solid var(--color-border);
 } */
 .sidebar__section {
-  border-top: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .sidebar__section-body {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
 }
@@ -933,39 +937,40 @@ function onCreated(page: PageMeta) {
 
   .sidebar__section {
     overflow: hidden;
-    min-height: 0;
+    min-block-size: 0;
   }
 
   .sidebar__section-body {
-    overflow-y: auto;
+    overflow-block: auto;
     flex: 1 1 auto;
-    min-height: 0;
+    min-block-size: 0;
   }
 
   .sidebar__section--daily,
   .sidebar__section--plugins {
     flex: none;
-    max-height: 40%;
+    max-block-size: 40%;
   }
 
   .sidebar__section--pages {
     flex: 1 1 auto;
-    min-height: 0;
+    min-block-size: 0;
   }
 }
 
 .sidebar__section-title {
   position: sticky;
   z-index: 1;
-  top: 0;
+  inset-block-start: 0;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  margin-bottom: calc(-1 * var(--space-1-5));
-  padding: var(--space-2) 0 var(--space-1-5) var(--space-2);
+  margin-block-end: calc(-1 * var(--space-1-5));
+  padding-block: var(--space-2) var(--space-1-5);
+  padding-inline: var(--space-2) 0;
 
   font-size: var(--text-md);
   font-weight: 600;
@@ -986,20 +991,20 @@ function onCreated(page: PageMeta) {
 }
 
 .sidebar__section-label {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1-5);
   align-items: center;
 }
 
 .sidebar__accent-line {
   flex: none;
-  width: 2px;
-  height: 0.8rem;
+  inline-size: 2px;
+  block-size: 0.8rem;
   border-radius: var(--radius-full);
 }
 
 .sidebar__section-actions {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-2);
   align-items: center;
 }
@@ -1011,15 +1016,15 @@ function onCreated(page: PageMeta) {
 }
 
 .sidebar__day-label {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .sidebar__item {
-  display: flex;
+  display: block flex;
   gap: var(--space-0-5);
   align-items: center;
 
-  padding-right: var(--space-1-5);
+  padding-inline-end: var(--space-1-5);
   border-radius: var(--radius-sm);
 
   transition: background var(--motion-fast);
@@ -1048,21 +1053,22 @@ function onCreated(page: PageMeta) {
 .sidebar__row {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex: 1;
   gap: var(--space-2);
   align-items: center;
 
-  width: 100%;
-  min-width: 0;
-  padding: var(--space-2) var(--space-1-5) var(--space-2) var(--space-2);
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2) var(--space-1-5);
   border: none;
   border-radius: var(--radius-sm);
 
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -1101,12 +1107,12 @@ function onCreated(page: PageMeta) {
 }
 
 .sidebar__row-label {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .sidebar__row-kind {
   flex: none;
-  margin-right: var(--space-1);
+  margin-inline-end: var(--space-1);
 
   /* color: var(--color-text-secondary); */
 }
@@ -1116,25 +1122,26 @@ function onCreated(page: PageMeta) {
 }
 
 .sidebar__row-presence {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .sidebar__row-presence .presence-avatar + .presence-avatar,
 .sidebar__row-presence .presence-avatar + .sidebar__row-presence-more {
-  margin-left: -0.3rem;
+  margin-inline-start: -0.3rem;
 }
 
 .sidebar__row-presence-more {
-  display: inline-flex;
+  display: inline flex;
   align-items: center;
   justify-content: center;
 
-  min-width: 1.125rem;
-  height: 1.125rem;
-  padding: 0 var(--space-0-5);
+  min-inline-size: 1.125rem;
+  block-size: 1.125rem;
+  padding-block: 0;
+  padding-inline: var(--space-0-5);
   border-radius: var(--radius-full);
 
   font-family: var(--font-mono);
@@ -1150,7 +1157,7 @@ function onCreated(page: PageMeta) {
 .sidebar__group-title {
   cursor: grab;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: center;
 
@@ -1200,7 +1207,7 @@ function onCreated(page: PageMeta) {
 
 .sidebar__group-seat {
   flex: none;
-  height: 0;
+  block-size: 0;
 }
 
 .sidebar__empty {
@@ -1210,7 +1217,7 @@ function onCreated(page: PageMeta) {
 }
 
 .sidebar__rename-list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
@@ -1221,7 +1228,7 @@ function onCreated(page: PageMeta) {
 }
 
 .sidebar__rename-item {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 2px;
 

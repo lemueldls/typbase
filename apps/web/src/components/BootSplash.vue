@@ -129,11 +129,11 @@ const errorMessage = computed(() => {
   inset: 0;
 
   overflow: auto;
-  display: grid;
+  display: block grid;
   place-items: center;
 
-  padding: calc(var(--space-6) + var(--safe-top)) calc(var(--space-4) + var(--safe-right))
-    calc(var(--space-6) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
+  padding-block: calc(var(--space-6) + var(--safe-top)) calc(var(--space-6) + var(--safe-bottom));
+  padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
 
   color: var(--color-text);
 
@@ -141,24 +141,24 @@ const errorMessage = computed(() => {
 }
 
 .app__splash-inner {
-  display: grid;
+  display: block grid;
   gap: var(--space-4);
   justify-items: center;
-  width: min(22rem, 100%);
+  inline-size: min(22rem, 100%);
 }
 
 .app__splash-heading {
-  display: grid;
+  display: block grid;
   gap: var(--space-2);
   justify-items: center;
   text-align: center;
 }
 
 .app__splash-title {
-  display: grid;
+  display: block grid;
   align-content: end;
 
-  min-height: calc(var(--text-2xl) * 2 * var(--leading-tight));
+  min-block-size: calc(var(--text-2xl) * 2 * var(--leading-tight));
   margin: 0;
 
   font-size: var(--text-2xl);
@@ -171,8 +171,8 @@ const errorMessage = computed(() => {
 .app__splash-workspace {
   overflow: hidden;
 
-  max-width: 100%;
-  min-height: calc(var(--text-lg) * var(--leading-snug));
+  max-inline-size: 100%;
+  min-block-size: calc(var(--text-lg) * var(--leading-snug));
   margin: 0;
 
   font-size: var(--text-lg);
@@ -184,10 +184,10 @@ const errorMessage = computed(() => {
 }
 
 .app__splash-workspace-skeleton {
-  display: inline-block;
+  display: inline flow-root;
 
-  width: 7rem;
-  height: 0.7em;
+  inline-size: 7rem;
+  block-size: 0.7em;
   border-radius: var(--radius-full);
 
   vertical-align: middle;
@@ -208,9 +208,9 @@ const errorMessage = computed(() => {
 
   overflow: hidden;
 
-  width: 11rem;
-  max-width: 100%;
-  height: 0.25rem;
+  inline-size: 11rem;
+  max-inline-size: 100%;
+  block-size: 0.25rem;
   border-radius: var(--radius-full);
 
   background: var(--color-border);
@@ -222,10 +222,9 @@ const errorMessage = computed(() => {
 
 .app__splash-bar span {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  inset-block: 0;
 
-  width: 40%;
+  inline-size: 40%;
   border-radius: inherit;
 
   background: var(--color-accent);
@@ -235,21 +234,21 @@ const errorMessage = computed(() => {
 
 @keyframes app-splash-slide {
   0% {
-    left: -40%;
+    inset-inline-start: -40%;
   }
 
   100% {
-    left: 100%;
+    inset-inline-start: 100%;
   }
 }
 
 .app__splash-steps {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
-  width: fit-content;
-  max-width: 100%;
+  inline-size: fit-content;
+  max-inline-size: 100%;
   margin: 0;
   padding: 0;
 
@@ -257,7 +256,7 @@ const errorMessage = computed(() => {
 }
 
 .app__splash-step {
-  display: grid;
+  display: block grid;
   grid-template-columns: 1rem minmax(0, 1fr);
   gap: var(--space-2);
   align-items: start;
@@ -284,20 +283,20 @@ const errorMessage = computed(() => {
 }
 
 .app__splash-step-mark {
-  display: grid;
+  display: block grid;
   place-content: center;
 
   box-sizing: border-box;
-  width: 0.875rem;
-  height: 0.875rem;
-  margin-top: 0.125rem;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-block-start: 0.125rem;
   border: 2px solid var(--color-border-strong);
   border-radius: 50%;
 }
 
 .app__splash-step-mark--active {
   border-color: var(--color-accent);
-  border-top-color: transparent;
+  border-block-start-color: transparent;
   animation: app-splash-spin 0.8s linear infinite;
 }
 
@@ -314,8 +313,8 @@ const errorMessage = computed(() => {
 }
 
 .app__splash-step-icon {
-  width: 0.65rem;
-  height: 0.65rem;
+  inline-size: 0.65rem;
+  block-size: 0.65rem;
 }
 
 @keyframes app-splash-spin {
@@ -325,13 +324,13 @@ const errorMessage = computed(() => {
 }
 
 .app__splash-status {
-  display: grid;
+  display: block grid;
   gap: var(--space-2);
   align-content: start;
   justify-items: center;
 
-  width: 100%;
-  min-height: 9.5rem;
+  inline-size: 100%;
+  min-block-size: 9.5rem;
 }
 
 .app__splash-error,
@@ -342,7 +341,7 @@ const errorMessage = computed(() => {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 
-  max-width: 100%;
+  max-inline-size: 100%;
   margin: 0;
 
   font-size: var(--text-sm);
@@ -360,7 +359,7 @@ const errorMessage = computed(() => {
 }
 
 .app__splash-details {
-  width: 100%;
+  inline-size: 100%;
 }
 
 .app__splash-details .ui-collapsible__trigger {
@@ -393,8 +392,9 @@ const errorMessage = computed(() => {
 .app__splash-detail-text {
   overflow: auto;
 
-  max-height: 7rem;
-  margin: var(--space-2) 0 0;
+  max-block-size: 7rem;
+  margin-block: var(--space-2) 0;
+  margin-inline: 0;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -402,14 +402,14 @@ const errorMessage = computed(() => {
   font-family: var(--font-mono);
   line-height: var(--leading-snug);
   color: var(--color-text-secondary);
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
 
   background: var(--color-surface);
 }
 
 .app__splash-actions {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;

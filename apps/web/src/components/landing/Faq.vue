@@ -14,7 +14,10 @@ const open = ref<string>();
       <span class="band-paper-edge" />
     </span>
     <div class="wrap">
-      <BalloonSticker class="pos float" style=" top: 0; right: 3%;width: 140px" />
+      <BalloonSticker
+        class="pos float"
+        style="inset-block-start: 0; inset-inline-end: 3%; inline-size: 140px"
+      />
       <h2>Common questions</h2>
       <UiAccordion v-model:open="open" class="faq">
         <UiAccordionItem value="account">

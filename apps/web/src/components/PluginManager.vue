@@ -309,25 +309,25 @@ function openInstance(instance: PluginInstance) {
 
 <style>
 .plugin-manager {
-  display: grid;
+  display: block grid;
   gap: var(--space-4);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .plugin-manager__group {
-  display: grid;
+  display: block grid;
   gap: var(--space-2);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .plugin-manager__section-head {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .plugin-manager__title {
@@ -347,22 +347,22 @@ function openInstance(instance: PluginInstance) {
 }
 
 .plugin-manager__tools {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .plugin-manager__tools--install {
-  display: grid;
+  display: block grid;
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .plugin-manager__uri {
-  width: 100%;
-  min-width: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .plugin-manager__error {
@@ -373,10 +373,10 @@ function openInstance(instance: PluginInstance) {
 }
 
 .plugin-manager__entry {
-  display: grid;
+  display: block grid;
   gap: var(--space-2);
 
-  min-width: 0;
+  min-inline-size: 0;
   padding: var(--space-2-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -385,36 +385,36 @@ function openInstance(instance: PluginInstance) {
 }
 
 .plugin-manager__entry-head {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .plugin-manager__identity {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .plugin-manager__name {
-  min-width: 0;
+  min-inline-size: 0;
   font-weight: 650;
   overflow-wrap: anywhere;
 }
 
 .plugin-manager__actions {
-  display: inline-flex;
+  display: inline flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
   align-items: center;
 
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .plugin-manager__danger {
@@ -429,23 +429,23 @@ function openInstance(instance: PluginInstance) {
 }
 
 .plugin-manager__chips {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1);
 }
 
 .plugin-manager__instances {
-  display: grid;
+  display: block grid;
   gap: var(--space-1);
 }
 
 .plugin-manager__instance {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -454,21 +454,21 @@ function openInstance(instance: PluginInstance) {
 }
 
 .plugin-manager__instance-name {
-  display: inline-flex;
+  display: inline flex;
   flex: 0 1 auto;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .plugin-manager__instance-icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-items: center;
 
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -480,7 +480,7 @@ function openInstance(instance: PluginInstance) {
 .plugin-manager__instance-title {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-md);
   font-weight: 500;
@@ -489,31 +489,31 @@ function openInstance(instance: PluginInstance) {
 }
 
 .plugin-manager__instance-surfaces {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1);
 }
 
 .plugin-manager__instance-actions {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .plugin-manager__add {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
 }
 
 .plugin-manager__rename {
-  display: grid;
+  display: block grid;
   gap: var(--space-3);
 }
 
 .plugin-manager__rename-actions {
-  display: flex;
+  display: block flex;
   gap: var(--space-1-5);
   justify-content: flex-end;
 }
@@ -524,7 +524,7 @@ function openInstance(instance: PluginInstance) {
   }
 
   .plugin-manager__tools--install .button {
-    width: 100%;
+    inline-size: 100%;
   }
 
   .plugin-manager__entry-head {
@@ -532,11 +532,11 @@ function openInstance(instance: PluginInstance) {
   }
 
   .plugin-manager__actions {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 
   .plugin-manager__instance {
-    display: grid;
+    display: block grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
@@ -555,7 +555,7 @@ function openInstance(instance: PluginInstance) {
     grid-column: 2;
     grid-row: 1;
     justify-self: end;
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 
   .plugin-manager__entry {

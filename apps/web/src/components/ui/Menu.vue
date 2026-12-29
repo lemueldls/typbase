@@ -35,12 +35,12 @@ useBackLayer(open);
 .menu {
   z-index: var(--z-menu);
 
-  overflow-y: auto;
-  display: flex;
+  overflow-block: auto;
+  display: block flex;
   flex-direction: column;
 
-  min-width: 10rem;
-  max-height: calc(100dvh - var(--space-8));
+  min-inline-size: 10rem;
+  max-block-size: calc(100dvb - var(--space-8));
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -65,11 +65,12 @@ useBackLayer(open);
 .menu [data-placeholder] {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
 
   font-size: var(--text-md);
@@ -89,7 +90,7 @@ useBackLayer(open);
 .menu .menu__item {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
@@ -99,7 +100,7 @@ useBackLayer(open);
 
   font-family: inherit;
   font-size: var(--text-md);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -129,8 +130,11 @@ useBackLayer(open);
 
 .menu__separator {
   flex: none;
-  height: 1px;
-  margin: var(--space-0-5) 0;
+
+  block-size: 1px;
+  margin-block: var(--space-0-5);
+  margin-inline: 0;
+
   background: var(--color-border);
 }
 

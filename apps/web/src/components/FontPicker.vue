@@ -91,7 +91,7 @@ function browse(): void {
 
 <style>
 .font-picker {
-  width: 100%;
+  inline-size: 100%;
 }
 
 /* The anchor is `inline-flex`, which shrinks to the label. A picker in a form
@@ -99,15 +99,15 @@ function browse(): void {
    The class cannot go on `UiCombobox` itself: it forwards attrs to its content,
    so it would style the dropdown instead of the trigger. */
 .font-picker .combobox__anchor {
-  display: flex;
-  width: 100%;
+  display: block flex;
+  inline-size: 100%;
 }
 
 .font-picker__trigger {
   gap: var(--space-2);
   justify-content: space-between;
-  width: 100%;
-  text-align: left;
+  inline-size: 100%;
+  text-align: start;
 }
 
 .font-picker__value {
@@ -117,18 +117,18 @@ function browse(): void {
 }
 
 .font-picker__actions {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 2px;
 
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--color-border);
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .font-picker__action {
   cursor: pointer;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
@@ -136,7 +136,7 @@ function browse(): void {
   font: inherit;
   font-size: var(--text-sm);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }

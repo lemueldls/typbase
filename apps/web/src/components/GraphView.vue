@@ -379,17 +379,17 @@ onBeforeUnmount(() => {
 .graph {
   container-name: graph;
   container-type: inline-size;
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  height: 100%;
-  min-height: 0;
+  block-size: 100%;
+  min-block-size: 0;
 
   background: var(--color-surface);
 }
 
 .graph__header {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
@@ -411,15 +411,15 @@ onBeforeUnmount(() => {
 }
 
 .graph__header .graph__title:first-child {
-  margin-left: var(--space-2);
+  margin-inline-start: var(--space-2);
 }
 
 .graph__stats,
 .graph__resolving {
   overflow: hidden;
 
-  min-width: 0;
-  margin-left: var(--space-4);
+  min-inline-size: 0;
+  margin-inline-start: var(--space-4);
 
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
@@ -434,15 +434,16 @@ onBeforeUnmount(() => {
 .graph__context {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   flex: 0 1 auto;
   gap: var(--space-1);
   align-items: center;
 
-  min-width: 0;
-  max-width: 18rem;
-  margin-left: var(--space-3);
-  padding: var(--space-0-5) var(--space-1-5);
+  min-inline-size: 0;
+  max-inline-size: 18rem;
+  margin-inline-start: var(--space-3);
+  padding-block: var(--space-0-5);
+  padding-inline: var(--space-1-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
@@ -466,12 +467,12 @@ onBeforeUnmount(() => {
 }
 
 .graph__actions {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   gap: var(--space-0-5);
   align-items: center;
 
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 /* Phones get one secondary line: the progress text replaces the counts
@@ -483,22 +484,22 @@ onBeforeUnmount(() => {
 }
 
 .graph__toolbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
   /* min-height: var(--pane-header-height); */
   padding: var(--pane-header-pad-x);
-  padding-top: 0;
+  padding-block-start: 0;
 
   background: var(--color-surface-2);
 }
 
 .graph__search {
   flex: 1 1 160px;
-  min-width: 0;
-  max-width: 320px;
+  min-inline-size: 0;
+  max-inline-size: 320px;
 }
 
 /* The local toggle and the filters button are controls, not flexible text.
@@ -520,7 +521,7 @@ onBeforeUnmount(() => {
 
   .graph__search {
     flex-basis: 100%;
-    max-width: none;
+    max-inline-size: none;
   }
 }
 
@@ -529,11 +530,11 @@ onBeforeUnmount(() => {
 .graph__filters {
   z-index: 65;
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
-  min-width: 16rem;
+  min-inline-size: 16rem;
   padding: var(--space-2-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -549,7 +550,7 @@ onBeforeUnmount(() => {
 }
 
 .graph__filter {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
@@ -561,12 +562,12 @@ onBeforeUnmount(() => {
 }
 
 .graph__filter-control {
-  min-width: 9rem;
+  min-inline-size: 9rem;
 }
 
 .graph__filters-count {
-  min-width: 1.05rem;
-  height: 1.05rem;
+  min-inline-size: 1.05rem;
+  block-size: 1.05rem;
   padding: 0;
   line-height: var(--leading-none);
 }
@@ -574,22 +575,24 @@ onBeforeUnmount(() => {
 .graph__body {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .graph__empty {
-  display: grid;
+  display: block grid;
   place-content: center;
 
-  height: 100%;
+  block-size: 100%;
   margin: 0;
 
   color: var(--color-text-secondary);
 }
 
 .graph__hint {
-  padding: var(--space-1) var(--space-2);
-  border-top: 1px solid var(--color-border);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }

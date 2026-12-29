@@ -24,31 +24,31 @@ withDefaults(
 
 <style>
 .ui-switch.ui-switch-card {
-  display: flex;
+  display: block flex;
   gap: var(--space-3);
   align-items: flex-start;
   justify-content: space-between;
 
-  width: 100%;
+  inline-size: 100%;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
-  text-align: left;
+  text-align: start;
 
   background: var(--color-surface);
 }
 
 .ui-switch-card .ui-switch__label {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ui-switch-card__copy {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ui-switch-card__label {
@@ -65,6 +65,6 @@ withDefaults(
 
 .ui-switch-card .ui-switch__track {
   flex: none;
-  margin-top: 1px;
+  margin-block-start: 1px;
 }
 </style>

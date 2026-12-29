@@ -52,18 +52,18 @@ const hasWindow = computed(() =>
 
 <style>
 .plugin-view {
-  display: flex;
+  display: block flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
+  block-size: 100%;
+  min-block-size: 0;
 }
 
 .plugin-view__toolbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  min-height: var(--pane-header-height);
+  min-block-size: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
 
   background: var(--color-surface-2);
@@ -75,21 +75,21 @@ const hasWindow = computed(() =>
 }
 
 .plugin-view__title {
-  min-width: 0;
+  min-inline-size: 0;
   font-size: var(--text-xl);
   font-weight: 600;
 }
 
 .plugin-view__actions {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .plugin-view__body {
   flex: 1;
-  min-height: 0;
+  min-block-size: 0;
   padding: var(--pane-body-pad);
 }
 </style>

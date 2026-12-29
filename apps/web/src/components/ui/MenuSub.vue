@@ -35,7 +35,7 @@ withDefaults(
 <style>
 .menu__sub-label {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .menu__sub-chevron {

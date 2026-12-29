@@ -543,18 +543,19 @@ function statusFor(info: WorkspaceInfo): string {
 
 <style>
 .ws-screen {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
   align-items: stretch;
 
-  width: min(30rem, calc(100vw - var(--space-8) - var(--safe-left) - var(--safe-right)));
-  min-width: 0;
-  margin: 0 auto;
+  inline-size: min(30rem, calc(100vi - var(--space-8) - var(--safe-left) - var(--safe-right)));
+  min-inline-size: 0;
+  margin-block: 0;
+  margin-inline: auto;
 }
 
 .ws-screen__header {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
   text-align: center;
@@ -572,19 +573,20 @@ function statusFor(info: WorkspaceInfo): string {
 }
 
 .ws-screen__group {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ws-screen__group-head {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  padding: 0 var(--space-1);
+  padding-block: 0;
+  padding-inline: var(--space-1);
 }
 
 .ws-screen__section {
@@ -607,14 +609,14 @@ function statusFor(info: WorkspaceInfo): string {
 .ws-screen__list {
   scrollbar-gutter: stable;
 
-  overflow-y: auto;
+  overflow-block: auto;
   overscroll-behavior: contain;
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
 
-  width: 100%;
-  max-height: min(42vh, 22rem);
+  inline-size: 100%;
+  max-block-size: min(42vb, 22rem);
   margin: 0;
   padding: 0;
 
@@ -625,7 +627,7 @@ function statusFor(info: WorkspaceInfo): string {
   overflow: hidden;
   flex: none;
 
-  width: 100%;
+  inline-size: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
@@ -641,17 +643,19 @@ function statusFor(info: WorkspaceInfo): string {
 }
 
 .ws-screen__list > li .ws-row {
-  width: 100%;
+  inline-size: 100%;
   border-radius: 0;
 }
 
 .ws-screen__list .ws-row__open {
-  padding: var(--space-2-5) var(--space-3);
+  padding-block: var(--space-2-5);
+  padding-inline: var(--space-3);
 }
 
 .ws-screen__hint {
   margin: 0;
-  padding: var(--space-4) var(--space-3);
+  padding-block: var(--space-4);
+  padding-inline: var(--space-3);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
 
@@ -664,12 +668,13 @@ function statusFor(info: WorkspaceInfo): string {
 
 .ws-screen__add {
   justify-content: center;
-  width: 100%;
+  inline-size: 100%;
 }
 
 .ws-screen__error {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border: 1px solid color-mix(in srgb, var(--color-danger) 30%, var(--color-border));
   border-radius: var(--radius-sm);
 
@@ -687,14 +692,14 @@ function statusFor(info: WorkspaceInfo): string {
 }
 
 .ws-menu {
-  overflow-y: auto;
+  overflow-block: auto;
   overscroll-behavior: contain;
-  width: min(340px, calc(100vw - var(--space-8)));
-  max-height: min(34rem, calc(100dvh - var(--space-8)));
+  inline-size: min(340px, calc(100vi - var(--space-8)));
+  max-block-size: min(34rem, calc(100dvb - var(--space-8)));
 }
 
 .ws-menu__header {
-  display: flex;
+  display: block flex;
   align-items: center;
   justify-content: space-between;
 
@@ -713,13 +718,16 @@ function statusFor(info: WorkspaceInfo): string {
 
 .ws-menu__separator {
   flex: none;
-  height: 1px;
-  margin: var(--space-0-5) 0;
+
+  block-size: 1px;
+  margin-block: var(--space-0-5);
+  margin-inline: 0;
+
   background: var(--color-border);
 }
 
 .ws-menu__list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
@@ -730,11 +738,11 @@ function statusFor(info: WorkspaceInfo): string {
 }
 
 .ws-menu__add {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  width: 100%;
+  inline-size: 100%;
 
   font-weight: 600;
   color: var(--color-accent);
@@ -742,7 +750,8 @@ function statusFor(info: WorkspaceInfo): string {
 
 .ws-menu__hint {
   margin: 0;
-  padding: var(--space-1-5) var(--space-2-5) var(--space-1-5);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2-5);
 
   font-size: var(--text-xs);
   line-height: var(--leading-tight);

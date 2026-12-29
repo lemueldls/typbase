@@ -50,7 +50,7 @@ const groupName = useId();
 
 <style>
 .ui-tabs {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1);
 
@@ -66,13 +66,14 @@ const groupName = useId();
 
   position: relative;
 
-  display: flex;
+  display: block flex;
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
 
-  min-width: 5.5rem;
-  padding: var(--space-2) var(--space-3);
+  min-inline-size: 5.5rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
 
@@ -113,8 +114,8 @@ const groupName = useId();
 
   position: absolute;
 
-  width: 1px;
-  height: 1px;
+  inline-size: 1px;
+  block-size: 1px;
 
   opacity: 0;
 }

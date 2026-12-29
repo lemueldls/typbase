@@ -13,8 +13,14 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
       <span class="band-paper-edge" />
     </span>
     <div class="wrap">
-      <SunSticker class="pos float only-light" style=" top: 2px; left: 20px;width: 100px" />
-      <MoonSticker class="pos float only-dark" style=" top: 8px; left: 24px;width: 90px" />
+      <SunSticker
+        class="pos float only-light"
+        style="inset-block-start: 2px; inset-inline-start: 20px; inline-size: 100px"
+      />
+      <MoonSticker
+        class="pos float only-dark"
+        style="inset-block-start: 8px; inset-inline-start: 24px; inline-size: 90px"
+      />
 
       <h2>Why Typbase</h2>
       <!-- <p class="ideas-lead">Plain-text notes on your device, with optional sync.</p> -->
@@ -31,7 +37,12 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
           </p>
           <TypstGlyphSticker
             class="pos"
-            style=" top: -36px; right: -8px; rotate: -6deg;width: 80px"
+            style="
+              inset-block-start: -36px;
+              inset-inline-end: -8px;
+              rotate: -6deg;
+              inline-size: 80px;
+            "
           />
         </article>
         <article class="xp">
@@ -46,7 +57,12 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
           </p>
           <ConstellationSticker
             class="pos"
-            style=" top: -36px; right: -8px; rotate: -6deg;width: 80px"
+            style="
+              inset-block-start: -36px;
+              inset-inline-end: -8px;
+              rotate: -6deg;
+              inline-size: 80px;
+            "
           />
         </article>
         <article class="xp">
@@ -63,7 +79,15 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
             Plugins are written in Typst and add sidebar widgets, panes, and windows. They can read
             workspace data and sync like pages.
           </p>
-          <PuzzleSticker class="pos" style=" top: -36px; right: -8px; rotate: 7deg;width: 80px" />
+          <PuzzleSticker
+            class="pos"
+            style="
+              inset-block-start: -36px;
+              inset-inline-end: -8px;
+              rotate: 7deg;
+              inline-size: 80px;
+            "
+          />
         </article>
         <article class="xp">
           <h3>
@@ -75,7 +99,15 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
             Themes change the app palette, fonts, and spacing. For published pages, Typst templates
             design the social cards shown when a page is shared.
           </p>
-          <CardSticker class="pos" style=" top: -36px; right: -8px; rotate: -6deg;width: 80px" />
+          <CardSticker
+            class="pos"
+            style="
+              inset-block-start: -36px;
+              inset-inline-end: -8px;
+              rotate: -6deg;
+              inline-size: 80px;
+            "
+          />
         </article>
       </div>
     </div>

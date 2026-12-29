@@ -108,21 +108,25 @@ const contentAttrs = computed(() => ({
 .dialog {
   position: fixed;
   z-index: var(--z-dialog);
-  top: 50%;
-  left: 50%;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
   transform: translate(-50%, -50%);
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  width: min(420px, calc(100vw - var(--space-8)));
-  max-height: calc(100dvh - var(--space-16) - var(--safe-top) - var(--safe-bottom));
+  inline-size: min(420px, calc(100vi - var(--space-8)));
+  max-block-size: calc(100dvb - var(--space-16) - var(--safe-top) - var(--safe-bottom));
   padding: var(--dialog-pad);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 
   background: var(--color-surface);
   box-shadow: var(--shadow-3);
+}
+
+.dialog:dir(rtl) {
+  transform: translate(50%, -50%);
 }
 
 .dialog-overlay,
@@ -141,10 +145,10 @@ const contentAttrs = computed(() => ({
 
 /* Negative margin + same padding keeps layout while giving outlines a gutter. */
 .dialog__body {
-  overflow-y: auto;
+  overflow-block: auto;
   flex: 1 1 auto;
 
-  min-height: 0;
+  min-block-size: 0;
   margin: calc(var(--space-2) * -1);
   padding: var(--space-2);
 }
@@ -152,16 +156,18 @@ const contentAttrs = computed(() => ({
 @media (width <= 40rem) {
   /* Extra `.dialog` outranks per-dialog widths regardless of chunk order. */
   .dialog.dialog--mobile-fullscreen.dialog {
-    top: 0;
-    left: 0;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     transform: none;
 
-    width: 100%;
-    max-width: none;
-    height: 100dvh;
-    max-height: none;
-    padding: calc(var(--dialog-pad) + var(--safe-top)) calc(var(--dialog-pad) + var(--safe-right))
-      calc(var(--dialog-pad) + var(--safe-bottom)) calc(var(--dialog-pad) + var(--safe-left));
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: 100dvb;
+    max-block-size: none;
+    padding-block: calc(var(--dialog-pad) + var(--safe-top))
+      calc(var(--dialog-pad) + var(--safe-bottom));
+    padding-inline: calc(var(--dialog-pad) + var(--safe-left))
+      calc(var(--dialog-pad) + var(--safe-right));
     border: 0;
     border-radius: 0;
 
@@ -169,32 +175,33 @@ const contentAttrs = computed(() => ({
   }
 
   .dialog.dialog--mobile-fullscreen.dialog .dialog__close {
-    top: calc(var(--space-3) + var(--safe-top));
-    right: calc(var(--space-3) + var(--safe-right));
+    inset-block-start: calc(var(--space-3) + var(--safe-top));
+    inset-inline-end: calc(var(--space-3) + var(--safe-right));
   }
 }
 
 .dialog__title {
-  margin: 0 0 var(--space-4);
+  margin-block: 0 var(--space-4);
+  margin-inline: 0;
   font-size: var(--text-2xl);
 }
 
 .dialog--closable .dialog__title {
-  padding-right: calc(var(--control-sm) + var(--space-3));
+  padding-inline-end: calc(var(--control-sm) + var(--space-3));
 }
 
 .dialog__close {
   cursor: pointer;
 
   position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
 
-  display: grid;
+  display: block grid;
   place-items: center;
 
-  width: var(--control-md);
-  height: var(--control-md);
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
@@ -231,20 +238,22 @@ const contentAttrs = computed(() => ({
 }
 
 .dialog__description {
-  margin: 0 0 var(--space-4);
+  margin-block: 0 var(--space-4);
+  margin-inline: 0;
+
   font-size: var(--text-md);
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
 
 .dialog__form {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .dialog__field {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
@@ -273,9 +282,9 @@ const contentAttrs = computed(() => ({
 }
 
 .dialog__actions {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   justify-content: flex-end;
-  margin-top: var(--space-2);
+  margin-block-start: var(--space-2);
 }
 </style>

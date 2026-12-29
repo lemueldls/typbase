@@ -43,7 +43,7 @@ withDefaults(
 .ui-switch {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-2);
   align-items: center;
 
@@ -77,12 +77,12 @@ withDefaults(
 
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex: none;
   align-items: center;
 
-  width: var(--switch-w);
-  height: var(--switch-h);
+  inline-size: var(--switch-w);
+  block-size: var(--switch-h);
   padding: var(--switch-pad);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-full);
@@ -110,11 +110,11 @@ withDefaults(
 .ui-switch__thumb {
   transform-origin: left center;
 
-  display: grid;
+  display: block grid;
   place-items: center;
 
-  width: var(--switch-thumb);
-  height: var(--switch-thumb);
+  inline-size: var(--switch-thumb);
+  block-size: var(--switch-thumb);
   border-radius: 50%;
 
   background: var(--color-surface);
@@ -127,6 +127,23 @@ withDefaults(
 .ui-switch__track[data-state="checked"] .ui-switch__thumb {
   transform-origin: right center;
   transform: translateX(var(--switch-travel));
+}
+
+:dir(rtl) .ui-switch__thumb {
+  transform-origin: right center;
+}
+
+:dir(rtl) .ui-switch__track[data-state="checked"] .ui-switch__thumb {
+  transform-origin: left center;
+  transform: translateX(calc(-1 * var(--switch-travel)));
+}
+
+:dir(rtl) .ui-switch__track:active .ui-switch__thumb {
+  transform: translateX(0) scaleX(1.18);
+}
+
+:dir(rtl) .ui-switch__track[data-state="checked"]:active .ui-switch__thumb {
+  transform: translateX(calc(-1 * var(--switch-travel))) scaleX(1.18);
 }
 
 /* Pressed: the thumb stretches toward the end it is heading for, the way a

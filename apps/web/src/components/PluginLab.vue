@@ -78,12 +78,12 @@ function formatTime(at: number): string {
 
 <style>
 .lab-plugin {
-  display: grid;
+  display: block grid;
   gap: var(--space-4);
 }
 
 .lab-plugin__group {
-  display: grid;
+  display: block grid;
   gap: var(--space-2);
 }
 
@@ -98,14 +98,14 @@ function formatTime(at: number): string {
 }
 
 .lab-plugin__row {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
   align-items: center;
 }
 
 .lab-plugin__plugins {
-  display: grid;
+  display: block grid;
   gap: var(--space-1);
 
   margin: 0;
@@ -115,7 +115,7 @@ function formatTime(at: number): string {
 }
 
 .lab-plugin__plugin {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   font-size: var(--text-sm);
@@ -142,11 +142,11 @@ function formatTime(at: number): string {
 }
 
 .lab-plugin__logs {
-  overflow-y: auto;
-  display: grid;
+  overflow-block: auto;
+  display: block grid;
   gap: var(--space-1);
 
-  max-height: 16rem;
+  max-block-size: 16rem;
   margin: 0;
   padding: 0;
 
@@ -154,7 +154,7 @@ function formatTime(at: number): string {
 }
 
 .lab-plugin__log {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   font-size: var(--text-sm);
 }
@@ -162,7 +162,7 @@ function formatTime(at: number): string {
 .lab-plugin__log-kind {
   flex: none;
 
-  width: 3.6rem;
+  inline-size: 3.6rem;
 
   font-size: var(--text-2xs);
   font-weight: 700;
@@ -184,7 +184,7 @@ function formatTime(at: number): string {
 }
 
 .lab-plugin__log-message {
-  min-width: 0;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 

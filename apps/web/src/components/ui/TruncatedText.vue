@@ -41,10 +41,10 @@ watch(
 <style>
 .ui-truncated-text {
   overflow: hidden;
-  display: inline-block;
+  display: inline flow-root;
 
-  min-width: 0;
-  max-width: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 
   text-overflow: ellipsis;
   white-space: nowrap;

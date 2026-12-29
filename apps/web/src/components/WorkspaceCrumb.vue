@@ -52,15 +52,16 @@ const workspaceIcon = computed<MaterialSymbol>(() => {
 .workspace-crumb {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   gap: var(--space-1-5);
   align-items: center;
 
-  min-width: 0;
-  max-width: 12rem;
-  height: var(--control-md);
-  padding: 0 var(--space-0-5);
+  min-inline-size: 0;
+  max-inline-size: 12rem;
+  block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--space-0-5);
   border: 0;
   border-radius: var(--radius-sm);
 
@@ -79,12 +80,12 @@ const workspaceIcon = computed<MaterialSymbol>(() => {
 }
 
 .workspace-crumb__icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-content: center;
 
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   border-radius: var(--radius-sm);
 
   color: var(--color-accent);
@@ -95,7 +96,7 @@ const workspaceIcon = computed<MaterialSymbol>(() => {
 .workspace-crumb__name {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-weight: 500;
   color: var(--color-text-secondary);

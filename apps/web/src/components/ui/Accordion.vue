@@ -26,21 +26,21 @@ const open = defineModel<string>();
 
 <style>
 .ui-accordion {
-  display: flex;
+  display: block flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ui-accordion__item {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ui-accordion__header {
-  display: flex;
+  display: block flex;
   gap: var(--space-1-5);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
   margin: 0;
 
   font: inherit;
@@ -49,18 +49,18 @@ const open = defineModel<string>();
 .ui-accordion__trigger {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex: 1;
   gap: var(--space-1-5);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
   padding: 0;
   border: 0;
 
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -82,13 +82,13 @@ const open = defineModel<string>();
 }
 
 .ui-accordion__actions {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-0-5);
 }
 
 .ui-accordion__content {
   overflow: hidden;
-  min-width: 0;
+  min-inline-size: 0;
 }
 </style>

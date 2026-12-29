@@ -587,17 +587,17 @@ async function grantScope(): Promise<void> {
 
 <style>
 .dialog.lichen-dialog {
-  width: min(54rem, calc(100vw - var(--space-8)));
+  inline-size: min(54rem, calc(100vi - var(--space-8)));
 }
 
 .lichen-export {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .lichen-export__body {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3);
@@ -610,17 +610,17 @@ async function grantScope(): Promise<void> {
 }
 
 .lichen-export__grid {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: var(--space-3);
 }
 
 .lichen-export__field {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
@@ -637,14 +637,14 @@ async function grantScope(): Promise<void> {
 }
 
 .lichen-export__toolbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 }
 
 .lichen-export__search {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .lichen-export__count {
@@ -654,8 +654,8 @@ async function grantScope(): Promise<void> {
 
 .lichen-export__pages,
 .lichen-export__plan-pages {
-  overflow-y: auto;
-  display: flex;
+  overflow-block: auto;
+  display: block flex;
   flex-direction: column;
 
   margin: 0;
@@ -670,7 +670,7 @@ async function grantScope(): Promise<void> {
 
 .lichen-export__pages {
   gap: var(--space-0-5);
-  height: min(34vh, 16rem);
+  block-size: min(34vb, 16rem);
 }
 
 .lichen-export__pages > li:not(.lichen-export__empty) {
@@ -678,13 +678,15 @@ async function grantScope(): Promise<void> {
 }
 
 .lichen-export__plan-pages {
-  max-height: min(30vh, 14rem);
+  max-block-size: min(30vb, 14rem);
 }
 
 .lichen-export__pages .ui-checkbox {
   align-items: flex-start;
-  width: 100%;
-  padding: var(--space-1-5) var(--space-2);
+
+  inline-size: 100%;
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
   border-radius: var(--radius-xs);
 }
 
@@ -693,19 +695,19 @@ async function grantScope(): Promise<void> {
 }
 
 .lichen-export__page-title {
-  display: block;
+  display: block flow;
   font-weight: 500;
 }
 
 .lichen-export__page-path {
-  display: block;
+  display: block flow;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
 
 .lichen-export__empty {
-  display: flex;
+  display: block flex;
   flex: 1;
   align-items: center;
   justify-content: center;
@@ -718,46 +720,49 @@ async function grantScope(): Promise<void> {
 }
 
 .lichen-export__summary {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
 }
 
 .lichen-export__warnings {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 2px;
 
   margin: 0;
-  padding: 0 0 0 var(--space-4);
+  padding-block: 0;
+  padding-inline: var(--space-4) 0;
 
   font-size: var(--text-xs);
 }
 
 .lichen-export__plan-pages li {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
-  padding: var(--space-1-5) var(--space-2);
+
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
 }
 
 .lichen-export__plan-pages li + li {
-  border-top: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .lichen-export__plan-head {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .lichen-export__plan-title {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-sm);
   font-weight: 500;
@@ -781,7 +786,7 @@ async function grantScope(): Promise<void> {
 }
 
 .lichen-export__result p + p {
-  margin-top: var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .lichen-export__pending {
@@ -789,7 +794,7 @@ async function grantScope(): Promise<void> {
 }
 
 .lichen-export__progress-box {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
@@ -801,12 +806,12 @@ async function grantScope(): Promise<void> {
 }
 
 .lichen-export__actions {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: flex-end;
 
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
 }
 </style>

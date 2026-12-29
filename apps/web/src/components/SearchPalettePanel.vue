@@ -615,10 +615,10 @@ async function retryIndex() {
 
 <style>
 .search-palette-panel {
-  display: flex;
+  display: block flex;
   flex: 1 1 auto;
   flex-direction: column;
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .search-palette-panel__input {
@@ -630,10 +630,10 @@ async function retryIndex() {
 }
 
 .search-palette-panel__actions {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .search-palette-panel__spinner {
@@ -648,12 +648,13 @@ async function retryIndex() {
 }
 
 .search-palette-panel__indexing {
-  display: flex;
+  display: block flex;
   flex: none;
   flex-direction: column;
   gap: var(--space-1);
 
-  padding: var(--space-1-5) var(--space-2-5) var(--space-1);
+  padding-block: var(--space-1-5) var(--space-1);
+  padding-inline: var(--space-2-5);
 }
 
 .search-palette-panel__indexing-label {
@@ -671,14 +672,16 @@ async function retryIndex() {
 }
 
 .search-palette-panel__error {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  margin: 0 var(--space-2) var(--space-1);
-  padding: var(--space-1-5) var(--space-2);
+  margin-block: 0 var(--space-1);
+  margin-inline: var(--space-2);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
   border: 1px solid color-mix(in srgb, var(--color-danger) 32%, transparent);
   border-radius: var(--radius-sm);
 
@@ -689,19 +692,21 @@ async function retryIndex() {
 }
 
 .search-palette-panel__loose {
-  margin: var(--space-1) var(--space-2-5) 0;
+  margin-block: var(--space-1) 0;
+  margin-inline: var(--space-2-5);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
 
 .search-palette-panel__body {
-  overflow-y: auto;
+  overflow-block: auto;
   flex: 1 1 auto;
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .search-palette-panel__section {
-  margin: var(--space-2-5) var(--space-2-5) var(--space-1);
+  margin-block: var(--space-2-5) var(--space-1);
+  margin-inline: var(--space-2-5);
 
   font-size: var(--text-2xs);
   font-weight: 600;
@@ -726,21 +731,21 @@ async function retryIndex() {
 }
 
 .search-palette-panel__footer {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
 
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
 
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
 
 .search-palette-panel__keys {
-  padding-left: var(--space-3);
+  padding-inline-start: var(--space-3);
   white-space: nowrap;
 }
 
@@ -752,8 +757,9 @@ async function retryIndex() {
 
 .search-palette-panel__mode {
   /* Same control height and rhythm as the footer's icon buttons. */
-  height: var(--control-md);
-  padding: 0 var(--space-2);
+  block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--space-2);
   color: var(--color-text-secondary);
 }
 
@@ -779,12 +785,13 @@ async function retryIndex() {
 }
 
 .search-palette-panel__header {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-2);
   align-items: center;
 
-  padding: var(--space-1) var(--space-1-5);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1-5);
 }
 
 .search-palette-panel__heading {
@@ -794,14 +801,16 @@ async function retryIndex() {
 }
 
 .search-palette-panel__settings {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
-  padding: var(--space-1) var(--space-2-5) var(--space-2);
+
+  padding-block: var(--space-1) var(--space-2);
+  padding-inline: var(--space-2-5);
 }
 
 .search-palette-panel__field {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 }
@@ -812,15 +821,16 @@ async function retryIndex() {
 }
 
 .search-palette-panel__buttons {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
 
 .search-palette-panel__divider {
-  height: 1px;
-  margin: var(--space-1) 0;
+  block-size: 1px;
+  margin-block: var(--space-1);
+  margin-inline: 0;
   background: var(--color-border);
 }
 
@@ -832,14 +842,16 @@ async function retryIndex() {
 }
 
 .search-palette-panel__group {
-  padding-top: var(--space-1);
+  padding-block-start: var(--space-1);
 }
 
 .search-palette-panel__page {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: baseline;
-  padding: var(--space-1-5) var(--space-2-5) var(--space-0-5);
+
+  padding-block: var(--space-1-5) var(--space-0-5);
+  padding-inline: var(--space-2-5);
 }
 
 .search-palette-panel__page-title {
@@ -855,7 +867,7 @@ async function retryIndex() {
 .search-palette-panel__page-path {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-2xs);
   color: var(--color-text-secondary);
@@ -867,7 +879,8 @@ async function retryIndex() {
 
 .search-palette-panel__result {
   cursor: pointer;
-  padding: var(--space-2) var(--space-2-5);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2-5);
   border-radius: max(0px, calc(var(--radius-lg) - var(--space-2)));
 }
 
@@ -876,7 +889,7 @@ async function retryIndex() {
 }
 
 .search-palette-panel__title {
-  display: flex;
+  display: block flex;
   gap: var(--space-4);
   justify-content: space-between;
 
@@ -886,7 +899,7 @@ async function retryIndex() {
 
 .search-palette-panel__name {
   overflow: hidden;
-  min-width: 0;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -894,7 +907,7 @@ async function retryIndex() {
 .search-palette-panel__path {
   overflow: hidden;
 
-  margin-top: var(--space-0-5);
+  margin-block-start: var(--space-0-5);
 
   font-size: var(--text-2xs);
   color: var(--color-text-secondary);
@@ -909,9 +922,12 @@ async function retryIndex() {
 }
 
 .search-palette-panel__match {
-  padding: 0 1px;
+  padding-block: 0;
+  padding-inline: 1px;
   border-radius: var(--radius-xs);
+
   color: inherit;
+
   background: var(--color-warning-soft);
 }
 
@@ -923,7 +939,7 @@ async function retryIndex() {
 
   .search-palette-panel__footer {
     flex-wrap: wrap;
-    padding-bottom: var(--space-1);
+    padding-block-end: var(--space-1);
   }
 
   .search-palette-panel__mode-label {

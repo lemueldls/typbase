@@ -52,21 +52,22 @@ useHead({ link: [{ rel: "canonical", href: pageUrl }] });
 
 <style>
 .privacy {
-  max-width: 680px;
-  margin: 0 auto;
-  padding: calc(var(--space-4) + var(--safe-top)) calc(var(--space-4) + var(--safe-right))
-    calc(var(--space-12) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
+  max-inline-size: 680px;
+  margin-block: 0;
+  margin-inline: auto;
+  padding-block: calc(var(--space-4) + var(--safe-top)) calc(var(--space-12) + var(--safe-bottom));
+  padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
 }
 
 .privacy__topbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
-  margin-bottom: var(--space-5);
+  margin-block-end: var(--space-5);
 }
 
 .privacy__brand {
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
 
@@ -77,7 +78,7 @@ useHead({ link: [{ rel: "canonical", href: pageUrl }] });
 }
 
 .privacy__page {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
 }
@@ -97,13 +98,13 @@ useHead({ link: [{ rel: "canonical", href: pageUrl }] });
 }
 
 .privacy__footer {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
 
   font-size: var(--text-sm);
 }

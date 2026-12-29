@@ -151,20 +151,20 @@ function pick(next: string): void {
 
 <style>
 .language-picker {
-  width: 100%;
+  inline-size: 100%;
 }
 
 /* Same width rule as FontPicker: the anchor shrinks unless the trigger fills it. */
 .language-picker .combobox__anchor {
-  display: flex;
-  width: 100%;
+  display: block flex;
+  inline-size: 100%;
 }
 
 .language-picker__trigger {
   gap: var(--space-2);
   justify-content: space-between;
-  width: 100%;
-  text-align: left;
+  inline-size: 100%;
+  text-align: start;
 }
 
 .language-picker__value {

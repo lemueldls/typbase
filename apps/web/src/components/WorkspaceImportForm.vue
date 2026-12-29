@@ -337,31 +337,32 @@ async function runImport(): Promise<void> {
 
 <style>
 .import-form {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .import-form__sources {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
 .import-form__source {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 .import-form__drop {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2-5);
   align-items: center;
 
-  padding: var(--space-5) var(--space-4);
+  padding-block: var(--space-5);
+  padding-inline: var(--space-4);
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-md);
 
@@ -381,11 +382,11 @@ async function runImport(): Promise<void> {
 }
 
 .import-form__drop-icon {
-  display: grid;
+  display: block grid;
   place-items: center;
 
-  width: 3rem;
-  height: 3rem;
+  inline-size: 3rem;
+  block-size: 3rem;
   border-radius: 50%;
 
   color: var(--color-text-secondary);
@@ -398,10 +399,10 @@ async function runImport(): Promise<void> {
 }
 
 .import-form__drop-copy {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
-  max-width: 24rem;
+  max-inline-size: 24rem;
 }
 
 .import-form__drop-title {
@@ -417,7 +418,7 @@ async function runImport(): Promise<void> {
 }
 
 .import-form__drop-actions {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: center;
@@ -428,29 +429,29 @@ async function runImport(): Promise<void> {
 }
 
 .import-form__url-row {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 }
 
 .import-form__url-row .ui-text-field {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .import-form__summary {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
 }
 
 .import-form__warnings {
-  overflow-y: auto;
-  display: flex;
+  overflow-block: auto;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  max-height: 8rem;
+  max-block-size: 8rem;
   margin: 0;
   padding: 0;
 
@@ -458,7 +459,7 @@ async function runImport(): Promise<void> {
 }
 
 .import-form__warning-file {
-  margin-right: var(--space-1-5);
+  margin-inline-end: var(--space-1-5);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
@@ -469,7 +470,7 @@ async function runImport(): Promise<void> {
 }
 
 .import-form__progress {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
@@ -481,19 +482,19 @@ async function runImport(): Promise<void> {
 }
 
 .import-form__actions {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .import-form__actions-start,
 .import-form__actions-end {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 }

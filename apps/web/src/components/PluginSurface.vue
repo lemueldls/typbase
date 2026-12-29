@@ -129,32 +129,32 @@ onBeforeUnmount(() => {
 .plugin-surface-wrap {
   position: relative;
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
 }
 
 .plugin-surface-wrap--auto {
-  height: auto;
+  block-size: auto;
 }
 
 .plugin-surface {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+  display: block flow;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
 }
 
 .plugin-surface-wrap--auto .plugin-surface {
-  height: auto;
-  min-height: 4rem;
+  block-size: auto;
+  min-block-size: 4rem;
 }
 
 .plugin-surface__error {
-  display: grid;
+  display: block grid;
   gap: var(--space-2);
   justify-items: start;
 
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
   z-index: 1;
   inset: 0;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: center;
@@ -193,10 +193,10 @@ onBeforeUnmount(() => {
 .plugin-surface__spinner {
   flex: none;
 
-  width: calc(0.95rem * var(--ui-size));
-  height: calc(0.95rem * var(--ui-size));
+  inline-size: calc(0.95rem * var(--ui-size));
+  block-size: calc(0.95rem * var(--ui-size));
   border: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
-  border-top-color: var(--color-accent);
+  border-block-start-color: var(--color-accent);
   border-radius: 50%;
 
   animation: plugin-surface-spin 0.7s linear infinite;

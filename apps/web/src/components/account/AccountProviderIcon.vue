@@ -70,7 +70,7 @@ defineProps<{ provider: AccountProviderId }>();
 <style>
 .account-provider-icon {
   flex: none;
-  width: 20px;
-  height: 20px;
+  inline-size: 20px;
+  block-size: 20px;
 }
 </style>

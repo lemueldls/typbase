@@ -35,8 +35,8 @@ withDefaults(
 <style>
 .ms-icon {
   user-select: none;
-  width: 1em;
-  height: 1em;
+  inline-size: 1em;
+  block-size: 1em;
   vertical-align: -0.125em;
 }
 </style>

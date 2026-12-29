@@ -122,21 +122,21 @@ async function run(): Promise<void> {
 
 <style>
 .dialog.export-dialog {
-  width: min(46rem, calc(100vw - var(--space-8)));
+  inline-size: min(46rem, calc(100vi - var(--space-8)));
 }
 
 .export {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
 .export__actions {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   justify-content: flex-end;
 
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
 }
 </style>

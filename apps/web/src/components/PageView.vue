@@ -2917,20 +2917,20 @@ function onModeKeydown(event: KeyboardEvent) {
 .page-view {
   container-name: page-view;
   container-type: inline-size;
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  height: 100%;
-  min-height: 0;
+  block-size: 100%;
+  min-block-size: 0;
 }
 
 .page-view__toolbar {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  min-height: var(--pane-header-height);
+  min-block-size: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
 
   background: var(--color-surface-2);
@@ -2938,7 +2938,7 @@ function onModeKeydown(event: KeyboardEvent) {
 
 .page-view__more {
   position: relative;
-  display: inline-flex;
+  display: inline flex;
 }
 
 .toc-popover-anchor {
@@ -2952,7 +2952,7 @@ function onModeKeydown(event: KeyboardEvent) {
 
   overflow: hidden;
 
-  width: min(22rem, calc(100vw - var(--space-4)));
+  inline-size: min(22rem, calc(100vi - var(--space-4)));
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -2968,25 +2968,25 @@ function onModeKeydown(event: KeyboardEvent) {
 }
 
 .page-view__toolbar-main {
-  display: inline-flex;
+  display: inline flex;
   flex: 1 1 auto;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .page-view__toolbar-main-left {
-  display: inline-flex;
+  display: inline flex;
   flex: 1 1 0;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .page-view__title {
-  min-width: 0;
+  min-inline-size: 0;
   font-size: var(--text-xl);
   font-weight: 600;
 }
@@ -2994,23 +2994,23 @@ function onModeKeydown(event: KeyboardEvent) {
 .page-view__flair {
   flex: none;
 
-  width: 3px;
-  height: 1.35rem;
+  inline-size: 3px;
+  block-size: 1.35rem;
   border-radius: var(--radius-full);
 
   background: var(--page-accent);
 }
 
 .page-view__presence {
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   align-items: center;
-  margin-left: var(--space-1);
+  margin-inline-start: var(--space-1);
 }
 
 /* With no crumb or toggle before it, keep the title's original inset. */
 .page-view__toolbar-main-left .page-view__title:first-child {
-  margin-left: var(--space-2);
+  margin-inline-start: var(--space-2);
 }
 
 .page-view__toolbar .page-view__toggle[aria-pressed="true"] {
@@ -3028,14 +3028,14 @@ function onModeKeydown(event: KeyboardEvent) {
 .page-view__format .page-view__format-collapse {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   align-items: center;
   justify-content: center;
 
-  width: var(--control-sm);
-  height: var(--control-sm);
-  margin-left: auto;
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
+  margin-inline-start: auto;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -3046,13 +3046,14 @@ function onModeKeydown(event: KeyboardEvent) {
 .page-view__format {
   scrollbar-width: none;
 
-  overflow-x: auto;
-  display: flex;
+  overflow-inline: auto;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  width: 100%;
-  padding: 0 var(--space-1) var(--space-1);
+  inline-size: 100%;
+  padding-block: 0 var(--space-1);
+  padding-inline: var(--space-1);
 
   background: var(--color-surface-2);
 
@@ -3069,7 +3070,7 @@ function onModeKeydown(event: KeyboardEvent) {
 
 @container page-view (max-width: 56rem) {
   .page-view__toolbar-main {
-    width: 100%;
+    inline-size: 100%;
   }
 
   .page-view__toolbar-main .page-view__modes {
@@ -3077,17 +3078,17 @@ function onModeKeydown(event: KeyboardEvent) {
   }
 
   .page-view__toolbar-main .page-view__modes-menu {
-    display: inline-flex;
+    display: inline flex;
   }
 }
 
 .page-view__modes {
-  display: flex;
+  display: block flex;
   flex: none;
   gap: var(--space-0-5);
   align-items: center;
 
-  height: var(--control-md);
+  block-size: var(--control-md);
   padding: var(--space-0-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -3098,14 +3099,15 @@ function onModeKeydown(event: KeyboardEvent) {
 .page-view__mode {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1);
   align-items: center;
   justify-content: center;
 
-  min-width: calc(2.1rem * var(--ui-size));
-  height: 100%;
-  padding: 0 var(--space-2);
+  min-inline-size: calc(2.1rem * var(--ui-size));
+  block-size: 100%;
+  padding-block: 0;
+  padding-inline: var(--space-2);
   border: none;
   border-radius: max(0px, calc(var(--radius-md) - 1px - var(--space-0-5)));
 
@@ -3139,20 +3141,20 @@ function onModeKeydown(event: KeyboardEvent) {
 
 .page-view__mode-label {
   flex: none;
-  min-width: calc(4.25rem * var(--ui-size));
+  min-inline-size: calc(4.25rem * var(--ui-size));
   white-space: nowrap;
 }
 
 /* Mobile mode menu: the checked row gets the accent check mark. */
 .page-view__mode-option {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 }
 
 .page-view__mode-check,
 .page-view__menu-check {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--color-accent);
 }
 
@@ -3160,14 +3162,14 @@ function onModeKeydown(event: KeyboardEvent) {
   overflow: hidden;
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .page-view__menu-key {
-  margin-left: var(--space-2);
+  margin-inline-start: var(--space-2);
 }
 
 .page-view__error {
@@ -3176,12 +3178,13 @@ function onModeKeydown(event: KeyboardEvent) {
 }
 
 .page-view__engine {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-4) var(--space-1);
+  border-block-end: 1px solid var(--color-border);
 
   color: var(--color-text);
 
@@ -3190,7 +3193,7 @@ function onModeKeydown(event: KeyboardEvent) {
 
 .page-view__engine-text {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
   font-size: var(--text-sm);
 }
 
@@ -3201,8 +3204,8 @@ function onModeKeydown(event: KeyboardEvent) {
 .page-view__body {
   position: relative;
   flex: 1;
-  min-width: 0;
-  min-height: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 
 .page-view__activity {
@@ -3210,18 +3213,17 @@ function onModeKeydown(event: KeyboardEvent) {
 
   position: absolute;
   z-index: 3;
-  right: var(--space-2);
-  bottom: var(--space-3);
-  left: var(--space-2);
+  inset-block-end: var(--space-3);
+  inset-inline: var(--space-2) var(--space-2);
 
-  display: flex;
+  display: block flex;
   justify-content: center;
 }
 
 .page-view__loading {
   user-select: none;
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
   align-items: center;
@@ -3253,8 +3255,8 @@ function onModeKeydown(event: KeyboardEvent) {
 
   overflow: hidden;
 
-  width: 11rem;
-  height: 0.25rem;
+  inline-size: 11rem;
+  block-size: 0.25rem;
   border-radius: var(--radius-full);
 
   background: var(--color-border);
@@ -3262,10 +3264,9 @@ function onModeKeydown(event: KeyboardEvent) {
 
 .page-view__loading-bar span {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  inset-block: 0;
 
-  width: 40%;
+  inline-size: 40%;
   border-radius: inherit;
 
   background: var(--color-accent);
@@ -3279,18 +3280,18 @@ function onModeKeydown(event: KeyboardEvent) {
 }
 
 .page-view__body--single {
-  display: grid;
+  display: block grid;
   grid-template-columns: 100%;
 }
 
 .page-view__body--split {
-  display: grid;
+  display: block grid;
   grid-template-columns: minmax(0, var(--split-left, 50%)) 6px minmax(0, 1fr);
 }
 
 .page-view__body > * {
-  min-width: 0;
-  min-height: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 
 .page-view__body--split .paged-preview {
@@ -3298,7 +3299,8 @@ function onModeKeydown(event: KeyboardEvent) {
 }
 
 .page-view__body--read .paged-preview {
-  padding: 0 var(--space-6);
+  padding-block: 0;
+  padding-inline: var(--space-6);
   background: var(--color-surface-2);
 }
 
@@ -3319,7 +3321,8 @@ function onModeKeydown(event: KeyboardEvent) {
   }
 
   .page-view__body--read .paged-preview {
-    padding: 0 var(--space-2);
+    padding-block: 0;
+    padding-inline: var(--space-2);
   }
 }
 
@@ -3333,7 +3336,8 @@ function onModeKeydown(event: KeyboardEvent) {
   content: "";
 
   position: absolute;
-  inset: 0 2px;
+  inset-block: 0;
+  inset-inline: 2px;
 
   opacity: 0;
   background: var(--color-border);

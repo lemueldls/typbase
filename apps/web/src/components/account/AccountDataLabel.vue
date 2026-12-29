@@ -101,7 +101,7 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 
 <style>
 .account-label {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-6);
 }
@@ -131,7 +131,7 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 }
 
 .account-label__group {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
@@ -144,7 +144,7 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 }
 
 .account-label__entries {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2-5);
 
@@ -155,7 +155,7 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 }
 
 .account-label__entry {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 
@@ -167,7 +167,7 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 }
 
 .account-label__entry-head {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
@@ -182,18 +182,20 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 }
 
 .account-label__records {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1);
 
-  margin: var(--space-2) 0 0;
+  margin-block: var(--space-2) 0;
+  margin-inline: 0;
   padding: 0;
 
   list-style: none;
 }
 
 .account-label__records li {
-  padding: 1px var(--space-2);
+  padding-block: 1px;
+  padding-inline: var(--space-2);
   border-radius: var(--radius-sm);
 
   font-family: var(--font-mono);
@@ -218,8 +220,10 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 .account-label__technical .ui-collapsible__trigger {
   gap: var(--space-1);
   justify-content: flex-start;
-  width: auto;
-  padding: var(--space-1) 0;
+
+  inline-size: auto;
+  padding-block: var(--space-1);
+  padding-inline: 0;
 }
 
 .account-label__technical .ui-collapsible__trigger:hover {
@@ -229,10 +233,10 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 .account-label__spinner {
   flex: none;
 
-  width: 0.85rem;
-  height: 0.85rem;
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
   border: 1.5px solid currentcolor;
-  border-right-color: transparent;
+  border-inline-end-color: transparent;
   border-radius: 50%;
 
   animation: account-label-spin 0.7s linear infinite;
@@ -251,13 +255,13 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 }
 
 .account-label__removal-label {
-  margin-right: var(--space-1);
+  margin-inline-end: var(--space-1);
   font-weight: 500;
   color: var(--color-text-secondary);
 }
 
 .account-label__checks {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
 
@@ -270,20 +274,20 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 }
 
 .account-label__checks li {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: flex-start;
 }
 
 .account-label__checks .ms-icon {
   flex: none;
-  margin-top: 0.15rem;
+  margin-block-start: 0.15rem;
   color: var(--color-success);
 }
 
 .account-label__note {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .account-label__link {

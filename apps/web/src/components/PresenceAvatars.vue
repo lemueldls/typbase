@@ -131,12 +131,12 @@ function selectPeer(peer: PresenceViewer): void {
 .presence-avatars {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   flex: none;
   gap: 0;
   align-items: center;
 
-  height: var(--control-sm);
+  block-size: var(--control-sm);
   padding: var(--space-1);
   border: none;
   border-radius: var(--radius-full);
@@ -156,22 +156,23 @@ function selectPeer(peer: PresenceViewer): void {
 
 .presence-avatars .presence-avatar + .presence-avatar,
 .presence-avatars .presence-avatar + .presence-avatars__more {
-  margin-left: -0.35rem;
+  margin-inline-start: -0.35rem;
 }
 
 .presence-avatars--compact {
-  height: auto;
+  block-size: auto;
   padding: 0;
 }
 
 .presence-avatars__more {
-  display: inline-flex;
+  display: inline flex;
   align-items: center;
   justify-content: center;
 
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding: 0 var(--space-1);
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  padding-block: 0;
+  padding-inline: var(--space-1);
   border-radius: var(--radius-full);
 
   font-family: var(--font-mono);
@@ -185,8 +186,8 @@ function selectPeer(peer: PresenceViewer): void {
 }
 
 .presence-avatars--compact .presence-avatars__more {
-  min-width: 1.125rem;
-  height: 1.125rem;
+  min-inline-size: 1.125rem;
+  block-size: 1.125rem;
   font-size: 0.5rem;
   box-shadow: 0 0 0 1.5px var(--color-surface);
 }
@@ -194,7 +195,7 @@ function selectPeer(peer: PresenceViewer): void {
 .presence-popover {
   z-index: 65;
 
-  width: min(15rem, calc(100vw - var(--space-4)));
+  inline-size: min(15rem, calc(100vi - var(--space-4)));
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -206,14 +207,16 @@ function selectPeer(peer: PresenceViewer): void {
 }
 
 .presence-popover__heading {
-  padding: var(--space-1) var(--space-1-5) var(--space-2);
+  padding-block: var(--space-1) var(--space-2);
+  padding-inline: var(--space-1-5);
+
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--color-text-secondary);
 }
 
 .presence-popover__list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 2px;
 
@@ -224,19 +227,19 @@ function selectPeer(peer: PresenceViewer): void {
 }
 
 .presence-peer {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  width: 100%;
-  min-width: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
   padding: var(--space-1-5);
   border: none;
   border-radius: var(--radius-sm);
 
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -251,10 +254,10 @@ function selectPeer(peer: PresenceViewer): void {
 }
 
 .presence-peer__copy {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .presence-peer__name {

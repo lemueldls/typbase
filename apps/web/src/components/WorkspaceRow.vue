@@ -99,11 +99,11 @@ const rowStyle = computed(() =>
 
 <style>
 .ws-row {
-  display: flex;
+  display: block flex;
   gap: var(--space-0-5);
   align-items: center;
 
-  padding-right: var(--space-2);
+  padding-inline-end: var(--space-2);
   border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
 
   transition: background var(--motion-fast);
@@ -133,12 +133,12 @@ const rowStyle = computed(() =>
 .ws-row__open {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex: 1;
   gap: var(--space-2);
   align-items: center;
 
-  min-width: 0;
+  min-inline-size: 0;
   padding: var(--space-2);
   border: none;
   border-radius: inherit;
@@ -146,7 +146,7 @@ const rowStyle = computed(() =>
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -157,12 +157,12 @@ const rowStyle = computed(() =>
 }
 
 .ws-row__icon {
-  display: grid;
+  display: block grid;
   flex: none;
   place-content: center;
 
-  width: var(--control-sm);
-  height: var(--control-sm);
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
   border-radius: var(--radius-sm);
 
   color: var(--ws-accent, var(--color-accent));
@@ -175,12 +175,12 @@ const rowStyle = computed(() =>
 }
 
 .ws-row__text {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-0-5);
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ws-row__name {
@@ -220,11 +220,11 @@ const rowStyle = computed(() =>
 .ws-row__spinner {
   flex: none;
 
-  width: calc(0.95rem * var(--ui-size));
-  height: calc(0.95rem * var(--ui-size));
-  margin-left: auto;
+  inline-size: calc(0.95rem * var(--ui-size));
+  block-size: calc(0.95rem * var(--ui-size));
+  margin-inline-start: auto;
   border: 2px solid var(--color-text-secondary);
-  border-top-color: transparent;
+  border-block-start-color: transparent;
   border-radius: 50%;
 
   animation: ws-row-spin 0.7s linear infinite;

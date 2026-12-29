@@ -2174,31 +2174,31 @@ async function renameWorkspace(event: Event) {
 /* Roomy dialog with a section rail instead of a popover. */
 .dialog.settings-dialog {
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  width: min(62rem, calc(100vw - var(--space-8)));
-  height: min(48rem, calc(100dvh - var(--space-16)));
+  inline-size: min(62rem, calc(100vi - var(--space-8)));
+  block-size: min(48rem, calc(100dvb - var(--space-16)));
   padding: var(--dialog-pad);
 }
 
 .dialog.settings-dialog .dialog__body {
-  display: flex;
+  display: block flex;
   flex-direction: column;
 }
 
 /* The search field sits above the rail so it reads as a way into the whole
    dialog, not as another option inside a tab. */
 .settings__search {
-  margin-bottom: var(--space-3);
+  margin-block-end: var(--space-3);
 }
 
 .settings__search .ui-text-field {
-  max-width: 30rem;
+  max-inline-size: 30rem;
 }
 
 .settings__search-clear {
-  margin-right: calc(0.2rem - var(--space-3));
+  margin-inline-end: calc(0.2rem - var(--space-3));
   border-radius: var(--radius-xs);
 }
 
@@ -2215,48 +2215,49 @@ async function renameWorkspace(event: Event) {
 
 @media (width <= 48rem) {
   .dialog.settings-dialog {
-    width: calc(100vw - var(--space-8) - var(--safe-left) - var(--safe-right));
-    height: calc(100dvh - var(--space-16) - var(--safe-top) - var(--safe-bottom));
+    inline-size: calc(100vi - var(--space-8) - var(--safe-left) - var(--safe-right));
+    block-size: calc(100dvb - var(--space-16) - var(--safe-top) - var(--safe-bottom));
     padding: var(--space-4);
   }
 }
 
 .settings {
-  display: grid;
+  display: block grid;
   grid-template-columns: 14rem minmax(0, 1fr);
   flex: 1 1 auto;
   gap: var(--space-3);
 
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .settings__nav {
-  overflow-y: auto;
-  display: flex;
+  overflow-block: auto;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
 
-  min-height: 0;
-  padding-right: var(--space-3);
-  border-right: 1px solid var(--color-border);
+  min-block-size: 0;
+  padding-inline-end: var(--space-3);
+  border-inline-end: 1px solid var(--color-border);
 }
 
 .settings__tab {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  width: 100%;
-  padding: var(--space-2) var(--space-2-5);
+  inline-size: 100%;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2-5);
   border: none;
   border-radius: var(--radius-md);
 
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text-secondary);
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -2274,7 +2275,7 @@ async function renameWorkspace(event: Event) {
 
 .settings__tab-label {
   overflow: hidden;
-  min-width: 0;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2286,8 +2287,8 @@ async function renameWorkspace(event: Event) {
   /* padding-right: var(--space-1); */
 
   /* padding-bottom: var(--space-4); */
-  overflow-y: auto;
-  min-height: 0;
+  overflow-block: auto;
+  min-block-size: 0;
 }
 
 @media (width <= 56rem) {
@@ -2300,18 +2301,20 @@ async function renameWorkspace(event: Event) {
      half the tabs behind a scrollbar phones do not show. */
   .settings__nav {
     overflow: visible;
-    display: grid;
+    display: block grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-1);
 
     padding: 0;
-    border-right: none;
+    border-inline-end: none;
   }
 
   .settings__nav > .settings__tab {
-    width: 100%;
-    min-height: var(--control-md);
-    padding: var(--space-1-5) var(--space-2);
+    inline-size: 100%;
+    min-block-size: var(--control-md);
+    padding-block: var(--space-1-5);
+    padding-inline: var(--space-2);
+
     font-size: var(--text-sm);
   }
 }
@@ -2323,13 +2326,13 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__tabpanel {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
 .settings__panel-stack {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-4);
 }
@@ -2337,7 +2340,7 @@ async function renameWorkspace(event: Event) {
 /* Search results list every matching option with its tab, so the answer says
    where it lives before the click. */
 .settings__search-results {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
 }
@@ -2349,7 +2352,7 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__search-list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 }
@@ -2357,18 +2360,19 @@ async function renameWorkspace(event: Event) {
 .settings__search-hit {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2-5);
   align-items: center;
 
-  width: 100%;
-  padding: var(--space-2) var(--space-2-5);
+  inline-size: 100%;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
 
   background: var(--color-surface-2);
 }
@@ -2384,12 +2388,12 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__search-hit-body {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: 1px;
 
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .settings__search-hit-label {
@@ -2413,12 +2417,13 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__search-empty {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-2);
   align-items: center;
 
-  padding: var(--space-8) var(--space-4);
+  padding-block: var(--space-8);
+  padding-inline: var(--space-4);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
 
@@ -2429,7 +2434,7 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__row {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
@@ -2441,19 +2446,19 @@ async function renameWorkspace(event: Event) {
 
 .settings__provider-row .ui-select__trigger {
   flex: 1;
-  width: auto;
-  min-width: 10rem;
+  inline-size: auto;
+  min-inline-size: 10rem;
 }
 
 .settings__inline-actions {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
 
 .settings__icon-row {
-  display: flex;
+  display: block flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   align-items: center;
@@ -2462,11 +2467,11 @@ async function renameWorkspace(event: Event) {
 .settings__icon-choice {
   cursor: pointer;
 
-  display: grid;
+  display: block grid;
   place-items: center;
 
-  width: var(--control-md);
-  height: var(--control-md);
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 
@@ -2490,7 +2495,7 @@ async function renameWorkspace(event: Event) {
 .settings__icon-popover {
   z-index: 90;
 
-  width: min(22rem, calc(100vw - var(--space-8)));
+  inline-size: min(22rem, calc(100vi - var(--space-8)));
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -2506,20 +2511,20 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__textarea {
-  resize: vertical;
-  min-height: 8rem;
+  resize: block;
+  min-block-size: 8rem;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
 
 /* Word lists do not need the daily template's height. */
 .settings__textarea--dictionary {
-  min-height: 5rem;
+  min-block-size: 5rem;
 }
 
 /* Ignored lints: one row per silenced lint, removable individually. */
 .settings__ignored {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
@@ -2530,12 +2535,13 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__ignored-row {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: flex-start;
   justify-content: space-between;
 
-  padding: var(--space-1-5) var(--space-2);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -2543,11 +2549,11 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__ignored-text {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-sm);
 }
@@ -2562,7 +2568,8 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__input {
-  padding: var(--space-1-5) var(--space-2);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -2576,11 +2583,12 @@ async function renameWorkspace(event: Event) {
 .settings__drop {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  padding: var(--space-2) var(--space-2-5);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2-5);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -2599,7 +2607,7 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__drop-body {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: 1px;
@@ -2620,23 +2628,25 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__font-list {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  width: 100%;
-  margin: var(--space-3) 0 0;
+  inline-size: 100%;
+  margin-block: var(--space-3) 0;
+  margin-inline: 0;
   padding: 0;
 
   list-style: none;
 }
 
 .settings__font-list li {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2) var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -2661,17 +2671,17 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__storage {
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 }
 
 .settings__storage-info {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .settings__storage-label {
@@ -2679,7 +2689,7 @@ async function renameWorkspace(event: Event) {
 }
 
 .settings__storage-path {
-  max-width: 14rem;
+  max-inline-size: 14rem;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
@@ -2687,7 +2697,7 @@ async function renameWorkspace(event: Event) {
 .settings__update-command {
   overflow: hidden;
 
-  max-width: 20rem;
+  max-inline-size: 20rem;
 
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -2704,20 +2714,22 @@ async function renameWorkspace(event: Event) {
 } */
 
 .settings__ok {
-  margin: var(--space-2) 0 0;
+  margin-block: var(--space-2) 0;
+  margin-inline: 0;
   font-size: var(--text-sm);
   color: var(--color-ok);
 }
 
 .settings__error {
-  margin: var(--space-2) 0 0;
+  margin-block: var(--space-2) 0;
+  margin-inline: 0;
   font-size: var(--text-sm);
   color: var(--color-danger);
 }
 
 /* Theme cards: a mini window per theme plus its name. */
 .theme-grid {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   gap: var(--space-1-5);
 }
@@ -2725,7 +2737,7 @@ async function renameWorkspace(event: Event) {
 .theme-card {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1-5);
 
@@ -2736,7 +2748,7 @@ async function renameWorkspace(event: Event) {
   font-family: inherit;
   font-size: var(--text-sm);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: var(--color-surface);
 }
@@ -2751,18 +2763,18 @@ async function renameWorkspace(event: Event) {
 }
 
 .theme-card__footer {
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: center;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .theme-card__label {
   overflow: hidden;
   flex: 1;
 
-  min-width: 0;
-  margin-left: var(--space-0-5);
+  min-inline-size: 0;
+  margin-inline-start: var(--space-0-5);
 
   font-weight: 600;
   text-overflow: ellipsis;
@@ -2775,7 +2787,7 @@ async function renameWorkspace(event: Event) {
 }
 
 .backdrop-grid {
-  display: grid;
+  display: block grid;
   grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   gap: var(--space-1-5);
 }
@@ -2783,7 +2795,7 @@ async function renameWorkspace(event: Event) {
 .backdrop-card {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
@@ -2794,7 +2806,7 @@ async function renameWorkspace(event: Event) {
   font-family: inherit;
   font-size: var(--text-sm);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 
   background: var(--color-surface);
 }
@@ -2812,7 +2824,7 @@ async function renameWorkspace(event: Event) {
   position: relative;
 
   overflow: hidden;
-  display: block;
+  display: block flow;
 
   aspect-ratio: 16 / 10;
   border: 1px solid var(--color-border);
@@ -2833,19 +2845,20 @@ async function renameWorkspace(event: Event) {
 }
 
 .backdrop-card__footer {
-  display: flex;
+  display: block flex;
   gap: var(--space-1);
   align-items: center;
 
-  min-width: 0;
-  padding: 0 var(--space-0-5);
+  min-inline-size: 0;
+  padding-block: 0;
+  padding-inline: var(--space-0-5);
 }
 
 .backdrop-card__label {
   overflow: hidden;
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-weight: 600;
   text-overflow: ellipsis;
@@ -2858,13 +2871,13 @@ async function renameWorkspace(event: Event) {
 }
 
 .palette-mode {
-  display: flex;
+  display: block flex;
   justify-content: flex-end;
-  margin-bottom: var(--space-2);
+  margin-block-end: var(--space-2);
 }
 
 .palette-grid {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
@@ -2876,19 +2889,19 @@ async function renameWorkspace(event: Event) {
 }
 
 .palette-token {
-  display: grid;
+  display: block grid;
   grid-template-columns: auto minmax(0, 1fr) 6.5rem;
   gap: var(--space-2);
   align-items: center;
 
-  min-height: var(--control-xs);
+  min-block-size: var(--control-xs);
 }
 
 .palette-token__swatch {
   flex: none;
 
-  width: 1.25rem;
-  height: 1.25rem;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-xs);
 
@@ -2906,7 +2919,7 @@ async function renameWorkspace(event: Event) {
 .palette-token__label {
   overflow: hidden;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
@@ -2915,8 +2928,9 @@ async function renameWorkspace(event: Event) {
 }
 
 .palette-token__input {
-  width: 100%;
-  padding: var(--space-0-5) var(--space-1-5);
+  inline-size: 100%;
+  padding-block: var(--space-0-5);
+  padding-inline: var(--space-1-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xs);
 

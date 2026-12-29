@@ -1,27 +1,27 @@
 .app {
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
-  height: 100vh;
-  height: 100dvh;
+  block-size: 100vb;
+  block-size: 100dvb;
 }
 
 .app__content {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
   gap: var(--island-gap);
 
-  min-height: 0;
+  min-block-size: 0;
   padding: var(--island-gap);
 }
 
 .app__body {
-  display: flex;
+  display: block flex;
   flex: 1;
   gap: 0;
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .app__content--zen .page-view__toolbar,
@@ -36,8 +36,8 @@
 .app__zen-exit {
   position: fixed;
   z-index: var(--z-menu);
-  top: calc(var(--space-2) + var(--safe-top));
-  right: calc(var(--space-2) + var(--safe-right));
+  inset-block-start: calc(var(--space-2) + var(--safe-top));
+  inset-inline-end: calc(var(--space-2) + var(--safe-right));
 
   opacity: 0.5;
 }
@@ -53,15 +53,16 @@
 
   position: fixed;
   z-index: var(--z-toast);
-  top: calc(var(--space-3-5) + var(--safe-top));
-  left: 50%;
+  inset-block-start: calc(var(--space-3-5) + var(--safe-top));
+  inset-inline-start: 50%;
   transform: translateX(-50%);
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  padding: var(--space-2) var(--space-3-5);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
 
@@ -76,10 +77,10 @@
 .app__switching-spinner {
   flex: none;
 
-  width: calc(0.95rem * var(--ui-size));
-  height: calc(0.95rem * var(--ui-size));
+  inline-size: calc(0.95rem * var(--ui-size));
+  block-size: calc(0.95rem * var(--ui-size));
   border: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
-  border-top-color: var(--color-accent);
+  border-block-start-color: var(--color-accent);
   border-radius: 50%;
 
   animation: app-switching-spin 0.7s linear infinite;
@@ -116,22 +117,24 @@
 }
 
 .app__chooser {
-  display: grid;
+  display: block grid;
   flex: 1;
   place-content: center;
-  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+
+  padding-block: var(--safe-top) var(--safe-bottom);
+  padding-inline: var(--safe-left) var(--safe-right);
 }
 
 .app__main {
   position: relative;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .app__splitter {
-  display: flex;
+  display: block flex;
   flex: 1;
   gap: 0;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .app__nav-panel {
@@ -140,18 +143,18 @@
   overflow: hidden;
   flex: none;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   background: transparent;
 
-  transition: width var(--motion-base);
+  transition: inline-size var(--motion-base);
 }
 
 .app__main-panel {
   overflow: hidden;
   flex: 1 1 auto;
 
-  min-width: 0;
+  min-inline-size: 0;
   border: var(--island-border);
   border-radius: var(--island-radius);
 
@@ -163,20 +166,20 @@
   overflow: hidden;
   flex: none;
 
-  min-width: 0;
+  min-inline-size: 0;
   border: var(--island-border);
   border-radius: var(--island-radius);
 
   background: var(--color-surface);
   box-shadow: var(--island-shadow);
 
-  transition: width var(--motion-base);
+  transition: inline-size var(--motion-base);
 }
 
 .app__aux-panel-body {
-  width: 100%;
-  min-width: 320px;
-  height: 100%;
+  inline-size: 100%;
+  min-inline-size: 320px;
+  block-size: 100%;
 }
 
 .app__aux-panel--workspace {
@@ -210,11 +213,11 @@
 }
 
 .app__nav-panel .sidebar {
-  border-right: 0;
+  border-inline-end: 0;
 }
 
 .app__main-panel .app__main {
-  height: 100%;
+  block-size: 100%;
 }
 
 .app__resize-handle {
@@ -225,7 +228,7 @@
 
   flex: 0 0 var(--island-gap);
 
-  width: var(--island-gap);
+  inline-size: var(--island-gap);
 
   outline: none;
 }
@@ -234,23 +237,22 @@
   content: "";
 
   position: absolute;
-  top: var(--space-4);
-  bottom: var(--space-4);
-  left: 50%;
+  inset-block: var(--space-4) var(--space-4);
+  inset-inline-start: 50%;
   transform: translateX(-50%);
 
-  width: 0;
+  inline-size: 0;
   border-radius: var(--radius-full);
 
   background: var(--color-accent);
 
-  transition: width var(--motion-fast);
+  transition: inline-size var(--motion-fast);
 }
 
 .app__resize-handle:hover::before,
 .app__resize-handle:focus-visible::before,
 .app__resize-handle[data-resize-handle-active]::before {
-  width: 3px;
+  inline-size: 3px;
 }
 
 .app__main .app__nav-toggle,
@@ -259,8 +261,9 @@
 }
 
 .app__main .app__nav-toggle--desktop {
-  display: inline-flex;
-  padding: var(--space-1-5) var(--space-2);
+  display: inline flex;
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
 }
 
 .app__main .app__nav-toggle:focus-visible,
@@ -270,7 +273,7 @@
 
 @media (width <= 56rem) {
   .app__main .app__nav-toggle {
-    display: inline-flex;
+    display: inline flex;
     flex: none;
   }
 
@@ -294,7 +297,8 @@
 
     position: fixed;
     z-index: var(--z-drawer);
-    inset: 0 auto 0 0;
+    inset-block: 0;
+    inset-inline: 0 auto;
 
     /* The closed transform is the base. The gesture writes an offset that
        carries the panel from either settled state. */
@@ -303,7 +307,7 @@
     overflow: hidden;
     overscroll-behavior: contain;
 
-    width: min(84vw, 320px);
+    inline-size: min(84vi, 320px);
     border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
 
     background: var(--color-surface);
@@ -329,7 +333,7 @@
     z-index: var(--z-drawer-backdrop);
     inset: 0;
 
-    display: block;
+    display: block flow;
 
     padding: 0;
     border: none;
@@ -365,12 +369,13 @@
 }
 
 .app__main {
-  display: flex;
+  display: block flex;
   flex: 1;
   flex-direction: column;
 
-  min-width: 0;
-  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  min-inline-size: 0;
+  padding-block: var(--safe-top) var(--safe-bottom);
+  padding-inline: var(--safe-left) var(--safe-right);
 
   background: var(--color-surface);
 }

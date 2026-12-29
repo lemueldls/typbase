@@ -37,26 +37,26 @@ const open = defineModel<boolean>("open", { default: false });
 
 <style>
 .ui-collapsible {
-  display: flex;
+  display: block flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .ui-collapsible__trigger {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  width: 100%;
+  inline-size: 100%;
   padding: 0;
   border: 0;
 
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
 
   background: transparent;
 }
@@ -79,6 +79,6 @@ const open = defineModel<boolean>("open", { default: false });
 
 .ui-collapsible__content {
   overflow: hidden;
-  min-width: 0;
+  min-inline-size: 0;
 }
 </style>

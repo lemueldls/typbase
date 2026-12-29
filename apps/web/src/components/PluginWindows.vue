@@ -168,7 +168,7 @@ function endDrag(): void {
   position: fixed;
 
   overflow: hidden;
-  display: flex;
+  display: block flex;
   flex-direction: column;
 
   border: 1px solid var(--color-border);
@@ -183,12 +183,13 @@ function endDrag(): void {
   cursor: grab;
   user-select: none;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
 
-  min-height: var(--pane-header-height);
-  padding: 0 var(--space-2) 0 var(--space-3);
+  min-block-size: var(--pane-header-height);
+  padding-block: 0;
+  padding-inline: var(--space-3) var(--space-2);
 
   background: var(--color-surface-2);
 }
@@ -199,14 +200,14 @@ function endDrag(): void {
 
 .plugin-window__title {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
   font-size: var(--text-md);
   font-weight: 600;
 }
 
 .plugin-window__body {
   flex: 1;
-  min-height: 0;
+  min-block-size: 0;
   padding: var(--space-1-5);
 }
 
@@ -215,10 +216,10 @@ function endDrag(): void {
   cursor: nwse-resize;
 
   position: absolute;
-  right: 0;
-  bottom: 0;
+  inset-block-end: 0;
+  inset-inline-end: 0;
 
-  width: var(--space-4);
-  height: var(--space-4);
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
 }
 </style>

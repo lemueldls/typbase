@@ -141,13 +141,13 @@ onBeforeUnmount(() => {
 
 <style>
 .source-field {
-  resize: vertical;
+  resize: block;
 
   overflow: hidden;
 
-  height: 8rem;
-  min-height: 6rem;
-  max-height: 32rem;
+  block-size: 8rem;
+  min-block-size: 6rem;
+  max-block-size: 32rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -155,9 +155,9 @@ onBeforeUnmount(() => {
 }
 
 .source-field > .cm-editor {
-  height: 100% !important;
-  min-height: 0 !important;
-  max-height: none !important;
+  block-size: 100% !important;
+  min-block-size: 0 !important;
+  max-block-size: none !important;
 }
 
 .source-field:focus-within {

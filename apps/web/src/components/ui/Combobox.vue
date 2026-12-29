@@ -100,19 +100,19 @@ const emit = defineEmits<{ (e: "select", value: string): void }>();
 
 <style>
 .combobox__anchor {
-  display: inline-flex;
+  display: inline flex;
 }
 
 .combobox {
   z-index: var(--z-menu);
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  min-width: var(--reka-combobox-trigger-width);
-  max-width: min(24rem, calc(100vw - var(--space-8)));
-  max-height: calc(50dvh - var(--space-8));
+  min-inline-size: var(--reka-combobox-trigger-width);
+  max-inline-size: min(24rem, calc(100vi - var(--space-8)));
+  max-block-size: calc(50dvb - var(--space-8));
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -128,9 +128,10 @@ const emit = defineEmits<{ (e: "select", value: string): void }>();
 }
 
 .combobox__input {
-  width: 100%;
-  height: var(--control-md);
-  padding: 0 var(--space-3);
+  inline-size: 100%;
+  block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -147,15 +148,15 @@ const emit = defineEmits<{ (e: "select", value: string): void }>();
 }
 
 .combobox__viewport {
-  overflow-y: auto;
-  max-height: 260px;
+  overflow-block: auto;
+  max-block-size: 260px;
 }
 
 .combobox__item {
   cursor: pointer;
   user-select: none;
 
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: 1px;
 

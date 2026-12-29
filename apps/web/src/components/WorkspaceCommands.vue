@@ -126,7 +126,7 @@ async function copyWorkspaceId(): Promise<void> {
   overflow: hidden;
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
 
   text-overflow: ellipsis;
   white-space: nowrap;

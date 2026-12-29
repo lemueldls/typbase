@@ -145,7 +145,7 @@ const busy = computed(() => status.value === "downloading" || status.value === "
 
 <style>
 .update {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-3);
 }
@@ -162,14 +162,15 @@ const busy = computed(() => status.value === "downloading" || status.value === "
 }
 
 .update__notes-title {
-  margin: var(--space-2) 0 0;
+  margin-block: var(--space-2) 0;
+  margin-inline: 0;
   font-size: var(--text-md);
 }
 
 .update__notes {
-  overflow-y: auto;
+  overflow-block: auto;
 
-  max-height: 12rem;
+  max-block-size: 12rem;
   margin: 0;
 
   font-size: var(--text-sm);
@@ -178,10 +179,11 @@ const busy = computed(() => status.value === "downloading" || status.value === "
 }
 
 .update__command {
-  overflow-x: auto;
-  display: block;
+  overflow-inline: auto;
+  display: block flow;
 
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -198,7 +200,7 @@ const busy = computed(() => status.value === "downloading" || status.value === "
 
   overflow: hidden;
 
-  height: 4px;
+  block-size: 4px;
   border-radius: var(--radius-full);
 
   background: var(--color-border);
@@ -206,27 +208,28 @@ const busy = computed(() => status.value === "downloading" || status.value === "
 
 .update__bar-fill {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset-block: 0;
+  inset-inline: 0 auto;
 
   border-radius: inherit;
 
   background: var(--color-accent);
 
-  transition: width var(--duration-fast) linear;
+  transition: inline-size var(--duration-fast) linear;
 }
 
 .update__bar-fill--unknown {
-  width: 40%;
+  inline-size: 40%;
   animation: update-bar-slide 1.1s ease-in-out infinite;
 }
 
 @keyframes update-bar-slide {
   0% {
-    left: -40%;
+    inset-inline-start: -40%;
   }
 
   100% {
-    left: 100%;
+    inset-inline-start: 100%;
   }
 }
 </style>

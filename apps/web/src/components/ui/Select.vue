@@ -72,8 +72,8 @@ useBackLayer(open);
 .ui-select__content {
   z-index: var(--z-menu);
 
-  min-width: var(--reka-select-trigger-width);
-  max-height: calc(50dvh - var(--space-8));
+  min-inline-size: var(--reka-select-trigger-width);
+  max-block-size: calc(50dvb - var(--space-8));
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -91,7 +91,7 @@ useBackLayer(open);
 }
 
 .ui-select__viewport {
-  display: flex;
+  display: block flex;
   flex-direction: column;
   gap: var(--space-0-5);
 }
@@ -99,12 +99,13 @@ useBackLayer(open);
 .ui-select__item {
   cursor: pointer;
 
-  display: flex;
+  display: block flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  padding: var(--space-1-5) var(--space-2);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
   border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
 
   font-size: var(--text-md);
@@ -122,21 +123,22 @@ useBackLayer(open);
 }
 
 .ui-select__indicator {
-  display: inline-flex;
+  display: inline flex;
   color: var(--color-accent);
 }
 
 .ui-select__trigger {
   cursor: pointer;
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 
-  min-width: 0;
-  height: var(--control-md);
-  padding: 0 var(--space-1-5) 0 var(--space-3);
+  min-inline-size: 0;
+  block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--space-3) var(--space-1-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -158,16 +160,20 @@ useBackLayer(open);
 
 .ui-select__trigger--small {
   gap: var(--space-1-5);
-  height: var(--control-sm);
-  padding: 0 var(--space-2-5);
+
+  block-size: var(--control-sm);
+  padding-block: 0;
+  padding-inline: var(--space-2-5);
+
   font-size: var(--text-sm);
 }
 
 .ui-select__trigger--large {
   gap: var(--space-2);
 
-  height: var(--control-lg);
-  padding: 0 var(--space-4);
+  block-size: var(--control-lg);
+  padding-block: 0;
+  padding-inline: var(--space-4);
   border-radius: var(--radius-md);
 
   font-size: var(--text-lg);
@@ -180,7 +186,7 @@ useBackLayer(open);
 }
 
 .ui-select__icon {
-  display: inline-flex;
+  display: inline flex;
   color: var(--color-text-secondary);
 }
 </style>

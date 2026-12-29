@@ -70,14 +70,15 @@ defineExpose({ input, focus: () => input.value?.focus() });
   --field-pad-start: var(--field-pad-x);
   --field-icon-inset: var(--space-1-5);
 
-  display: inline-flex;
+  display: inline flex;
   gap: var(--space-1-5);
   align-items: center;
 
-  width: 100%;
-  min-width: 0;
-  height: var(--control-md);
-  padding: 0 var(--field-pad-x) 0 var(--field-pad-start);
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--field-pad-start) var(--field-pad-x);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 
@@ -105,7 +106,7 @@ defineExpose({ input, focus: () => input.value?.focus() });
   --field-icon-inset: var(--space-2);
 
   gap: var(--space-1-5);
-  height: var(--control-sm);
+  block-size: var(--control-sm);
   font-size: var(--text-sm);
 }
 
@@ -114,7 +115,7 @@ defineExpose({ input, focus: () => input.value?.focus() });
   --field-icon-inset: var(--space-2-5);
 
   gap: var(--space-2);
-  height: var(--control-lg);
+  block-size: var(--control-lg);
   border-radius: var(--radius-md);
   font-size: var(--text-lg);
 }
@@ -122,7 +123,7 @@ defineExpose({ input, focus: () => input.value?.focus() });
 .ui-text-field__input {
   flex: 1;
 
-  min-width: 0;
+  min-inline-size: 0;
   padding: 0;
   border: none;
 
