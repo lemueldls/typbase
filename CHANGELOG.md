@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.3] - 2026-12-29
+
+### New
+
+- More project links
+
+### Fixed
+
+- NFC normalization for page paths ([#14](https://github.com/lemueldls/typbase/issues/14))
+
 ## [0.7.2] - 2026-12-28
 
 ### New

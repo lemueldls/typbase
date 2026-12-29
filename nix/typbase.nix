@@ -48,16 +48,16 @@ in
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "typbase";
-  version = "0.7.2";
+  version = "0.7.3";
 
   src = fetchFromGitHub {
     owner = "lemueldls";
     repo = "typbase";
     tag = "typbase-v${finalAttrs.version}";
-    hash = "sha256-Lm0QR8g29J3GRRjgE393tMEIGgZshdh6SIVR/5o3zJ8=";
+    hash = "sha256-+TjFYXo9OiogfptG+XzonXpZUeV97dfHllBZCs4r8SE=";
   };
 
-  cargoHash = "sha256-BV9R6PgBZG0CURGP6ISUM36i8NsnlS/vtRg8HnlpLQk=";
+  cargoHash = "sha256-ol9VgSx8BYVDBWSfuCOoVWj3KfqS+BVMpipPhYbS8ds=";
 
   buildAndTestSubdir = "apps/native";
 
