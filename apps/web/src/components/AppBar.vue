@@ -6,7 +6,7 @@ import { todayISO } from "~/lib/format";
 import { shortcutLabel } from "~/lib/keybindings";
 import { openExternal } from "~/lib/openExternal";
 import { presenceViewers } from "~/lib/presence";
-import { PROJECT_URL } from "~/lib/projectLinks";
+import { appOrigin, appResourceGroups } from "~/lib/projectLinks";
 import { resolveTheme } from "~/lib/themes";
 
 const props = defineProps<{
@@ -28,6 +28,9 @@ const emit = defineEmits<{
   (e: "openSite"): void;
   (e: "toggleZen"): void;
 }>();
+
+const config = useRuntimeConfig();
+const helpGroups = computed(() => appResourceGroups(appOrigin(String(config.public.appUrl ?? ""))));
 
 const nav = useNavHistory();
 const { show: showSearch } = useSearchPalette();
@@ -162,11 +165,17 @@ async function openToday(): Promise<void> {
             <UiKbd class="app-bar__menu-key">{{ shortcutLabel("shortcuts") }}</UiKbd>
           </UiMenubarItem>
 
-          <UiMenubarSeparator />
-
-          <UiMenubarItem icon="code" @select="openExternal(PROJECT_URL)">
-            <span class="app-bar__menu-label">{{ $t("nav.sourceCode") }}</span>
-          </UiMenubarItem>
+          <template v-for="group in helpGroups" :key="group.id">
+            <UiMenubarSeparator />
+            <UiMenubarItem
+              v-for="link in group.links"
+              :key="link.id"
+              :icon="link.icon"
+              @select="openExternal(link.href)"
+            >
+              <span class="app-bar__menu-label">{{ $t(link.labelKey) }}</span>
+            </UiMenubarItem>
+          </template>
         </UiMenubarMenu>
       </UiMenubar>
     </div>

@@ -152,7 +152,11 @@
     "menuView": "View",
     "menuToday": "Today's note",
     "accountSignedInAs": "Signed in as {name}",
-    "sourceCode": "Source code"
+    "sourceCode": "Source code",
+    "welcomePage": "Welcome page",
+    "docs": "Documentation",
+    "issues": "Issues",
+    "colibri": "Colibri"
   },
   "presence": {
     "hereOne": "1 collaborator here",
@@ -336,9 +340,8 @@
     "name": "Name",
     "language": "Language",
     "languageAuto": "Auto (browser)",
-    "project": "Project",
-    "projectHint": "Source code, issues, and releases.",
-    "projectOpen": "Open repository",
+    "links": "Help and community",
+    "linksHint": "Welcome page, docs, GitHub, issues, Colibri, and privacy.",
     "theme": "Theme",
     "themeMode": "Theme mode",
     "auto": "Auto (system)",

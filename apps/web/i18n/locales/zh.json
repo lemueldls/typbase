@@ -152,7 +152,11 @@
     "menuView": "视图",
     "menuToday": "今日笔记",
     "accountSignedInAs": "已登录为 {name}",
-    "sourceCode": "源代码"
+    "sourceCode": "源代码",
+    "welcomePage": "欢迎页面",
+    "docs": "文档",
+    "issues": "问题",
+    "colibri": "Colibri"
   },
   "presence": {
     "hereOne": "1 位协作者在此",
@@ -336,9 +340,8 @@
     "name": "名称",
     "language": "语言",
     "languageAuto": "自动（浏览器）",
-    "project": "项目",
-    "projectHint": "源代码、问题和版本。",
-    "projectOpen": "打开仓库",
+    "links": "帮助与社区",
+    "linksHint": "欢迎页面、文档、GitHub、问题、Colibri 和隐私。",
     "theme": "主题",
     "themeMode": "主题模式",
     "auto": "自动（系统）",

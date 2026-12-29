@@ -46,7 +46,7 @@ import {
 import { installedFontPacks } from "~/lib/fontPacks";
 import { fuzzySearch } from "~/lib/fuzzy";
 import { openExternal } from "~/lib/openExternal";
-import { PROJECT_URL } from "~/lib/projectLinks";
+import { appOrigin, appResourceGroups } from "~/lib/projectLinks";
 import { normalizeDictionaryWords } from "~/lib/spellcheckSettings";
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
 import { CUSTOM_THEME_ID, resolveTheme, THEMES } from "~/lib/themes";
@@ -292,7 +292,8 @@ const tabs: Array<{ id: SettingsTab; icon: MaterialSymbol; label: string; keywor
     id: "general",
     icon: "settings",
     label: "settings.tabGeneral",
-    keywords: "workspace name icon language storage updates project shortcuts",
+    keywords:
+      "workspace name icon language storage updates links welcome docs community colibri issues privacy shortcuts",
   },
   {
     id: "appearance",
@@ -490,10 +491,6 @@ function selectTab(id: SettingsTab): void {
 watch(open, (isOpen) => {
   if (!isOpen) searchQuery.value = "";
 });
-
-function openProject(): void {
-  openExternal(PROJECT_URL);
-}
 
 /** The shortcut list lives outside Settings. Close this and show it. */
 function openShortcuts(): void {
@@ -959,6 +956,11 @@ watch(open, (value) => {
   if (!value) fontPackDialogOpen.value = false;
 });
 const runtimeConfig = useRuntimeConfig();
+const resourceLinks = computed(() =>
+  appResourceGroups(appOrigin(String(runtimeConfig.public.appUrl ?? ""))).flatMap(
+    (group) => group.links,
+  ),
+);
 const fontProxyBase = computed(() => {
   const config = runtimeConfig.public;
   const origin = String(config.proxyUrl ?? "").trim();
@@ -1282,13 +1284,20 @@ async function renameWorkspace(event: Event) {
                 </div>
               </SettingsRow>
               <SettingsRow
-                :label="$t('settings.project')"
-                :hint="$t('settings.projectHint')"
-                anchor="project"
+                :label="$t('settings.links')"
+                :hint="$t('settings.linksHint')"
+                anchor="links"
+                stacked
               >
-                <UiButton variant="primary" @click="openProject">
-                  {{ $t("settings.projectOpen") }}
-                </UiButton>
+                <div class="settings__inline-actions">
+                  <UiButton
+                    v-for="link in resourceLinks"
+                    :key="link.id"
+                    @click="openExternal(link.href)"
+                  >
+                    {{ $t(link.labelKey) }}
+                  </UiButton>
+                </div>
               </SettingsRow>
               <SettingsRow
                 v-if="!coarsePointer"
@@ -1543,7 +1552,7 @@ async function renameWorkspace(event: Event) {
                     />
                   </li>
                 </ul>
-                <UiButton variant="primary" size="small" @click="clearIgnoredLints">
+                <UiButton variant="danger" @click="clearIgnoredLints">
                   {{ $t("settings.spellcheckIgnoredClear") }}
                 </UiButton>
               </SettingsRow>

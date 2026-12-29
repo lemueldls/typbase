@@ -152,7 +152,11 @@
     "menuView": "Affichage",
     "menuToday": "Note du jour",
     "accountSignedInAs": "Connecté en tant que {name}",
-    "sourceCode": "Code source"
+    "sourceCode": "Code source",
+    "welcomePage": "Page d’accueil",
+    "docs": "Documentation",
+    "issues": "Tickets",
+    "colibri": "Colibri"
   },
   "presence": {
     "hereOne": "1 collaborateur ici",
@@ -336,9 +340,8 @@
     "name": "Nom",
     "language": "Langue",
     "languageAuto": "Automatique (navigateur)",
-    "project": "Projet",
-    "projectHint": "Code source, tickets et versions.",
-    "projectOpen": "Ouvrir le dépôt",
+    "links": "Aide et communauté",
+    "linksHint": "Page d’accueil, documentation, GitHub, tickets, Colibri et confidentialité.",
     "theme": "Thème",
     "themeMode": "Mode de thème",
     "auto": "Automatique (système)",
