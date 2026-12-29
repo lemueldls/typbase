@@ -170,29 +170,33 @@ function commitModel(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   padding: var(--space-2);
   border-top: 1px solid var(--color-border);
 }
 
 .chat-composer__context {
   display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
   flex-wrap: wrap;
+  gap: var(--space-1-5);
+  align-items: center;
 }
 
 .chat-composer__input {
+  resize: vertical;
+
   width: 100%;
   min-height: 3.5rem;
   max-height: 14rem;
   padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  resize: vertical;
 }
 
 .chat-composer__input:focus {
@@ -202,8 +206,8 @@ function commitModel(): void {
 
 .chat-composer__row {
   display: flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
 }
 
 .chat-composer__field {

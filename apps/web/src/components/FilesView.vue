@@ -24,22 +24,27 @@ const emit = defineEmits<{ (e: "close"): void }>();
   display: flex;
   flex: 1;
   flex-direction: column;
+
   min-width: 0;
   min-height: 0;
 }
 
 .files-view__toolbar {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-height: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
+
   background: var(--color-surface-2);
 }
 
 .files-view__title {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-size: var(--text-xl);
   font-weight: 600;
   text-overflow: ellipsis;
@@ -57,10 +62,12 @@ const emit = defineEmits<{ (e: "close"): void }>();
 }
 
 .files-view__body {
+  overflow-y: auto;
   flex: 1;
+
   min-height: 0;
   padding: var(--pane-header-pad-x);
-  overflow-y: auto;
+
   background: var(--color-surface);
 }
 

@@ -141,14 +141,17 @@ onBeforeUnmount(() => {
 
 <style>
 .source-field {
+  resize: vertical;
+
+  overflow: hidden;
+
   height: 8rem;
   min-height: 6rem;
   max-height: 32rem;
-  overflow: hidden;
-  resize: vertical;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  background: var(--color-surface);
 }
 
 .source-field > .cm-editor {

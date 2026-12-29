@@ -25,15 +25,18 @@ withDefaults(
 <style>
 .ui-switch.ui-switch-card {
   display: flex;
-  justify-content: space-between;
   gap: var(--space-3);
-  width: 100%;
   align-items: flex-start;
+  justify-content: space-between;
+
+  width: 100%;
   padding: var(--space-3);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
   text-align: left;
+
+  background: var(--color-surface);
 }
 
 .ui-switch-card .ui-switch__label {
@@ -55,9 +58,9 @@ withDefaults(
 }
 
 .ui-switch-card__hint {
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
 }
 
 .ui-switch-card .ui-switch__track {

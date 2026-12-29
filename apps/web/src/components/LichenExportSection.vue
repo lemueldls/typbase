@@ -25,15 +25,17 @@ const open = ref(false);
 .lichen-section {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+
   padding: var(--space-3);
 }
 
 .lichen-section__hint {
   max-width: 34rem;
   margin: 0;
+
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-secondary);

@@ -99,29 +99,37 @@ const heapText = computed(() =>
    its class on the content and gives it no surface of its own. */
 .app-bar-engine {
   z-index: 65;
+
   width: min(280px, calc(100vw - var(--space-4)));
   padding: var(--space-3);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
+
   animation: ui-overlay-fade-in var(--motion-fast);
 }
 
 /* A quiet chip on its own, the warning colour only when the engine is not ok. */
 .app-bar-engine__trigger {
+  cursor: pointer;
+
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   height: var(--control-sm);
   padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+
   font-family: inherit;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
+
   background: transparent;
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
+
   transition:
     color var(--motion-fast),
     background var(--motion-fast);
@@ -152,9 +160,11 @@ const heapText = computed(() =>
 
 .app-bar-engine__status {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   margin: 0;
+
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-text);
@@ -168,7 +178,9 @@ const heapText = computed(() =>
   display: grid;
   grid-template-columns: auto 1fr;
   gap: var(--space-1) var(--space-2);
+
   margin: 0;
+
   font-size: var(--text-sm);
 }
 

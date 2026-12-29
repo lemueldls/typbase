@@ -815,26 +815,28 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+
   padding: var(--space-3);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
 }
 
 /* The Files pane already has a header and content surface, so it uses the
    explorer as a flat section instead of a second card. */
 .explorer--bare {
   padding: 0;
-  background: transparent;
   border: 0;
   border-radius: 0;
+  background: transparent;
 }
 
 .explorer__header {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
 }
 
 .explorer__title {
@@ -846,24 +848,29 @@ onBeforeUnmount(() => {
 .explorer__tabs {
   display: inline-flex;
   flex: none;
-  align-items: center;
   gap: var(--space-0-5);
+  align-items: center;
+
   padding: var(--space-0-5);
-  background: var(--color-surface-3);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-3);
 }
 
 .explorer__tab {
+  cursor: pointer;
+
   height: var(--control-sm);
   padding: 0 var(--space-2-5);
+  border: 0;
+  border-radius: max(0px, calc(var(--radius-md) - var(--space-0-5)));
+
   font-family: inherit;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   white-space: nowrap;
+
   background: transparent;
-  border: 0;
-  border-radius: max(0px, calc(var(--radius-md) - var(--space-0-5)));
-  cursor: pointer;
 }
 
 .explorer__tab:hover:not(.explorer__tab--active) {
@@ -893,32 +900,34 @@ onBeforeUnmount(() => {
 .explorer__meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .explorer__location {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
   margin: 0;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .explorer__location > :first-child {
-  color: var(--color-text);
   font-weight: 500;
+  color: var(--color-text);
 }
 
 .explorer__path {
-  font-family: var(--font-mono, monospace);
   overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
+  font-family: var(--font-mono, monospace);
+  text-overflow: ellipsis;
 }
 
 .explorer__panel {
@@ -950,9 +959,11 @@ onBeforeUnmount(() => {
 
 .explorer__node {
   position: relative;
+
   display: flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   min-width: 0;
   padding: var(--space-1) 0 var(--space-1) calc(var(--space-1-5) + var(--depth, 0) * var(--space-4));
 }
@@ -960,12 +971,14 @@ onBeforeUnmount(() => {
 /* One line per ancestor. Positioned over the row's indent, so the lines run
    edge to edge down a folder's children. */
 .explorer__guides {
+  pointer-events: none;
+
   position: absolute;
   top: 0;
   bottom: 0;
   left: var(--space-1-5);
+
   display: flex;
-  pointer-events: none;
 }
 
 .explorer__guide {
@@ -975,26 +988,33 @@ onBeforeUnmount(() => {
 
 .explorer__guide::before {
   content: "";
+
   position: absolute;
   top: 0;
   bottom: 0;
   left: 50%;
+
   width: 1px;
+
   background: var(--color-border);
 }
 
 .explorer__expand,
 .explorer__expand--file {
+  cursor: pointer;
+
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
+
   width: 1.3rem;
-  flex: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
   padding: 0;
+  border: none;
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
 }
 
 .explorer__expand--file {
@@ -1002,12 +1022,13 @@ onBeforeUnmount(() => {
 }
 
 .explorer__name {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--space-0-5);
+  align-items: flex-start;
+
+  min-width: 0;
 }
 
 .explorer__name-main {
@@ -1021,10 +1042,12 @@ onBeforeUnmount(() => {
 }
 
 .explorer__node-name {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-md);
   overflow: hidden;
+  flex: 1;
+
+  min-width: 0;
+
+  font-size: var(--text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1034,13 +1057,16 @@ onBeforeUnmount(() => {
 }
 
 .explorer__node-name--toggle {
+  cursor: pointer;
+
   padding: 0;
+  border: none;
+
   font-family: inherit;
   color: inherit;
   text-align: left;
+
   background: transparent;
-  border: none;
-  cursor: pointer;
 }
 
 .explorer__node-name--toggle:hover {
@@ -1048,24 +1074,26 @@ onBeforeUnmount(() => {
 }
 
 .explorer__node-meta {
+  flex: none;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  flex: none;
 }
 
 .explorer__actions {
   display: flex;
-  gap: var(--space-0-5);
   flex: none;
+  gap: var(--space-0-5);
 }
 
 .explorer__pages {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 var(--space-1-5) var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
+
+  margin: 0;
+  padding: 0 0 var(--space-1-5) var(--space-6);
+
+  list-style: none;
 }
 
 .explorer__duplicates {
@@ -1087,9 +1115,9 @@ onBeforeUnmount(() => {
 .explorer__duplicate-heading,
 .explorer__duplicate-record-heading {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
   gap: var(--space-1);
+  align-items: center;
 }
 
 .explorer__duplicate-heading .explorer__page-path {
@@ -1105,14 +1133,14 @@ onBeforeUnmount(() => {
 .explorer__duplicate-status,
 .explorer__duplicate-hint {
   margin: 0 0 var(--space-1);
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .explorer__duplicate-records {
-  list-style: none;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
 .explorer__duplicate-record + .explorer__duplicate-record {
@@ -1121,22 +1149,25 @@ onBeforeUnmount(() => {
 
 .explorer__duplicate-record-heading code,
 .explorer__page-id {
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
 
 .explorer__duplicate-preview {
-  max-height: 7rem;
   overflow: auto;
+
+  max-height: 7rem;
   margin: var(--space-0-5) 0;
   padding: var(--space-1);
-  background: var(--color-surface-2);
-  color: var(--color-text-secondary);
+
   font-family: var(--font-mono, monospace);
   font-size: var(--text-xs);
-  white-space: pre-wrap;
+  color: var(--color-text-secondary);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
+
+  background: var(--color-surface-2);
 }
 
 .explorer__duplicate-hint {
@@ -1145,9 +1176,11 @@ onBeforeUnmount(() => {
 
 .explorer__page {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
+
   font-size: var(--text-sm);
 }
 
@@ -1157,32 +1190,36 @@ onBeforeUnmount(() => {
 }
 
 .explorer__page-id {
-  max-width: 7rem;
   overflow: hidden;
+  max-width: 7rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .explorer__page-title {
-  flex: none;
-  max-width: 11rem;
   overflow: hidden;
+  flex: none;
+
+  max-width: 11rem;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .explorer__page-path {
-  flex: 1;
-  min-width: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
   overflow: hidden;
+  flex: 1;
+
+  min-width: 0;
+
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .explorer__upload {
-  flex: none;
   cursor: pointer;
+  flex: none;
 }
 </style>

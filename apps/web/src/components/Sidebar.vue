@@ -807,38 +807,46 @@ function onCreated(page: PageMeta) {
 .sidebar {
   display: flex;
   flex-direction: column;
+
   height: 100%;
   min-height: 0;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+
   background: transparent;
 }
 
 /* Matches the page toolbar's min-height so the app chrome lines up. */
 .sidebar__header {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   min-height: var(--pane-header-height);
   padding: var(--space-2);
+
   background: transparent;
 }
 
 .sidebar__workspace {
+  cursor: pointer;
+
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
   flex: 1;
+  gap: var(--space-3);
+  align-items: center;
+
   min-width: 0;
   height: var(--control-md);
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+
   font-family: inherit;
   font-size: var(--text-lg);
   color: var(--color-text);
+
   background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
 .sidebar__workspace:hover,
@@ -848,13 +856,16 @@ function onCreated(page: PageMeta) {
 
 .sidebar__icon {
   display: grid;
+  flex: none;
   place-content: center;
+
   width: var(--control-sm);
   height: var(--control-sm);
-  flex: none;
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
   border-radius: var(--radius-sm);
+
+  color: var(--color-accent);
+
+  background: var(--color-accent-soft);
 }
 
 .sidebar__chevron {
@@ -863,28 +874,31 @@ function onCreated(page: PageMeta) {
 }
 
 .sidebar__name {
+  overflow: hidden;
   flex: 1;
+
   min-width: 0;
+
   font-size: var(--text-lg);
   font-weight: 650;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar__header-actions {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
 }
 
 .sidebar__sections {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
   overflow-y: auto;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  min-height: 0;
 }
 
 .sidebar__section {
@@ -912,20 +926,20 @@ function onCreated(page: PageMeta) {
    one column scroll for the whole sidebar, with the headers stacking as they
    stick. The sections themselves must stay non-scrolling so a sticky header
    anchors to the sidebar's scroll area, not to a section that never scrolls. */
-@media (min-width: 48.0625rem) {
+@media (width >= 48.0625rem) {
   .sidebar__sections {
     overflow: hidden;
   }
 
   .sidebar__section {
-    min-height: 0;
     overflow: hidden;
+    min-height: 0;
   }
 
   .sidebar__section-body {
+    overflow-y: auto;
     flex: 1 1 auto;
     min-height: 0;
-    overflow-y: auto;
   }
 
   .sidebar__section--daily,
@@ -942,25 +956,29 @@ function onCreated(page: PageMeta) {
 
 .sidebar__section-title {
   position: sticky;
-  top: 0;
   z-index: 1;
+  top: 0;
+
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) 0 var(--space-1-5) var(--space-2);
+
   margin-bottom: calc(-1 * var(--space-1-5));
-  background: var(--sidebar-bg, var(--color-surface));
+  padding: var(--space-2) 0 var(--space-1-5) var(--space-2);
+
   font-size: var(--text-md);
   font-weight: 600;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-text-secondary);
+
+  background: var(--sidebar-bg, var(--color-surface));
 }
 
 /* Desktop scrolls the body under a fixed title, so the title needs no fill
    and the backdrop texture stays continuous through the sidebar. */
-@media (min-width: 48.0625rem) {
+@media (width >= 48.0625rem) {
   .sidebar__section-title {
     position: static;
     background: transparent;
@@ -969,8 +987,8 @@ function onCreated(page: PageMeta) {
 
 .sidebar__section-label {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
 }
 
 .sidebar__accent-line {
@@ -982,8 +1000,8 @@ function onCreated(page: PageMeta) {
 
 .sidebar__section-actions {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .sidebar__list {
@@ -998,10 +1016,12 @@ function onCreated(page: PageMeta) {
 
 .sidebar__item {
   display: flex;
-  align-items: center;
   gap: var(--space-0-5);
+  align-items: center;
+
   padding-right: var(--space-1-5);
   border-radius: var(--radius-sm);
+
   transition: background var(--motion-fast);
 }
 
@@ -1026,21 +1046,25 @@ function onCreated(page: PageMeta) {
 }
 
 .sidebar__row {
+  cursor: pointer;
+
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+
   width: 100%;
   min-width: 0;
   padding: var(--space-2) var(--space-1-5) var(--space-2) var(--space-2);
-  font-size: var(--text-md);
-  text-align: left;
-  font-family: inherit;
-  color: var(--color-text);
-  background: transparent;
   border: none;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  font-family: inherit;
+  font-size: var(--text-md);
+  color: var(--color-text);
+  text-align: left;
+
+  background: transparent;
 }
 
 .sidebar__row:hover {
@@ -1049,8 +1073,8 @@ function onCreated(page: PageMeta) {
 
 .sidebar__item .sidebar__row-more {
   flex: none;
-  opacity: 0;
   border-radius: var(--radius-xs);
+  opacity: 0;
   transition: opacity var(--motion-fast);
 }
 
@@ -1083,6 +1107,7 @@ function onCreated(page: PageMeta) {
 .sidebar__row-kind {
   flex: none;
   margin-right: var(--space-1);
+
   /* color: var(--color-text-secondary); */
 }
 
@@ -1092,8 +1117,8 @@ function onCreated(page: PageMeta) {
 
 .sidebar__row-presence {
   display: inline-flex;
-  align-items: center;
   flex: none;
+  align-items: center;
   margin-left: auto;
 }
 
@@ -1106,28 +1131,34 @@ function onCreated(page: PageMeta) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
   min-width: 1.125rem;
   height: 1.125rem;
   padding: 0 var(--space-0-5);
+  border-radius: var(--radius-full);
+
   font-family: var(--font-mono);
   font-size: 0.5rem;
   font-weight: 600;
   line-height: 1;
   color: var(--color-text-secondary);
+
   background: var(--color-surface-3);
-  border-radius: var(--radius-full);
   box-shadow: 0 0 0 1.5px var(--color-surface);
 }
 
 .sidebar__group-title {
+  cursor: grab;
+
   display: flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   padding: var(--space-1-5);
+
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--color-text-secondary);
-  cursor: grab;
 }
 
 /* The category grip only shows when the header is hovered or the group is
@@ -1153,9 +1184,11 @@ function onCreated(page: PageMeta) {
 .sidebar__group--drag {
   z-index: 2;
   transform: scale(0.99);
-  background: var(--color-surface);
+
   border-radius: var(--radius-sm);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+
+  background: var(--color-surface);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 18%);
 }
 
 .sidebar__placeholder {
@@ -1180,8 +1213,10 @@ function onCreated(page: PageMeta) {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
@@ -1189,10 +1224,12 @@ function onCreated(page: PageMeta) {
   display: flex;
   flex-direction: column;
   gap: 2px;
+
   padding: var(--space-2);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  background: var(--color-surface-2);
 }
 
 .sidebar__rename-name {

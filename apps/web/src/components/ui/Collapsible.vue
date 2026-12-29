@@ -43,24 +43,28 @@ const open = defineModel<boolean>("open", { default: false });
 }
 
 .ui-collapsible__trigger {
+  cursor: pointer;
+
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   width: 100%;
   padding: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  background: transparent;
   border: 0;
-  cursor: pointer;
+
+  font: inherit;
+  color: inherit;
+  text-align: left;
+
+  background: transparent;
 }
 
 .ui-collapsible__trigger:focus-visible {
+  border-radius: var(--radius-xs);
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
-  border-radius: var(--radius-xs);
 }
 
 .ui-collapsible__chevron {
@@ -74,7 +78,7 @@ const open = defineModel<boolean>("open", { default: false });
 }
 
 .ui-collapsible__content {
-  min-width: 0;
   overflow: hidden;
+  min-width: 0;
 }
 </style>

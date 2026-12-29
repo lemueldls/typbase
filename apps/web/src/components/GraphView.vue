@@ -377,20 +377,24 @@ onBeforeUnmount(() => {
 
 <style>
 .graph {
+  container-name: graph;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
+
   height: 100%;
   min-height: 0;
+
   background: var(--color-surface);
-  container-type: inline-size;
-  container-name: graph;
 }
 
 .graph__header {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   padding: var(--space-2);
+
   /* border-bottom: 1px solid var(--color-border); */
   background: var(--color-surface-2);
 }
@@ -412,9 +416,11 @@ onBeforeUnmount(() => {
 
 .graph__stats,
 .graph__resolving {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
   margin-left: var(--space-4);
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   text-overflow: ellipsis;
@@ -426,27 +432,31 @@ onBeforeUnmount(() => {
 }
 
 .graph__context {
+  cursor: pointer;
+
   display: inline-flex;
   flex: 0 1 auto;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   min-width: 0;
   max-width: 18rem;
   margin-left: var(--space-3);
   padding: var(--space-0-5) var(--space-1-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
   font-family: inherit;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
+
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
 }
 
 .graph__context:hover,
 .graph__context:focus-visible {
-  color: var(--color-text);
   border-color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .graph__context-title {
@@ -458,14 +468,15 @@ onBeforeUnmount(() => {
 .graph__actions {
   display: inline-flex;
   flex: none;
-  align-items: center;
   gap: var(--space-0-5);
+  align-items: center;
+
   margin-left: auto;
 }
 
 /* Phones get one secondary line: the progress text replaces the counts
    instead of wrapping both into a three-line header. */
-@media (max-width: 48rem) {
+@media (width <= 48rem) {
   .graph__header--resolving .graph__stats {
     display: none;
   }
@@ -473,12 +484,14 @@ onBeforeUnmount(() => {
 
 .graph__toolbar {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   /* min-height: var(--pane-header-height); */
   padding: var(--pane-header-pad-x);
   padding-top: 0;
+
   background: var(--color-surface-2);
 }
 
@@ -514,16 +527,20 @@ onBeforeUnmount(() => {
 /* Filters live in a popover: each select gets a visible label, and the
    toolbar keeps its controls readable on narrow panes. */
 .graph__filters {
+  z-index: 65;
+
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   min-width: 16rem;
   padding: var(--space-2-5);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
-  z-index: 65;
+
   animation: ui-overlay-fade-in var(--motion-fast);
 }
 
@@ -533,9 +550,9 @@ onBeforeUnmount(() => {
 
 .graph__filter {
   display: flex;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
 }
 
 .graph__filter-label {
@@ -563,15 +580,17 @@ onBeforeUnmount(() => {
 .graph__empty {
   display: grid;
   place-content: center;
+
   height: 100%;
   margin: 0;
+
   color: var(--color-text-secondary);
 }
 
 .graph__hint {
   padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--color-border);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  border-top: 1px solid var(--color-border);
 }
 </style>

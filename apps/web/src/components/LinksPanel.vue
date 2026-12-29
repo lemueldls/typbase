@@ -184,11 +184,13 @@ function mentionCount(group: BacklinkGroup): string {
   display: flex;
   flex: none;
   flex-direction: column;
+
   /* One height whenever the panel is open: a content-sized panel resized on
      every extraction and moved the editor while typing. */
   height: min(40%, 22rem);
   min-height: 0;
   border-top: 1px solid var(--color-border);
+
   background: var(--color-surface);
 }
 
@@ -207,23 +209,27 @@ function mentionCount(group: BacklinkGroup): string {
 
 .links__header {
   display: flex;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
+
   min-height: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
+
   background: var(--color-surface-2);
 }
 
 .links__title {
+  margin-left: var(--space-2);
   font-size: var(--text-lg);
   font-weight: 600;
-  margin-left: var(--space-2);
   color: var(--color-text);
 }
 
 .links__context {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   text-overflow: ellipsis;
@@ -231,8 +237,10 @@ function mentionCount(group: BacklinkGroup): string {
 }
 
 .links__counts {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   text-overflow: ellipsis;
@@ -240,15 +248,17 @@ function mentionCount(group: BacklinkGroup): string {
 }
 
 .links__resolving {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@media (max-width: 48rem) {
+@media (width <= 48rem) {
   .links__resolving {
     display: none;
   }
@@ -256,18 +266,19 @@ function mentionCount(group: BacklinkGroup): string {
 
 .links__actions {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-0-5);
+  align-items: center;
   margin-left: auto;
 }
 
 .links__body {
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--space-2);
+
   min-height: 0;
   padding: var(--space-2);
-  overflow-y: auto;
 }
 
 .links__section {
@@ -276,15 +287,17 @@ function mentionCount(group: BacklinkGroup): string {
 
 .links__section-title {
   display: flex;
+  gap: var(--space-2);
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-2);
+
   margin: 0 0 var(--space-1);
+
   font-size: var(--text-xs);
   font-weight: 600;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-text-secondary);
 }
 
 .links__section-count {
@@ -302,18 +315,22 @@ function mentionCount(group: BacklinkGroup): string {
 }
 
 .links__row {
+  cursor: pointer;
+
   display: flex;
-  align-items: flex-start;
   gap: var(--space-1);
+  align-items: flex-start;
+
   width: 100%;
   padding: var(--space-1);
-  text-align: left;
-  font-family: inherit;
-  color: var(--color-text);
-  background: transparent;
   border: none;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  font-family: inherit;
+  color: var(--color-text);
+  text-align: left;
+
+  background: transparent;
 }
 
 .links__row:hover {
@@ -339,8 +356,8 @@ function mentionCount(group: BacklinkGroup): string {
 
 .links__row-head {
   display: inline-flex;
-  align-items: baseline;
   gap: var(--space-1);
+  align-items: baseline;
   min-width: 0;
 }
 
@@ -365,35 +382,41 @@ function mentionCount(group: BacklinkGroup): string {
 }
 
 .links__snippet {
-  display: block;
-  max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: block;
+
+  max-width: 100%;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .links__mark {
   padding: 0 2px;
+  border-radius: var(--radius-sm);
   color: var(--color-text);
   background: var(--color-accent-soft);
-  border-radius: var(--radius-sm);
 }
 
 .links__group-head {
+  cursor: pointer;
+
   display: flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   width: 100%;
   padding: var(--space-1);
-  text-align: left;
-  font-family: inherit;
-  color: var(--color-text);
-  background: transparent;
   border: none;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  font-family: inherit;
+  color: var(--color-text);
+  text-align: left;
+
+  background: transparent;
 }
 
 .links__group-head:hover {
@@ -402,8 +425,10 @@ function mentionCount(group: BacklinkGroup): string {
 
 .links__mentions {
   flex: none;
-  margin-left: auto;
+
   margin-right: var(--space-1);
+  margin-left: auto;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }

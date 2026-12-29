@@ -167,40 +167,51 @@ const busy = computed(() => status.value === "downloading" || status.value === "
 }
 
 .update__notes {
+  overflow-y: auto;
+
   max-height: 12rem;
   margin: 0;
-  overflow-y: auto;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   white-space: pre-wrap;
 }
 
 .update__command {
-  display: block;
-  padding: var(--space-2) var(--space-3);
   overflow-x: auto;
+  display: block;
+
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--color-text);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
   white-space: pre;
+
+  background: var(--color-surface-2);
 }
 
 .update__bar {
   position: relative;
-  height: 4px;
+
   overflow: hidden;
-  background: var(--color-border);
+
+  height: 4px;
   border-radius: var(--radius-full);
+
+  background: var(--color-border);
 }
 
 .update__bar-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--color-accent);
+
   border-radius: inherit;
+
+  background: var(--color-accent);
+
   transition: width var(--duration-fast) linear;
 }
 

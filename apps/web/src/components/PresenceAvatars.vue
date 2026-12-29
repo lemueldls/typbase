@@ -129,18 +129,23 @@ function selectPeer(peer: PresenceViewer): void {
 
 <style>
 .presence-avatars {
+  cursor: pointer;
+
   display: inline-flex;
-  align-items: center;
   flex: none;
   gap: 0;
+  align-items: center;
+
   height: var(--control-sm);
   padding: var(--space-1);
-  font: inherit;
-  color: inherit;
-  background: transparent;
   border: none;
   border-radius: var(--radius-full);
-  cursor: pointer;
+
+  font: inherit;
+  color: inherit;
+
+  background: transparent;
+
   transition: background var(--motion-fast);
 }
 
@@ -163,16 +168,19 @@ function selectPeer(peer: PresenceViewer): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
   min-width: 1.25rem;
   height: 1.25rem;
   padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   font-weight: 600;
   line-height: 1;
   color: var(--color-text-secondary);
+
   background: var(--color-surface-3);
-  border-radius: var(--radius-full);
   box-shadow: 0 0 0 2px var(--color-surface);
 }
 
@@ -185,12 +193,15 @@ function selectPeer(peer: PresenceViewer): void {
 
 .presence-popover {
   z-index: 65;
+
   width: min(15rem, calc(100vw - var(--space-4)));
   padding: var(--space-2);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
+
   animation: ui-overlay-fade-in var(--motion-fast);
 }
 
@@ -205,24 +216,29 @@ function selectPeer(peer: PresenceViewer): void {
   display: flex;
   flex-direction: column;
   gap: 2px;
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .presence-peer {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   width: 100%;
   min-width: 0;
   padding: var(--space-1-5);
-  font: inherit;
-  text-align: left;
-  color: inherit;
-  background: transparent;
   border: none;
   border-radius: var(--radius-sm);
+
+  font: inherit;
+  color: inherit;
+  text-align: left;
+
+  background: transparent;
 }
 
 .presence-peer--button {
@@ -236,13 +252,14 @@ function selectPeer(peer: PresenceViewer): void {
 
 .presence-peer__copy {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
-  flex: 1;
 }
 
 .presence-peer__name {
   overflow: hidden;
+
   font-size: var(--text-sm);
   font-weight: 600;
   text-overflow: ellipsis;
@@ -251,6 +268,7 @@ function selectPeer(peer: PresenceViewer): void {
 
 .presence-peer__meta {
   overflow: hidden;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   text-overflow: ellipsis;

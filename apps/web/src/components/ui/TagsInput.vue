@@ -47,16 +47,19 @@ const tags = defineModel<string[]>({ default: () => [] });
 
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   width: 100%;
   min-height: var(--control-md);
   padding: 0 var(--field-pad-x) 0 var(--field-pad-start);
-  color: var(--color-text);
-  font-size: var(--text-md);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  font-size: var(--text-md);
+  color: var(--color-text);
+
+  background: var(--color-surface);
 }
 
 .ui-tags-input:has(> .ui-tags-input__item:first-child) {
@@ -74,14 +77,17 @@ const tags = defineModel<string[]>({ default: () => [] });
 
 .ui-tags-input__item {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-0-5);
+  align-items: center;
+
   max-width: 100%;
   padding: var(--space-0-5) var(--space-0-5) var(--space-0-5) var(--space-2);
+  border-radius: 999px;
+
   font-size: var(--text-sm);
   color: var(--color-text);
+
   background: var(--color-accent-soft);
-  border-radius: 999px;
 }
 
 .ui-tags-input__item[data-state="active"] {
@@ -90,24 +96,28 @@ const tags = defineModel<string[]>({ default: () => [] });
 }
 
 .ui-tags-input__text {
-  min-width: 0;
   overflow: hidden;
+  min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .ui-tags-input__delete {
+  cursor: pointer;
+
   display: inline-grid;
   flex: none;
   place-content: center;
+
   width: 1.25rem;
   height: 1.25rem;
   padding: 0;
-  color: var(--color-text-secondary);
-  background: transparent;
   border: 0;
   border-radius: 50%;
-  cursor: pointer;
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
 }
 
 .ui-tags-input__delete:hover,
@@ -119,12 +129,15 @@ const tags = defineModel<string[]>({ default: () => [] });
 
 .ui-tags-input__input {
   flex: 1;
+
   min-width: 6rem;
   padding: var(--space-0-5) 0;
-  color: inherit;
-  font: inherit;
-  background: transparent;
   border: 0;
+
+  font: inherit;
+  color: inherit;
+
+  background: transparent;
   outline: none;
 }
 

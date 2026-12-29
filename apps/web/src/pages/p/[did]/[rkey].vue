@@ -250,21 +250,24 @@ definePageMeta({ ssr: false });
 
 .post__topbar {
   display: flex;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+
   margin-bottom: var(--space-3);
 }
 
 .post__brand,
 .post__author {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
-  color: var(--color-text-secondary);
+
   font-size: var(--text-sm);
   font-weight: 500;
+  color: var(--color-text-secondary);
   text-decoration: none;
 }
 
@@ -285,9 +288,11 @@ definePageMeta({ ssr: false });
 
 .post__avatar {
   flex: none;
+
   width: 28px;
   height: 28px;
   border-radius: 50%;
+
   object-fit: cover;
 }
 
@@ -300,8 +305,9 @@ definePageMeta({ ssr: false });
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  color: var(--color-text-secondary);
+
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .post__meta {
@@ -317,19 +323,21 @@ definePageMeta({ ssr: false });
 }
 
 .post__frame {
+  overflow: hidden;
   display: block;
+
   width: 100%;
   min-height: 8rem;
-  overflow: hidden;
-  background: #fff;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: #fff;
 }
 
 .post__source {
   margin-top: var(--space-4);
-  color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .post__source-actions {
@@ -338,12 +346,14 @@ definePageMeta({ ssr: false });
 }
 
 .post__source .source-field {
+  resize: vertical;
+
+  overflow: auto;
+
   height: var(--source-height, 12rem);
   min-height: 6rem;
   max-height: 32rem;
   margin-top: var(--space-2);
-  overflow: auto;
-  resize: vertical;
 }
 
 .post__status,
@@ -357,7 +367,7 @@ definePageMeta({ ssr: false });
   color: var(--color-danger);
 }
 
-@media (max-width: 48rem) {
+@media (width <= 48rem) {
   .post {
     padding-top: calc(var(--space-3) + var(--safe-top));
   }

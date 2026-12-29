@@ -181,6 +181,6 @@ async function copyId(): Promise<void> {
   z-index: 2;
   transform: scale(0.97);
   background: var(--color-surface);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 18%);
 }
 </style>

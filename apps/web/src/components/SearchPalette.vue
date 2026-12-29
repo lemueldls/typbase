@@ -46,29 +46,37 @@ function onDrawerOpen(open: boolean) {
 <style>
 .search-palette {
   position: fixed;
-  inset: 0;
   z-index: var(--z-menu);
+  inset: 0;
+
   display: flex;
   align-items: flex-start;
   justify-content: center;
+
   padding-top: 10dvh;
+
   background: var(--color-overlay);
+
   animation: search-palette-fade var(--motion-fast);
 }
 
 .search-palette__box {
-  display: flex;
-  flex-direction: column;
-  width: min(560px, calc(100vw - var(--space-8)));
-  /* One height, so results do not resize the box under the pointer. */
-  height: min(62dvh, 520px);
   /* The input and footer stay put. Only the results scroll. */
   overflow: hidden;
-  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+
+  width: min(560px, calc(100vw - var(--space-8)));
+
+  /* One height, so results do not resize the box under the pointer. */
+  height: min(62dvh, 520px);
+  padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-3);
-  padding: var(--space-2);
+
   animation: search-palette-rise var(--motion-fast);
 }
 
@@ -80,16 +88,18 @@ function onDrawerOpen(open: boolean) {
 
 @keyframes search-palette-rise {
   from {
-    opacity: 0;
     transform: translateY(8px);
+    opacity: 0;
   }
 }
 
 .search-palette__backdrop {
   position: fixed;
-  inset: 0;
   z-index: var(--z-overlay);
+  inset: 0;
+
   background: var(--color-overlay);
+
   animation: search-palette-fade var(--motion-fast);
 }
 
@@ -97,24 +107,29 @@ function onDrawerOpen(open: boolean) {
   /* Extra room past the bottom edge so an upward drag shows the sheet, not the
      page. The negative margin parks it below the viewport. */
   --bleed: 40px;
+
   position: fixed;
+  z-index: var(--z-dialog);
   inset-inline: 0;
   bottom: 0;
-  z-index: var(--z-dialog);
+  transform: translateY(var(--drawer-swipe-movement-y, 0));
+
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+
   /* Same reasoning as the desktop box: a stable height beats resizing under
      the thumb as results stream in. */
   height: 88dvh;
-  overflow: hidden;
-  padding: var(--space-1) var(--space-2) calc(var(--safe-bottom) + var(--space-2) + var(--bleed));
   margin-bottom: calc(-1 * var(--bleed));
-  background: var(--color-surface);
+  padding: var(--space-1) var(--space-2) calc(var(--safe-bottom) + var(--space-2) + var(--bleed));
   border: 1px solid var(--color-border);
   border-bottom: 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-3);
-  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+
   transition: transform var(--motion-slow);
   animation: search-palette-sheet-in var(--motion-slow) both;
 }
@@ -131,10 +146,12 @@ function onDrawerOpen(open: boolean) {
 
 .search-palette__handle {
   flex: none;
+
   width: 40px;
   height: 4px;
   margin: 0 auto var(--space-1-5);
   border-radius: 2px;
+
   background: var(--color-border-strong);
 }
 </style>

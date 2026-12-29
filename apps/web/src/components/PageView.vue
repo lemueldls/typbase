@@ -2915,21 +2915,24 @@ function onModeKeydown(event: KeyboardEvent) {
 
 <style>
 .page-view {
+  container-name: page-view;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
+
   height: 100%;
   min-height: 0;
-  container-type: inline-size;
-  container-name: page-view;
 }
 
 .page-view__toolbar {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   min-height: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
+
   background: var(--color-surface-2);
 }
 
@@ -2939,20 +2942,24 @@ function onModeKeydown(event: KeyboardEvent) {
 }
 
 .toc-popover-anchor {
+  pointer-events: none;
   position: absolute;
   inset: 0;
-  pointer-events: none;
 }
 
 .toc-popover {
   z-index: 65;
+
+  overflow: hidden;
+
   width: min(22rem, calc(100vw - var(--space-4)));
   padding: 0;
-  overflow: hidden;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
+
   animation: ui-overlay-fade-in var(--motion-fast);
 }
 
@@ -2962,18 +2969,20 @@ function onModeKeydown(event: KeyboardEvent) {
 
 .page-view__toolbar-main {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
   flex: 1 1 auto;
+  gap: var(--space-2);
+  align-items: center;
+
+  min-width: 0;
 }
 
 .page-view__toolbar-main-left {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
   flex: 1 1 0;
+  gap: var(--space-2);
+  align-items: center;
+
+  min-width: 0;
 }
 
 .page-view__title {
@@ -2984,16 +2993,18 @@ function onModeKeydown(event: KeyboardEvent) {
 
 .page-view__flair {
   flex: none;
+
   width: 3px;
   height: 1.35rem;
-  background: var(--page-accent);
   border-radius: var(--radius-full);
+
+  background: var(--page-accent);
 }
 
 .page-view__presence {
   display: inline-flex;
-  align-items: center;
   flex: none;
+  align-items: center;
   margin-left: var(--space-1);
 }
 
@@ -3015,29 +3026,36 @@ function onModeKeydown(event: KeyboardEvent) {
 
 /* Chevron pinned to the strip's right edge. Matches the edit button size. */
 .page-view__format .page-view__format-collapse {
+  cursor: pointer;
+
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
+
   width: var(--control-sm);
   height: var(--control-sm);
-  flex: none;
-  padding: 0;
   margin-left: auto;
-  color: var(--color-text-secondary);
+  padding: 0;
   border: none;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  color: var(--color-text-secondary);
 }
 
 .page-view__format {
+  scrollbar-width: none;
+
+  overflow-x: auto;
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   width: 100%;
   padding: 0 var(--space-1) var(--space-1);
+
   background: var(--color-surface-2);
-  overflow-x: auto;
-  scrollbar-width: none;
+
   -webkit-overflow-scrolling: touch;
 }
 
@@ -3065,32 +3083,38 @@ function onModeKeydown(event: KeyboardEvent) {
 
 .page-view__modes {
   display: flex;
-  align-items: center;
+  flex: none;
   gap: var(--space-0-5);
+  align-items: center;
+
   height: var(--control-md);
   padding: var(--space-0-5);
-  flex: none;
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .page-view__mode {
+  cursor: pointer;
+
   display: inline-flex;
+  gap: var(--space-1);
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+
   min-width: calc(2.1rem * var(--ui-size));
   height: 100%;
   padding: 0 var(--space-2);
-  font-size: var(--text-md);
-  line-height: var(--leading-none);
-  font-family: inherit;
-  color: var(--color-text-secondary);
-  background: transparent;
   border: none;
   border-radius: max(0px, calc(var(--radius-md) - 1px - var(--space-0-5)));
-  cursor: pointer;
+
+  font-family: inherit;
+  font-size: var(--text-md);
+  line-height: var(--leading-none);
+  color: var(--color-text-secondary);
+
+  background: transparent;
 }
 
 .page-view__mode .ms-icon {
@@ -3103,8 +3127,8 @@ function onModeKeydown(event: KeyboardEvent) {
 }
 
 .page-view__mode:disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .page-view__mode--active {
@@ -3122,8 +3146,8 @@ function onModeKeydown(event: KeyboardEvent) {
 /* Mobile mode menu: the checked row gets the accent check mark. */
 .page-view__mode-option {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .page-view__mode-check,
@@ -3133,9 +3157,11 @@ function onModeKeydown(event: KeyboardEvent) {
 }
 
 .page-view__menu-label {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
+  flex: 1;
+
+  min-width: 0;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3151,12 +3177,15 @@ function onModeKeydown(event: KeyboardEvent) {
 
 .page-view__engine {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
-  color: var(--color-text);
-  background: var(--color-danger-soft);
   border-bottom: 1px solid var(--color-border);
+
+  color: var(--color-text);
+
+  background: var(--color-danger-soft);
 }
 
 .page-view__engine-text {
@@ -3172,29 +3201,33 @@ function onModeKeydown(event: KeyboardEvent) {
 .page-view__body {
   position: relative;
   flex: 1;
-  min-height: 0;
   min-width: 0;
+  min-height: 0;
 }
 
 .page-view__activity {
+  pointer-events: none;
+
   position: absolute;
+  z-index: 3;
   right: var(--space-2);
   bottom: var(--space-3);
   left: var(--space-2);
-  z-index: 3;
+
   display: flex;
   justify-content: center;
-  pointer-events: none;
 }
 
 .page-view__loading {
+  user-select: none;
+
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+
   color: var(--color-text-secondary);
-  user-select: none;
 }
 
 .page-view__body > .page-view__loading,
@@ -3217,20 +3250,26 @@ function onModeKeydown(event: KeyboardEvent) {
 
 .page-view__loading-bar {
   position: relative;
+
+  overflow: hidden;
+
   width: 11rem;
   height: 0.25rem;
-  overflow: hidden;
-  background: var(--color-border);
   border-radius: var(--radius-full);
+
+  background: var(--color-border);
 }
 
 .page-view__loading-bar span {
   position: absolute;
   top: 0;
   bottom: 0;
+
   width: 40%;
-  background: var(--color-accent);
   border-radius: inherit;
+
+  background: var(--color-accent);
+
   animation: app-splash-slide 1.1s ease-in-out infinite;
 }
 
@@ -3285,17 +3324,20 @@ function onModeKeydown(event: KeyboardEvent) {
 }
 
 .page-view__handle {
+  touch-action: none;
   cursor: col-resize;
   position: relative;
-  touch-action: none;
 }
 
 .page-view__handle::after {
   content: "";
+
   position: absolute;
   inset: 0 2px;
-  background: var(--color-border);
+
   opacity: 0;
+  background: var(--color-border);
+
   transition: opacity var(--motion-fast);
 }
 
@@ -3303,6 +3345,7 @@ function onModeKeydown(event: KeyboardEvent) {
 .page-view__handle:active::after {
   opacity: 1;
 }
+
 @media (hover: none) and (pointer: coarse) {
   .page-view__menu-key {
     display: none;

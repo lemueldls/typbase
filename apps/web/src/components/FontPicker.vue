@@ -104,9 +104,9 @@ function browse(): void {
 }
 
 .font-picker__trigger {
-  width: 100%;
-  justify-content: space-between;
   gap: var(--space-2);
+  justify-content: space-between;
+  width: 100%;
   text-align: left;
 }
 
@@ -120,21 +120,25 @@ function browse(): void {
   display: flex;
   flex-direction: column;
   gap: 2px;
+
   padding-top: var(--space-1);
   border-top: 1px solid var(--color-border);
 }
 
 .font-picker__action {
+  cursor: pointer;
+
   width: 100%;
   padding: var(--space-2);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-sm);
-  text-align: left;
-  background: transparent;
   border: 0;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  text-align: left;
+
+  background: transparent;
 }
 
 .font-picker__action:hover {

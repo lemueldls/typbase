@@ -98,8 +98,8 @@ const contentAttrs = computed(() => ({
 /* Shared by UiDialog and UiConfirmDialog, which renders the same classes. */
 .dialog-overlay {
   position: fixed;
-  inset: 0;
   z-index: var(--z-overlay);
+  inset: 0;
   background: var(--color-overlay);
 }
 
@@ -107,25 +107,29 @@ const contentAttrs = computed(() => ({
    order, so an equal-specificity class would lose to this rule. */
 .dialog {
   position: fixed;
+  z-index: var(--z-dialog);
   top: 50%;
   left: 50%;
+  transform: translate(-50%, -50%);
+
   display: flex;
   flex-direction: column;
-  transform: translate(-50%, -50%);
+
   width: min(420px, calc(100vw - var(--space-8)));
   max-height: calc(100dvh - var(--space-16) - var(--safe-top) - var(--safe-bottom));
   padding: var(--dialog-pad);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-3);
-  z-index: var(--z-dialog);
 }
 
 .dialog-overlay,
 .dialog {
   animation: ui-overlay-fade-in var(--motion-fast);
 }
+
 .dialog-overlay[data-state="closed"],
 .dialog[data-state="closed"] {
   animation: ui-overlay-fade-out var(--motion-exit);
@@ -137,27 +141,30 @@ const contentAttrs = computed(() => ({
 
 /* Negative margin + same padding keeps layout while giving outlines a gutter. */
 .dialog__body {
+  overflow-y: auto;
   flex: 1 1 auto;
+
   min-height: 0;
   margin: calc(var(--space-2) * -1);
   padding: var(--space-2);
-  overflow-y: auto;
 }
 
-@media (max-width: 40rem) {
+@media (width <= 40rem) {
   /* Extra `.dialog` outranks per-dialog widths regardless of chunk order. */
   .dialog.dialog--mobile-fullscreen.dialog {
     top: 0;
     left: 0;
+    transform: none;
+
     width: 100%;
-    height: 100dvh;
     max-width: none;
+    height: 100dvh;
     max-height: none;
     padding: calc(var(--dialog-pad) + var(--safe-top)) calc(var(--dialog-pad) + var(--safe-right))
       calc(var(--dialog-pad) + var(--safe-bottom)) calc(var(--dialog-pad) + var(--safe-left));
-    transform: none;
     border: 0;
     border-radius: 0;
+
     box-shadow: none;
   }
 
@@ -177,19 +184,24 @@ const contentAttrs = computed(() => ({
 }
 
 .dialog__close {
+  cursor: pointer;
+
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
+
   display: grid;
   place-items: center;
+
   width: var(--control-md);
   height: var(--control-md);
   padding: 0;
-  color: var(--color-text-secondary);
-  background: transparent;
   border: 0;
   border-radius: var(--radius-md);
-  cursor: pointer;
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
 }
 
 .dialog__close:hover {
@@ -235,15 +247,16 @@ const contentAttrs = computed(() => ({
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
   font-size: var(--text-md);
   color: var(--color-text-secondary);
 }
 
 .dialog__path {
   margin: 0;
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
 }
 
 .dialog__error {
@@ -261,8 +274,8 @@ const contentAttrs = computed(() => ({
 
 .dialog__actions {
   display: flex;
-  justify-content: flex-end;
   gap: var(--space-2);
+  justify-content: flex-end;
   margin-top: var(--space-2);
 }
 </style>

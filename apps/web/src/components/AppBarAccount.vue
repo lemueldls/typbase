@@ -165,16 +165,20 @@ const label = computed(() => {
 <style>
 .app-bar-account {
   z-index: 65;
+
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
+
   width: min(360px, calc(100vw - var(--space-4)));
   max-height: calc(100dvh - var(--app-bar-height) - var(--space-8));
-  overflow-y: auto;
   padding: var(--space-3);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
+
   animation: ui-overlay-fade-in var(--motion-fast);
 }
 
@@ -186,16 +190,18 @@ const label = computed(() => {
 
 .app-bar-account__identity {
   display: flex;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
 }
 
 .app-bar-account__card-avatar {
+  flex: none;
+
   width: 40px;
   height: 40px;
-  flex: none;
-  object-fit: cover;
   border-radius: 50%;
+
+  object-fit: cover;
 }
 
 .app-bar-account__card-avatar--placeholder {
@@ -244,16 +250,21 @@ const label = computed(() => {
 }
 
 .app-bar-account__trigger {
+  cursor: pointer;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
   width: var(--control-sm);
   height: var(--control-sm);
-  color: var(--color-text-secondary);
-  background: transparent;
   border: none;
   border-radius: var(--radius-md);
-  cursor: pointer;
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
+
   transition:
     background var(--motion-fast),
     color var(--motion-fast);
@@ -275,7 +286,7 @@ const label = computed(() => {
 .app-bar-account__avatar {
   width: 75%;
   height: 75%;
-  object-fit: cover;
   border-radius: 50%;
+  object-fit: cover;
 }
 </style>

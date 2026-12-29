@@ -38,18 +38,23 @@ function keepSwitchFromClosing(event: PointerEvent): void {
 
 <style>
 .menubar__trigger {
-  padding: 0 var(--space-2);
-  height: var(--control-sm);
+  cursor: pointer;
+
   display: inline-flex;
   align-items: center;
+
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+
   font-family: inherit;
   font-size: var(--text-sm);
   color: var(--color-text);
+
   background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
   outline: none;
+
   transition: background var(--motion-fast);
 }
 
@@ -66,7 +71,6 @@ function keepSwitchFromClosing(event: PointerEvent): void {
 .menubar__trigger,
 .menubar__trigger * {
   -webkit-app-region: no-drag;
-  app-region: no-drag;
 }
 
 /* The dropdown is a menu bar's, so it sits closer to the bar than a row's menu

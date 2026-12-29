@@ -55,19 +55,22 @@ const emit = defineEmits<{ (e: "remove"): void }>();
 <style>
 .ui-chip {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   max-width: 100%;
   padding: var(--space-0-5) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+
   font: inherit;
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
   color: var(--color-text-secondary);
   text-decoration: none;
   white-space: nowrap;
+
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
 }
 
 .ui-chip--small {
@@ -81,8 +84,8 @@ const emit = defineEmits<{ (e: "remove"): void }>();
 
 .ui-chip--interactive:hover,
 .ui-chip--interactive:focus-visible {
-  color: var(--color-text);
   border-color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .ui-chip--interactive:focus-visible {
@@ -91,23 +94,27 @@ const emit = defineEmits<{ (e: "remove"): void }>();
 }
 
 .ui-chip__text {
-  min-width: 0;
   overflow: hidden;
+  min-width: 0;
   text-overflow: ellipsis;
 }
 
 .ui-chip__remove {
+  cursor: pointer;
+
   display: inline-grid;
   flex: none;
   place-content: center;
+
   width: 1rem;
   height: 1rem;
   padding: 0;
-  color: inherit;
-  background: transparent;
   border: 0;
   border-radius: 50%;
-  cursor: pointer;
+
+  color: inherit;
+
+  background: transparent;
 }
 
 .ui-chip__remove:hover,

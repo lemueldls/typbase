@@ -270,22 +270,26 @@ watch(
 .publish__scope {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   padding: var(--space-2) var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+
+  background: var(--color-surface-2);
 }
 
 .publish__section-title {
   margin: 0;
-  color: var(--color-text-secondary);
+
   font-size: var(--text-xs);
   font-weight: 600;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -299,9 +303,9 @@ watch(
 
 .publish__options-footer {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
 }
 
 .publish-dialog__actions {
@@ -311,14 +315,17 @@ watch(
 /* Published state, above the options. */
 .publish__status {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   margin-bottom: var(--space-3);
   padding: var(--space-2);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+
   background: var(--color-surface-2);
-  border-radius: var(--radius-sm);
 }
 
 .publish__status .ms-icon {
@@ -329,15 +336,18 @@ watch(
 /* Failures belong in the dialog, where the message can wrap. */
 .publish__error {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-2);
+  align-items: flex-start;
+
   margin: var(--space-2) 0 0;
   padding: var(--space-2);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
   color: var(--color-danger);
-  background: var(--color-danger-soft);
-  border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
+
+  background: var(--color-danger-soft);
 }
 
 .publish__error .ms-icon {

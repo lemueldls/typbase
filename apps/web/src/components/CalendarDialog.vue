@@ -346,16 +346,16 @@ function goToToday() {
 <style>
 .calendar__toolbar {
   display: flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
   margin-bottom: var(--space-2);
 }
 
 .calendar__month {
   flex: 1;
-  text-align: center;
-  font-weight: 600;
   font-size: var(--text-lg);
+  font-weight: 600;
+  text-align: center;
 }
 
 .calendar__collapse {
@@ -364,24 +364,27 @@ function goToToday() {
 
 .calendar__collapse-label {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
 }
 
 .calendar__collapse .ui-collapsible__trigger {
   display: flex;
+  gap: var(--space-1-5);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-1-5);
+
   width: 100%;
   height: var(--control-sm);
   margin: 0 0 var(--space-2);
   padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-text);
-  border-radius: var(--radius-sm);
+
   transition: background var(--motion-fast);
 }
 
@@ -392,8 +395,9 @@ function goToToday() {
 .calendar__jump {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-1-5) var(--space-2);
+  align-items: center;
+
   margin-top: auto;
   padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
@@ -407,15 +411,18 @@ function goToToday() {
 
 .calendar__date-field {
   display: flex;
-  align-items: center;
   gap: 1px;
+  align-items: center;
+
   height: var(--control-md);
   padding: 0 var(--space-3);
-  font-size: var(--text-md);
-  font-variant-numeric: tabular-nums;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+
+  background: var(--color-surface);
 }
 
 .calendar__date-field:focus-within {
@@ -425,8 +432,8 @@ function goToToday() {
 
 .calendar__date-segment {
   padding: 1px 2px;
-  color: var(--color-text);
   border-radius: var(--radius-xs);
+  color: var(--color-text);
   outline: none;
 }
 
@@ -440,56 +447,62 @@ function goToToday() {
 }
 
 .calendar__grid {
-  width: 100%;
   table-layout: fixed;
-  border-collapse: separate;
   border-spacing: var(--space-0-5);
+  border-collapse: separate;
+  width: 100%;
 }
 
 .calendar__weekday {
   padding: var(--space-0-5) 0;
+
   font-size: var(--text-2xs);
   font-weight: 400;
-  text-align: center;
   color: var(--color-text-secondary);
+  text-align: center;
 }
 
 .calendar__cell {
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
+
   text-align: center;
   vertical-align: middle;
 }
 
 .calendar__cell:hover,
 .calendar__cell:focus-within {
-  background: var(--color-surface-2);
   border-color: var(--color-border);
+  background: var(--color-surface-2);
 }
 
 /* The day opens the note. reka renders the trigger as a focusable div with
    role, so it is styled like a button here. */
 .calendar__open {
+  cursor: pointer;
+
   display: flex;
   flex-direction: column;
+  gap: var(--space-0-5);
   align-items: center;
   justify-content: center;
-  gap: var(--space-0-5);
+
   width: 100%;
   min-height: var(--control-md);
   padding: var(--space-0-5);
-  font-family: inherit;
-  color: var(--color-text);
-  background: transparent;
   border: none;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  font-family: inherit;
+  color: var(--color-text);
+
+  background: transparent;
 }
 
 .calendar__open[data-disabled] {
-  opacity: 0.35;
   cursor: default;
+  opacity: 0.35;
 }
 
 /* Days from the next or previous month are still selectable. Mute them so the
@@ -526,15 +539,16 @@ function goToToday() {
 .calendar__quick {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   margin-top: var(--space-2-5);
 }
 
 .calendar__quick-title {
+  margin-right: var(--space-0-5);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  margin-right: var(--space-0-5);
 }
 
 .calendar__layout {
@@ -558,18 +572,21 @@ function goToToday() {
 
 .calendar__notes-head {
   display: flex;
+  gap: var(--space-1-5);
   align-items: center;
   justify-content: flex-start;
-  gap: var(--space-1-5);
+
   min-height: var(--control-sm);
   margin-bottom: var(--space-2);
 }
 
 .calendar__notes-title {
   display: flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   margin: 0;
+
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-text);
@@ -579,13 +596,16 @@ function goToToday() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
   min-width: var(--control-xs);
   height: var(--control-xs);
   padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+
   font-size: var(--text-2xs);
   color: var(--color-text-secondary);
+
   background: var(--color-surface-2);
-  border-radius: var(--radius-full);
 }
 
 .calendar__notes-search {
@@ -593,22 +613,25 @@ function goToToday() {
 }
 
 .calendar__notes-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 2px;
+
   max-height: 14rem;
   margin: 0;
   padding: 0;
   padding-bottom: var(--space-2);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+
   list-style: none;
 }
 
 .calendar__note-row {
   display: flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   padding-right: var(--space-1-5);
   border-radius: var(--radius-sm);
 }
@@ -620,8 +643,8 @@ function goToToday() {
 
 .calendar__note-more {
   flex: none;
-  opacity: 0;
   border-radius: var(--radius-xs);
+  opacity: 0;
   transition: opacity var(--motion-fast);
 }
 
@@ -638,27 +661,33 @@ function goToToday() {
 }
 
 .calendar__note {
+  cursor: pointer;
+
   display: flex;
   flex: 1;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
   height: var(--control-md);
   padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+
   font: inherit;
   font-size: var(--text-sm);
   color: var(--color-text);
   text-align: left;
+
   background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
 .calendar__note-date {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
+  flex: 1;
+
+  min-width: 0;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -675,7 +704,7 @@ function goToToday() {
   color: var(--color-danger);
 }
 
-@media (min-width: 48rem) {
+@media (width >= 48rem) {
   .dialog.calendar-dialog {
     width: min(56rem, calc(100vw - var(--space-8)));
   }

@@ -66,16 +66,20 @@ function onOpenChange(id: string, open: boolean) {
     20rem,
     calc(100dvh - var(--space-8) - var(--safe-top) - var(--safe-bottom))
   );
+
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   width: min(22rem, calc(100vw - var(--space-8)));
   max-height: var(--toast-max-height);
   padding: var(--space-3);
-  color: var(--color-text);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  color: var(--color-text);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
 }
 
@@ -105,14 +109,16 @@ function onOpenChange(id: string, open: boolean) {
 }
 
 .ui-toast__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  flex: 1;
-  min-width: 0;
-  max-height: calc(var(--toast-max-height) - 2 * var(--space-3) - 2px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  min-width: 0;
+  max-height: calc(var(--toast-max-height) - 2 * var(--space-3) - 2px);
+
   overflow-wrap: anywhere;
 }
 
@@ -128,8 +134,8 @@ function onOpenChange(id: string, open: boolean) {
 
 .ui-toast__progress {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
   margin-top: var(--space-1);
 }
 
@@ -140,7 +146,9 @@ function onOpenChange(id: string, open: boolean) {
 
 .ui-toast__percent {
   flex: none;
+
   min-width: 3ch;
+
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
@@ -154,19 +162,23 @@ function onOpenChange(id: string, open: boolean) {
 }
 
 .ui-toast__close {
+  cursor: pointer;
+
   display: inline-flex;
+  flex: none;
   align-items: center;
   align-self: flex-start;
   justify-content: center;
+
   width: var(--control-xs);
   height: var(--control-xs);
-  flex: none;
   padding: 0;
-  color: var(--color-text-secondary);
-  background: transparent;
   border: none;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
 }
 
 .ui-toast__close:hover {
@@ -176,15 +188,19 @@ function onOpenChange(id: string, open: boolean) {
 
 .ui-toast__viewport {
   position: fixed;
+  z-index: var(--z-toast);
   right: calc(var(--space-4) + var(--safe-right));
   bottom: calc(var(--space-4) + var(--safe-bottom));
-  z-index: var(--z-toast);
+
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   margin: 0;
   padding: 0;
+
   list-style: none;
+
   outline: none;
 }
 

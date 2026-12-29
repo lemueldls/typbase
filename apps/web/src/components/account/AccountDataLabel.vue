@@ -147,8 +147,10 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
   display: flex;
   flex-direction: column;
   gap: var(--space-2-5);
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
@@ -156,18 +158,20 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   padding: var(--space-3);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .account-label__entry-head {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
 }
 
 .account-label__entry-title {
@@ -181,19 +185,23 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+
   margin: var(--space-2) 0 0;
   padding: 0;
+
   list-style: none;
 }
 
 .account-label__records li {
   padding: 1px var(--space-2);
-  background: var(--color-surface-3);
   border-radius: var(--radius-sm);
+
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
+
+  background: var(--color-surface-3);
 }
 
 .account-label__records code {
@@ -208,8 +216,8 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 }
 
 .account-label__technical .ui-collapsible__trigger {
-  justify-content: flex-start;
   gap: var(--space-1);
+  justify-content: flex-start;
   width: auto;
   padding: var(--space-1) 0;
 }
@@ -220,11 +228,13 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 
 .account-label__spinner {
   flex: none;
+
   width: 0.85rem;
   height: 0.85rem;
-  border: 1.5px solid currentColor;
+  border: 1.5px solid currentcolor;
   border-right-color: transparent;
   border-radius: 50%;
+
   animation: account-label-spin 0.7s linear infinite;
 }
 
@@ -250,17 +260,19 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
+
   margin: 0;
   padding: 0;
-  list-style: none;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+  list-style: none;
 }
 
 .account-label__checks li {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-2);
+  align-items: flex-start;
 }
 
 .account-label__checks .ms-icon {
@@ -275,12 +287,15 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 }
 
 .account-label__link {
+  cursor: pointer;
+
   padding: 0;
+  border: 0;
+
   font: inherit;
   color: var(--color-accent);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
   text-decoration: underline;
+
+  background: transparent;
 }
 </style>

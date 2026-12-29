@@ -74,12 +74,16 @@ const style = computed(() => {
 .ui-cursor-popup {
   position: absolute;
   z-index: calc(var(--z-tooltip) + 1);
+
+  overflow: hidden;
+
   box-sizing: border-box;
-  color: var(--color-text);
-  background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
+
+  color: var(--color-text);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
-  overflow: hidden;
 }
 </style>

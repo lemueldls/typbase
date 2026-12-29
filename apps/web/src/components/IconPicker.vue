@@ -93,13 +93,14 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
 }
 
 .icon-picker__grid {
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
   gap: var(--space-1);
-  height: 14rem;
   align-content: start;
   align-items: start;
-  overflow-y: auto;
+
+  height: 14rem;
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -111,15 +112,19 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
 }
 
 .icon-picker__cell {
+  cursor: pointer;
+
   display: grid;
   place-content: center;
+
   aspect-ratio: 1;
   padding: var(--space-1);
-  color: var(--color-text);
-  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
-  cursor: pointer;
+
+  color: var(--color-text);
+
+  background: transparent;
 }
 
 .icon-picker__cell:hover {
@@ -127,8 +132,8 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
 }
 
 .icon-picker__cell--selected {
-  background: var(--color-accent-soft);
   border-color: var(--color-accent);
+  background: var(--color-accent-soft);
 }
 
 .icon-picker__hint {
@@ -141,15 +146,17 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
 .icon-picker__empty {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+
   height: 14rem;
   padding: var(--space-4);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-  text-align: center;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
 }
 </style>

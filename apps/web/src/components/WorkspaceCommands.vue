@@ -123,9 +123,11 @@ async function copyWorkspaceId(): Promise<void> {
 
 <style>
 .workspace-commands__label {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
+  flex: 1;
+
+  min-width: 0;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }

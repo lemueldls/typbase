@@ -619,7 +619,9 @@ async function grantScope(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
   min-width: 0;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
@@ -636,8 +638,8 @@ async function grantScope(): Promise<void> {
 
 .lichen-export__toolbar {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .lichen-export__search {
@@ -652,15 +654,18 @@ async function grantScope(): Promise<void> {
 
 .lichen-export__pages,
 .lichen-export__plan-pages {
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
+
   margin: 0;
   padding: var(--space-1);
-  overflow-y: auto;
-  list-style: none;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  list-style: none;
+
+  background: var(--color-surface);
 }
 
 .lichen-export__pages {
@@ -677,8 +682,8 @@ async function grantScope(): Promise<void> {
 }
 
 .lichen-export__pages .ui-checkbox {
-  width: 100%;
   align-items: flex-start;
+  width: 100%;
   padding: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-xs);
 }
@@ -704,7 +709,9 @@ async function grantScope(): Promise<void> {
   flex: 1;
   align-items: center;
   justify-content: center;
+
   padding: var(--space-4);
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-align: center;
@@ -720,8 +727,10 @@ async function grantScope(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 2px;
+
   margin: 0;
   padding: 0 0 0 var(--space-4);
+
   font-size: var(--text-xs);
 }
 
@@ -738,15 +747,18 @@ async function grantScope(): Promise<void> {
 
 .lichen-export__plan-head {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   min-width: 0;
 }
 
 .lichen-export__plan-title {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-size: var(--text-sm);
   font-weight: 500;
   text-overflow: ellipsis;
@@ -791,8 +803,9 @@ async function grantScope(): Promise<void> {
 .lichen-export__actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--space-2);
+  justify-content: flex-end;
+
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
 }

@@ -50,43 +50,53 @@ const workspaceIcon = computed<MaterialSymbol>(() => {
 
 <style>
 .workspace-crumb {
+  cursor: pointer;
+
   display: inline-flex;
-  align-items: center;
+  flex: none;
   gap: var(--space-1-5);
+  align-items: center;
+
   min-width: 0;
   max-width: 12rem;
   height: var(--control-md);
   padding: 0 var(--space-0-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+
   font-family: inherit;
   font-size: var(--text-lg);
   color: var(--color-text-secondary);
+
   background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  flex: none;
 }
 
 .workspace-crumb:hover,
 .workspace-crumb[data-state="open"] {
   color: var(--color-text);
+
   /* background: var(--color-surface-3); */
 }
 
 .workspace-crumb__icon {
   display: grid;
+  flex: none;
   place-content: center;
+
   width: var(--control-sm);
   height: var(--control-sm);
-  flex: none;
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
   border-radius: var(--radius-sm);
+
+  color: var(--color-accent);
+
+  background: var(--color-accent-soft);
 }
 
 .workspace-crumb__name {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-weight: 500;
   color: var(--color-text-secondary);
   text-overflow: ellipsis;
@@ -100,7 +110,9 @@ const workspaceIcon = computed<MaterialSymbol>(() => {
 
 .workspace-crumb__separator {
   flex: none;
+
   /* font-size: var(--text-md); */
+
   /* line-height: 1; */
   color: var(--color-text-secondary);
 }
@@ -108,13 +120,13 @@ const workspaceIcon = computed<MaterialSymbol>(() => {
 /* The name is the identity once there is room for it. The icon takes
    over when the name is hidden, so the left cluster keeps one leading glyph
    in the common case instead of an icon plus text. */
-@media (min-width: 40rem) {
+@media (width >= 40rem) {
   .workspace-crumb__icon {
     display: none;
   }
 }
 
-@media (max-width: 40rem) {
+@media (width <= 40rem) {
   .workspace-crumb__name {
     display: none;
   }

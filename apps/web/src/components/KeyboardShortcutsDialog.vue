@@ -59,11 +59,12 @@ const groups = computed<Array<{ id: string; title: string; items: KeyboardShortc
 
 .shortcuts__group-title {
   margin: 0 0 var(--space-2);
+
   font-size: var(--text-xs);
   font-weight: 600;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-text-secondary);
 }
 
 .shortcuts__list {
@@ -72,9 +73,10 @@ const groups = computed<Array<{ id: string; title: string; items: KeyboardShortc
 
 .shortcuts__row {
   display: flex;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+
   min-height: var(--control-sm);
   padding: var(--space-1) 0;
   border-bottom: 1px solid var(--color-border);

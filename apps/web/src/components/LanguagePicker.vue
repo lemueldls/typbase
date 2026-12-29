@@ -161,9 +161,9 @@ function pick(next: string): void {
 }
 
 .language-picker__trigger {
-  width: 100%;
-  justify-content: space-between;
   gap: var(--space-2);
+  justify-content: space-between;
+  width: 100%;
   text-align: left;
 }
 

@@ -821,12 +821,15 @@ defineExpose({ fit: fitView });
 
 <style>
 .graph-canvas {
+  touch-action: none;
+
   position: relative;
+
+  overflow: hidden;
+
   width: 100%;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
-  touch-action: none;
 }
 
 .graph-canvas canvas {

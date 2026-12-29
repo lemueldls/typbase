@@ -175,21 +175,24 @@ function move(index: number, delta: -1 | 1): void {
 
 <style>
 .category-list {
-  margin: 0;
-  margin-bottom: var(--space-2);
-  padding: 0;
-  list-style: none;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
   max-height: 16rem;
-  overflow-y: auto;
+  margin: 0;
+  margin-bottom: var(--space-2);
+  padding: 0;
+
+  list-style: none;
 }
 
 .category-list__row {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   padding: var(--space-1) var(--space-1-5);
   border-radius: var(--radius-xs);
 }
@@ -199,13 +202,15 @@ function move(index: number, delta: -1 | 1): void {
 }
 
 .category-list__swatch {
+  cursor: pointer;
+
   flex: none;
+
   width: 1.1rem;
   height: 1.1rem;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--color-text) 26%, transparent);
   border-radius: var(--radius-full);
-  cursor: pointer;
 }
 
 .category-list__swatch:hover {
@@ -219,6 +224,7 @@ function move(index: number, delta: -1 | 1): void {
 
 .category-list__swatch-dot {
   flex: none;
+
   width: 0.75rem;
   height: 0.75rem;
   border: 1px solid color-mix(in srgb, var(--color-text) 26%, transparent);
@@ -226,20 +232,20 @@ function move(index: number, delta: -1 | 1): void {
 }
 
 .category-list__name {
-  min-width: 0;
   overflow: hidden;
+  min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .category-list__count {
   margin-left: auto;
-  color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .category-list__empty {
-  color: var(--color-text-secondary);
   padding: var(--space-2) var(--space-1);
+  color: var(--color-text-secondary);
 }
 </style>

@@ -58,9 +58,9 @@
   --island-radius: var(--radius-lg);
   --island-border: 1px solid var(--color-border);
   --island-shadow: none;
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.06);
-  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.12);
-  --shadow-3: 0 24px 70px rgb(0 0 0 / 0.3);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 6%);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 12%);
+  --shadow-3: 0 24px 70px rgb(0 0 0 / 30%);
 
   --gutter-window: var(--space-2);
   --pane-header-pad-x: var(--space-2);

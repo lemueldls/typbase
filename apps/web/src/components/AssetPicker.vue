@@ -334,8 +334,8 @@ function formatSize(bytes: number): string {
 
 .picker__toolbar {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .picker__search {
@@ -348,29 +348,35 @@ function formatSize(bytes: number): string {
 }
 
 .picker__grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   gap: var(--space-2);
+
   max-height: min(50vh, 22rem);
-  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
 }
 
 .picker__card {
+  cursor: pointer;
+
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
+
   width: 100%;
   padding: var(--space-1-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
   font-family: inherit;
   color: var(--color-text);
   text-align: left;
+
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
 }
 
 .picker__card:hover,
@@ -391,20 +397,23 @@ function formatSize(bytes: number): string {
 
 /* The trigger sits over the thumbnail. A surface fill keeps it legible. */
 .picker__menu .button {
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
+  background: var(--color-surface);
   box-shadow: var(--shadow-1);
 }
 
 .picker__thumb {
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+
   height: 4.2rem;
-  overflow: hidden;
-  color: var(--color-text-secondary);
-  background: var(--color-surface);
   border-radius: max(0px, calc(var(--radius-md) - var(--space-1-5)));
+
+  color: var(--color-text-secondary);
+
+  background: var(--color-surface);
 }
 
 .picker__thumb img {
@@ -415,8 +424,9 @@ function formatSize(bytes: number): string {
 
 .picker__meta {
   display: flex;
-  justify-content: space-between;
   gap: var(--space-1-5);
+  justify-content: space-between;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }

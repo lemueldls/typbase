@@ -100,10 +100,12 @@ const rowStyle = computed(() =>
 <style>
 .ws-row {
   display: flex;
-  align-items: center;
   gap: var(--space-0-5);
+  align-items: center;
+
   padding-right: var(--space-2);
   border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
+
   transition: background var(--motion-fast);
 }
 
@@ -125,40 +127,47 @@ const rowStyle = computed(() =>
   z-index: 2;
   transform: scale(0.97);
   background: var(--color-surface);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 18%);
 }
 
 .ws-row__open {
-  flex: 1;
-  min-width: 0;
+  cursor: pointer;
+
   display: flex;
-  align-items: center;
+  flex: 1;
   gap: var(--space-2);
+  align-items: center;
+
+  min-width: 0;
   padding: var(--space-2);
-  font-family: inherit;
-  font-size: var(--text-md);
-  text-align: left;
-  color: var(--color-text);
-  background: transparent;
   border: none;
   border-radius: inherit;
-  cursor: pointer;
+
+  font-family: inherit;
+  font-size: var(--text-md);
+  color: var(--color-text);
+  text-align: left;
+
+  background: transparent;
 }
 
 .ws-row__open:disabled {
-  opacity: 0.6;
   cursor: default;
+  opacity: 0.6;
 }
 
 .ws-row__icon {
   display: grid;
+  flex: none;
   place-content: center;
+
   width: var(--control-sm);
   height: var(--control-sm);
-  flex: none;
-  color: var(--ws-accent, var(--color-accent));
-  background: color-mix(in srgb, var(--ws-accent, var(--color-accent)) 16%, transparent);
   border-radius: var(--radius-sm);
+
+  color: var(--ws-accent, var(--color-accent));
+
+  background: color-mix(in srgb, var(--ws-accent, var(--color-accent)) 16%, transparent);
 }
 
 .ws-row--active .ws-row__icon {
@@ -170,6 +179,7 @@ const rowStyle = computed(() =>
   flex: 1;
   flex-direction: column;
   gap: var(--space-0-5);
+
   min-width: 0;
 }
 
@@ -209,12 +219,14 @@ const rowStyle = computed(() =>
 
 .ws-row__spinner {
   flex: none;
+
   width: calc(0.95rem * var(--ui-size));
   height: calc(0.95rem * var(--ui-size));
   margin-left: auto;
   border: 2px solid var(--color-text-secondary);
   border-top-color: transparent;
   border-radius: 50%;
+
   animation: ws-row-spin 0.7s linear infinite;
 }
 

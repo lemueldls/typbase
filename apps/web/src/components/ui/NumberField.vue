@@ -42,11 +42,13 @@ const model = defineModel<number | null>({ required: true });
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
+
   min-width: 0;
   height: var(--control-md);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  background: var(--color-surface);
 }
 
 .ui-number:focus-within {
@@ -57,11 +59,13 @@ const model = defineModel<number | null>({ required: true });
 .ui-number__input {
   min-width: 0;
   padding: 0 var(--space-3);
+  border: none;
+
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
+
   background: transparent;
-  border: none;
   outline: none;
 }
 
@@ -99,16 +103,20 @@ const model = defineModel<number | null>({ required: true });
 }
 
 .ui-number__step {
+  cursor: pointer;
+
   display: inline-flex;
   flex: 1;
   align-items: center;
   justify-content: center;
+
   width: 1.6rem;
   padding: 0;
-  color: var(--color-text-secondary);
-  background: transparent;
   border: none;
-  cursor: pointer;
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
 }
 
 .ui-number__step:first-child {
@@ -125,7 +133,7 @@ const model = defineModel<number | null>({ required: true });
 }
 
 .ui-number__step:disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 </style>

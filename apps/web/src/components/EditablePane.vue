@@ -1651,23 +1651,28 @@ defineExpose({
 <style>
 .editable-pane {
   position: relative;
+
   display: flex;
   flex-direction: column;
+
   height: 100%;
   min-height: 0;
 }
 
 .editable-pane__presence-edges {
+  pointer-events: none;
+
   position: absolute;
-  left: 50%;
   z-index: 6;
+  left: 50%;
+  transform: translateX(-50%);
+
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   max-width: calc(100% - var(--space-4));
-  transform: translateX(-50%);
-  pointer-events: none;
 }
 
 .editable-pane__presence-edges--above {
@@ -1679,23 +1684,29 @@ defineExpose({
 }
 
 .presence-edge-cue {
+  pointer-events: auto;
+  cursor: pointer;
+
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   max-width: 100%;
   height: var(--control-sm);
   padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+
+  /* border-left: 3px solid var(--peer-color); */
+  border-radius: var(--radius-full);
+
   font: inherit;
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--color-text);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  /* border-left: 3px solid var(--peer-color); */
-  border-radius: var(--radius-full);
   box-shadow: var(--shadow-2);
-  cursor: pointer;
-  pointer-events: auto;
+
   transition:
     background var(--motion-fast),
     border-color var(--motion-fast);
@@ -1703,8 +1714,8 @@ defineExpose({
 
 .presence-edge-cue:hover,
 .presence-edge-cue:focus-visible {
-  background: var(--color-surface-2);
   border-color: var(--peer-color);
+  background: var(--color-surface-2);
 }
 
 .presence-edge-cue .ms-icon {
@@ -1720,9 +1731,9 @@ defineExpose({
 
 .editable-pane .cm-editor {
   flex: 1;
-  min-height: 0;
-  height: auto;
   order: 0;
+  height: auto;
+  min-height: 0;
 }
 
 /* The scroller keeps the full pane, so the wheel scrolls anywhere in it, and
@@ -1739,24 +1750,27 @@ defineExpose({
 
 /* Keep the drop hint on the column instead of running past it. */
 .editable-pane--measure .editable-pane__drop-line {
-  left: calc(var(--space-2-5) + var(--editor-measure-inset));
   right: calc(var(--space-2-5) + var(--editor-measure-inset));
+  left: calc(var(--space-2-5) + var(--editor-measure-inset));
 }
 
 /* The mode line is a sibling of CodeMirror, which is appended to this section.
    Ordering it after the editor keeps it at the bottom whatever the mount order. */
 .editable-pane__status {
-  flex: none;
-  order: 1;
   display: flex;
-  align-items: center;
+  flex: none;
   gap: var(--space-2);
+  align-items: center;
+  order: 1;
+
   height: var(--control-sm);
   padding: 0 var(--space-3);
+  border-top: 1px solid var(--color-border);
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
+
   background: var(--color-surface-2);
-  border-top: 1px solid var(--color-border);
 }
 
 .editable-pane__vim-mode {
@@ -1777,11 +1791,13 @@ defineExpose({
 }
 
 .references-menu {
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+
   min-height: 0;
   max-height: min(16rem, 50dvh);
-  overflow: hidden;
+
   font-family: var(--font-mono);
   font-size: var(--text-xs);
 }
@@ -1789,12 +1805,14 @@ defineExpose({
 .references-menu__header {
   display: flex;
   flex: none;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
-  color: var(--color-text-secondary);
   border-bottom: 1px solid var(--color-border);
+
+  color: var(--color-text-secondary);
 }
 
 .references-menu__title {
@@ -1802,16 +1820,20 @@ defineExpose({
 }
 
 .references-menu__close {
+  cursor: pointer;
+
   display: inline-grid;
   place-items: center;
+
   width: 1.5rem;
   height: 1.5rem;
   padding: 0;
-  color: inherit;
-  background: transparent;
   border: none;
   border-radius: var(--radius-xs);
-  cursor: pointer;
+
+  color: inherit;
+
+  background: transparent;
 }
 
 .references-menu__close:hover,
@@ -1821,26 +1843,32 @@ defineExpose({
 }
 
 .references-menu__list {
+  overflow-y: auto;
   flex: 1 1 auto;
+
   min-height: 0;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
+
   list-style: none;
 }
 
 .references-menu__item {
+  cursor: pointer;
+
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2);
+
   width: 100%;
   padding: var(--space-1) var(--space-2);
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  background: transparent;
   border: none;
-  cursor: pointer;
+
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+
+  background: transparent;
 }
 
 .references-menu__item:hover,
@@ -1849,16 +1877,17 @@ defineExpose({
 }
 
 .references-menu__line {
+  user-select: none;
   min-width: 2.5em;
   color: var(--color-text-secondary);
   text-align: right;
-  user-select: none;
 }
 
 .references-menu__text {
   overflow: hidden;
-  color: inherit;
+
   font: inherit;
+  color: inherit;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1868,11 +1897,14 @@ defineExpose({
 }
 
 .editable-pane__drop {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
   pointer-events: none;
+
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+
   background: color-mix(in srgb, var(--color-accent) 4%, transparent);
+
   animation: editable-pane-drop-in var(--motion-fast);
 }
 
@@ -1880,10 +1912,12 @@ defineExpose({
    text marks where the media lands instead of floating at the pane top. */
 .editable-pane__drop-line {
   position: absolute;
-  left: var(--space-2-5);
   right: var(--space-2-5);
+  left: var(--space-2-5);
+
   height: 2px;
   border-radius: var(--radius-full);
+
   background: var(--color-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
@@ -1891,13 +1925,16 @@ defineExpose({
 .editable-pane__drop-line::before,
 .editable-pane__drop-line::after {
   content: "";
+
   position: absolute;
   top: 50%;
+  transform: translateY(-50%);
+
   width: 0.5rem;
   height: 0.5rem;
   border-radius: var(--radius-full);
+
   background: var(--color-accent);
-  transform: translateY(-50%);
 }
 
 .editable-pane__drop-line::before {
@@ -1913,18 +1950,22 @@ defineExpose({
   bottom: var(--space-2);
   left: 50%;
   transform: translateX(-50%);
+
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   padding: var(--space-1) var(--space-2-5);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-radius: var(--radius-full);
+
   font-size: var(--text-xs);
   font-weight: 500;
   color: var(--color-accent);
-  background: var(--color-surface);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow-2);
   white-space: nowrap;
+
+  background: var(--color-surface);
+  box-shadow: var(--shadow-2);
 }
 
 @keyframes editable-pane-drop-in {
@@ -1956,31 +1997,34 @@ body .cm-editor:not(.cm-focused) .cm-fat-cursor {
 }
 
 .cm-editor .cm-vim-yanked {
-  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
   border-radius: 2px;
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
 }
 
 .cm-editor .cm-line.cm-vim-yanked-line {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
   border-radius: 2px;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
 /* The mode line Under the editor while vim bindings are on. */
 .cm-editor .cm-vim-panel {
   display: flex;
   align-items: center;
+
   min-height: var(--control-sm);
   padding: 0 var(--space-3);
+  border-top: 1px solid var(--color-border);
+
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
+
   background: var(--color-surface-2);
-  border-top: 1px solid var(--color-border);
 }
 
 .cm-editor .cm-vim-panel span:first-child {
-  color: var(--color-accent);
   font-weight: 600;
+  color: var(--color-accent);
 }
 
 .cm-editor .cm-vim-panel .cm-vim-message {
@@ -1998,19 +2042,22 @@ body .cm-editor:not(.cm-focused) .cm-fat-cursor {
 /* Page-find rectangles over rendered frames. The container is the package's
    `.typst-render`, so the layer tracks its pinned size. */
 .typst-find-marks {
+  pointer-events: none;
+
   position: absolute;
   top: 0;
   left: 0;
+
+  overflow: hidden;
+
   width: var(--render-w);
   height: var(--render-h);
-  overflow: hidden;
-  pointer-events: none;
 }
 
 .typst-find-mark {
   position: absolute;
-  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
   border-radius: 2px;
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
 }
 
 .typst-find-mark--active {
@@ -2019,73 +2066,89 @@ body .cm-editor:not(.cm-focused) .cm-fat-cursor {
 }
 
 .typbase-remote-cursor {
-  background-color: color-mix(in srgb, var(--cursor-color) 25%, transparent);
   border-bottom: 2px solid var(--cursor-color);
+  background-color: color-mix(in srgb, var(--cursor-color) 25%, transparent);
 }
 
 .typbase-remote-cursor-rect {
+  pointer-events: none;
+
   position: absolute;
+
   box-sizing: border-box;
-  background-color: color-mix(in srgb, var(--cursor-color) 25%, transparent);
   border-bottom: 2px solid var(--cursor-color);
   border-radius: 2px;
-  pointer-events: none;
+
+  background-color: color-mix(in srgb, var(--cursor-color) 25%, transparent);
 }
 
 .typbase-remote-presence-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  overflow: visible;
   pointer-events: none;
+
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+
+  overflow: visible;
 }
 
 /* Zero-size anchor: presence must not change the line box or caret height. */
 .typbase-remote-cursor-anchor {
-  display: inline-block;
+  pointer-events: none;
+
   position: relative;
+
+  display: inline-block;
+
   width: 0;
   height: 0;
+
   vertical-align: baseline;
-  pointer-events: none;
 }
 
 .typbase-remote-cursor-point {
+  pointer-events: none;
   position: absolute;
   width: 0;
-  pointer-events: none;
 }
 
 .typbase-remote-cursor-anchor > .typbase-remote-cursor-point {
-  left: 0;
   bottom: -0.28em;
+  left: 0;
   height: 1.35em;
 }
 
 .typbase-remote-cursor-caret {
+  pointer-events: none;
+
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
+
   width: 2px;
   border-radius: 1px;
+
   background-color: var(--cursor-color);
-  pointer-events: none;
 }
 
 .typbase-remote-cursor-flag {
+  pointer-events: none;
+
   position: absolute;
-  left: 0;
   bottom: 100%;
+  left: 0;
   transform: translateX(-2px);
+
   padding: 0 var(--space-1);
-  font-size: var(--text-2xs);
+  border-radius: var(--radius-xs) var(--radius-xs) var(--radius-xs) 0;
+
   font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   line-height: var(--leading-tight);
   color: #fff;
-  background: var(--cursor-color);
-  border-radius: var(--radius-xs) var(--radius-xs) var(--radius-xs) 0;
-  pointer-events: none;
   white-space: nowrap;
+
+  background: var(--cursor-color);
 }
 </style>

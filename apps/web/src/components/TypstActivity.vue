@@ -71,14 +71,17 @@ const title = computed(() => (props.activity.kind !== "package" ? props.activity
 .typst-activity {
   display: flex;
   flex-direction: column;
+
   width: fit-content;
   max-width: 100%;
   padding: var(--space-1) var(--space-2-5);
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
+
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
 }
 
 .typst-activity--package {
@@ -89,31 +92,35 @@ const title = computed(() => (props.activity.kind !== "package" ? props.activity
 
 .typst-activity__row {
   display: flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
   min-width: 0;
 }
 
 .typst-activity__spinner {
   flex: none;
+
   width: calc(0.8rem * var(--ui-size));
   height: calc(0.8rem * var(--ui-size));
   border: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
   border-top-color: var(--color-accent);
   border-radius: 50%;
+
   animation: typst-activity-spin 0.7s linear infinite;
 }
 
 .typst-activity__text {
-  min-width: 0;
   overflow: hidden;
+  min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .typst-activity__percent {
   flex: none;
+
   min-width: 5ch;
+
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   text-align: end;

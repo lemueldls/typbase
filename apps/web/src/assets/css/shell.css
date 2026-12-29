@@ -1,25 +1,27 @@
 .app {
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+
   height: 100vh;
   height: 100dvh;
-  overflow: hidden;
 }
 
 .app__content {
-  flex: 1;
-  min-height: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--island-gap);
+
+  min-height: 0;
   padding: var(--island-gap);
 }
 
 .app__body {
-  flex: 1;
-  min-height: 0;
   display: flex;
+  flex: 1;
   gap: 0;
+  min-height: 0;
 }
 
 .app__content--zen .page-view__toolbar,
@@ -33,9 +35,10 @@
 
 .app__zen-exit {
   position: fixed;
+  z-index: var(--z-menu);
   top: calc(var(--space-2) + var(--safe-top));
   right: calc(var(--space-2) + var(--safe-right));
-  z-index: var(--z-menu);
+
   opacity: 0.5;
 }
 
@@ -46,31 +49,39 @@
 }
 
 .app__switching {
+  pointer-events: none;
+
   position: fixed;
+  z-index: var(--z-toast);
   top: calc(var(--space-3-5) + var(--safe-top));
   left: 50%;
-  z-index: var(--z-toast);
+  transform: translateX(-50%);
+
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   padding: var(--space-2) var(--space-3-5);
-  color: var(--color-text);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
+
+  color: var(--color-text);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
-  pointer-events: none;
+
   animation: app-switching-in var(--motion-fast);
-  transform: translateX(-50%);
 }
 
 .app__switching-spinner {
+  flex: none;
+
   width: calc(0.95rem * var(--ui-size));
   height: calc(0.95rem * var(--ui-size));
-  flex: none;
   border: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
   border-top-color: var(--color-accent);
   border-radius: 50%;
+
   animation: app-switching-spin 0.7s linear infinite;
 }
 
@@ -88,13 +99,13 @@
 
 @keyframes app-switching-in {
   from {
-    opacity: 0;
     transform: translate(-50%, calc(var(--space-1) * -1));
+    opacity: 0;
   }
 
   to {
-    opacity: 1;
     transform: translate(-50%, 0);
+    opacity: 1;
   }
 }
 
@@ -105,8 +116,8 @@
 }
 
 .app__chooser {
-  flex: 1;
   display: grid;
+  flex: 1;
   place-content: center;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
@@ -117,39 +128,48 @@
 }
 
 .app__splitter {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   gap: 0;
+  min-width: 0;
 }
 
 .app__nav-panel {
   --sidebar-bg: var(--color-backdrop);
-  flex: none;
-  min-width: 0;
+
   overflow: hidden;
+  flex: none;
+
+  min-width: 0;
+
   background: transparent;
+
   transition: width var(--motion-base);
 }
 
 .app__main-panel {
-  flex: 1 1 auto;
-  min-width: 0;
   overflow: hidden;
-  background: var(--color-surface);
+  flex: 1 1 auto;
+
+  min-width: 0;
   border: var(--island-border);
   border-radius: var(--island-radius);
+
+  background: var(--color-surface);
   box-shadow: var(--island-shadow);
 }
 
 .app__aux-panel {
-  flex: none;
-  min-width: 0;
   overflow: hidden;
-  background: var(--color-surface);
+  flex: none;
+
+  min-width: 0;
   border: var(--island-border);
   border-radius: var(--island-radius);
+
+  background: var(--color-surface);
   box-shadow: var(--island-shadow);
+
   transition: width var(--motion-base);
 }
 
@@ -160,16 +180,16 @@
 }
 
 .app__aux-panel--workspace {
-  background: transparent;
   border: 0;
   border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
 .app__aux-panel--idle {
-  background: transparent;
   border: 0;
   border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -198,24 +218,32 @@
 }
 
 .app__resize-handle {
-  width: var(--island-gap);
-  flex: 0 0 var(--island-gap);
-  position: relative;
-  cursor: col-resize;
   touch-action: none;
+  cursor: col-resize;
+
+  position: relative;
+
+  flex: 0 0 var(--island-gap);
+
+  width: var(--island-gap);
+
   outline: none;
 }
 
 .app__resize-handle::before {
   content: "";
+
   position: absolute;
   top: var(--space-4);
   bottom: var(--space-4);
   left: 50%;
   transform: translateX(-50%);
+
   width: 0;
-  background: var(--color-accent);
   border-radius: var(--radius-full);
+
+  background: var(--color-accent);
+
   transition: width var(--motion-fast);
 }
 
@@ -240,15 +268,15 @@
   background: var(--color-surface-2);
 }
 
-@media (max-width: 56rem) {
+@media (width <= 56rem) {
   .app__main .app__nav-toggle {
-    flex: none;
     display: inline-flex;
+    flex: none;
   }
 
   .app__content {
-    padding: 0;
     gap: 0;
+    padding: 0;
   }
 
   .app__nav-panel,
@@ -261,48 +289,60 @@
 
   .app__nav {
     --sidebar-bg: var(--color-surface);
+
+    touch-action: pan-y;
+
     position: fixed;
-    inset: 0 auto 0 0;
     z-index: var(--z-drawer);
-    width: min(84vw, 320px);
+    inset: 0 auto 0 0;
+
     /* The closed transform is the base. The gesture writes an offset that
        carries the panel from either settled state. */
     transform: translateX(calc(-100% + var(--drawer-swipe-x, 0px)));
-    background: var(--color-surface);
-    transition: transform var(--motion-base);
-    box-shadow: var(--shadow-3);
-    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+
     overflow: hidden;
-    touch-action: pan-y;
     overscroll-behavior: contain;
+
+    width: min(84vw, 320px);
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+
+    background: var(--color-surface);
+    box-shadow: var(--shadow-3);
+
+    transition: transform var(--motion-base);
   }
 
   .app__nav--open {
-    transform: translateX(var(--drawer-swipe-x, 0px));
+    transform: translateX(var(--drawer-swipe-x, 0));
   }
 
   .app__nav[data-swiping] {
-    transition: none;
     will-change: transform;
+    transition: none;
   }
 
   .app__backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-drawer-backdrop);
-    padding: 0;
-    background: var(--color-overlay);
-    border: none;
-    opacity: 0;
     pointer-events: none;
     touch-action: none;
+
+    position: fixed;
+    z-index: var(--z-drawer-backdrop);
+    inset: 0;
+
+    display: block;
+
+    padding: 0;
+    border: none;
+
+    opacity: 0;
+    background: var(--color-overlay);
+
     transition: opacity var(--motion-fast);
   }
 
   .app__backdrop--open {
-    opacity: 1;
     pointer-events: auto;
+    opacity: 1;
   }
 
   .app__backdrop[data-swiping] {
@@ -312,8 +352,8 @@
 }
 
 .app__content--zen {
-  padding: 0;
   gap: 0;
+  padding: 0;
 }
 
 .app__content--zen .app__nav-panel,
@@ -325,15 +365,17 @@
 }
 
 .app__main {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
+
+  min-width: 0;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+
   background: var(--color-surface);
 }
 
-@media (max-width: 56rem) {
+@media (width <= 56rem) {
   .app__content:not(.app__content--zen) .app__main {
     background-color: var(--color-surface);
     background-image: linear-gradient(var(--color-surface-2), var(--color-surface-2));

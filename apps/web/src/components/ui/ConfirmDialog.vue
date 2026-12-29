@@ -91,8 +91,10 @@ const describedBy = computed(() =>
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
   margin: 0 0 var(--space-4);
   padding-left: 1.25rem;
+
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-secondary);

@@ -241,21 +241,22 @@ definePageMeta({ ssr: false });
 
 .profile__topbar {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   margin-bottom: var(--space-3);
 }
 
 .profile__brand {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
-  color: var(--color-text-secondary);
+  align-items: center;
+
   font-size: var(--text-sm);
-  font-weight: 600;
-  text-decoration: none;
   font-weight: 500;
+  color: var(--color-text-secondary);
+  text-decoration: none;
 }
 
 .profile__open:hover {
@@ -264,31 +265,35 @@ definePageMeta({ ssr: false });
 
 .profile__card {
   overflow: hidden;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .profile__banner {
   display: block;
+
   width: 100%;
   height: 132px;
+
   object-fit: cover;
   background: var(--color-surface-2);
 }
 
 .profile__body {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-4);
+  align-items: flex-start;
   padding: var(--space-5);
 }
 
 .profile__avatar {
   flex: none;
+
   width: 88px;
   height: 88px;
   border-radius: 50%;
+
   object-fit: cover;
   background: var(--color-surface-2);
 }
@@ -313,37 +318,39 @@ definePageMeta({ ssr: false });
 
 .profile__handle {
   margin: 0;
-  color: var(--color-accent);
   font-size: var(--text-md);
+  color: var(--color-accent);
 }
 
 .profile__sub {
   margin: 0;
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
 
 .profile__bio {
   max-width: 42rem;
   margin: var(--space-1) 0 0;
-  color: var(--color-text-secondary);
+
   font-size: var(--text-md);
   line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
   white-space: pre-wrap;
 }
 
 .profile__actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
+
   margin-top: var(--space-1);
 }
 
 .profile__link {
-  color: var(--color-accent);
   font-size: var(--text-sm);
+  color: var(--color-accent);
   text-decoration: none;
 }
 
@@ -352,14 +359,14 @@ definePageMeta({ ssr: false });
 }
 
 .profile__count {
-  color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .profile__status {
   margin: var(--space-6) 0 0;
-  color: var(--color-text-secondary);
   font-size: var(--text-md);
+  color: var(--color-text-secondary);
   text-align: center;
 }
 
@@ -384,21 +391,26 @@ definePageMeta({ ssr: false });
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .profile__site-link {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-3);
+  align-items: flex-start;
+
   padding: var(--space-3);
-  color: inherit;
-  text-decoration: none;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  color: inherit;
+  text-decoration: none;
+
+  background: var(--color-surface);
 }
 
 .profile__site-link:hover {
@@ -408,12 +420,15 @@ definePageMeta({ ssr: false });
 .profile__site-icon {
   display: grid;
   flex: none;
+  place-content: center;
+
   width: var(--control-md);
   height: var(--control-md);
-  place-content: center;
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
   border-radius: var(--radius-sm);
+
+  color: var(--color-accent);
+
+  background: var(--color-accent-soft);
 }
 
 .profile__site-copy {
@@ -421,6 +436,7 @@ definePageMeta({ ssr: false });
   flex: 1;
   flex-direction: column;
   gap: 2px;
+
   min-width: 0;
 }
 
@@ -430,13 +446,14 @@ definePageMeta({ ssr: false });
 }
 
 .profile__site-url {
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
 
 .profile__site-description {
   margin-top: var(--space-1);
+
   /* color: var(--color-text-secondary); */
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
@@ -444,6 +461,7 @@ definePageMeta({ ssr: false });
 
 .profile__site-open {
   flex: none;
+
   /* margin-top: 0.2rem; */
   color: var(--color-text-secondary);
 }
@@ -458,16 +476,16 @@ definePageMeta({ ssr: false });
 
 .profile__post {
   padding: var(--space-4);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .profile__post-head {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
   gap: var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 .profile__post-head h2 {
@@ -498,14 +516,14 @@ definePageMeta({ ssr: false });
 
 .profile__summary {
   margin: var(--space-1-5) 0;
-  color: var(--color-text-secondary);
   font-size: var(--text-md);
+  color: var(--color-text-secondary);
 }
 
 .profile__tags {
   display: flex;
-  gap: var(--space-1-5);
   flex-wrap: wrap;
+  gap: var(--space-1-5);
   margin-bottom: var(--space-2-5);
 }
 
@@ -519,7 +537,7 @@ definePageMeta({ ssr: false });
   margin-top: var(--space-1);
 }
 
-@media (max-width: 48rem) {
+@media (width <= 48rem) {
   .profile {
     padding-top: calc(var(--space-3) + var(--safe-top));
   }

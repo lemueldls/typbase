@@ -162,22 +162,24 @@ async function copySource(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   padding: var(--space-3) var(--space-3-5);
   border-radius: var(--radius-md);
+
   overflow-wrap: anywhere;
 }
 
 .chat-message--user {
   align-self: flex-end;
   max-width: min(85%, 42rem);
-  background: var(--color-accent-soft);
   border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+  background: var(--color-accent-soft);
 }
 
 .chat-message--assistant {
   align-self: stretch;
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
 }
 
 .chat-message__text {
@@ -195,10 +197,10 @@ async function copySource(): Promise<void> {
 }
 
 .chat-message__render pre {
-  padding: var(--space-2);
   overflow: auto;
-  background: var(--color-code);
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
+  background: var(--color-code);
 }
 
 .chat-message__render a {
@@ -207,14 +209,17 @@ async function copySource(): Promise<void> {
 
 .chat-message__raw,
 .chat-message__source {
+  overflow: auto;
+
   margin: 0;
   padding: var(--space-2);
-  overflow: auto;
+  border-radius: var(--radius-sm);
+
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   white-space: pre-wrap;
+
   background: var(--color-code);
-  border-radius: var(--radius-sm);
 }
 
 .chat-message__source {
@@ -223,19 +228,22 @@ async function copySource(): Promise<void> {
 
 .chat-message__thinking {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-2);
-  color: var(--color-text-secondary);
+  align-items: center;
+
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .chat-message__spinner {
+  flex: none;
+
   width: 0.85rem;
   height: 0.85rem;
-  flex: none;
   border: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
   border-top-color: var(--color-accent);
   border-radius: 50%;
+
   animation: chat-spin 0.7s linear infinite;
 }
 
@@ -259,23 +267,28 @@ async function copySource(): Promise<void> {
 }
 
 .chat-message__tool pre {
+  overflow: auto;
+
   max-height: 12rem;
   margin: var(--space-1) 0 0;
   padding: var(--space-1-5);
-  overflow: auto;
+  border-radius: var(--radius-xs);
+
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   white-space: pre-wrap;
+
   background: var(--color-code);
-  border-radius: var(--radius-xs);
 }
 
 .chat-message__error {
   padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
   color: var(--color-danger);
+
   background: var(--color-danger-soft);
-  border-radius: var(--radius-sm);
 }
 
 .chat-message__diagnostics {
@@ -287,9 +300,9 @@ async function copySource(): Promise<void> {
 
 .chat-message__footer {
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
   flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
 }
 
 .chat-message__spacer {
@@ -298,8 +311,9 @@ async function copySource(): Promise<void> {
 
 .chat-message__status {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }

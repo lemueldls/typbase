@@ -27,35 +27,38 @@ html[data-app-redirect] .app-redirect-splash {
 }
 
 :root {
+  scrollbar-color: var(--color-border-strong) transparent;
   accent-color: var(--color-accent);
   caret-color: var(--color-accent);
-  scrollbar-color: var(--color-border-strong) transparent;
+
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
   margin: 0;
-  background: transparent;
-  color: var(--color-text);
   font-family: var(--font-sans);
+  color: var(--color-text);
+  background: transparent;
 }
 
 body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  display: none;
   pointer-events: none;
-  background-color: var(--color-text);
+  content: "";
+
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+
+  display: none;
+
   opacity: var(--backdrop-opacity, 0);
-  -webkit-mask-image: var(--backdrop-mask, none);
+  background-color: var(--color-text);
+
   mask-image: var(--backdrop-mask, none);
-  -webkit-mask-size: var(--backdrop-mask-size, auto);
   mask-size: var(--backdrop-mask-size, auto);
 }
 
-@media (hover: hover) and (pointer: fine) and (min-width: 56.001rem) {
+@media (hover: hover) and (pointer: fine) and (width >= 56.001rem) {
   body::before {
     display: block;
   }
@@ -72,8 +75,8 @@ body::before {
 }
 
 body.is-reordering {
-  user-select: none;
   cursor: grabbing;
+  user-select: none;
 }
 
 ::placeholder {

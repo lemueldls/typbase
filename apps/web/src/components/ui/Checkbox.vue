@@ -40,30 +40,37 @@ withDefaults(
 
 <style>
 .ui-checkbox {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-md);
   cursor: pointer;
+
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+
+  font-size: var(--text-md);
 }
 
 .ui-checkbox--disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .ui-checkbox__box {
+  cursor: pointer;
+
   display: grid;
+  flex: none;
   place-content: center;
+
   width: calc(1.15rem * var(--ui-size));
   height: calc(1.15rem * var(--ui-size));
-  flex: none;
   padding: 0;
-  color: var(--color-surface);
-  background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-xs);
-  cursor: pointer;
+
+  color: var(--color-surface);
+
+  background: var(--color-surface);
+
   transition:
     background var(--motion-fast),
     border-color var(--motion-fast),
@@ -81,8 +88,8 @@ withDefaults(
 
 .ui-checkbox__box[data-state="checked"],
 .ui-checkbox__box[data-state="indeterminate"] {
-  background: var(--color-accent);
   border-color: var(--color-accent);
+  background: var(--color-accent);
 }
 
 .ui-checkbox__box:disabled {
@@ -97,9 +104,9 @@ withDefaults(
 /* The mark pops in with a small overshoot, and indeterminate swaps the check
    for a dash. Both stay mounted so unchecking animates out too. */
 .ui-checkbox__mark {
+  transform: scale(0.3);
   grid-area: 1 / 1;
   opacity: 0;
-  transform: scale(0.3);
   transition:
     opacity var(--motion-fast),
     transform var(--motion-spring);
@@ -107,7 +114,7 @@ withDefaults(
 
 .ui-checkbox__box[data-state="checked"] .ui-checkbox__mark--check,
 .ui-checkbox__box[data-state="indeterminate"] .ui-checkbox__mark--dash {
-  opacity: 1;
   transform: scale(1);
+  opacity: 1;
 }
 </style>

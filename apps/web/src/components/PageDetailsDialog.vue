@@ -192,16 +192,19 @@ async function submit(): Promise<void> {
 }
 
 .page-details-dialog__textarea {
+  resize: vertical;
+
   width: 100%;
   min-height: 4.5rem;
   padding: var(--space-2) var(--space-3);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-md);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  resize: vertical;
+
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--color-text);
+
+  background: var(--color-surface);
 }
 
 .page-details-dialog__textarea:focus {
@@ -211,8 +214,8 @@ async function submit(): Promise<void> {
 }
 
 .page-details-dialog__hint {
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .page-details-dialog__hint--error {
@@ -223,9 +226,10 @@ async function submit(): Promise<void> {
   width: 100%;
   max-height: 9rem;
   margin-top: var(--space-1);
-  object-fit: cover;
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  object-fit: cover;
+  background: var(--color-surface-2);
 }
 </style>

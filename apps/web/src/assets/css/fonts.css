@@ -10,28 +10,31 @@ html.icons-ready {
 
 @font-face {
   font-family: "Material Symbols Rounded";
-  src: url("/fonts/icon/MaterialSymbolsRounded.woff2") format("woff2");
   font-weight: 100 700;
   font-style: normal;
+
   font-display: block;
+  src: url("/fonts/icon/MaterialSymbolsRounded.woff2") format("woff2");
 }
 
 .material-symbols-rounded {
-  font-family: "Material Symbols Rounded";
+  direction: ltr;
+  display: inline-block;
+
+  font-family: "Material Symbols Rounded", sans-serif;
+  font-size: 24px;
+  font-feature-settings: "liga";
   font-weight: normal;
   font-style: normal;
-  font-size: 24px;
   line-height: 1;
-  letter-spacing: normal;
   text-transform: none;
-  display: inline-block;
+  text-rendering: optimizelegibility;
+  letter-spacing: normal;
+  overflow-wrap: normal;
   white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
+
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-  font-feature-settings: "liga";
 }
 
 html:not(.icons-ready) .material-symbols-rounded,
@@ -41,160 +44,180 @@ html:not(.icons-ready) .cm-completionIcon::after {
 
 @font-face {
   font-family: "Iosevka Concrete Code";
+  font-weight: 400;
+  font-style: normal;
+
+  font-display: swap;
   src: url("/fonts/code/IosevkaConcreteCode-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "Iosevka Concrete Code";
+  font-weight: 700;
+  font-style: normal;
+
+  font-display: swap;
   src: url("/fonts/code/IosevkaConcreteCode-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "Iosevka Concrete Code";
+  font-weight: 400;
+  font-style: italic;
+
+  font-display: swap;
   src: url("/fonts/code/IosevkaConcreteCode-Italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "Iosevka Concrete Code";
+  font-weight: 700;
+  font-style: italic;
+
+  font-display: swap;
   src: url("/fonts/code/IosevkaConcreteCode-BoldItalic.ttf") format("truetype");
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "Iosevka Concrete Text";
+  font-weight: 400;
+  font-style: normal;
+
+  font-display: swap;
   src: url("/fonts/text/IosevkaConcreteText-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "Iosevka Concrete Text";
+  font-weight: 700;
+  font-style: normal;
+
+  font-display: swap;
   src: url("/fonts/text/IosevkaConcreteText-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "Iosevka Concrete Text";
-  src: url("/fonts/text/IosevkaConcreteText-Italic.ttf") format("truetype");
   font-weight: 400;
   font-style: italic;
+
   font-display: swap;
+  src: url("/fonts/text/IosevkaConcreteText-Italic.ttf") format("truetype");
 }
 
 @font-face {
   font-family: "Iosevka Concrete Text";
-  src: url("/fonts/text/IosevkaConcreteText-BoldItalic.ttf") format("truetype");
   font-weight: 700;
   font-style: italic;
+
   font-display: swap;
+  src: url("/fonts/text/IosevkaConcreteText-BoldItalic.ttf") format("truetype");
 }
 
 @font-face {
   font-family: "Concrete Math";
-  src: url("/fonts/math/ConcreteMath-Regular.otf") format("opentype");
   font-weight: 500;
   font-style: normal;
+
   font-display: swap;
+  src: url("/fonts/math/ConcreteMath-Regular.otf") format("opentype");
 }
 
 @font-face {
   font-family: "Concrete Math";
+  font-weight: 700;
+  font-style: normal;
+
+  font-display: swap;
   src: url("/fonts/math/ConcreteMath-Bold.otf") format("opentype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "iosevka concrete code";
+  font-weight: 400;
+  font-style: normal;
+
+  font-display: swap;
   src: url("/fonts/code/IosevkaConcreteCode-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "iosevka concrete code";
+  font-weight: 700;
+  font-style: normal;
+
+  font-display: swap;
   src: url("/fonts/code/IosevkaConcreteCode-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "iosevka concrete code";
+  font-weight: 400;
+  font-style: italic;
+
+  font-display: swap;
   src: url("/fonts/code/IosevkaConcreteCode-Italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "iosevka concrete code";
+  font-weight: 700;
+  font-style: italic;
+
+  font-display: swap;
   src: url("/fonts/code/IosevkaConcreteCode-BoldItalic.ttf") format("truetype");
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "iosevka concrete text";
+  font-weight: 400;
+  font-style: normal;
+
+  font-display: swap;
   src: url("/fonts/text/IosevkaConcreteText-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "iosevka concrete text";
+  font-weight: 700;
+  font-style: normal;
+
+  font-display: swap;
   src: url("/fonts/text/IosevkaConcreteText-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
 }
 
 @font-face {
   font-family: "iosevka concrete text";
-  src: url("/fonts/text/IosevkaConcreteText-Italic.ttf") format("truetype");
   font-weight: 400;
   font-style: italic;
+
   font-display: swap;
+  src: url("/fonts/text/IosevkaConcreteText-Italic.ttf") format("truetype");
 }
 
 @font-face {
   font-family: "iosevka concrete text";
-  src: url("/fonts/text/IosevkaConcreteText-BoldItalic.ttf") format("truetype");
   font-weight: 700;
   font-style: italic;
+
   font-display: swap;
+  src: url("/fonts/text/IosevkaConcreteText-BoldItalic.ttf") format("truetype");
 }
 
 @font-face {
   font-family: "concrete math";
-  src: url("/fonts/math/ConcreteMath-Regular.otf") format("opentype");
   font-weight: 500;
   font-style: normal;
+
   font-display: swap;
+  src: url("/fonts/math/ConcreteMath-Regular.otf") format("opentype");
 }
 
 @font-face {
   font-family: "concrete math";
-  src: url("/fonts/math/ConcreteMath-Bold.otf") format("opentype");
   font-weight: 700;
   font-style: normal;
+
   font-display: swap;
+  src: url("/fonts/math/ConcreteMath-Bold.otf") format("opentype");
 }

@@ -33,17 +33,20 @@ useBackLayer(open);
 
 <style>
 .menu {
-  min-width: 10rem;
-  max-height: calc(100dvh - var(--space-8));
-  overflow-y: auto;
-  padding: var(--space-1);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-2);
   z-index: var(--z-menu);
+
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
+
+  min-width: 10rem;
+  max-height: calc(100dvh - var(--space-8));
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  background: var(--color-surface);
+  box-shadow: var(--shadow-2);
 }
 
 .menu {
@@ -60,14 +63,18 @@ useBackLayer(open);
 
 .menu [data-reka-collection-item],
 .menu [data-placeholder] {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-md);
-  border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
-  outline: none;
   cursor: pointer;
+
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+
+  padding: var(--space-2) var(--space-3);
+  border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
+
+  font-size: var(--text-md);
+
+  outline: none;
 }
 
 .menu [data-reka-collection-item][data-highlighted] {
@@ -80,17 +87,21 @@ useBackLayer(open);
 }
 
 .menu .menu__item {
+  cursor: pointer;
+
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   padding: var(--space-2);
+  border: none;
+  border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
+
   font-family: inherit;
   font-size: var(--text-md);
   text-align: left;
+
   background: transparent;
-  border: none;
-  border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
-  cursor: pointer;
 }
 
 .menu .menu__item:hover {
@@ -99,8 +110,8 @@ useBackLayer(open);
 
 .menu [data-reka-collection-item][data-disabled],
 .menu .menu__item:disabled {
-  opacity: 0.5;
   cursor: default;
+  opacity: 0.5;
 }
 
 .menu [data-reka-collection-item][data-disabled]:hover,

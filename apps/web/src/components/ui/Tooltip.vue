@@ -30,24 +30,24 @@ withDefaults(
 
 <style>
 .ui-tooltip {
-  /* Above every other layer: selects (90), the palette (90/91), toasts (95). */
   z-index: var(--z-tooltip);
+
   padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
   color: var(--color-text);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
   box-shadow: var(--shadow-2);
+
+  animation: ui-overlay-fade-in var(--motion-fast);
 }
 
 .ui-tooltip__arrow {
   fill: var(--color-border);
-}
-
-.ui-tooltip {
-  animation: ui-overlay-fade-in var(--motion-fast);
 }
 
 .ui-tooltip[data-state="closed"] {

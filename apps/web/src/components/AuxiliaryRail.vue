@@ -213,10 +213,13 @@ function endDrag(event: PointerEvent): void {
 
 .aux-rail {
   position: relative;
+
   display: flex;
   flex-direction: column;
+
   height: 100%;
   min-height: 0;
+
   background: var(--color-surface);
 }
 
@@ -224,16 +227,20 @@ function endDrag(event: PointerEvent): void {
    by an `open` class, with an instant backdrop. */
 .aux-rail--floating {
   position: fixed;
+  z-index: var(--z-drawer);
   top: 0;
   bottom: 0;
-  z-index: var(--z-drawer);
+
+  overflow: hidden;
+  overscroll-behavior: contain;
+
   width: min(92vw, 380px);
   padding-top: var(--safe-top);
   padding-bottom: var(--safe-bottom);
+
   box-shadow: var(--shadow-3);
-  overflow: hidden;
+
   transition: transform var(--motion-base);
-  overscroll-behavior: contain;
 }
 
 .aux-rail--floating.aux-rail--left {
@@ -249,12 +256,12 @@ function endDrag(event: PointerEvent): void {
 }
 
 .aux-rail--floating.aux-rail--open {
-  transform: translateX(var(--drawer-swipe-x, 0px));
+  transform: translateX(var(--drawer-swipe-x, 0));
 }
 
 .aux-rail--floating[data-swiping] {
-  transition: none;
   will-change: transform;
+  transition: none;
 }
 
 .aux-rail--flat {
@@ -266,21 +273,25 @@ function endDrag(event: PointerEvent): void {
 }
 
 .aux-rail__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: calc(var(--z-drawer) - 1);
-  padding: 0;
-  background: var(--color-overlay);
-  border: 0;
-  opacity: 0;
   pointer-events: none;
   touch-action: none;
+
+  position: fixed;
+  z-index: calc(var(--z-drawer) - 1);
+  inset: 0;
+
+  padding: 0;
+  border: 0;
+
+  opacity: 0;
+  background: var(--color-overlay);
+
   transition: opacity var(--motion-fast);
 }
 
 .aux-rail__backdrop--open {
-  opacity: 1;
   pointer-events: auto;
+  opacity: 1;
 }
 
 .aux-rail__backdrop[data-swiping] {
@@ -289,28 +300,34 @@ function endDrag(event: PointerEvent): void {
 }
 
 .aux-rail__grip {
+  touch-action: none;
+  cursor: grab;
+
   position: absolute;
+  z-index: 3;
   top: 0;
   left: 50%;
-  z-index: 3;
+  transform: translateX(-50%);
+
   width: 44px;
   height: 12px;
-  transform: translateX(-50%);
-  cursor: grab;
-  touch-action: none;
 }
 
 .aux-rail__grip::before {
   content: "";
+
   position: absolute;
   top: 4px;
   left: 50%;
+  transform: translateX(-50%);
+
   width: 24px;
   height: 2px;
-  transform: translateX(-50%);
-  background: var(--color-border-strong);
   border-radius: var(--radius-full);
+
   opacity: 0;
+  background: var(--color-border-strong);
+
   transition: opacity var(--motion-fast);
 }
 
@@ -321,27 +338,33 @@ function endDrag(event: PointerEvent): void {
 
 .aux-rail__tabs {
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
   flex: none;
+  gap: var(--space-1);
+  align-items: center;
+
   min-height: var(--control-md);
   padding: var(--space-1) var(--space-2);
+
   background: var(--color-surface-2);
 }
 
 .aux-rail__tab {
+  cursor: pointer;
+
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   height: var(--control-sm);
   padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+
   font-family: inherit;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+
   background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
 .aux-rail__tab:hover {

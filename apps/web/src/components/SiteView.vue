@@ -2144,19 +2144,20 @@ function copy(value: string): Promise<void> {
 .site-view {
   --site-content-width: 72rem;
 
+  container-name: site-view;
+  container-type: inline-size;
+  overflow: hidden;
   display: flex;
   flex: 1;
   flex-direction: column;
+
   min-height: 0;
-  overflow: hidden;
-  container-type: inline-size;
-  container-name: site-view;
 }
 
 .site-view__body {
+  overflow: auto;
   flex: 1;
   min-height: 0;
-  overflow: auto;
   padding: var(--space-2) calc(var(--space-2) + var(--safe-right))
     calc(var(--space-2) + var(--safe-bottom)) calc(var(--space-2) + var(--safe-left));
 }
@@ -2165,6 +2166,7 @@ function copy(value: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   width: 100%;
   max-width: var(--site-content-width);
   margin-inline: auto;
@@ -2180,27 +2182,31 @@ function copy(value: string): Promise<void> {
 .site-view__header-inner {
   display: flex;
   flex-wrap: nowrap;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+
   width: 100%;
+
   /* max-width: var(--site-content-width); */
   margin-inline: auto;
 }
 
 .site-view__heading {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
   flex: 1 1 auto;
+  gap: var(--space-2);
+  align-items: center;
+
+  min-width: 0;
 }
 
 .site-view__title-group {
   display: flex;
   flex: 1;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
+
   min-width: 0;
 }
 
@@ -2222,22 +2228,26 @@ function copy(value: string): Promise<void> {
 .site-view__live-dot,
 .site-publish__live-dot {
   flex: none;
+
   width: 0.45rem;
   height: 0.45rem;
-  background: var(--color-ok);
   border-radius: 50%;
+
+  background: var(--color-ok);
 }
 
 .site-view__address {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
+
   min-width: 0;
   padding: var(--space-2);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
 }
 
 .site-view__address-status {
@@ -2252,13 +2262,15 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__address-label {
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .site-view__address-url {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   text-overflow: ellipsis;
@@ -2277,9 +2289,9 @@ function copy(value: string): Promise<void> {
 .site-view__inline-form,
 .site-publish__actions {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .site-view__layout {
@@ -2299,26 +2311,33 @@ function copy(value: string): Promise<void> {
 .site-view__tabs {
   position: sticky;
   top: 0;
+
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   width: 100%;
 }
 
 .site-view__tab {
+  cursor: pointer;
+
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   width: 100%;
   min-width: 0;
   padding: var(--space-3);
-  color: var(--color-text-secondary);
-  font: inherit;
-  text-align: left;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  cursor: pointer;
+
+  font: inherit;
+  color: var(--color-text-secondary);
+  text-align: left;
+
+  background: var(--color-surface);
+
   transition:
     background var(--motion-fast),
     border-color var(--motion-fast),
@@ -2326,15 +2345,15 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__tab:hover {
+  border-color: var(--color-border-strong);
   color: var(--color-text);
   background: var(--color-surface-2);
-  border-color: var(--color-border-strong);
 }
 
 .site-view__tab--active {
+  border-color: var(--color-accent);
   color: var(--color-text);
   background: var(--color-accent-soft);
-  border-color: var(--color-accent);
 }
 
 .site-view__tab-icon {
@@ -2342,11 +2361,13 @@ function copy(value: string): Promise<void> {
   flex: none;
   place-items: center;
   color: var(--color-text-secondary);
+
   /* background: var(--color-surface-2); */
 }
 
 .site-view__tab--active .site-view__tab-icon {
   color: var(--color-accent);
+
   /* background: var(--color-surface); */
 }
 
@@ -2355,25 +2376,27 @@ function copy(value: string): Promise<void> {
   flex: 1;
   flex-direction: column;
   gap: 2px;
+
   min-width: 0;
 }
 
 .site-view__tab-label {
-  color: inherit;
   font-size: var(--text-md);
   font-weight: 600;
+  color: inherit;
 }
 
 .site-view__tab-hint {
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
 }
 
 .site-view__panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+
   width: 100%;
   min-width: 0;
 }
@@ -2384,9 +2407,9 @@ function copy(value: string): Promise<void> {
 
 .site-view__count,
 .site-view__hint {
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
   margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .site-view__note,
@@ -2398,33 +2421,36 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__note {
-  background: var(--color-accent-soft);
   color: var(--color-text);
+  background: var(--color-accent-soft);
 }
 
 .site-view__error {
-  background: var(--color-danger-soft);
   color: var(--color-danger);
   overflow-wrap: anywhere;
+  background: var(--color-danger-soft);
 }
 
 .site-signin {
   display: flex;
+  gap: var(--space-4);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+
   width: 100%;
   padding: var(--space-4);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
 }
 
 .site-signin__intro {
   display: flex;
   flex: 1 1 22rem;
-  align-items: flex-start;
   gap: var(--space-2);
+  align-items: flex-start;
+
   min-width: 0;
 }
 
@@ -2440,10 +2466,10 @@ function copy(value: string): Promise<void> {
 }
 
 .site-signin__intro p {
-  margin: 2px 0 0;
   max-width: 40rem;
-  color: var(--color-text-secondary);
+  margin: 2px 0 0;
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .site-signin .atproto-signin {
@@ -2455,8 +2481,10 @@ function copy(value: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  font-size: var(--text-sm);
+
   min-width: 0;
+
+  font-size: var(--text-sm);
 }
 
 .site-view__field--inline {
@@ -2489,10 +2517,12 @@ function copy(value: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+
   padding: var(--space-4);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
 }
 
 .site-card-settings__head h2 {
@@ -2511,18 +2541,20 @@ function copy(value: string): Promise<void> {
 }
 
 .site-card-preview__label {
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
   font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
 .site-card-preview__frame {
-  display: grid;
   overflow: hidden;
+  display: grid;
+
   aspect-ratio: 1200 / 630;
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  background: var(--color-surface-2);
 }
 
 .site-card-preview__frame img {
@@ -2537,11 +2569,13 @@ function copy(value: string): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: center;
+
   min-height: 100%;
   margin: 0;
   padding: var(--space-4);
-  color: var(--color-text-secondary);
+
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
   text-align: center;
 }
 
@@ -2552,9 +2586,9 @@ function copy(value: string): Promise<void> {
 
 .site-card-template-row {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .site-card-template-row .ui-select__trigger {
@@ -2586,10 +2620,11 @@ function copy(value: string): Promise<void> {
 
 .site-card-template-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+
   margin-top: var(--space-1);
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -2601,17 +2636,18 @@ function copy(value: string): Promise<void> {
 
 .site-page__check {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .site-pages__toolbar {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .site-pages__search {
@@ -2620,27 +2656,31 @@ function copy(value: string): Promise<void> {
 
 .site-pages__filters {
   display: flex;
-  gap: var(--space-0-5);
   flex-wrap: wrap;
+  gap: var(--space-0-5);
 }
 
 .site-pages__filter {
+  cursor: pointer;
+
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   padding: var(--space-1) var(--space-2);
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-full);
-  cursor: pointer;
+
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+
+  background: transparent;
 }
 
 .site-pages__filter span {
-  color: inherit;
   font-size: var(--text-2xs);
+  color: inherit;
   opacity: 0.8;
 }
 
@@ -2649,17 +2689,18 @@ function copy(value: string): Promise<void> {
 }
 
 .site-pages__filter--active {
+  border-color: var(--color-border);
   color: var(--color-text);
   background: var(--color-surface);
-  border-color: var(--color-border);
 }
 
 .site-pages__bulk {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
@@ -2668,35 +2709,39 @@ function copy(value: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
   padding: var(--space-3);
-  background: var(--color-surface-2);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .site-pages__empty {
   margin: 0;
   padding: var(--space-8) var(--space-4);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-  text-align: center;
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
+
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
 }
 
 .site-pages__footer {
   flex: none;
   padding: var(--space-2) calc(var(--space-4) + var(--safe-right))
     calc(var(--space-2) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
-  background: var(--color-surface-2);
   border-top: 1px solid var(--color-border);
+  background: var(--color-surface-2);
 }
 
 .site-pages__footer-inner {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+
   width: 100%;
   max-width: var(--site-content-width);
   margin-inline: auto;
@@ -2715,9 +2760,9 @@ function copy(value: string): Promise<void> {
 }
 
 .site-page__advanced .ui-collapsible__trigger {
-  width: auto;
-  justify-content: flex-start;
   gap: var(--space-1);
+  justify-content: flex-start;
+  width: auto;
   padding-top: var(--space-1);
 }
 
@@ -2730,19 +2775,21 @@ function copy(value: string): Promise<void> {
 }
 
 .site-pages {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
 }
 
 .site-page {
   padding: var(--space-3);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .site-page--included {
@@ -2752,13 +2799,13 @@ function copy(value: string): Promise<void> {
 .site-page__main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
 }
 
 .site-page__include {
-  min-width: 0;
   align-items: flex-start;
+  min-width: 0;
 }
 
 .site-page__include .ui-checkbox__box {
@@ -2778,6 +2825,7 @@ function copy(value: string): Promise<void> {
 
 .site-page__title {
   overflow: hidden;
+
   font-size: var(--text-sm);
   font-weight: 550;
   text-overflow: ellipsis;
@@ -2786,17 +2834,18 @@ function copy(value: string): Promise<void> {
 
 .site-page__path {
   overflow: hidden;
-  color: var(--color-text-secondary);
+
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .site-page__controls {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   flex: none;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .site-page__controls .ui-select__trigger {
@@ -2822,10 +2871,12 @@ function copy(value: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+
   padding: var(--space-4);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
 }
 
 .site-domain-card--address {
@@ -2840,19 +2891,22 @@ function copy(value: string): Promise<void> {
 
 .site-domain-card__head {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-2-5);
+  align-items: flex-start;
 }
 
 .site-domain-card__icon {
   display: inline-grid;
   flex: none;
   place-items: center;
+
   width: var(--control-md);
   height: var(--control-md);
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
   border-radius: var(--radius-sm);
+
+  color: var(--color-accent);
+
+  background: var(--color-accent-soft);
 }
 
 .site-domain-card__copy {
@@ -2866,10 +2920,10 @@ function copy(value: string): Promise<void> {
 }
 
 .site-view__copy-row {
-  background: var(--color-surface-2);
-  border-radius: var(--radius-sm);
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
+  background: var(--color-surface-2);
 }
 
 .site-view__copy-row code {
@@ -2893,8 +2947,8 @@ function copy(value: string): Promise<void> {
 }
 
 .site-domain__suffix {
-  color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
@@ -2918,23 +2972,28 @@ function copy(value: string): Promise<void> {
 
 .site-domain__step {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  background: var(--color-surface-2);
   border-radius: var(--radius-full);
+
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+
+  background: var(--color-surface-2);
 }
 
 .site-domain__step-mark {
   display: inline-grid;
   place-items: center;
+
   width: 1.25rem;
   height: 1.25rem;
-  font-size: var(--text-2xs);
-  border: 1px solid currentColor;
+  border: 1px solid currentcolor;
   border-radius: 50%;
+
+  font-size: var(--text-2xs);
 }
 
 .site-domain__step--done {
@@ -2950,9 +3009,11 @@ function copy(value: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   padding: var(--space-3);
-  background: var(--color-surface-2);
   border-radius: var(--radius-sm);
+
+  background: var(--color-surface-2);
 }
 
 .site-domain__dns-head h3 {
@@ -2969,18 +3030,20 @@ function copy(value: string): Promise<void> {
 .site-domain__dns-row {
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr) auto;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   padding: var(--space-1-5) var(--space-2);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  background: var(--color-surface);
 }
 
 .site-domain__dns-row span {
-  color: var(--color-text-secondary);
   font-size: var(--text-2xs);
   font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
 .site-domain__dns-row code {
@@ -2992,13 +3055,15 @@ function copy(value: string): Promise<void> {
 
 .site-selection-card {
   display: flex;
+  gap: var(--space-4);
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-4);
+
   padding: var(--space-3);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
 }
 
 .site-selection-card--empty {
@@ -3034,21 +3099,21 @@ function copy(value: string): Promise<void> {
 }
 
 .site-publish-card--owner {
-  background: var(--color-warning-soft);
   border-color: color-mix(in srgb, var(--color-warning) 35%, var(--color-border));
+  background: var(--color-warning-soft);
 }
 
 .site-publish__owner {
   display: flex;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
 }
 
 .site-publish__owner-copy {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-2-5);
+  align-items: flex-start;
   min-width: 0;
 }
 
@@ -3056,11 +3121,14 @@ function copy(value: string): Promise<void> {
   display: inline-grid;
   flex: none;
   place-items: center;
+
   width: var(--control-md);
   height: var(--control-md);
-  color: var(--color-warning);
-  background: var(--color-surface);
   border-radius: var(--radius-sm);
+
+  color: var(--color-warning);
+
+  background: var(--color-surface);
 }
 
 .site-publish__owner p {
@@ -3069,14 +3137,14 @@ function copy(value: string): Promise<void> {
 
 .site-publish__hero {
   display: flex;
-  align-items: center;
   gap: var(--space-4);
+  align-items: center;
 }
 
 .site-publish__hero-copy {
   display: flex;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
   min-width: 0;
 }
 
@@ -3088,11 +3156,14 @@ function copy(value: string): Promise<void> {
   display: inline-grid;
   flex: none;
   place-items: center;
+
   width: var(--control-lg);
   height: var(--control-lg);
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
   border-radius: var(--radius-md);
+
+  color: var(--color-accent);
+
+  background: var(--color-accent-soft);
 }
 
 .site-publish__hero p {
@@ -3101,8 +3172,8 @@ function copy(value: string): Promise<void> {
 
 .site-publish__blocked {
   margin: 0;
-  color: var(--color-warning);
   font-size: var(--text-sm);
+  color: var(--color-warning);
 }
 
 .site-publish__live {
@@ -3113,15 +3184,17 @@ function copy(value: string): Promise<void> {
 
 .site-publish__live-label {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
-  color: var(--color-text-secondary);
+  align-items: center;
+
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .site-publish__actions {
-  justify-content: space-between;
   gap: var(--space-3);
+  justify-content: space-between;
+
   margin-top: var(--space-1);
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -3129,18 +3202,23 @@ function copy(value: string): Promise<void> {
 
 .site-publish__secondary-actions {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .site-publish__cta {
   /* flex: none; */
+
   /* justify-content: center; */
+
   /* min-width: 12rem; */
+
   /* min-height: var(--control-lg); */
   margin-left: auto;
+
   /* padding-inline: var(--space-6); */
+
   /* font-weight: 600; */
 }
 
@@ -3148,25 +3226,33 @@ function copy(value: string): Promise<void> {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: var(--space-1) var(--space-2);
+
   padding: var(--space-2) var(--space-3);
-  background: var(--color-accent-soft);
   border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
+
+  background: var(--color-accent-soft);
 }
 
 .site-publish__bar {
-  grid-column: 1 / -1;
-  height: 4px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  grid-column: 1 / -1;
+
+  height: 4px;
   border-radius: 999px;
+
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 
 .site-publish__bar span {
   display: block;
+
   height: 100%;
-  background: var(--color-accent);
   border-radius: inherit;
+
+  background: var(--color-accent);
+
   transition: width var(--motion-base);
 }
 
@@ -3180,8 +3266,8 @@ function copy(value: string): Promise<void> {
 
 .site-preview-note {
   margin: 0 0 var(--space-2);
-  color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .site-preview-frame {
@@ -3189,6 +3275,7 @@ function copy(value: string): Promise<void> {
   height: min(70vh, 720px);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
   background: #fff;
 }
 
@@ -3208,15 +3295,15 @@ function copy(value: string): Promise<void> {
   }
 
   .site-view__close {
-    order: 2;
     flex: none;
+    order: 2;
     margin-left: auto;
   }
 
   .site-view__address {
-    align-items: start;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
+    align-items: start;
   }
 
   .site-view__address-copy {
@@ -3242,35 +3329,41 @@ function copy(value: string): Promise<void> {
 
   .site-view__tabs {
     position: sticky;
-    top: calc(-1 * var(--space-2));
     z-index: 3;
+    top: calc(-1 * var(--space-2));
+
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-1);
+
     width: calc(100% + 2 * var(--space-2) + var(--safe-left) + var(--safe-right));
     margin-inline: calc(-1 * var(--space-2) - var(--safe-left))
       calc(-1 * var(--space-2) - var(--safe-right));
     padding: var(--space-1) calc(var(--space-2) + var(--safe-right)) var(--space-1)
       calc(var(--space-2) + var(--safe-left));
-    background: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
+
+    background: var(--color-surface);
   }
 
   .site-view__tab {
     flex-direction: column;
+    gap: var(--space-1);
     align-items: center;
     justify-content: center;
-    gap: var(--space-1);
+
     padding: var(--space-1-5) var(--space-1);
-    text-align: center;
-    background: transparent;
     border: 0;
     border-radius: var(--radius-sm);
+
+    text-align: center;
+
+    background: transparent;
   }
 
   .site-view__tab--active {
-    background: var(--color-accent-soft);
     border: 0;
+    background: var(--color-accent-soft);
   }
 
   .site-view__tab-icon {
@@ -3288,8 +3381,8 @@ function copy(value: string): Promise<void> {
   }
 
   .site-signin {
-    align-items: stretch;
     flex-direction: column;
+    align-items: stretch;
   }
 
   .site-signin__intro,
@@ -3299,13 +3392,13 @@ function copy(value: string): Promise<void> {
 
   .site-page__main {
     grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
     gap: var(--space-2);
+    align-items: stretch;
   }
 
   .site-page__controls {
-    width: 100%;
     justify-content: flex-end;
+    width: 100%;
   }
 
   .site-page__controls .ui-select__trigger {
@@ -3348,13 +3441,13 @@ function copy(value: string): Promise<void> {
   }
 
   .site-publish__hero {
-    align-items: stretch;
     flex-direction: column;
+    align-items: stretch;
   }
 
   .site-publish__owner {
-    align-items: stretch;
     flex-direction: column;
+    align-items: stretch;
   }
 
   .site-publish__owner .button {
@@ -3366,19 +3459,19 @@ function copy(value: string): Promise<void> {
   }
 
   .site-publish__actions {
-    align-items: stretch;
     flex-direction: column;
+    align-items: stretch;
   }
 
   .site-publish__cta {
+    justify-content: center;
     width: 100%;
     margin-left: 0;
-    justify-content: center;
   }
 
   .site-pages__footer-inner {
-    align-items: stretch;
     flex-direction: column;
+    align-items: stretch;
   }
 
   .site-pages__footer-inner .button {

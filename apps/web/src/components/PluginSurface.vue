@@ -128,8 +128,10 @@ onBeforeUnmount(() => {
 <style>
 .plugin-surface-wrap {
   position: relative;
+
   display: flex;
   flex-direction: column;
+
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -147,19 +149,22 @@ onBeforeUnmount(() => {
 }
 
 .plugin-surface-wrap--auto .plugin-surface {
-  min-height: 4rem;
   height: auto;
+  min-height: 4rem;
 }
 
 .plugin-surface__error {
   display: grid;
-  justify-items: start;
   gap: var(--space-2);
+  justify-items: start;
+
   padding: var(--space-3);
+  border-radius: max(0px, calc(var(--radius-md) - var(--space-1-5)));
+
   font-size: var(--text-sm);
   color: var(--color-danger);
+
   background: var(--color-danger-soft);
-  border-radius: max(0px, calc(var(--radius-md) - var(--space-1-5)));
 }
 
 .plugin-surface__error-text {
@@ -168,26 +173,32 @@ onBeforeUnmount(() => {
 }
 
 .plugin-surface__loading {
+  pointer-events: none;
+
   position: absolute;
-  inset: 0;
   z-index: 1;
+  inset: 0;
+
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+
   padding: var(--space-3);
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  pointer-events: none;
 }
 
 .plugin-surface__spinner {
   flex: none;
+
   width: calc(0.95rem * var(--ui-size));
   height: calc(0.95rem * var(--ui-size));
   border: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
   border-top-color: var(--color-accent);
   border-radius: 50%;
+
   animation: plugin-surface-spin 0.7s linear infinite;
 }
 

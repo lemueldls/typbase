@@ -174,8 +174,8 @@ async function openToday(): Promise<void> {
 <style>
 .main-pane {
   display: flex;
-  height: 100%;
   min-width: 0;
+  height: 100%;
   min-height: 0;
 }
 
@@ -183,6 +183,7 @@ async function openToday(): Promise<void> {
   display: flex;
   flex: 1;
   flex-direction: column;
+
   min-width: 0;
   min-height: 0;
 }
@@ -193,25 +194,31 @@ async function openToday(): Promise<void> {
 }
 
 .app__empty {
-  flex: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
+
   min-height: 0;
+
   color: var(--color-text-secondary);
 }
 
 .app__empty-toolbar {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-height: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
+
   background: var(--color-surface-2);
 }
 
 .app__empty-toolbar-title {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   /* margin-left: var(--space-2); */
   font-size: var(--text-2xl);
   font-weight: 600;
@@ -220,19 +227,22 @@ async function openToday(): Promise<void> {
 }
 
 .app__empty-body {
-  flex: 1;
   display: grid;
+  flex: 1;
   place-content: center;
   justify-items: center;
+
   padding: var(--space-6);
+
   text-align: center;
 }
 
 .app__empty-panel {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   max-width: 28rem;
 }
 
@@ -255,8 +265,9 @@ async function openToday(): Promise<void> {
 .app__empty-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--space-2);
+  justify-content: center;
+
   margin-top: var(--space-2);
 }
 </style>

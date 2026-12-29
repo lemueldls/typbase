@@ -33,6 +33,7 @@ withDefaults(
   from {
     background-position: 200% 0;
   }
+
   to {
     background-position: -200% 0;
   }
@@ -40,8 +41,8 @@ withDefaults(
 
 @media (prefers-reduced-motion: reduce) {
   .ui-skeleton {
-    animation: none;
     background: color-mix(in srgb, var(--color-text) 6%, transparent);
+    animation: none;
   }
 }
 </style>

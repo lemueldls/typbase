@@ -24,11 +24,13 @@ const percent = computed(() =>
 
 <style>
 .ui-progress {
-  display: block;
-  height: 2px;
   overflow: hidden;
-  background: var(--color-border);
+  display: block;
+
+  height: 2px;
   border-radius: 2px;
+
+  background: var(--color-border);
 }
 
 .ui-progress__indicator {

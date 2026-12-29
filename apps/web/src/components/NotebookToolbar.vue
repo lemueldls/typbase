@@ -40,13 +40,16 @@ const emit = defineEmits<{
 
 <style>
 .notebook-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--pane-header-pad-x) var(--space-2);
-  background: var(--color-surface-2);
-  overflow-x: auto;
   scrollbar-width: none;
+
+  overflow-x: auto;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+
+  padding: 0 var(--pane-header-pad-x) var(--space-2);
+
+  background: var(--color-surface-2);
 }
 
 .notebook-toolbar::-webkit-scrollbar {
@@ -59,8 +62,8 @@ const emit = defineEmits<{
 
 .notebook-toolbar__actions {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
   margin-left: auto;
 }
 </style>

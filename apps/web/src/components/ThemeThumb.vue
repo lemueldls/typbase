@@ -49,15 +49,17 @@ const vars = computed(() => ({
 
 <style>
 .theme-thumb {
+  overflow: hidden;
   display: grid;
   grid-template-columns: 1.4rem minmax(0, 1fr);
   gap: 0.35rem;
+
   height: 4.75rem;
   padding: 0.35rem;
-  overflow: hidden;
-  background: var(--theme-thumb-backdrop);
-  border: 1px solid rgb(127 127 127 / 0.24);
+  border: 1px solid rgb(127 127 127 / 24%);
   border-radius: var(--radius-sm);
+
+  background: var(--theme-thumb-backdrop);
 }
 
 .theme-thumb__rail {
@@ -70,15 +72,15 @@ const vars = computed(() => ({
 .theme-thumb__mark {
   width: 0.55rem;
   height: 0.55rem;
-  background: var(--theme-thumb-accent);
   border-radius: calc(var(--radius-xs) * 0.8);
+  background: var(--theme-thumb-accent);
 }
 
 .theme-thumb__nav {
   width: 100%;
   height: 0.2rem;
-  background: color-mix(in srgb, var(--theme-thumb-text) 32%, transparent);
   border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--theme-thumb-text) 32%, transparent);
 }
 
 .theme-thumb__nav--active {
@@ -94,27 +96,30 @@ const vars = computed(() => ({
   display: flex;
   flex-direction: column;
   gap: 0.28rem;
+
   min-width: 0;
   padding: 0.4rem 0.45rem;
-  background: var(--theme-thumb-surface);
   border: 1px solid color-mix(in srgb, var(--theme-thumb-text) 10%, transparent);
   border-radius: calc(var(--radius-sm) * 0.8);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+
+  background: var(--theme-thumb-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
 }
 
 .theme-thumb__heading {
   width: 55%;
   height: 0.3rem;
-  background: var(--theme-thumb-text);
   border-radius: var(--radius-full);
+
   opacity: 0.9;
+  background: var(--theme-thumb-text);
 }
 
 .theme-thumb__line {
   height: 0.18rem;
-  background: var(--theme-thumb-text);
   border-radius: var(--radius-full);
   opacity: 0.38;
+  background: var(--theme-thumb-text);
 }
 
 .theme-thumb__line--short {
@@ -123,23 +128,24 @@ const vars = computed(() => ({
 
 .theme-thumb__footer {
   display: flex;
-  align-items: center;
   gap: 0.3rem;
+  align-items: center;
   margin-top: auto;
 }
 
 .theme-thumb__pill {
   width: 1.35rem;
   height: 0.4rem;
-  background: var(--theme-thumb-accent);
   border-radius: var(--radius-full);
+  background: var(--theme-thumb-accent);
 }
 
 .theme-thumb__code {
   width: 1.6rem;
   height: 0.4rem;
-  background: var(--theme-thumb-code);
   border: 1px solid color-mix(in srgb, var(--theme-thumb-text) 12%, transparent);
   border-radius: calc(var(--radius-xs) * 0.8);
+
+  background: var(--theme-thumb-code);
 }
 </style>

@@ -183,9 +183,10 @@ onBeforeUnmount(() => {
 
 <style>
 .studio-editor {
+  overflow: hidden;
+
   height: 100%;
   min-height: 0;
-  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }

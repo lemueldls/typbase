@@ -237,10 +237,13 @@ defineExpose({ focus, hasFocus });
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   padding: 0 var(--space-2) var(--space-2);
+
   background: var(--color-surface-2);
+
   /* border-bottom: 1px solid var(--color-border); */
 }
 
@@ -256,20 +259,22 @@ defineExpose({ focus, hasFocus });
 .page-find__options {
   display: flex;
   flex: none;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   height: var(--control-md);
   padding: 0 var(--space-1);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .page-find__options .page-find__option {
   width: calc(var(--control-md) - var(--space-2));
   height: calc(var(--control-md) - var(--space-2));
-  color: var(--color-text-secondary);
   border-radius: var(--radius-xs);
+  color: var(--color-text-secondary);
 }
 
 .page-find__options .page-find__option[aria-pressed="true"],
@@ -282,15 +287,16 @@ defineExpose({ focus, hasFocus });
 .page-find__nav {
   display: flex;
   flex: none;
-  align-items: center;
   gap: var(--space-0-5);
+  align-items: center;
 }
 
 .page-find__tools {
   display: flex;
   flex: none;
-  align-items: center;
   gap: var(--space-0-5);
+  align-items: center;
+
   margin-left: auto;
   padding-left: var(--space-1);
   border-left: 1px solid var(--color-border);
@@ -298,7 +304,9 @@ defineExpose({ focus, hasFocus });
 
 .page-find__count {
   flex: none;
+
   min-width: 5.5rem;
+
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
@@ -320,8 +328,8 @@ defineExpose({ focus, hasFocus });
 .page-find__replace {
   display: flex;
   flex: 1 1 100%;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
 }
 
 .page-find__replace-input {
@@ -329,10 +337,10 @@ defineExpose({ focus, hasFocus });
   max-width: 34rem;
 }
 
-@media (max-width: 40rem) {
+@media (width <= 40rem) {
   .page-find__input {
-    order: 0;
     flex: 1 1 100%;
+    order: 0;
     max-width: none;
   }
 

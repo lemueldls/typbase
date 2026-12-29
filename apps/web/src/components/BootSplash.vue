@@ -122,65 +122,78 @@ const errorMessage = computed(() => {
 
 <style>
 .app__splash {
+  user-select: none;
+
   position: fixed;
-  inset: 0;
   z-index: var(--z-splash);
+  inset: 0;
+
+  overflow: auto;
   display: grid;
   place-items: center;
+
   padding: calc(var(--space-6) + var(--safe-top)) calc(var(--space-4) + var(--safe-right))
     calc(var(--space-6) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
-  overflow: auto;
-  background: var(--color-backdrop);
+
   color: var(--color-text);
-  user-select: none;
+
+  background: var(--color-backdrop);
 }
 
 .app__splash-inner {
   display: grid;
-  justify-items: center;
   gap: var(--space-4);
+  justify-items: center;
   width: min(22rem, 100%);
 }
 
 .app__splash-heading {
   display: grid;
-  justify-items: center;
   gap: var(--space-2);
+  justify-items: center;
   text-align: center;
 }
 
 .app__splash-title {
   display: grid;
   align-content: end;
+
   min-height: calc(var(--text-2xl) * 2 * var(--leading-tight));
   margin: 0;
+
   font-size: var(--text-2xl);
   font-weight: 600;
-  letter-spacing: 0.01em;
   line-height: var(--leading-tight);
   text-align: center;
+  letter-spacing: 0.01em;
 }
 
 .app__splash-workspace {
+  overflow: hidden;
+
   max-width: 100%;
   min-height: calc(var(--text-lg) * var(--leading-snug));
   margin: 0;
-  overflow: hidden;
-  color: var(--color-text-secondary);
+
   font-size: var(--text-lg);
   font-weight: 500;
   line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .app__splash-workspace-skeleton {
   display: inline-block;
+
   width: 7rem;
   height: 0.7em;
-  vertical-align: middle;
-  background: var(--color-border);
   border-radius: var(--radius-full);
+
+  vertical-align: middle;
+
+  background: var(--color-border);
+
   animation: app-splash-pulse 1.4s ease-in-out infinite;
 }
 
@@ -192,12 +205,15 @@ const errorMessage = computed(() => {
 
 .app__splash-bar {
   position: relative;
+
+  overflow: hidden;
+
   width: 11rem;
   max-width: 100%;
   height: 0.25rem;
-  overflow: hidden;
-  background: var(--color-border);
   border-radius: var(--radius-full);
+
+  background: var(--color-border);
 }
 
 .app__splash-bar--idle {
@@ -208,9 +224,12 @@ const errorMessage = computed(() => {
   position: absolute;
   top: 0;
   bottom: 0;
+
   width: 40%;
-  background: var(--color-accent);
   border-radius: inherit;
+
+  background: var(--color-accent);
+
   animation: app-splash-slide 1.1s ease-in-out infinite;
 }
 
@@ -228,21 +247,24 @@ const errorMessage = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   width: fit-content;
   max-width: 100%;
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .app__splash-step {
   display: grid;
   grid-template-columns: 1rem minmax(0, 1fr);
-  align-items: start;
   gap: var(--space-2);
-  color: var(--color-text-secondary);
+  align-items: start;
+
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
 }
 
 .app__splash-step-label {
@@ -264,6 +286,7 @@ const errorMessage = computed(() => {
 .app__splash-step-mark {
   display: grid;
   place-content: center;
+
   box-sizing: border-box;
   width: 0.875rem;
   height: 0.875rem;
@@ -280,14 +303,14 @@ const errorMessage = computed(() => {
 
 .app__splash-step-mark--done {
   border-color: var(--color-accent);
-  background: var(--color-accent);
   color: var(--color-on-accent);
+  background: var(--color-accent);
 }
 
 .app__splash-step-mark--error {
   border-color: var(--color-danger);
-  background: var(--color-danger);
   color: var(--color-on-danger);
+  background: var(--color-danger);
 }
 
 .app__splash-step-icon {
@@ -303,26 +326,29 @@ const errorMessage = computed(() => {
 
 .app__splash-status {
   display: grid;
-  justify-items: center;
-  align-content: start;
   gap: var(--space-2);
+  align-content: start;
+  justify-items: center;
+
   width: 100%;
   min-height: 9.5rem;
 }
 
 .app__splash-error,
 .app__splash-note {
-  display: -webkit-box;
-  max-width: 100%;
-  margin: 0;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+
+  max-width: 100%;
+  margin: 0;
+
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .app__splash-error {
@@ -338,10 +364,10 @@ const errorMessage = computed(() => {
 }
 
 .app__splash-details .ui-collapsible__trigger {
-  justify-content: center;
   gap: var(--space-1);
-  color: var(--color-text-secondary);
+  justify-content: center;
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .app__splash-details .ui-collapsible__trigger:hover {
@@ -354,37 +380,40 @@ const errorMessage = computed(() => {
 
 @keyframes app-splash-details-in {
   from {
-    opacity: 0;
     transform: translateY(calc(var(--space-1) * -1));
+    opacity: 0;
   }
 
   to {
-    opacity: 1;
     transform: none;
+    opacity: 1;
   }
 }
 
 .app__splash-detail-text {
+  overflow: auto;
+
   max-height: 7rem;
   margin: var(--space-2) 0 0;
   padding: var(--space-2);
-  overflow: auto;
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  line-height: var(--leading-snug);
-  text-align: left;
-  overflow-wrap: anywhere;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  font-family: var(--font-mono);
+  line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  background: var(--color-surface);
 }
 
 .app__splash-actions {
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
   gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
 }
 
 .splash-leave-active {

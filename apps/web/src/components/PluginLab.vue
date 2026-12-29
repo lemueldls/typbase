@@ -89,32 +89,35 @@ function formatTime(at: number): string {
 
 .lab-plugin__title {
   margin: 0;
+
   font-size: var(--text-sm);
   font-weight: 650;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-text-secondary);
 }
 
 .lab-plugin__row {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
   gap: var(--space-1-5);
+  align-items: center;
 }
 
 .lab-plugin__plugins {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: grid;
   gap: var(--space-1);
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
 }
 
 .lab-plugin__plugin {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
   font-size: var(--text-sm);
 }
 
@@ -129,21 +132,25 @@ function formatTime(at: number): string {
 .lab-plugin__error {
   margin: 0;
   padding: var(--space-2-5);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-xs);
   color: var(--color-danger);
   white-space: pre-wrap;
+
   background: var(--color-danger-soft);
-  border-radius: var(--radius-sm);
 }
 
 .lab-plugin__logs {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  overflow-y: auto;
   display: grid;
   gap: var(--space-1);
+
   max-height: 16rem;
-  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
 }
 
 .lab-plugin__log {
@@ -154,11 +161,13 @@ function formatTime(at: number): string {
 
 .lab-plugin__log-kind {
   flex: none;
+
   width: 3.6rem;
-  text-transform: uppercase;
+
   font-size: var(--text-2xs);
   font-weight: 700;
   color: var(--color-text-secondary);
+  text-transform: uppercase;
 }
 
 .lab-plugin__log-kind--error {

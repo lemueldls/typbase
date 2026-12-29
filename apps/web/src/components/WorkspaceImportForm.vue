@@ -358,32 +358,39 @@ async function runImport(): Promise<void> {
 .import-form__drop {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-2-5);
+  align-items: center;
+
   padding: var(--space-5) var(--space-4);
-  text-align: center;
-  background: var(--color-surface);
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-md);
+
+  text-align: center;
+
+  background: var(--color-surface);
+
   transition:
     border-color var(--motion-fast),
     background var(--motion-fast);
 }
 
 .import-form__drop--over {
-  background: var(--color-accent-soft);
   border-color: var(--color-accent);
   border-style: solid;
+  background: var(--color-accent-soft);
 }
 
 .import-form__drop-icon {
   display: grid;
   place-items: center;
+
   width: 3rem;
   height: 3rem;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-2);
   border-radius: 50%;
+
+  color: var(--color-text-secondary);
+
+  background: var(--color-surface-2);
 }
 
 .import-form__drop--over .import-form__drop-icon {
@@ -412,8 +419,8 @@ async function runImport(): Promise<void> {
 .import-form__drop-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--space-2);
+  justify-content: center;
 }
 
 .import-form__file {
@@ -422,8 +429,8 @@ async function runImport(): Promise<void> {
 
 .import-form__url-row {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .import-form__url-row .ui-text-field {
@@ -438,13 +445,15 @@ async function runImport(): Promise<void> {
 }
 
 .import-form__warnings {
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
   max-height: 8rem;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
+
   list-style: none;
 }
 
@@ -473,9 +482,10 @@ async function runImport(): Promise<void> {
 
 .import-form__actions {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   margin-top: auto;
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -484,11 +494,11 @@ async function runImport(): Promise<void> {
 .import-form__actions-start,
 .import-form__actions-end {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
-@media (max-width: 32rem) {
+@media (width <= 32rem) {
   .import-form__sources {
     grid-template-columns: minmax(0, 1fr);
   }

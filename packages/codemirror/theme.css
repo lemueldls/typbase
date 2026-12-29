@@ -1,27 +1,10 @@
-/*
- * Styles for the DOM @typbase/codemirror emits: rendered frames, Typst token
- * classes, and notebook cells.
- *
- * Import once, before the host's own stylesheet:
- *
- *   import "@typbase/codemirror/theme.css";
- *
- * Editor chrome (cursor, selection, gutters, panels, tooltips) comes from the
- * `typstTheme` extension instead. CodeMirror mounts its base theme at runtime,
- * after a static stylesheet, so only a theme module replaces those rules
- * reliably.
- *
- * Rules read `--typst-*` properties from the block below. Override the block to
- * restyle; the selectors stay as they are.
- */
-
 :root {
   --typst-font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --typst-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --typst-font-math: "Latin Modern Math", math;
   --typst-font-size: 1rem;
   --typst-font-features: normal;
-  /* Material Symbols Rounded ligatures, used by notebook rails. */
+
   --typst-icon-font: "Material Symbols Rounded";
 
   --typst-color-text: #293133;
@@ -100,28 +83,26 @@
   --typst-z-tooltip: 100;
 }
 
-/* A compiled frame. The engine sets --render-w and --render-h from the SVG
-   viewBox, and the container stays max-width: 100% so CodeMirror's flex layout
-   does not widen with the render. */
 .typst-render {
-  position: relative;
-  display: inline-block;
-  max-width: 100%;
-  overflow: visible;
-  vertical-align: top;
   user-select: none;
+
+  position: relative;
+
+  overflow: visible;
+  display: inline-block;
+
+  max-width: 100%;
+
+  vertical-align: top;
+
   -webkit-user-drag: none;
 }
 
-/* A block-level SVG anchors at the container's top. Inline, it sits on the
-   container's text baseline, so a frame shorter than the line box is pushed
-   down and overflows the bottom. The pinned size also keeps the render from
-   scaling down while the pane is narrower than what it was compiled for. */
 .typst-render:not(.typst-html) svg {
   display: block;
   width: var(--render-w) !important;
-  height: var(--render-h) !important;
   max-width: none !important;
+  height: var(--render-h) !important;
 }
 
 .cm-content[contenteditable="true"] .typst-render {
@@ -155,22 +136,19 @@
 }
 
 .cm-content[contenteditable="true"] .typst-html {
-  user-select: none;
   cursor: text;
+  user-select: none;
 }
 
-/* CodeMirror hides native selection only inside .cm-line. HTML block widgets
-   are direct children of .cm-content, so a source selection set by page find
-   would paint over rendered math in the browser's default blue. */
 .cm-content .typst-html::selection,
 .cm-content .typst-html ::selection {
-  background-color: transparent !important;
   color: inherit !important;
+  background-color: transparent !important;
 }
 
 .typst-html .typst-html-find-mark {
-  background-color: color-mix(in srgb, var(--typst-color-accent) 24%, transparent);
   border-radius: 2px;
+  background-color: color-mix(in srgb, var(--typst-color-accent) 24%, transparent);
 }
 
 .typst-html .typst-html-find-mark--active {
@@ -178,22 +156,23 @@
 }
 
 .typst-html .typst-html-drag-mark {
-  background-color: color-mix(in srgb, var(--typst-color-accent) 26%, transparent);
   border-radius: 2px;
+  background-color: color-mix(in srgb, var(--typst-color-accent) 26%, transparent);
 }
 
 .typst-render.typst-html {
+  overflow: visible;
   display: block;
   max-width: 100%;
-  overflow: visible;
 }
 
 .typst-html--frame {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
   contain: inline-size;
   overflow: visible;
+
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .typst-html--frame svg {
@@ -271,17 +250,20 @@
 }
 
 .typst-html--decorated :where(th, td) {
-  border: 1px solid var(--typst-color-border);
   padding: 0.25em 0.5em;
+  border: 1px solid var(--typst-color-border);
 }
 
 .typst-html--decorated :where(pre) {
-  background: var(--typst-color-surface-2);
+  overflow: auto;
+
+  padding: 0.9em;
   border: 1px solid var(--typst-color-border);
   border-radius: var(--typst-radius-sm);
-  padding: 0.9em;
-  overflow: auto;
+
   font-family: var(--typst-font-mono);
+
+  background: var(--typst-color-surface-2);
 }
 
 .typst-html :where(code) {
@@ -289,8 +271,8 @@
 }
 
 .typst-html--decorated :where(blockquote) {
-  border-inline-start: 3px solid var(--typst-color-accent);
   padding-inline-start: 1em;
+  border-inline-start: 3px solid var(--typst-color-accent);
   color: var(--typst-color-text-secondary);
 }
 
@@ -299,12 +281,13 @@
   padding: 0.55em 0.75em;
   border-inline-start: 3px solid var(--typst-color-accent);
   border-radius: var(--typst-radius-sm);
+
   background: var(--typst-color-accent-soft);
 }
 
 .typst-html--decorated :where(.callout-title) {
-  font-weight: 600;
   margin-block-end: 0.25em;
+  font-weight: 600;
 }
 
 .typst-html--decorated :where(.callout-info) {
@@ -343,17 +326,14 @@
 
 .typst-html .tb-math {
   position: relative;
-  font-kerning: none;
   font-variant-ligatures: none;
-  text-rendering: geometricPrecision;
+  font-kerning: none;
+  text-rendering: geometricprecision;
 }
 
 .typst-html .tb-math-html {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   display: block;
   line-height: 0;
 }
@@ -421,12 +401,14 @@
 
 .cm-editor .cm-content .cm-lintRange,
 .typst-html-lint {
-  background-image: none;
   padding-bottom: 0;
+
   text-decoration-line: underline;
   text-decoration-style: wavy;
   text-decoration-skip-ink: none;
   text-underline-offset: 0.15em;
+
+  background-image: none;
 }
 
 .cm-editor .cm-content .cm-lintRange,
@@ -463,18 +445,18 @@
 }
 
 .typst-popup-render.typst-html {
+  overflow: auto;
   min-width: 0;
   max-width: min(70vw, 48rem);
-  overflow: auto;
 }
 
 /* Equation popup rendered above the caret. The inner div is positioned by the
    tooltip code and translated by the equation's x offset. */
 .typst-popup-render {
-  padding: var(--typst-space-4);
-  max-height: min(70vh, 32rem);
   overflow: auto;
   overscroll-behavior: contain;
+  max-height: min(70vh, 32rem);
+  padding: var(--typst-space-4);
 }
 
 .typst-popup-render div {
@@ -490,8 +472,8 @@
 .typst-hints {
   margin: var(--typst-space-1) 0 0;
   padding-inline-start: var(--typst-space-4);
-  color: var(--typst-color-text-secondary);
   font-size: var(--typst-text-sm);
+  color: var(--typst-color-text-secondary);
 }
 
 .typ-comment {
@@ -521,8 +503,8 @@
 }
 
 .typ-raw {
-  color: var(--typst-source-color, var(--typst-color-text-secondary));
   font-size: 0.875em;
+  color: var(--typst-source-color, var(--typst-color-text-secondary));
 }
 
 /* Source in comments, code, math, and raw blocks use the code face. */
@@ -539,6 +521,7 @@
 .typ-label,
 .typ-ref {
   color: var(--typst-color-accent);
+
   /* text-decoration: underline; */
 }
 
@@ -573,15 +556,16 @@
 }
 
 .typ-heading-marker {
-  color: var(--typst-color-text-secondary);
   font-feature-settings:
     "calt" 0,
     "liga" 0,
     "clig" 0;
+  color: var(--typst-color-text-secondary);
 }
 
 .typ-marker {
   color: var(--typst-color-text-secondary);
+
   /* font-weight: bold; */
 }
 
@@ -638,18 +622,23 @@
 }
 
 .tb-cell-rail {
+  user-select: none;
+
   display: inline-flex;
-  align-items: center;
   gap: var(--typst-space-1);
+  align-items: center;
+
   width: auto;
   min-height: 1.6rem;
   margin-right: var(--typst-space-1);
-  color: var(--typst-color-text-secondary);
+
   font-size: var(--typst-text-xs);
   line-height: 1;
-  user-select: none;
+  color: var(--typst-color-text-secondary);
   vertical-align: middle;
+
   opacity: 0.75;
+
   transition: opacity var(--typst-motion-fast);
 }
 
@@ -667,11 +656,13 @@
 
 .tb-cell-number {
   flex: none;
+
   min-width: 1.25rem;
-  color: var(--typst-color-text-secondary);
+
   font-family: var(--typst-font-mono);
   font-size: var(--typst-text-xs);
   font-variant-numeric: tabular-nums;
+  color: var(--typst-color-text-secondary);
   text-align: right;
 }
 
@@ -680,19 +671,24 @@
 }
 
 .tb-cell-chip {
+  cursor: pointer;
+
   display: inline-flex;
-  align-items: center;
   gap: var(--typst-space-1);
+  align-items: center;
+
   min-width: 0;
   max-width: min(18rem, 60vw);
   padding: var(--typst-space-0-5) var(--typst-space-1-5);
-  color: inherit;
-  font: inherit;
-  white-space: nowrap;
-  background: transparent;
   border: none;
   border-radius: var(--typst-radius-sm);
-  cursor: pointer;
+
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+
+  background: transparent;
+
   transition:
     color var(--typst-motion-fast),
     background-color var(--typst-motion-fast);
@@ -721,8 +717,10 @@
 }
 
 .tb-cell-name {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   color: var(--typst-color-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -748,27 +746,35 @@
 
 .tb-cell-held {
   flex: none;
+
   padding: var(--typst-space-0-5) var(--typst-space-1-5);
-  color: var(--typst-color-warning);
-  font-size: var(--typst-text-xs);
-  white-space: nowrap;
-  background: color-mix(in srgb, var(--typst-color-warning) 12%, transparent);
   border-radius: var(--typst-radius-full);
+
+  font-size: var(--typst-text-xs);
+  color: var(--typst-color-warning);
+  white-space: nowrap;
+
+  background: color-mix(in srgb, var(--typst-color-warning) 12%, transparent);
 }
 
 .tb-cell-btn {
+  cursor: pointer;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
   width: 1.5rem;
   height: 1.5rem;
   padding: 0;
   border: none;
   border-radius: var(--typst-radius-sm);
-  background: transparent;
-  color: inherit;
+
   font-size: var(--typst-text-xs);
-  cursor: pointer;
+  color: inherit;
+
+  background: transparent;
+
   transition:
     color var(--typst-motion-fast),
     background-color var(--typst-motion-fast);
@@ -785,9 +791,9 @@
 }
 
 .tb-cell-attribute {
-  color: var(--typst-color-text-secondary);
   font-family: var(--typst-font-mono);
   font-size: var(--typst-text-md);
+  color: var(--typst-color-text-secondary);
 }
 
 .tb-cell-separator {
@@ -799,6 +805,7 @@
 .tb-cell-output {
   margin: 0;
   padding: var(--typst-space-1) 0 var(--typst-space-3);
+
   /* border-left: 2px solid var(--typst-color-border); */
 }
 
@@ -836,9 +843,11 @@
 
 .tb-cell-stale {
   display: flex;
-  align-items: center;
   gap: var(--typst-space-1);
+  align-items: center;
+
   margin-top: var(--typst-space-1);
+
   font-size: var(--typst-text-xs);
   color: var(--typst-color-text-secondary);
 }
@@ -852,11 +861,13 @@
 
 .tb-cell-diagnostic {
   padding: var(--typst-space-1-5) var(--typst-space-2);
+  border-radius: var(--typst-radius-sm);
+
   font-size: var(--typst-text-sm);
   color: var(--typst-color-danger);
-  background: color-mix(in srgb, var(--typst-color-danger) 8%, transparent);
-  border-radius: var(--typst-radius-sm);
   white-space: pre-wrap;
+
+  background: color-mix(in srgb, var(--typst-color-danger) 8%, transparent);
 }
 
 .tb-cell-diagnostic--warning {
@@ -881,23 +892,27 @@
 }
 
 .tb-cell-menu {
+  z-index: var(--typst-z-menu);
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: var(--typst-space-0-5);
+
   min-width: 10rem;
   max-width: calc(100vw - var(--typst-space-4));
   max-height: calc(100dvh - var(--typst-space-8));
   padding: var(--typst-space-1);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  color: var(--typst-color-text);
-  font-family: var(--typst-font-text);
-  font-size: var(--typst-text-md);
-  background: var(--typst-color-surface);
   border: 1px solid var(--typst-color-border);
   border-radius: var(--typst-radius-md);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
-  z-index: var(--typst-z-menu);
+
+  font-family: var(--typst-font-text);
+  font-size: var(--typst-text-md);
+  color: var(--typst-color-text);
+
+  background: var(--typst-color-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 
 .tb-cell-menu .menu__separator {
@@ -920,18 +935,22 @@
 }
 
 .tb-cell-menu :where(.menu__item) {
+  cursor: pointer;
+
   display: flex;
-  align-items: center;
   gap: var(--typst-space-2);
+  align-items: center;
+
   width: 100%;
   padding: var(--typst-space-2);
-  font: inherit;
-  text-align: left;
-  color: inherit;
-  background: transparent;
   border: none;
   border-radius: var(--typst-radius-sm);
-  cursor: pointer;
+
+  font: inherit;
+  color: inherit;
+  text-align: left;
+
+  background: transparent;
 }
 
 .tb-cell-menu :where(.menu__item):hover,
@@ -940,27 +959,24 @@
   outline: none;
 }
 
-/* Icons are Material Symbols ligatures. Scaling to the rail's inline size keeps
-   the glyph on the text baseline. */
 .tb-cell-rail .material-symbols-rounded,
 .tb-cell-menu .material-symbols-rounded {
+  direction: ltr;
   display: inline-block;
+
   font-family: var(--typst-icon-font);
+  font-feature-settings: "liga";
   font-weight: normal;
   font-style: normal;
   line-height: 1;
-  letter-spacing: normal;
   text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: normal;
   white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  font-feature-settings: "liga";
-  -webkit-font-feature-settings: "liga";
+
   -webkit-font-smoothing: antialiased;
 }
 
-/* The package's gutter handles block-widget markers; the built-in lint gutter
-   remains for its marker theme and tooltip state but has no visible column. */
 .cm-gutters .cm-gutter-lint:not(.typst-lint-gutter) {
   display: none !important;
 }

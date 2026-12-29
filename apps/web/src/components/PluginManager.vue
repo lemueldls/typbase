@@ -323,19 +323,21 @@ function openInstance(instance: PluginInstance) {
 .plugin-manager__section-head {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   min-width: 0;
 }
 
 .plugin-manager__title {
   margin: 0;
+
   font-size: var(--text-sm);
   font-weight: 650;
-  letter-spacing: 0.04em;
   color: var(--color-text-secondary);
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .plugin-manager__empty {
@@ -347,8 +349,9 @@ function openInstance(instance: PluginInstance) {
 .plugin-manager__tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   min-width: 0;
 }
 
@@ -372,40 +375,45 @@ function openInstance(instance: PluginInstance) {
 .plugin-manager__entry {
   display: grid;
   gap: var(--space-2);
+
   min-width: 0;
   padding: var(--space-2-5);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .plugin-manager__entry-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
 }
 
 .plugin-manager__identity {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   min-width: 0;
 }
 
 .plugin-manager__name {
   min-width: 0;
-  overflow-wrap: anywhere;
   font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
 .plugin-manager__actions {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   margin-left: auto;
 }
 
@@ -415,9 +423,9 @@ function openInstance(instance: PluginInstance) {
 
 .plugin-manager__description {
   margin: 0;
-  overflow-wrap: anywhere;
   font-size: var(--text-md);
   color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .plugin-manager__chips {
@@ -434,20 +442,23 @@ function openInstance(instance: PluginInstance) {
 .plugin-manager__instance {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
   padding: var(--space-2);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  background: var(--color-surface);
 }
 
 .plugin-manager__instance-name {
   display: inline-flex;
   flex: 0 1 auto;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
 }
 
@@ -455,17 +466,22 @@ function openInstance(instance: PluginInstance) {
   display: grid;
   flex: none;
   place-items: center;
+
   width: var(--control-sm);
   height: var(--control-sm);
-  color: var(--color-text-secondary);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  color: var(--color-text-secondary);
+
+  background: var(--color-surface-2);
 }
 
 .plugin-manager__instance-title {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-size: var(--text-md);
   font-weight: 500;
   text-overflow: ellipsis;
@@ -480,8 +496,8 @@ function openInstance(instance: PluginInstance) {
 
 .plugin-manager__instance-actions {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
   margin-left: auto;
 }
 
@@ -498,11 +514,11 @@ function openInstance(instance: PluginInstance) {
 
 .plugin-manager__rename-actions {
   display: flex;
-  justify-content: flex-end;
   gap: var(--space-1-5);
+  justify-content: flex-end;
 }
 
-@media (max-width: 40rem) {
+@media (width <= 40rem) {
   .plugin-manager__tools--install {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -538,8 +554,8 @@ function openInstance(instance: PluginInstance) {
   .plugin-manager__instance-actions {
     grid-column: 2;
     grid-row: 1;
-    margin-left: 0;
     justify-self: end;
+    margin-left: 0;
   }
 
   .plugin-manager__entry {

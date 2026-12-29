@@ -47,15 +47,18 @@ const iconName = computed(() => props.icon ?? ICONS[props.tone]);
 
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
   gap: var(--space-2);
+  align-items: flex-start;
+
   padding: var(--space-3);
+  border: 1px solid var(--notice-border);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text);
+
   background: var(--notice-bg);
-  border: 1px solid var(--notice-border);
-  border-radius: var(--radius-sm);
 }
 
 .ui-notice--warning {
@@ -87,6 +90,7 @@ const iconName = computed(() => props.icon ?? ICONS[props.tone]);
   flex: 1;
   flex-direction: column;
   gap: var(--space-1);
+
   min-width: 0;
 }
 
@@ -103,8 +107,9 @@ const iconName = computed(() => props.icon ?? ICONS[props.tone]);
 .ui-notice__actions {
   display: flex;
   flex: none;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   margin-left: auto;
 }
 </style>

@@ -904,21 +904,26 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 .studio {
   display: flex;
   flex-direction: column;
+
   height: 100dvh;
   min-height: 0;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+
   color: var(--color-text);
+
   background: var(--color-surface);
 }
 
 .studio__header {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-height: var(--pane-header-height);
   padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
-  background: var(--color-surface-2);
   border-bottom: 1px solid var(--color-border);
+
+  background: var(--color-surface-2);
 }
 
 .studio__heading {
@@ -928,8 +933,10 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 }
 
 .studio__title {
-  margin: 0;
   overflow: hidden;
+
+  margin: 0;
+
   font-size: var(--text-xl);
   font-weight: 650;
   line-height: var(--leading-tight);
@@ -944,8 +951,8 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 
 .studio__header-actions {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
   margin-left: auto;
 }
 
@@ -957,19 +964,22 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 }
 
 .studio__sidebar {
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+
   min-width: 0;
   padding: var(--space-3);
-  overflow-y: auto;
-  background: var(--color-surface-2);
   border-right: 1px solid var(--color-border);
+
+  background: var(--color-surface-2);
 }
 
 .studio__section {
   display: grid;
   gap: var(--space-2);
+
   min-width: 0;
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -982,35 +992,42 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 
 .studio__section-head {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   min-width: 0;
 }
 
 .studio__plugin-list {
   display: grid;
   gap: 2px;
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .studio__plugin {
+  cursor: pointer;
+
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   width: 100%;
   min-height: var(--control-md);
   padding: var(--space-1-5) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
   text-align: left;
+
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
 .studio__plugin:hover {
@@ -1018,15 +1035,17 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 }
 
 .studio__plugin--active {
+  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
   color: var(--color-accent);
   background: var(--color-accent-soft);
-  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
 
 .studio__plugin-name {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
+  flex: 1;
+
+  min-width: 0;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1037,10 +1056,12 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 
 .studio__issue-dot {
   flex: none;
+
   width: 6px;
   height: 6px;
-  background: var(--color-danger);
   border-radius: var(--radius-full);
+
+  background: var(--color-danger);
 }
 
 .studio__summary {
@@ -1051,8 +1072,8 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 
 .studio__summary-head {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
   min-width: 0;
 }
 
@@ -1063,8 +1084,8 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 }
 
 .studio__summary-name {
-  overflow-wrap: anywhere;
   font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
 .studio__summary-meta {
@@ -1074,47 +1095,49 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 
 .studio__description {
   margin: 0;
-  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .studio__actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
 }
 
 .studio__toggle {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .studio__label {
   margin: 0;
+
   font-size: var(--text-sm);
   font-weight: 650;
-  letter-spacing: 0.04em;
   color: var(--color-text-secondary);
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .studio__muted {
   margin: 0;
-  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .studio__row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .studio__select {
@@ -1124,9 +1147,9 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 
 .studio__publish {
   padding: var(--space-3);
-  background: var(--color-accent-soft);
   border: 1px solid color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
   border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
 }
 
 .studio__publish .button {
@@ -1136,12 +1159,14 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 .studio__muted code,
 .studio__fork code {
   padding: 1px var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-text);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xs);
 }
 
 .studio__main {
@@ -1154,27 +1179,33 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 .studio__tabs {
   display: flex;
   gap: 2px;
+
   padding: var(--space-1) var(--space-3);
-  background: var(--color-surface-2);
   border-bottom: 1px solid var(--color-border);
+
+  background: var(--color-surface-2);
 }
 
 .studio__tab {
+  cursor: pointer;
+
   display: inline-flex;
   flex: 1;
+  gap: var(--space-1-5);
   align-items: center;
   justify-content: center;
-  gap: var(--space-1-5);
+
   min-height: var(--control-md);
   padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+
   font-family: inherit;
   font-size: var(--text-md);
   font-weight: 500;
   color: var(--color-text-secondary);
+
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
 .studio__tab:hover {
@@ -1182,13 +1213,15 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 }
 
 .studio__tab--active {
-  color: var(--color-text);
-  background: var(--color-surface);
   border-color: var(--color-border);
+
+  font-weight: 600;
+  color: var(--color-text);
+
+  background: var(--color-surface);
   box-shadow:
     inset 0 -2px 0 var(--color-accent),
     var(--shadow-1);
-  font-weight: 600;
 }
 
 .studio__tab .ui-badge {
@@ -1196,24 +1229,25 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 }
 
 .studio__panel {
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+
   min-height: 0;
   padding: var(--space-3);
-  overflow-y: auto;
 }
 
 .studio__panel--source {
-  flex: 1;
   overflow: hidden;
+  flex: 1;
 }
 
 .studio__source-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .studio__source-status {
@@ -1223,11 +1257,13 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 }
 
 .studio__preview {
-  height: min(26rem, 48dvh);
   overflow: hidden;
-  background: var(--color-surface-2);
+
+  height: min(26rem, 48dvh);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .studio__group {
@@ -1236,15 +1272,18 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 }
 
 .studio__textarea {
+  resize: vertical;
+
   width: 100%;
   padding: var(--space-1-5) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--color-text);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  resize: vertical;
 }
 
 .studio__data-grid {
@@ -1254,66 +1293,80 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 }
 
 .studio__data-card {
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+
   min-width: 0;
-  overflow: hidden;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
 }
 
 .studio__data-head {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-  background: var(--color-surface-2);
   border-bottom: 1px solid var(--color-border);
+
+  background: var(--color-surface-2);
 }
 
 .studio__pre {
+  overflow: auto;
+
   max-height: min(22rem, 36dvh);
   margin: 0;
   padding: var(--space-3);
-  overflow: auto;
+
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
   color: var(--color-text);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+
   background: var(--color-surface);
 }
 
 .studio__errors {
   display: grid;
   gap: var(--space-1);
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .studio__error {
   padding: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-danger);
-  background: var(--color-danger-soft);
   border: 1px solid color-mix(in srgb, var(--color-danger) 24%, transparent);
   border-radius: var(--radius-sm);
+
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+
+  background: var(--color-danger-soft);
 }
 
 .studio__error--link {
+  cursor: pointer;
+
   display: flex;
+  gap: var(--space-2);
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-2);
+
   width: 100%;
+
   font-family: inherit;
   font-size: var(--text-sm);
   text-align: left;
-  cursor: pointer;
 }
 
 .studio__error--link:disabled {
@@ -1330,20 +1383,24 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 .studio__logs {
   display: grid;
   gap: var(--space-1-5);
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .studio__log {
   display: grid;
   grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr);
-  align-items: baseline;
   gap: var(--space-2);
+  align-items: baseline;
+
   padding: var(--space-2);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  background: var(--color-surface-2);
 }
 
 .studio__log .ui-badge {
@@ -1352,35 +1409,39 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
 
 .studio__log-time {
   font-size: var(--text-xs);
-  color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
 .studio__log-message {
   min-width: 0;
-  overflow-wrap: anywhere;
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
 .studio__empty-state {
   display: grid;
   place-content: center;
+
   min-height: 12rem;
   padding: var(--space-6);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-align: center;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
 }
 
 .studio__empty {
   display: grid;
+  gap: var(--space-2);
   place-content: center;
   justify-items: center;
-  gap: var(--space-2);
+
   padding: var(--space-6);
+
   color: var(--color-text-secondary);
   text-align: center;
 }
@@ -1399,7 +1460,7 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
   color: var(--color-danger);
 }
 
-@media (max-width: 60rem) {
+@media (width <= 60rem) {
   .studio__grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
@@ -1425,15 +1486,15 @@ const { copy: copyState, copied: stateCopied } = useClipboard({
   }
 }
 
-@media (max-width: 40rem) {
+@media (width <= 40rem) {
   .studio__header {
     flex-wrap: wrap;
     padding: var(--space-2);
   }
 
   .studio__header-actions {
-    width: 100%;
     justify-content: flex-end;
+    width: 100%;
   }
 
   .studio__title {

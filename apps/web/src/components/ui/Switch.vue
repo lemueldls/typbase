@@ -41,16 +41,18 @@ withDefaults(
 
 <style>
 .ui-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-md);
   cursor: pointer;
+
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+
+  font-size: var(--text-md);
 }
 
 .ui-switch--disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .ui-switch__label {
@@ -73,16 +75,20 @@ withDefaults(
   --switch-pad: calc((var(--switch-h) - var(--switch-thumb) - 2px) / 2);
   --switch-travel: calc(var(--switch-w) - var(--switch-thumb) - var(--switch-pad) * 2 - 2px);
 
+  cursor: pointer;
+
   display: flex;
+  flex: none;
   align-items: center;
+
   width: var(--switch-w);
   height: var(--switch-h);
-  flex: none;
   padding: var(--switch-pad);
-  background: var(--color-surface-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-full);
-  cursor: pointer;
+
+  background: var(--color-surface-3);
+
   transition:
     background var(--motion-base),
     border-color var(--motion-base);
@@ -93,8 +99,8 @@ withDefaults(
 }
 
 .ui-switch__track[data-state="checked"] {
-  background: var(--color-accent);
   border-color: var(--color-accent);
+  background: var(--color-accent);
 }
 
 .ui-switch__track:disabled {
@@ -102,21 +108,25 @@ withDefaults(
 }
 
 .ui-switch__thumb {
+  transform-origin: left center;
+
   display: grid;
   place-items: center;
+
   width: var(--switch-thumb);
   height: var(--switch-thumb);
-  background: var(--color-surface);
   border-radius: 50%;
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-1);
-  transform-origin: left center;
+
   /* The spring easing overshoots a hair and settles. */
   transition: transform var(--motion-spring);
 }
 
 .ui-switch__track[data-state="checked"] .ui-switch__thumb {
-  transform: translateX(var(--switch-travel));
   transform-origin: right center;
+  transform: translateX(var(--switch-travel));
 }
 
 /* Pressed: the thumb stretches toward the end it is heading for, the way a
@@ -130,16 +140,16 @@ withDefaults(
 }
 
 .ui-switch__check {
+  transform: scale(0.3);
   color: var(--color-accent);
   opacity: 0;
-  transform: scale(0.3);
   transition:
     opacity var(--motion-fast),
     transform var(--motion-spring);
 }
 
 .ui-switch__track[data-state="checked"] .ui-switch__check {
-  opacity: 1;
   transform: scale(1);
+  opacity: 1;
 }
 </style>

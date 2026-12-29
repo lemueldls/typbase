@@ -273,8 +273,8 @@ async function run(): Promise<void> {
 
 .workspace-export__toolbar {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .workspace-export__search {
@@ -289,9 +289,9 @@ async function run(): Promise<void> {
 .workspace-export__filters {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-2-5);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2-5);
 }
 
 .workspace-export__count {
@@ -300,17 +300,20 @@ async function run(): Promise<void> {
 }
 
 .workspace-export__pages {
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
+
   height: min(34vh, 16rem);
   margin: 0;
   padding: var(--space-1);
-  overflow-y: auto;
-  list-style: none;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  list-style: none;
+
+  background: var(--color-surface);
 }
 
 .workspace-export__pages > li:not(.workspace-export__empty) {
@@ -318,8 +321,8 @@ async function run(): Promise<void> {
 }
 
 .workspace-export__pages .ui-checkbox {
-  width: 100%;
   align-items: flex-start;
+  width: 100%;
   padding: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-xs);
 }
@@ -344,7 +347,9 @@ async function run(): Promise<void> {
   flex: 1;
   align-items: center;
   justify-content: center;
+
   padding: var(--space-4);
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-align: center;

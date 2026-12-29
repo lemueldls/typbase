@@ -1,14 +1,18 @@
-@import "../../assets/css/controls.css";
+@import url("../../assets/css/controls.css");
 
 :host {
+  scrollbar-color: var(--color-border-strong, #c6ccc8) transparent;
+
   display: block;
-  color: var(--color-text, #293133);
+
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: var(--text-md, 0.875rem);
   line-height: var(--leading-normal, 1.5);
+  color: var(--color-text, #293133);
+
   accent-color: var(--color-accent, #1f6f6b);
   caret-color: var(--color-accent, #1f6f6b);
-  scrollbar-color: var(--color-border-strong, #c6ccc8) transparent;
+
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -45,8 +49,8 @@
 
 :where(button) {
   padding: 0;
-  background: none;
   border: none;
+  background: none;
 }
 
 :where(textarea) {
@@ -97,10 +101,10 @@ samp {
 }
 
 pre {
-  padding: var(--space-2, 0.5rem);
   overflow-x: auto;
-  background: var(--color-code, #f1f4f2);
+  padding: var(--space-2, 0.5rem);
   border-radius: var(--radius-sm, 6px);
+  background: var(--color-code, #f1f4f2);
 }
 
 pre code {
@@ -109,10 +113,10 @@ pre code {
 }
 
 #tb-root {
+  container-type: inline-size;
+  overflow: auto;
   height: 100%;
   padding: 2px;
-  overflow: auto;
-  container-type: inline-size;
 }
 
 .tb-surface > * + * {
@@ -138,55 +142,64 @@ a {
 }
 
 .tb-button--selected {
-  color: var(--color-accent, #1f6f6b);
   border-color: var(--color-accent, #1f6f6b);
+  color: var(--color-accent, #1f6f6b);
   box-shadow: inset 0 0 0 1px var(--color-accent, #1f6f6b);
 }
 
 .tb-link {
+  cursor: pointer;
+
   padding: 0;
+  border: 0;
+
   font: inherit;
   color: var(--color-accent, #1f6f6b);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 0.15em;
+
+  background: transparent;
 }
 
 .tb-icon {
+  user-select: none;
+
+  direction: ltr;
   display: inline-block;
+
   width: 1em;
   height: 1em;
-  font-family: "Material Symbols Rounded";
-  font-weight: normal;
-  font-style: normal;
+
+  font-family: "Material Symbols Rounded", sans-serif;
   font-size: 1.25em;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
   font-feature-settings: "liga";
   font-variation-settings:
     "FILL" 0,
     "wght" 400;
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  text-transform: none;
+  text-rendering: optimizelegibility;
+  letter-spacing: normal;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  vertical-align: -0.125em;
+
+  visibility: var(--icons-visibility, visible);
+
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-  vertical-align: -0.125em;
-  visibility: var(--icons-visibility, visible);
-  user-select: none;
 }
 
 .tb-swatch {
   width: var(--control-xs, 1.5rem);
   height: var(--control-xs, 1.5rem);
   padding: 0;
-  background: var(--tb-swatch, var(--color-surface-2));
   border: 1px solid var(--color-border-strong, #d1d5db);
   border-radius: var(--radius-full, 999px);
+
+  background: var(--tb-swatch, var(--color-surface-2));
 }
 
 .tb-swatch.tb-button--selected {
@@ -200,12 +213,14 @@ a {
   height: var(--control-md, 2.25rem);
   min-height: var(--control-md, 2.25rem);
   padding: 0 var(--space-3, 0.75rem);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: var(--radius-sm, 6px);
+
   font-family: inherit;
   font-size: var(--text-md, 0.875rem);
   color: var(--color-text, #293133);
+
   background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: var(--radius-sm, 6px);
 }
 
 .tb-input[type="date"],
@@ -215,22 +230,22 @@ a {
 }
 
 .tb-input:focus {
-  outline: none;
   border-color: var(--color-accent, #1f6f6b);
+  outline: none;
   box-shadow: 0 0 0 2px
     var(--color-focus-ring, color-mix(in srgb, var(--color-accent, #1f6f6b) 55%, transparent));
 }
 
 .tb-input:disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .tb-textarea {
-  height: auto;
-  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
   resize: vertical;
+  height: auto;
   min-height: var(--space-12, 3rem);
+  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
 }
 
 .tb-select {
@@ -249,40 +264,45 @@ a {
 
 .tb-check {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-2, 0.5rem);
+  align-items: center;
   font-size: var(--text-md, 0.875rem);
 }
 
 .tb-check input[type="checkbox"] {
+  cursor: pointer;
+
   width: calc(1.15rem * var(--ui-size));
   height: calc(1.15rem * var(--ui-size));
   margin: 0;
+
   accent-color: var(--color-accent, #1f6f6b);
-  cursor: pointer;
 }
 
 .tb-check:has(input:disabled) {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .tb-panel {
   display: grid;
   gap: var(--space-2, 0.5rem);
+
   padding: var(--space-3, 0.75rem);
-  background: var(--color-surface, #fff);
   border: 1px solid var(--color-border, #e5e7eb);
   border-radius: var(--radius-md, 8px);
+
+  background: var(--color-surface, #fff);
 }
 
 .tb-panel__title {
   margin: 0;
+
   font-size: var(--text-sm, 0.8125rem);
   font-weight: 600;
+  color: var(--color-text-secondary, #6b7280);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-text-secondary, #6b7280);
 }
 
 .tb-stack {
@@ -292,8 +312,8 @@ a {
 
 .tb-row {
   display: flex;
-  align-items: flex-end;
   flex-wrap: wrap;
+  align-items: flex-end;
 }
 
 /* Toolbars are button rows, so their controls line up on the center line.
@@ -309,9 +329,9 @@ a {
 
 .tb-card {
   padding: var(--space-2, 0.5rem) var(--space-2-5, 0.625rem);
-  background: var(--color-surface-2, #f1f3f2);
   border: 1px solid var(--color-border, #e5e7eb);
   border-radius: var(--radius-sm, 6px);
+  background: var(--color-surface-2, #f1f3f2);
 }
 
 .tb-muted {
@@ -321,19 +341,22 @@ a {
 
 .tb-error {
   padding: var(--space-2, 0.5rem) var(--space-2-5, 0.625rem);
+  border-radius: var(--radius-sm, 6px);
+
   font-size: var(--text-sm, 0.8125rem);
   color: var(--color-danger, #b42828);
+
   background: var(--color-danger-soft, #f9e3e3);
-  border-radius: var(--radius-sm, 6px);
 }
 
 .tb-empty {
   padding: var(--space-4, 1rem);
+  border: 1px dashed var(--color-border, #e5e7eb);
+  border-radius: var(--radius-md, 8px);
+
   font-size: var(--text-sm, 0.8125rem);
   color: var(--color-text-secondary, #6b7280);
   text-align: center;
-  border: 1px dashed var(--color-border, #e5e7eb);
-  border-radius: var(--radius-md, 8px);
 }
 
 .tb-form {
@@ -342,18 +365,21 @@ a {
 
 .tb-board {
   position: relative;
+
   overflow: hidden;
+
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: var(--radius-md, 8px);
+
   background:
     radial-gradient(circle, var(--color-border, #e5e7eb) 1px, transparent 1px) 0 0 / 18px 18px,
     var(--color-surface-2, #f1f3f2);
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: var(--radius-md, 8px);
 }
 
 .tb-movable {
-  position: absolute;
   touch-action: none;
   cursor: grab;
+  position: absolute;
 }
 
 .tb-dragging {
@@ -362,8 +388,8 @@ a {
 }
 
 .tb-draggable {
-  cursor: grab;
   touch-action: none;
+  cursor: grab;
 }
 
 .tb-drop {
@@ -391,25 +417,28 @@ a {
   *,
   *::before,
   *::after {
+    transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 }
 
 .tb-canvas-host {
   position: relative;
-  display: block;
-  width: 100%;
+
   overflow: hidden;
-  background: var(--color-surface, #fff);
+  display: block;
+
+  width: 100%;
   border: 1px solid var(--color-border, #e5e7eb);
   border-radius: var(--radius-md, 8px);
+
+  background: var(--color-surface, #fff);
 }
 
 .tb-canvas {
-  display: block;
   touch-action: none;
+  display: block;
 }
 
 /* The shadow root does not inherit the document stylesheet. Plugin markup
@@ -421,20 +450,24 @@ a {
   --button-icon-inset: var(--space-2);
   --button-gap: var(--space-1-5);
 
+  cursor: pointer;
+
   display: inline-flex;
+  gap: var(--button-gap);
   align-items: center;
   justify-content: center;
-  gap: var(--button-gap);
+
   height: var(--control-md);
   padding: 0 var(--button-pad-x) 0 var(--button-pad-start);
-  font-family: inherit;
-  font-size: var(--text-md);
-  white-space: nowrap;
-  color: var(--color-text);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  font-family: inherit;
+  font-size: var(--text-md);
+  color: var(--color-text);
+  white-space: nowrap;
+
+  background: var(--color-surface);
 }
 
 .button:has(> .ms-icon:first-child) {
@@ -442,8 +475,8 @@ a {
 }
 
 .button:disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .button .ms-icon {
@@ -451,20 +484,20 @@ a {
 }
 
 .button--primary {
+  border-color: var(--color-accent);
   color: var(--color-on-accent);
   background: var(--color-accent);
-  border-color: var(--color-accent);
 }
 
 .button--danger {
+  border-color: var(--color-danger);
   color: var(--color-on-danger);
   background: var(--color-danger);
-  border-color: var(--color-danger);
 }
 
 .button--ghost {
-  background: transparent;
   border-color: transparent;
+  background: transparent;
 }
 
 .button--large {
@@ -478,12 +511,14 @@ a {
 
 .button--icon {
   display: inline-flex;
+  gap: 0;
   align-items: center;
   justify-content: center;
+
   width: var(--control-md);
   height: var(--control-md);
   padding: 0;
-  gap: 0;
+
   line-height: var(--leading-none);
 }
 
@@ -558,24 +593,26 @@ a {
   }
 
   .button--danger-icon:hover {
+    border-color: color-mix(in srgb, var(--color-danger) 30%, transparent);
     color: var(--color-danger);
     background: var(--color-danger-soft);
-    border-color: color-mix(in srgb, var(--color-danger) 30%, transparent);
   }
 }
 
 .ui-badge {
   display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
-  flex: none;
+
   padding: 0 var(--space-1-5);
+  border-radius: var(--radius-full);
+
   font-size: var(--text-2xs);
   font-weight: 500;
   line-height: var(--leading-normal);
   white-space: nowrap;
-  border-radius: var(--radius-full);
 }
 
 .ui-badge--default {
@@ -645,41 +682,41 @@ a {
 }
 
 .ui-badge--outline {
+  border: 1px solid var(--color-border);
   color: var(--color-text-secondary);
   background: transparent;
-  border: 1px solid var(--color-border);
 }
 
 .ui-badge--outline.ui-badge--accent {
-  color: var(--color-accent);
   border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+  color: var(--color-accent);
 }
 
 .ui-badge--outline.ui-badge--ok {
-  color: var(--color-ok);
   border-color: color-mix(in srgb, var(--color-ok) 40%, var(--color-border));
+  color: var(--color-ok);
 }
 
 .ui-badge--outline.ui-badge--warning {
-  color: var(--color-warning);
   border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-border));
+  color: var(--color-warning);
 }
 
 .ui-badge--outline.ui-badge--danger {
-  color: var(--color-danger);
   border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-border));
+  color: var(--color-danger);
 }
 
 .ui-badge--outline.ui-badge--info {
-  color: var(--color-info);
   border-color: color-mix(in srgb, var(--color-info) 40%, var(--color-border));
+  color: var(--color-info);
 }
 
 .tb-math {
   position: relative;
-  font-kerning: none;
   font-variant-ligatures: none;
-  text-rendering: geometricPrecision;
+  font-kerning: none;
+  text-rendering: geometricprecision;
 }
 
 .tb-math-html {
@@ -728,15 +765,19 @@ a {
 }
 
 .tb-math-mathml {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
   pointer-events: none;
   user-select: none;
+
+  position: absolute;
+
+  overflow: hidden;
+
+  width: 1px;
+  height: 1px;
+
+  white-space: nowrap;
+
+  clip-path: inset(50%);
 }
 
 .tb-math-g:not(.tb-math-path)::before {

@@ -133,8 +133,9 @@ async function run(): Promise<void> {
 
 .export__actions {
   display: flex;
-  justify-content: flex-end;
   gap: var(--space-2);
+  justify-content: flex-end;
+
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
 }

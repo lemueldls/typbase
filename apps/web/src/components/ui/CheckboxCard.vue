@@ -45,17 +45,20 @@ withDefaults(
 <style>
 .ui-checkbox-card {
   overflow: hidden;
-  background: var(--color-surface);
+
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
+
   transition:
     border-color var(--motion-fast),
     background var(--motion-fast);
 }
 
 .ui-checkbox-card--active {
-  background: var(--color-surface-2);
   border-color: var(--color-accent);
+  background: var(--color-surface-2);
 }
 
 .ui-checkbox-card--disabled {
@@ -63,8 +66,8 @@ withDefaults(
 }
 
 .ui-checkbox-card__check {
-  width: 100%;
   align-items: flex-start;
+  width: 100%;
   padding: var(--space-3);
 }
 
@@ -77,6 +80,7 @@ withDefaults(
   display: flex;
   gap: var(--space-2-5);
   align-items: flex-start;
+
   width: 100%;
   min-width: 0;
 }
@@ -96,6 +100,7 @@ withDefaults(
   flex: 1;
   flex-direction: column;
   gap: 0.15rem;
+
   min-width: 0;
 }
 
@@ -116,6 +121,7 @@ withDefaults(
   flex-wrap: wrap;
   gap: var(--space-2-5) var(--space-4);
   align-items: center;
+
   padding: var(--space-3);
   border-top: 1px solid var(--color-border);
 }

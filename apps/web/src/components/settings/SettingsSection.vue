@@ -31,11 +31,14 @@ defineProps<{
 
 <style>
 .settings-section {
-  background: var(--color-surface-2);
+  scroll-margin-block: var(--space-4);
+
+  overflow: hidden;
+
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  overflow: hidden;
-  scroll-margin-block: var(--space-4);
+
+  background: var(--color-surface-2);
 }
 
 .settings-section:focus {
@@ -71,6 +74,7 @@ defineProps<{
 
 .settings-section__title {
   margin: 0;
+
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-text-secondary);

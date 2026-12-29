@@ -156,34 +156,41 @@ function endDrag(): void {
 
 <style>
 .plugin-windows {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-floating);
   pointer-events: none;
+  position: fixed;
+  z-index: var(--z-floating);
+  inset: 0;
 }
 
 .plugin-window {
+  pointer-events: auto;
+
   position: fixed;
+
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  pointer-events: auto;
-  background: var(--color-surface);
+
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-3);
-  overflow: hidden;
 }
 
 .plugin-window__header {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-height: var(--pane-header-height);
   padding: 0 var(--space-2) 0 var(--space-3);
+
   background: var(--color-surface-2);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
 }
 
 .plugin-window--active .plugin-window__header {
@@ -204,12 +211,14 @@ function endDrag(): void {
 }
 
 .plugin-window__resize {
+  touch-action: none;
+  cursor: nwse-resize;
+
   position: absolute;
   right: 0;
   bottom: 0;
+
   width: var(--space-4);
   height: var(--space-4);
-  cursor: nwse-resize;
-  touch-action: none;
 }
 </style>

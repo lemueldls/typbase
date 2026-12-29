@@ -270,14 +270,15 @@ async function pruneUnused(): Promise<void> {
 
 .assets__toolbar {
   display: flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
 }
 
 .assets__status {
+  overflow: hidden;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -295,21 +296,25 @@ async function pruneUnused(): Promise<void> {
 }
 
 .assets__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
 }
 
 .assets__row {
+  cursor: grab;
+
   display: flex;
-  align-items: center;
   gap: var(--space-2-5);
+  align-items: center;
+
   padding: var(--space-1) 0;
   border-bottom: 1px solid var(--color-border);
-  cursor: grab;
 }
 
 .assets__row:last-child {
@@ -321,16 +326,19 @@ async function pruneUnused(): Promise<void> {
 }
 
 .assets__preview {
+  overflow: hidden;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
+
   width: 3.5rem;
   height: 2.6rem;
-  flex: none;
-  overflow: hidden;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-2);
   border-radius: var(--radius-sm);
+
+  color: var(--color-text-secondary);
+
+  background: var(--color-surface-2);
 }
 
 .assets__preview img {
@@ -340,11 +348,12 @@ async function pruneUnused(): Promise<void> {
 }
 
 .assets__meta {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-0-5);
+
+  min-width: 0;
 }
 
 .assets__name {
@@ -358,16 +367,17 @@ async function pruneUnused(): Promise<void> {
 }
 
 .assets__refs {
+  overflow: hidden;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .assets__actions {
   display: flex;
-  gap: var(--space-0-5);
   flex: none;
+  gap: var(--space-0-5);
 }
 </style>

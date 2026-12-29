@@ -162,14 +162,15 @@ async function addSelected(): Promise<void> {
 
 .system-fonts__hint {
   margin: 0 0 var(--space-3);
-  color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .system-fonts__list {
+  overflow-y: auto;
+
   max-height: min(50vh, 26rem);
   margin-top: var(--space-3);
-  overflow-y: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
@@ -198,6 +199,7 @@ async function addSelected(): Promise<void> {
 
 .system-fonts__name {
   overflow: hidden;
+
   font-size: var(--text-sm);
   font-weight: 550;
   text-overflow: ellipsis;
@@ -205,43 +207,46 @@ async function addSelected(): Promise<void> {
 }
 
 .system-fonts__meta {
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .system-fonts__empty {
   margin: var(--space-6) 0;
-  color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
   text-align: center;
 }
 
 .system-fonts__error {
   margin: var(--space-3) 0 0;
   padding: var(--space-2);
-  color: var(--color-danger);
-  font-size: var(--text-sm);
-  background: var(--color-danger-soft);
   border-radius: var(--radius-sm);
+
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+
+  background: var(--color-danger-soft);
 }
 
 .system-fonts__footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+
   margin-top: var(--space-4);
 }
 
 .system-fonts__count {
-  color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .system-fonts__actions {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 </style>

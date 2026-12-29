@@ -71,12 +71,14 @@ useBackLayer(open);
 <style>
 .ui-select__content {
   z-index: var(--z-menu);
+
   min-width: var(--reka-select-trigger-width);
   max-height: calc(50dvh - var(--space-8));
   padding: var(--space-1);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
 }
 
@@ -95,15 +97,19 @@ useBackLayer(open);
 }
 
 .ui-select__item {
+  cursor: pointer;
+
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   padding: var(--space-1-5) var(--space-2);
-  font-size: var(--text-md);
   border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
+
+  font-size: var(--text-md);
+
   outline: none;
-  cursor: pointer;
 }
 
 .ui-select__item[data-highlighted] {
@@ -111,8 +117,8 @@ useBackLayer(open);
 }
 
 .ui-select__item[data-disabled] {
-  opacity: 0.5;
   cursor: default;
+  opacity: 0.5;
 }
 
 .ui-select__indicator {
@@ -121,20 +127,24 @@ useBackLayer(open);
 }
 
 .ui-select__trigger {
+  cursor: pointer;
+
   display: inline-flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   min-width: 0;
   height: var(--control-md);
   padding: 0 var(--space-1-5) 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
 .ui-select__trigger:hover {
@@ -142,8 +152,8 @@ useBackLayer(open);
 }
 
 .ui-select__trigger:disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .ui-select__trigger--small {
@@ -155,15 +165,17 @@ useBackLayer(open);
 
 .ui-select__trigger--large {
   gap: var(--space-2);
+
   height: var(--control-lg);
   padding: 0 var(--space-4);
-  font-size: var(--text-lg);
   border-radius: var(--radius-md);
+
+  font-size: var(--text-lg);
 }
 
 .ui-select__value {
-  text-overflow: ellipsis;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

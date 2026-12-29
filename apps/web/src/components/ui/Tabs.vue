@@ -53,26 +53,33 @@ const groupName = useId();
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+
   padding: var(--space-1);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
 }
 
 .ui-tabs__tab {
+  cursor: pointer;
+
   position: relative;
+
   display: flex;
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
+
   min-width: 5.5rem;
   padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-align: center;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
+
   transition:
     background var(--motion-fast),
     border-color var(--motion-fast),
@@ -85,9 +92,9 @@ const groupName = useId();
 }
 
 .ui-tabs__tab--active {
-  background: var(--color-surface-2);
   border-color: var(--color-accent);
   color: var(--color-text);
+  background: var(--color-surface-2);
   box-shadow: var(--shadow-1);
 }
 
@@ -97,15 +104,18 @@ const groupName = useId();
 }
 
 .ui-tabs__tab--disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .ui-tabs__input {
+  pointer-events: none;
+
   position: absolute;
+
   width: 1px;
   height: 1px;
+
   opacity: 0;
-  pointer-events: none;
 }
 </style>

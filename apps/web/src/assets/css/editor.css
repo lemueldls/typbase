@@ -11,7 +11,6 @@
   --typst-font-size: var(--doc-text-size);
   --typst-font-features: var(--doc-font-features, normal);
   --typst-icon-font: var(--md-icon-font, "Material Symbols Rounded");
-
   --typst-color-text: var(--color-text);
   --typst-color-text-secondary: var(--color-text-secondary);
   --typst-color-surface: var(--color-surface);
@@ -42,7 +41,6 @@
   --typst-color-violet: var(--color-violet);
   --typst-color-code: var(--color-code);
   --typst-color-overlay: var(--color-overlay);
-
   --typst-space-0-5: var(--space-0-5);
   --typst-space-1: var(--space-1);
   --typst-space-1-5: var(--space-1-5);
@@ -51,22 +49,17 @@
   --typst-space-3: var(--space-3);
   --typst-space-4: var(--space-4);
   --typst-space-8: var(--space-8);
-
   --typst-text-xs: var(--text-xs);
   --typst-text-sm: var(--text-sm);
   --typst-text-md: var(--text-md);
   --typst-text-lg: var(--text-lg);
-
   --typst-leading-none: var(--leading-none);
   --typst-leading-tight: var(--leading-tight);
-
   --typst-radius-xs: var(--radius-xs);
   --typst-radius-sm: var(--radius-sm);
   --typst-radius-md: var(--radius-md);
   --typst-radius-full: var(--radius-full);
-
   --typst-motion-fast: var(--motion-fast);
-
   --typst-z-menu: var(--z-menu);
   --typst-z-tooltip: var(--z-tooltip);
 }

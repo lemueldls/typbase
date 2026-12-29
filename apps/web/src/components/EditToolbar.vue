@@ -212,22 +212,26 @@ function run(item: ToolbarItem) {
 <style>
 .edit-toolbar {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-0-5);
+  align-items: center;
 }
 
 .edit-toolbar__button {
+  cursor: pointer;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
   width: var(--control-sm);
   height: var(--control-sm);
   padding: 0;
-  color: var(--color-text-secondary);
-  background: transparent;
   border: none;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
 }
 
 .edit-toolbar__button:hover:not(:disabled) {
@@ -236,8 +240,8 @@ function run(item: ToolbarItem) {
 }
 
 .edit-toolbar__button:disabled {
-  opacity: 0.5;
   cursor: default;
+  opacity: 0.5;
 }
 
 .edit-toolbar__separator {

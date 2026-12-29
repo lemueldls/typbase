@@ -71,17 +71,20 @@ defineExpose({ input, focus: () => input.value?.focus() });
   --field-icon-inset: var(--space-1-5);
 
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   width: 100%;
   min-width: 0;
   height: var(--control-md);
   padding: 0 var(--field-pad-x) 0 var(--field-pad-start);
-  font-size: var(--text-md);
-  color: var(--color-text);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+
+  font-size: var(--text-md);
+  color: var(--color-text);
+
+  background: var(--color-surface);
 }
 
 .ui-text-field:has(> .ms-icon:first-child) {
@@ -112,18 +115,21 @@ defineExpose({ input, focus: () => input.value?.focus() });
 
   gap: var(--space-2);
   height: var(--control-lg);
-  font-size: var(--text-lg);
   border-radius: var(--radius-md);
+  font-size: var(--text-lg);
 }
 
 .ui-text-field__input {
   flex: 1;
+
   min-width: 0;
   padding: 0;
+  border: none;
+
   font-family: inherit;
   color: inherit;
+
   background: transparent;
-  border: none;
   outline: none;
 }
 

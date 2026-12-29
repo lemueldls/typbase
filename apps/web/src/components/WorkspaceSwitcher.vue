@@ -545,8 +545,9 @@ function statusFor(info: WorkspaceInfo): string {
 .ws-screen {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   gap: var(--space-4);
+  align-items: stretch;
+
   width: min(30rem, calc(100vw - var(--space-8) - var(--safe-left) - var(--safe-right)));
   min-width: 0;
   margin: 0 auto;
@@ -579,57 +580,64 @@ function statusFor(info: WorkspaceInfo): string {
 
 .ws-screen__group-head {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   padding: 0 var(--space-1);
 }
 
 .ws-screen__section {
   margin: 0;
-  color: var(--color-text-secondary);
+
   font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .ws-screen__count {
-  color: var(--color-text-secondary);
   font-size: var(--text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
 }
 
 .ws-screen__list {
+  scrollbar-gutter: stable;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
+
   width: 100%;
   max-height: min(42vh, 22rem);
   margin: 0;
   padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+
   list-style: none;
-  scrollbar-gutter: stable;
 }
 
 .ws-screen__list > li {
-  flex: none;
-  width: 100%;
   overflow: hidden;
-  background: var(--color-surface);
+  flex: none;
+
+  width: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
 }
 
 .ws-screen__list > .ws-gap,
 .ws-menu__list > .ws-gap {
   flex: none;
-  background: var(--color-accent-soft);
   border: 1px dashed var(--color-accent);
   border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
 }
 
 .ws-screen__list > li .ws-row {
@@ -644,53 +652,59 @@ function statusFor(info: WorkspaceInfo): string {
 .ws-screen__hint {
   margin: 0;
   padding: var(--space-4) var(--space-3);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-  text-align: center;
-  background: var(--color-surface);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
+
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+
+  background: var(--color-surface);
 }
 
 .ws-screen__add {
-  width: 100%;
   justify-content: center;
+  width: 100%;
 }
 
 .ws-screen__error {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  color: var(--color-danger);
-  font-size: var(--text-sm);
-  text-align: center;
-  background: var(--color-danger-soft);
   border: 1px solid color-mix(in srgb, var(--color-danger) 30%, var(--color-border));
   border-radius: var(--radius-sm);
+
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+  text-align: center;
+
+  background: var(--color-danger-soft);
 }
 
 .ws-menu__error {
   margin: 0;
-  color: var(--color-danger);
   font-size: var(--text-md);
+  color: var(--color-danger);
 }
 
 .ws-menu {
-  width: min(340px, calc(100vw - var(--space-8)));
-  max-height: min(34rem, calc(100dvh - var(--space-8)));
   overflow-y: auto;
   overscroll-behavior: contain;
+  width: min(340px, calc(100vw - var(--space-8)));
+  max-height: min(34rem, calc(100dvh - var(--space-8)));
 }
 
 .ws-menu__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   padding: var(--space-1-5);
+
   font-size: var(--text-xs);
   font-weight: 600;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-text-secondary);
 }
 
 .ws-menu__count {
@@ -705,26 +719,31 @@ function statusFor(info: WorkspaceInfo): string {
 }
 
 .ws-menu__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
 }
 
 .ws-menu__add {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   width: 100%;
-  color: var(--color-accent);
+
   font-weight: 600;
+  color: var(--color-accent);
 }
 
 .ws-menu__hint {
   margin: 0;
   padding: var(--space-1-5) var(--space-2-5) var(--space-1-5);
+
   font-size: var(--text-xs);
   line-height: var(--leading-tight);
   color: var(--color-text-secondary);

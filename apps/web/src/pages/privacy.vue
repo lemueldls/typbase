@@ -60,18 +60,19 @@ useHead({ link: [{ rel: "canonical", href: pageUrl }] });
 
 .privacy__topbar {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
   margin-bottom: var(--space-5);
 }
 
 .privacy__brand {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
-  color: var(--color-text-secondary);
+  align-items: center;
+
   font-size: var(--text-sm);
   font-weight: 500;
+  color: var(--color-text-secondary);
   text-decoration: none;
 }
 
@@ -98,10 +99,12 @@ useHead({ link: [{ rel: "canonical", href: pageUrl }] });
 .privacy__footer {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
+
   font-size: var(--text-sm);
 }
 

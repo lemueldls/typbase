@@ -184,9 +184,10 @@ async function submit() {
 
 .workspace-dialog__actions {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+
   margin-top: auto;
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -194,33 +195,40 @@ async function submit() {
 
 .ws-dialog__preview {
   display: flex;
-  align-items: center;
   gap: var(--space-2-5);
+  align-items: center;
+
   margin-bottom: var(--space-4);
   padding: var(--space-2-5) var(--space-3);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .ws-dialog__preview-icon {
   display: grid;
+  flex: none;
   place-content: center;
+
   width: var(--control-sm);
   height: var(--control-sm);
-  flex: none;
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
   border-radius: var(--radius-sm);
+
+  color: var(--color-accent);
+
+  background: var(--color-accent-soft);
 }
 
 .ws-dialog__preview-name {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-size: var(--text-xl);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
 }
 
 .dialog__field-label {

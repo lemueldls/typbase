@@ -896,11 +896,11 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 
 <style>
 .paged-preview {
-  height: 100%;
-  min-height: 0;
   /* Always reserve the scrollbar. The frame width is compiled from the pane
      box, so the available width must not toggle a reflow. */
   overflow-y: scroll;
+  height: 100%;
+  min-height: 0;
   background: var(--color-surface);
 }
 
@@ -913,9 +913,9 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 }
 
 .paged-preview::-webkit-scrollbar-thumb {
-  background: var(--color-border-strong);
   border: 2px solid transparent;
   border-radius: var(--radius-full);
+  background: var(--color-border-strong);
   background-clip: content-box;
 }
 
@@ -957,6 +957,7 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 
 .paged-preview__flow {
   position: relative;
+
   /* The frames are absolutely positioned at their source-aligned offsets, so
      the flow needs an explicit height to keep the scrollbar honest. */
   min-height: 100%;
@@ -969,22 +970,25 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 }
 
 .paged-preview__frame {
+  cursor: text;
+
   position: absolute;
-  left: 0;
   right: 0;
+  left: 0;
+
   /* Clip a render that is wider than the pane (mid-resize) instead of
      stretching it or growing a horizontal scrollbar. */
   overflow: hidden;
-  cursor: text;
 }
 
 .paged-preview__frame svg {
   display: block;
   width: var(--frame-w) !important;
-  height: var(--frame-h) !important;
+
   /* The reset's media max-width would scale the page down while a resize is
      in flight. The frame clips the overflow instead. */
   max-width: none !important;
+  height: var(--frame-h) !important;
 }
 
 .paged-preview__frame--flash {
@@ -995,15 +999,15 @@ defineExpose({ scroller, getFrameLayout, revealRange, revealMark });
 }
 
 .paged-preview__marks {
+  pointer-events: none;
   position: absolute;
   inset: 0;
-  pointer-events: none;
 }
 
 .paged-preview__mark {
   position: absolute;
-  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
   border-radius: 2px;
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
 }
 
 .paged-preview__mark--active {

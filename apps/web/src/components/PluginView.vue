@@ -60,10 +60,12 @@ const hasWindow = computed(() =>
 
 .plugin-view__toolbar {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-height: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
+
   background: var(--color-surface-2);
 }
 
@@ -79,10 +81,10 @@ const hasWindow = computed(() =>
 }
 
 .plugin-view__actions {
-  margin-left: auto;
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+  margin-left: auto;
 }
 
 .plugin-view__body {

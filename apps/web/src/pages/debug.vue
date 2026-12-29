@@ -435,13 +435,14 @@ definePageMeta({ ssr: false });
 
 <style>
 .lab {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+
+  max-width: 900px;
   min-height: 100vh;
+  margin: 0 auto;
+  padding: var(--space-6);
 }
 
 .lab__header h1 {
@@ -451,17 +452,17 @@ definePageMeta({ ssr: false });
 
 .lab__hint {
   margin: 0;
-  color: var(--color-text-secondary);
   font-size: var(--text-md);
+  color: var(--color-text-secondary);
 }
 
 .lab__workspace,
 .lab__run,
 .lab__report,
 .lab__console {
+  padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: var(--space-4);
   background: var(--color-surface);
 }
 
@@ -481,8 +482,8 @@ definePageMeta({ ssr: false });
 }
 
 .button--color-danger {
-  color: var(--color-danger);
   border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .lab__field {
@@ -498,18 +499,20 @@ definePageMeta({ ssr: false });
 }
 
 .lab__input {
-  font-family: var(--font-mono);
-  font-size: var(--text-md);
+  resize: vertical;
+
   padding: var(--space-2-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  resize: vertical;
+
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
 }
 
 .lab__actions {
   display: flex;
-  align-items: center;
   gap: var(--space-2-5);
+  align-items: center;
 }
 
 .lab__actions h2 {
@@ -517,9 +520,9 @@ definePageMeta({ ssr: false });
 }
 
 .lab__check {
+  padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: var(--space-4);
   background: var(--color-surface);
 }
 
@@ -533,24 +536,24 @@ definePageMeta({ ssr: false });
 }
 
 .lab__battery {
+  padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: var(--space-4);
   background: var(--color-surface);
 }
 
 .lab__table {
-  width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-md);
+  width: 100%;
   margin-top: var(--space-3);
+  font-size: var(--text-md);
 }
 
 .lab__table th,
 .lab__table td {
-  text-align: left;
   padding: var(--space-1-5) var(--space-2);
   border-bottom: 1px solid var(--color-border);
+  text-align: left;
   vertical-align: top;
 }
 
@@ -564,19 +567,21 @@ definePageMeta({ ssr: false });
 }
 
 .lab__error {
-  color: var(--color-danger);
-  white-space: pre-wrap;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
+  color: var(--color-danger);
+  white-space: pre-wrap;
 }
 
 .lab__diags,
 .lab__requests {
-  padding-left: var(--space-5);
-  font-size: var(--text-md);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
+  padding-left: var(--space-5);
+
+  font-size: var(--text-md);
 }
 
 .lab__sev {
@@ -593,14 +598,17 @@ definePageMeta({ ssr: false });
 }
 
 .lab__pre {
-  max-height: 22rem;
   overflow: auto;
-  background: #111;
-  color: #ddd;
+
+  max-height: 22rem;
   padding: var(--space-3);
   border-radius: var(--radius-sm);
+
   font-size: var(--text-xs);
+  color: #ddd;
   white-space: pre-wrap;
+
+  background: #111;
 }
 
 .lab__plugins {

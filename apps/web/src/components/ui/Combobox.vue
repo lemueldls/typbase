@@ -104,18 +104,22 @@ const emit = defineEmits<{ (e: "select", value: string): void }>();
 }
 
 .combobox {
+  z-index: var(--z-menu);
+
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
   min-width: var(--reka-combobox-trigger-width);
   max-width: min(24rem, calc(100vw - var(--space-8)));
   max-height: calc(50dvh - var(--space-8));
   padding: var(--space-1);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface);
   box-shadow: var(--shadow-2);
-  z-index: var(--z-menu);
+
   animation: ui-overlay-fade-in var(--motion-fast);
 }
 
@@ -127,12 +131,14 @@ const emit = defineEmits<{ (e: "select", value: string): void }>();
   width: 100%;
   height: var(--control-md);
   padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
   font-family: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
 }
 
 .combobox__input:focus {
@@ -141,20 +147,23 @@ const emit = defineEmits<{ (e: "select", value: string): void }>();
 }
 
 .combobox__viewport {
-  max-height: 260px;
   overflow-y: auto;
+  max-height: 260px;
 }
 
 .combobox__item {
+  cursor: pointer;
+  user-select: none;
+
   display: flex;
   flex-direction: column;
   gap: 1px;
+
   padding: var(--space-2);
+  border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
+
   font-size: var(--text-md);
   color: var(--color-text);
-  border-radius: max(0px, calc(var(--radius-md) - var(--space-1)));
-  cursor: pointer;
-  user-select: none;
 }
 
 .combobox__item-label,

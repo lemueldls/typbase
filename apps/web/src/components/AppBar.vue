@@ -258,8 +258,9 @@ async function openToday(): Promise<void> {
 .app-bar {
   display: grid;
   grid-template-columns: 1fr 2fr 1fr;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-height: var(--app-bar-height);
 }
 
@@ -268,8 +269,8 @@ async function openToday(): Promise<void> {
    the body rises with the bar rather than jumping when the node leaves. */
 .app-bar-enter-active,
 .app-bar-leave-active {
-  align-content: center;
   overflow: hidden;
+  align-content: center;
   min-height: 0;
   transition:
     height var(--motion-base),
@@ -297,8 +298,8 @@ async function openToday(): Promise<void> {
 
 .app-bar__side {
   display: flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
   min-width: 0;
 }
 
@@ -308,15 +309,16 @@ async function openToday(): Promise<void> {
 
 .app-bar__presence {
   display: inline-flex;
-  align-items: center;
   flex: none;
+  align-items: center;
 }
 
 .app-bar__center {
   display: flex;
+  gap: var(--space-1);
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+
   min-width: 0;
 }
 
@@ -332,31 +334,36 @@ async function openToday(): Promise<void> {
 /* A field that is not an input: the palette takes the typing, so the bar only
    has to look like somewhere you could. */
 .app-bar__search {
+  cursor: pointer;
+
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   flex: 0 1 var(--app-bar-search-width);
-  margin-left: var(--space-1);
+  gap: var(--space-2);
+  align-items: center;
+
   min-width: var(--control-md);
   height: var(--control-sm);
+  margin-left: var(--space-1);
   padding: 0 var(--space-0-5) 0 var(--space-2);
-  font-family: inherit;
-  font-size: var(--text-sm);
-  text-align: left;
-  color: var(--color-text-secondary);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  font-family: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: left;
+
+  background: var(--color-surface);
+
   transition:
     background var(--motion-fast),
     border-color var(--motion-fast);
 }
 
 .app-bar__search:hover {
+  border-color: var(--color-border-strong);
   color: var(--color-text);
   background: var(--color-surface-2);
-  border-color: var(--color-border-strong);
 }
 
 .app-bar__search:focus-visible {
@@ -369,10 +376,10 @@ async function openToday(): Promise<void> {
 }
 
 .app-bar__search-label {
-  min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
+  min-width: 0;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-bar__search-hint {
@@ -381,9 +388,11 @@ async function openToday(): Promise<void> {
 }
 
 .app-bar__menu-label {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
+  flex: 1;
+
+  min-width: 0;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }

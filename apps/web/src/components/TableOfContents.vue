@@ -211,31 +211,38 @@ function onKeydown(event: KeyboardEvent): void {
 .toc {
   display: flex;
   flex-direction: column;
+
   width: 100%;
   min-width: 0;
   max-height: min(65vh, 28rem);
+
   outline: none;
 }
 
 .toc__header {
   display: flex;
   flex: none;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   padding: var(--space-2-5) var(--space-2) var(--space-2-5) var(--space-3);
-  background: var(--color-surface-2);
   border-bottom: 1px solid var(--color-border);
+
+  background: var(--color-surface-2);
 }
 
 .toc__icon {
   display: grid;
   flex: none;
   place-items: center;
+
   width: 2rem;
   height: 2rem;
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
   border-radius: var(--radius-md);
+
+  color: var(--color-accent);
+
+  background: var(--color-accent-soft);
 }
 
 .toc__heading {
@@ -243,6 +250,7 @@ function onKeydown(event: KeyboardEvent): void {
   flex: 1;
   flex-direction: column;
   gap: 1px;
+
   min-width: 0;
 }
 
@@ -261,15 +269,19 @@ function onKeydown(event: KeyboardEvent): void {
 
 .toc__close,
 .toc__clear {
+  cursor: pointer;
+
   display: grid;
   flex: none;
   place-items: center;
+
   padding: 0;
-  color: var(--color-text-secondary);
-  background: transparent;
   border: 0;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
 }
 
 .toc__close {
@@ -293,16 +305,20 @@ function onKeydown(event: KeyboardEvent): void {
 .toc__search {
   display: flex;
   flex: none;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
+  height: var(--control-md);
   margin: var(--space-2) var(--space-2) 0;
   padding: 0 var(--space-2);
-  height: var(--control-md);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+
+  background: var(--color-surface);
+
   transition:
     border-color var(--motion-fast),
     box-shadow var(--motion-fast);
@@ -315,13 +331,16 @@ function onKeydown(event: KeyboardEvent): void {
 
 .toc__search input {
   flex: 1;
+
   min-width: 0;
   height: 100%;
   padding: 0;
+  border: 0;
+
   font: inherit;
   color: var(--color-text);
+
   background: transparent;
-  border: 0;
   outline: none;
 }
 
@@ -335,34 +354,41 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .toc__list {
+  scrollbar-width: thin;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 1px;
+
   min-height: 0;
   padding: var(--space-1-5);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .toc__row {
+  cursor: pointer;
+
+  overflow: hidden;
   display: flex;
   flex: none;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   width: 100%;
   padding: var(--space-2) var(--space-2);
   padding-left: calc(var(--space-2) + var(--toc-indent) * var(--space-3));
-  overflow: hidden;
+  border: none;
+  border-radius: var(--radius-md);
+
   font-family: inherit;
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
   color: var(--color-text-secondary);
   text-align: left;
+
   background: transparent;
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
+
   transition:
     color var(--motion-fast),
     background var(--motion-fast);
@@ -388,16 +414,18 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .toc__row-title {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
+  flex: 1;
+
+  min-width: 0;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .toc__match {
-  color: var(--color-accent);
   font-weight: 600;
+  color: var(--color-accent);
   background: transparent;
 }
 
@@ -417,11 +445,13 @@ function onKeydown(event: KeyboardEvent): void {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: var(--space-2);
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+
   min-height: 8rem;
   padding: var(--space-5) var(--space-4);
+
   color: var(--color-text-secondary);
   text-align: center;
 }

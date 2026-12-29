@@ -37,18 +37,23 @@ const emit = defineEmits<{ (e: "select"): void }>();
 
 <style>
 .ui-option-card {
+  cursor: pointer;
+
   display: flex;
-  align-items: flex-start;
   gap: var(--space-2-5);
+  align-items: flex-start;
+
   width: 100%;
   padding: var(--space-3);
-  font: inherit;
-  text-align: left;
-  color: inherit;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  cursor: pointer;
+
+  font: inherit;
+  color: inherit;
+  text-align: left;
+
+  background: var(--color-surface);
+
   transition:
     border-color var(--motion-fast),
     background var(--motion-fast);
@@ -59,8 +64,8 @@ const emit = defineEmits<{ (e: "select"): void }>();
 }
 
 .ui-option-card--selected {
-  background: var(--color-accent-soft);
   border-color: var(--color-accent);
+  background: var(--color-accent-soft);
   box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
@@ -70,19 +75,22 @@ const emit = defineEmits<{ (e: "select"): void }>();
 }
 
 .ui-option-card:disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .ui-option-card__icon {
   display: grid;
+  flex: none;
   place-items: center;
+
   width: var(--control-md);
   height: var(--control-md);
-  flex: none;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-2);
   border-radius: var(--radius-sm);
+
+  color: var(--color-text-secondary);
+
+  background: var(--color-surface-2);
 }
 
 .ui-option-card--selected .ui-option-card__icon {
@@ -95,6 +103,7 @@ const emit = defineEmits<{ (e: "select"): void }>();
   flex: 1;
   flex-direction: column;
   gap: 2px;
+
   min-width: 0;
 }
 

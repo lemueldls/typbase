@@ -37,32 +37,38 @@ const open = defineModel<string>();
 
 .ui-accordion__header {
   display: flex;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   min-width: 0;
   margin: 0;
+
   font: inherit;
 }
 
 .ui-accordion__trigger {
+  cursor: pointer;
+
   display: flex;
   flex: 1;
-  align-items: center;
   gap: var(--space-1-5);
+  align-items: center;
+
   min-width: 0;
   padding: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  background: transparent;
   border: 0;
-  cursor: pointer;
+
+  font: inherit;
+  color: inherit;
+  text-align: left;
+
+  background: transparent;
 }
 
 .ui-accordion__trigger:focus-visible {
+  border-radius: var(--radius-xs);
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
-  border-radius: var(--radius-xs);
 }
 
 .ui-accordion__chevron {
@@ -82,7 +88,7 @@ const open = defineModel<string>();
 }
 
 .ui-accordion__content {
-  min-width: 0;
   overflow: hidden;
+  min-width: 0;
 }
 </style>

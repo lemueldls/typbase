@@ -173,16 +173,18 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 
 <style>
 .storage-setup {
-  flex: 1;
+  overflow: auto;
   display: grid;
+  flex: 1;
   place-content: center;
+
   padding: calc(var(--space-4) + var(--safe-top)) calc(var(--space-4) + var(--safe-right))
     calc(var(--space-4) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
-  overflow: auto;
 }
 
 .storage-setup__card {
   display: grid;
+
   /* A path under an option is one long unbreakable token. An auto track sizes
      to its min-content and pushes the card wider than the viewport, which
      makes the whole app scroll sideways on Android. A zero-min track pins the
@@ -194,15 +196,15 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 
 .storage-setup__title {
   margin: 0;
-  text-align: center;
   font-size: var(--text-2xl);
+  text-align: center;
 }
 
 .storage-setup__intro {
   margin: 0;
-  text-align: center;
-  color: var(--color-text-secondary);
   font-size: var(--text-md);
+  color: var(--color-text-secondary);
+  text-align: center;
 }
 
 .storage-setup__options {
@@ -212,17 +214,21 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 }
 
 .storage-option {
+  cursor: pointer;
+
   display: flex;
-  align-items: flex-start;
   gap: var(--space-3);
+  align-items: flex-start;
+
   width: 100%;
   padding: var(--space-3);
-  text-align: left;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
   color: inherit;
-  cursor: pointer;
+  text-align: left;
+
+  background: var(--color-surface);
 }
 
 .storage-option:hover:not(:disabled),
@@ -236,19 +242,22 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 }
 
 .storage-option:disabled {
-  opacity: 0.6;
   cursor: progress;
+  opacity: 0.6;
 }
 
 .storage-option__icon {
   display: grid;
+  flex: none;
   place-content: center;
+
   width: var(--control-md);
   height: var(--control-md);
-  flex: none;
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
   border-radius: var(--radius-md);
+
+  color: var(--color-accent);
+
+  background: var(--color-accent-soft);
 }
 
 .storage-option__body {
@@ -263,12 +272,14 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 }
 
 .storage-option__path {
+  overflow: hidden;
+
+  max-width: 100%;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 100%;
 }
 
 .storage-option__hint {
@@ -278,15 +289,15 @@ async function run(choice: StorageSetupChoice): Promise<void> {
 
 .storage-setup__busy {
   margin: 0;
-  text-align: center;
-  color: var(--color-text-secondary);
   font-size: var(--text-md);
+  color: var(--color-text-secondary);
+  text-align: center;
 }
 
 .storage-setup__error {
   margin: 0;
-  color: var(--color-danger);
   font-size: var(--text-md);
+  color: var(--color-danger);
   text-align: center;
 }
 

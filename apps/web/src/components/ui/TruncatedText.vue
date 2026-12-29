@@ -40,10 +40,12 @@ watch(
 
 <style>
 .ui-truncated-text {
+  overflow: hidden;
   display: inline-block;
+
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }

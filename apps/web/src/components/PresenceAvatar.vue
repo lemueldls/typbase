@@ -44,31 +44,37 @@ const showImage = computed(() => Boolean(props.avatar) && !failed.value);
 <style>
 .presence-avatar {
   --presence-avatar-size: 1.25rem;
+
+  overflow: hidden;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  flex: none;
+
   width: var(--presence-avatar-size);
   height: var(--presence-avatar-size);
-  overflow: hidden;
+  border-radius: 50%;
+
   font-family: var(--font-mono);
   font-size: 0.625rem;
   font-weight: 600;
   line-height: 1;
   color: #fff;
+
   background: color-mix(in srgb, var(--peer-color) 78%, #111);
-  border-radius: 50%;
   box-shadow: 0 0 0 2px var(--color-surface);
 }
 
 .presence-avatar--xs {
   --presence-avatar-size: 1.125rem;
+
   font-size: 0.5rem;
   box-shadow: 0 0 0 1.5px var(--color-surface);
 }
 
 .presence-avatar--md {
   --presence-avatar-size: 1.75rem;
+
   font-size: 0.6875rem;
 }
 

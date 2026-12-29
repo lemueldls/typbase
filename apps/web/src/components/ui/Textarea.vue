@@ -49,18 +49,22 @@ function onInput(event: Event): void {
 
 <style>
 .ui-textarea {
+  resize: vertical;
+
   display: block;
+
   width: 100%;
   min-height: 4.5rem;
   padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
   font: inherit;
   font-size: var(--text-md);
   line-height: var(--leading-normal);
   color: var(--color-text);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  resize: vertical;
 }
 
 .ui-textarea::placeholder {
@@ -74,8 +78,8 @@ function onInput(event: Event): void {
 }
 
 .ui-textarea:disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .ui-textarea--fixed {

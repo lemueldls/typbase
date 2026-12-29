@@ -55,12 +55,14 @@ function onRowClick(event: MouseEvent) {
 
 <style>
 .settings-row {
+  scroll-margin-block: var(--space-4);
+
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
-  align-items: center;
   gap: var(--space-4);
+  align-items: center;
+
   padding: var(--row-pad-y) var(--row-pad-x);
-  scroll-margin-block: var(--space-4);
 }
 
 .settings-row__text {
@@ -99,9 +101,10 @@ function onRowClick(event: MouseEvent) {
 
 .settings-row__control {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+
   min-width: 0;
 }
 

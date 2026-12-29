@@ -1003,9 +1003,9 @@ function ago(timestamp: number): string {
 
 <style>
 .dialog.account-dialog {
+  scrollbar-gutter: stable;
   width: min(560px, calc(100vw - var(--space-8)));
   max-height: calc(100dvh - var(--space-12) - var(--safe-top) - var(--safe-bottom));
-  scrollbar-gutter: stable;
 }
 
 .dialog.account-dialog--compact {
@@ -1024,27 +1024,33 @@ function ago(timestamp: number): string {
 .account-dialog__state {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+
   min-height: 11rem;
   padding: var(--space-4) var(--space-2);
+
   text-align: center;
 }
 
 .account-dialog__state-icon {
   display: grid;
   place-items: center;
+
   width: 2.75rem;
   height: 2.75rem;
-  color: var(--color-danger);
-  background: var(--color-danger-soft);
   border-radius: 50%;
+
+  color: var(--color-danger);
+
+  background: var(--color-danger-soft);
 }
 
 .account-dialog__state-hint {
   max-width: 22rem;
   margin: 0;
+
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-secondary);
@@ -1054,24 +1060,29 @@ function ago(timestamp: number): string {
   max-width: 100%;
   margin: 0;
   padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
+
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
 }
 
 .account-dialog__spinner {
   flex: none;
+
   width: 1rem;
   height: 1rem;
-  color: var(--color-accent);
-  border: 2px solid currentColor;
+  border: 2px solid currentcolor;
   border-right-color: transparent;
   border-radius: 50%;
+
+  color: var(--color-accent);
+
   animation: account-dialog-spin 0.7s linear infinite;
 }
 
@@ -1127,8 +1138,8 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__wide {
-  width: 100%;
   justify-content: center;
+  width: 100%;
 }
 
 .account-dialog__form {
@@ -1149,15 +1160,18 @@ function ago(timestamp: number): string {
 
 .account-dialog__error {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-2);
+  align-items: flex-start;
+
   margin: 0;
   padding: var(--space-2);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
   color: var(--color-danger);
-  background: var(--color-danger-soft);
-  border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
+
+  background: var(--color-danger-soft);
 }
 
 .account-dialog__error .ms-icon {
@@ -1167,44 +1181,50 @@ function ago(timestamp: number): string {
 
 .account-dialog__divider {
   display: flex;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .account-dialog__divider::before,
 .account-dialog__divider::after {
+  content: "";
   flex: 1;
   height: 1px;
-  content: "";
   background: var(--color-border-strong);
 }
 
 .account-dialog__providers {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--space-2);
+  justify-content: center;
 }
 
 .account-dialog__provider {
+  cursor: pointer;
+
   display: flex;
   flex-direction: column;
+  gap: var(--space-1);
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+
   width: calc((100% - var(--space-4)) / 3);
   min-height: calc(var(--control-lg) + var(--space-3));
   padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
   font: inherit;
   font-size: var(--text-xs);
   font-weight: 500;
   color: var(--color-text-secondary);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
+
   transition:
     background var(--motion-fast),
     border-color var(--motion-fast),
@@ -1212,15 +1232,15 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__provider:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
   color: var(--color-text);
   background: var(--color-surface-2);
-  border-color: var(--color-border-strong);
 }
 
 .account-dialog__provider:disabled,
 .account-dialog__signup:disabled {
-  opacity: 0.55;
   cursor: default;
+  opacity: 0.55;
 }
 
 .account-dialog__signup-list {
@@ -1230,26 +1250,31 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__signup {
+  cursor: pointer;
+
   display: flex;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
+
   width: 100%;
   padding: var(--space-3);
-  font: inherit;
-  text-align: left;
-  color: var(--color-text-secondary);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  cursor: pointer;
+
+  font: inherit;
+  color: var(--color-text-secondary);
+  text-align: left;
+
+  background: var(--color-surface);
+
   transition:
     background var(--motion-fast),
     border-color var(--motion-fast);
 }
 
 .account-dialog__signup:hover:not(:disabled) {
-  background: var(--color-surface-2);
   border-color: var(--color-border-strong);
+  background: var(--color-surface-2);
 }
 
 .account-dialog__signup-copy {
@@ -1257,6 +1282,7 @@ function ago(timestamp: number): string {
   flex: 1;
   flex-direction: column;
   gap: var(--space-0-5);
+
   min-width: 0;
 }
 
@@ -1275,10 +1301,11 @@ function ago(timestamp: number): string {
 .account-dialog__more-providers,
 .account-dialog__footer {
   margin: 0;
+
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
-  text-align: center;
   color: var(--color-text-secondary);
+  text-align: center;
 }
 
 .account-dialog__more-providers {
@@ -1286,13 +1313,16 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__link {
+  cursor: pointer;
+
   padding: 0;
+  border: 0;
+
   font: inherit;
   color: var(--color-accent);
   text-align: left;
+
   background: transparent;
-  border: 0;
-  cursor: pointer;
 }
 
 .account-dialog__link:hover {
@@ -1301,9 +1331,9 @@ function ago(timestamp: number): string {
 
 .account-dialog__actions {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
 }
 
 .account-dialog__actions--start {
@@ -1312,19 +1342,23 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__scopes {
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  list-style: none;
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  list-style: none;
+
+  background: var(--color-surface-2);
 }
 
 .account-dialog__scope-item {
   --scope-indent: calc(var(--space-3) + var(--space-2) + 1.15rem * var(--ui-size));
+
   transition: background var(--motion-fast);
 }
 
@@ -1348,8 +1382,8 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__scope-check.ui-checkbox--disabled {
-  opacity: 1;
   cursor: default;
+  opacity: 1;
 }
 
 .account-dialog__scope-item--blocked .account-dialog__scope-head {
@@ -1357,17 +1391,21 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__scope-label {
+  cursor: pointer;
+
   display: flex;
   flex: 1;
   flex-direction: column;
+
   min-width: 0;
   padding: 0 var(--space-2-5) 0 0;
+  border: 0;
+
   font: inherit;
   color: inherit;
   text-align: left;
+
   background: transparent;
-  border: 0;
-  cursor: pointer;
 }
 
 .account-dialog__scope-label:focus-visible {
@@ -1377,8 +1415,9 @@ function ago(timestamp: number): string {
 
 .account-dialog__scope-label-row {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   width: 100%;
   padding: var(--space-2-5) 0 var(--space-1) 0;
 }
@@ -1387,8 +1426,9 @@ function ago(timestamp: number): string {
   display: flex;
   flex: 1;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
 }
 
@@ -1404,11 +1444,13 @@ function ago(timestamp: number): string {
 
 .account-dialog__scope-tag {
   padding: 1px var(--space-1-5);
+  border-radius: var(--radius-full);
+
   font-size: var(--text-2xs);
   font-weight: 500;
   color: var(--color-text-secondary);
+
   background: var(--color-surface-3);
-  border-radius: var(--radius-full);
 }
 
 .account-dialog__scope-chevron {
@@ -1434,8 +1476,10 @@ function ago(timestamp: number): string {
 
 .account-dialog__scope-body {
   display: block;
+
   margin: 0;
   padding: 0 0 var(--space-2-5);
+
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-secondary);
@@ -1445,18 +1489,22 @@ function ago(timestamp: number): string {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .account-dialog__scope-scopes li {
   display: flex;
   align-items: center;
+
   padding: var(--space-0-5) var(--space-1-5);
-  background: var(--color-surface-3);
-  border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
+  background: var(--color-surface-3);
 }
 
 .account-dialog__scope-scopes code {
@@ -1468,20 +1516,24 @@ function ago(timestamp: number): string {
 
 .account-dialog__active {
   display: flex;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
+
   padding: var(--space-3);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .account-dialog__avatar {
+  flex: none;
+
   width: 48px;
   height: 48px;
-  flex: none;
-  object-fit: cover;
   border-radius: 50%;
+
+  object-fit: cover;
 }
 
 .account-dialog__avatar--placeholder {
@@ -1521,24 +1573,27 @@ function ago(timestamp: number): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+
   padding: var(--space-3);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .account-dialog__panel-head {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+
   /* min-height: var(--control-sm); */
 }
 
 .account-dialog__panel-title-group {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
   min-width: 0;
 }
 
@@ -1547,9 +1602,12 @@ function ago(timestamp: number): string {
   display: grid;
   flex: none;
   place-items: center;
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
+
   border-radius: var(--radius-full);
+
+  color: var(--color-accent);
+
+  background: var(--color-accent-soft);
 }
 
 .account-dialog__panel-icon {
@@ -1568,16 +1626,20 @@ function ago(timestamp: number): string {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: var(--space-2) var(--space-3);
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .account-dialog__granted-item {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
+
   font-size: var(--text-sm);
   color: var(--color-text);
 }
@@ -1599,15 +1661,18 @@ function ago(timestamp: number): string {
 
 .account-dialog__warning {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-2);
+  align-items: flex-start;
+
   margin: 0;
   padding: var(--space-2);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
   color: var(--color-warning);
-  background: var(--color-warning-soft);
-  border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
+
+  background: var(--color-warning-soft);
 }
 
 .account-dialog__warning .ms-icon {
@@ -1619,37 +1684,44 @@ function ago(timestamp: number): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   padding: var(--space-3);
-  background: var(--color-danger-soft);
   border: 1px solid var(--color-danger);
   border-radius: var(--radius-md);
+
+  background: var(--color-danger-soft);
 }
 
 .account-dialog__accounts {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .account-dialog__account {
   display: flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   padding: var(--space-1-5);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
+
   transition:
     background var(--motion-fast),
     border-color var(--motion-fast);
 }
 
 .account-dialog__account--active {
-  background: var(--color-accent-soft);
   border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  background: var(--color-accent-soft);
 }
 
 .account-dialog__account--busy {
@@ -1657,19 +1729,23 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__account-pick {
+  cursor: pointer;
+
   display: flex;
   flex: 1;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-width: 0;
   padding: var(--space-1-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+
   font: inherit;
   color: inherit;
   text-align: left;
+
   background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
 .account-dialog__account-pick:hover:not(:disabled) {
@@ -1690,11 +1766,13 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__account-avatar {
+  flex: none;
+
   width: 36px;
   height: 36px;
-  flex: none;
-  object-fit: cover;
   border-radius: 50%;
+
+  object-fit: cover;
 }
 
 .account-dialog__account-avatar--placeholder {
@@ -1731,20 +1809,23 @@ function ago(timestamp: number): string {
   flex: none;
   align-items: center;
   justify-content: flex-end;
+
   min-width: 1.5rem;
+
   color: var(--color-text-secondary);
 }
 
 .account-dialog__account-busy {
   display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
-@media (max-width: 40rem) {
+@media (width <= 40rem) {
   .dialog.account-dialog {
     width: calc(100vw - var(--space-4));
     max-height: calc(100dvh - var(--space-8) - var(--safe-top) - var(--safe-bottom));

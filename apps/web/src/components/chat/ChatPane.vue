@@ -365,23 +365,28 @@ function applySuggestion(text: string): void {
 .chat-pane {
   display: flex;
   flex-direction: column;
-  height: 100%;
+
   min-width: 0;
+  height: 100%;
   min-height: 0;
 }
 
 .chat-pane__toolbar {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   min-height: var(--pane-header-height);
   padding: var(--pane-header-pad-x);
+
   background: var(--color-surface-2);
 }
 
 .chat-pane__title {
   flex: 1 1 auto;
+
   min-width: 0;
+
   font-size: var(--text-xl);
   font-weight: 600;
   white-space: nowrap;
@@ -394,27 +399,31 @@ function applySuggestion(text: string): void {
 }
 
 .chat-pane__context {
+  cursor: pointer;
+
   display: inline-flex;
   flex: 0 1 auto;
-  align-items: center;
   gap: var(--space-1);
+  align-items: center;
+
   min-width: 0;
   max-width: 16rem;
   margin-left: var(--space-2);
   padding: var(--space-0-5) var(--space-1-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
   font-family: inherit;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
+
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
 }
 
 .chat-pane__context:hover,
 .chat-pane__context:focus-visible {
-  color: var(--color-text);
   border-color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .chat-pane__context-title {
@@ -433,15 +442,15 @@ function applySuggestion(text: string): void {
 }
 
 .chat-pane__actions {
-  margin-left: auto;
   display: inline-flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+  margin-left: auto;
 }
 
 .chat-pane__thread-name {
-  max-width: 16rem;
   overflow: hidden;
+  max-width: 16rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -470,22 +479,25 @@ function applySuggestion(text: string): void {
 }
 
 .chat-pane__body {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
+  overflow-y: auto;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-3);
+
+  min-width: 0;
+  min-height: 0;
   padding: var(--space-3-5) var(--space-4);
-  overflow-y: auto;
 }
 
 .chat-pane__empty {
   display: grid;
-  justify-items: center;
   gap: var(--space-2);
+  justify-items: center;
+
   max-width: 100%;
   margin: auto;
+
   color: var(--color-text-secondary);
   text-align: center;
 }
@@ -505,20 +517,24 @@ function applySuggestion(text: string): void {
 .chat-pane__suggestions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--space-1-5);
+  justify-content: center;
+
   margin-top: var(--space-2);
 }
 
 .chat-pane__suggestion {
+  cursor: pointer;
+
   padding: var(--space-1-5) var(--space-2-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+
   font-family: inherit;
   font-size: var(--text-sm);
   color: var(--color-text);
+
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  cursor: pointer;
 }
 
 .chat-pane__suggestion:hover {

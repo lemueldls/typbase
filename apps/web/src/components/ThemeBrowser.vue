@@ -541,6 +541,7 @@ async function reconnect(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
@@ -552,15 +553,16 @@ async function reconnect(): Promise<void> {
 
 .theme-browser__section-head {
   display: flex;
-  align-items: baseline;
   gap: var(--space-3);
+  align-items: baseline;
 }
 
 .theme-browser__scope {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
+
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
@@ -571,8 +573,10 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-browser__source {
-  min-width: 0;
   overflow: hidden;
+
+  min-width: 0;
+
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--color-text-secondary);
@@ -595,19 +599,23 @@ async function reconnect(): Promise<void> {
 .theme-browser__error {
   margin: 0;
   padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
   color: var(--color-danger);
+
   background: var(--color-danger-soft);
-  border-radius: var(--radius-sm);
 }
 
 .theme-browser__notice {
   margin: 0;
   padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+
   font-size: var(--text-sm);
   color: var(--color-ok);
+
   background: var(--color-ok-soft);
-  border-radius: var(--radius-sm);
 }
 
 .theme-preview {
@@ -617,33 +625,35 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-preview--small {
-  width: 8rem;
   flex: none;
+  width: 8rem;
 }
 
 .theme-preview__card {
   position: relative;
+
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+
   min-height: 4.5rem;
   padding: var(--space-2);
-  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
 .theme-preview__bar {
   display: block;
-  height: 0.5rem;
   width: 70%;
+  height: 0.5rem;
   border-radius: var(--radius-full);
 }
 
 .theme-preview__accent {
   display: block;
-  height: 1.25rem;
   width: 40%;
+  height: 1.25rem;
   border-radius: var(--radius-sm);
 }
 
@@ -657,9 +667,9 @@ async function reconnect(): Promise<void> {
 .theme-browser__uri,
 .theme-browser__update {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .theme-browser__uri .ui-text-field {
@@ -668,22 +678,26 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-browser__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
 }
 
 .theme-browser__item {
   display: flex;
-  align-items: center;
   gap: var(--space-3);
+  align-items: center;
+
   padding: var(--space-2);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  background: var(--color-surface-2);
 }
 
 .theme-browser__item-body {
@@ -691,6 +705,7 @@ async function reconnect(): Promise<void> {
   flex: 1;
   flex-direction: column;
   gap: 2px;
+
   min-width: 0;
 }
 
@@ -702,8 +717,8 @@ async function reconnect(): Promise<void> {
 
 .theme-browser__item-title {
   display: flex;
-  align-items: baseline;
   gap: var(--space-2);
+  align-items: baseline;
 }
 
 .theme-browser__item-title span {
@@ -713,9 +728,9 @@ async function reconnect(): Promise<void> {
 
 .theme-browser__item-actions {
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
   flex: none;
+  gap: var(--space-1);
+  align-items: center;
 }
 
 .theme-browser__meta {
@@ -735,15 +750,18 @@ async function reconnect(): Promise<void> {
 }
 
 .theme-browser__changelog {
+  resize: vertical;
+
   width: 100%;
   padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
   font: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
+
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  resize: vertical;
 }
 
 .theme-browser__changelog:focus {
@@ -751,7 +769,7 @@ async function reconnect(): Promise<void> {
   outline-offset: -1px;
 }
 
-@media (max-width: 48rem) {
+@media (width <= 48rem) {
   .theme-browser__form,
   .theme-preview {
     grid-template-columns: minmax(0, 1fr);
@@ -762,8 +780,8 @@ async function reconnect(): Promise<void> {
   }
 
   .theme-browser__item {
-    align-items: flex-start;
     flex-wrap: wrap;
+    align-items: flex-start;
   }
 
   .theme-browser__item-actions {
