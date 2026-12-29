@@ -62,6 +62,13 @@ function stopBootWatch(): void {
 }
 
 const currentPageId = ref<string>("");
+
+watch(currentPageId, (id, previous) => {
+  const store = workspace.value;
+  if (!store) return;
+  if (previous) store.clearPageUndo(previous);
+  if (id) store.clearPageUndo(id);
+});
 const currentPluginId = ref<string | null>(null);
 const currentChatId = ref<string | null>(null);
 

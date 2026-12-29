@@ -2,7 +2,6 @@
 import type { EditorView } from "@codemirror/view";
 import type { MaterialSymbol } from "material-symbols";
 
-import { redo, undo } from "@codemirror/commands";
 import {
   cycleHeading,
   toggleCode,
@@ -18,19 +17,23 @@ import {
 const props = defineProps<{
   view?: EditorView | null;
   disabled?: boolean;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => boolean;
+  onRedo?: () => boolean;
 }>();
 
 interface ToolbarItem {
   id: string;
-  run: (view: EditorView) => void;
+  run?: (view: EditorView) => void;
   icon: MaterialSymbol;
   label: string;
 }
 
 const groups: ToolbarItem[][] = [
   [
-    { id: "undo", run: undo, icon: "undo", label: "undo" },
-    { id: "redo", run: redo, icon: "redo", label: "redo" },
+    { id: "undo", icon: "undo", label: "undo" },
+    { id: "redo", icon: "redo", label: "redo" },
   ],
   [
     { id: "bold", run: toggleStrong, icon: "format_bold", label: "bold" },
@@ -138,11 +141,21 @@ function insertPageLink(pageId: string): void {
   view.focus();
 }
 
+function itemDisabled(item: ToolbarItem): boolean {
+  if (props.disabled || !props.view) return true;
+  if (item.id === "undo" && props.canUndo === false) return true;
+  if (item.id === "redo" && props.canRedo === false) return true;
+
+  return false;
+}
+
 function run(item: ToolbarItem) {
   const editor = props.view;
   if (!editor || props.disabled) return;
 
-  item.run(editor);
+  if (item.id === "undo") props.onUndo?.();
+  else if (item.id === "redo") props.onRedo?.();
+  else item.run?.(editor);
   editor.focus();
 }
 </script>
@@ -161,7 +174,7 @@ function run(item: ToolbarItem) {
             type="button"
             class="edit-toolbar__button"
             :aria-label="$t(`formatting.${item.label}`)"
-            :disabled="disabled || !view"
+            :disabled="itemDisabled(item)"
             @click="run(item)"
           >
             <MsIcon :name="item.icon" :size="18" />

@@ -12,6 +12,7 @@ import { Decoration, type DecorationSet, EditorView, keymap, ViewPlugin } from "
 import { Vim, getCM, vim } from "@replit/codemirror-vim";
 import { enterRenderedBlock, vimKeymapFacet } from "@typbase/codemirror";
 
+import { editorRedo, editorUndo } from "~/lib/editorUndo";
 import { requestSave } from "~/lib/saveRequest";
 
 const YANK_HIGHLIGHT_MS = 400;
@@ -150,6 +151,14 @@ function notifyYank(cm: CodeMirrorV, count: number, registerName: string | null 
 
 // Vim's `:w` goes through the same handler as Mod-S so the page snapshot flushes.
 Vim.defineEx("write", "w", () => void requestSave());
+
+// Undo/redo route through the page's Loro UndoManager instead of CodeMirror.
+Vim.defineAction("undo", (cm) => {
+  editorUndo(cm.cm6 as EditorView);
+});
+Vim.defineAction("redo", (cm) => {
+  editorRedo(cm.cm6 as EditorView);
+});
 
 // Arrow keys move by display line so wrapped source navigates row by row.
 Vim.noremap("<Up>", "gk", "normal");

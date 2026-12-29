@@ -19,7 +19,6 @@ import {
   closeCompletion,
   completeAnyWord,
 } from "@codemirror/autocomplete";
-import { history } from "@codemirror/commands";
 import {
   bracketMatching,
   defaultHighlightStyle,
@@ -34,7 +33,6 @@ import {
   EditorState,
   type EditorStateConfig,
   type Extension,
-  Transaction,
 } from "@codemirror/state";
 import {
   closeHoverTooltips,
@@ -44,6 +42,7 @@ import {
   drawSelection,
   dropCursor,
   highlightSpecialChars,
+  keymap,
   placeholder,
   rectangularSelection,
   tooltips,
@@ -94,6 +93,12 @@ import type { PresenceViewer } from "~/lib/presence";
 import { typstEditorTheme } from "~/lib/cmTheme";
 import { cursorPopupAnchor } from "~/lib/cursorPopup";
 import { editorDisplayCompartment, editorDisplayExtension } from "~/lib/editorDisplay";
+import {
+  clearEditorUndoHandler,
+  editorRedo,
+  editorUndo,
+  setEditorUndoHandler,
+} from "~/lib/editorUndo";
 import { hasNestedFindSegment } from "~/lib/findMarks";
 import {
   spellcheckCompartment,
@@ -153,6 +158,9 @@ const props = defineProps<{
   revision?: () => string | number | undefined;
   /** Extra CodeMirror extensions (presence cursors, AI menus, search scroll). */
   extensions?: Extension[];
+  /** Undo/redo the page text through the workspace doc. */
+  onUndo?: () => boolean;
+  onRedo?: () => boolean;
   /** Other peers viewing this page; their off-viewport cursors get edge cues. */
   presencePeers?: readonly PresenceViewer[];
   /** `[[page]]` link and `![[page]]` embed completion plus optional page creation. */
@@ -196,7 +204,7 @@ const props = defineProps<{
 
 /** Marks a transaction that mirrors a peer's edit, not a local one. */
 const remoteTextChange = Annotation.define<boolean>();
-const remoteTextAnnotations = [remoteTextChange.of(true), Transaction.addToHistory.of(false)];
+const remoteTextAnnotations = [remoteTextChange.of(true)];
 
 const ASSET_MIME = "application/x-typbase-asset";
 
@@ -843,20 +851,27 @@ const createView = () => {
       anchor: Math.min(previous.state.selection.main.anchor, length),
       head: Math.min(previous.state.selection.main.head, length),
     };
+    clearEditorUndoHandler(previous);
+    previous.destroy();
   }
 
-  view.value = new EditorView({
+  const next = new EditorView({
     parent: container.value!,
     state: EditorState.create(config),
+  });
+  view.value = next;
+  setEditorUndoHandler(next, {
+    undo: () => props.onUndo?.() ?? false,
+    redo: () => props.onRedo?.() ?? false,
   });
   appliedSourceStyles = undefined;
   applyCurrentSourceStyles();
 
-  testApi.view = view.value;
+  testApi.view = next;
   testApi.fileId = props.fileId ?? null;
-  attachPresenceScroll(view.value);
+  attachPresenceScroll(next);
   schedulePresenceEdgeCues();
-  updateCursorPosition(view.value.state);
+  updateCursorPosition(next.state);
   attachVim();
 };
 
@@ -927,6 +942,7 @@ onBeforeUnmount(() => {
   detachVim();
   detachPresenceScroll();
   clearPresenceEdgeCues();
+  if (view.value) clearEditorUndoHandler(view.value);
   view.value?.destroy();
   testApi.view = null;
   testApi.fileId = null;
@@ -942,7 +958,6 @@ watch(
     closeRename(false);
     referenceAnchorPos.value = null;
     referenceAnchor.value = null;
-    view.value?.destroy();
     createView();
   },
 );
@@ -1359,7 +1374,29 @@ function createStateConfig(): EditorStateConfig {
     highlightSpecialChars(),
     lintGutter(),
     typstLintGutter,
-    history(),
+    keymap.of([
+      { key: "Mod-z", run: editorUndo, preventDefault: true },
+      { key: "Mod-y", mac: "Mod-Shift-z", run: editorRedo, preventDefault: true },
+      { key: "Mod-Shift-z", run: editorRedo, preventDefault: true },
+      { key: "Mod-u", run: editorUndo, preventDefault: true },
+      { key: "Alt-u", mac: "Mod-Shift-u", run: editorRedo, preventDefault: true },
+    ]),
+    EditorView.domEventHandlers({
+      beforeinput(event, editorView) {
+        if (event.inputType === "historyUndo") {
+          event.preventDefault();
+
+          return editorUndo(editorView);
+        }
+        if (event.inputType === "historyRedo") {
+          event.preventDefault();
+
+          return editorRedo(editorView);
+        }
+
+        return false;
+      },
+    }),
     vimCompartment.of(vimExtension()),
     drawSelection(),
     EditorView.updateListener.of((update) => {
@@ -1444,9 +1481,9 @@ function replaceRange(from: number, to: number, text: string) {
 }
 
 /**
- * Mirrors a Loro text delta into the editor. Each operation is its own
- * transaction outside the undo history, so undoing local typing cannot revert
- * a peer's edit. Positions are UTF-16, matching both Loro and CodeMirror.
+ * Mirrors a Loro text delta into the editor without writing it back to the
+ * page doc. Remote edits, local writers, and Loro undo/redo arrive this way.
+ * Positions are UTF-16, matching both Loro and CodeMirror.
  */
 function applyTextDelta(delta: readonly PageTextDelta[]): void {
   const editor = view.value;

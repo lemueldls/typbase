@@ -341,6 +341,8 @@ function releaseAllNotebook(): void {
 // Bumped when a wasm panic forces a brand-new TypstState. Children keyed on
 // this remount, so the editor plugin and preview bind to the fresh instance.
 const stateGeneration = ref(0);
+const canUndoText = ref(false);
+const canRedoText = ref(false);
 
 /**
  * Whether to show the loading placeholder. Held back for a moment because a
@@ -1181,6 +1183,7 @@ function bindSourceOnlyPage(pageId: string, token: number): void {
   unsubscribeFontScan?.();
   unsubscribeFontScan = undefined;
   subscribePageText(pageId, token);
+  refreshUndoState();
   ready.value = true;
 }
 
@@ -1192,6 +1195,7 @@ function subscribePageText(pageId: string, token: number): void {
   unsubscribePageText?.();
   void currentStore
     .onPageTextChange(pageId, (event) => {
+      refreshUndoState();
       // The editor's own splices are already in its buffer and its update
       // listener already refreshed `text`. Skip the full-document read.
       if (event.origin === "editor") return;
@@ -1264,9 +1268,17 @@ function bindPage(pageId: string, page: PageMeta, token: number): void {
   unsubscribeFontScan = watch(text, scanSourceFonts);
 
   subscribePageText(pageId, token);
+  refreshUndoState();
 
   ready.value = true;
   ensureSourceFonts();
+}
+
+function refreshUndoState(): void {
+  const pageId = boundPageId ?? props.pageId;
+  const current = store;
+  canUndoText.value = Boolean(current && pageId && current.canUndoPageText(pageId));
+  canRedoText.value = Boolean(current && pageId && current.canRedoPageText(pageId));
 }
 
 /**
@@ -1277,12 +1289,36 @@ function bindPage(pageId: string, page: PageMeta, token: number): void {
 function applyLocalTextChanges(changes: PageTextChange[]): void {
   const pageId = boundPageId;
   if (!store || !pageId) return;
-  if (store.applyPageTextChanges(pageId, changes)) return;
+  if (store.applyPageTextChanges(pageId, changes)) {
+    refreshUndoState();
+
+    return;
+  }
 
   const view = editorPane.value?.view;
   if (!view) return;
   console.warn("[page] page doc was not open; saving the full text instead");
-  void store.setPageText(pageId, view.state.doc.toString());
+  void store.setPageText(pageId, view.state.doc.toString()).then(refreshUndoState);
+}
+
+function undoPageText(): boolean {
+  const current = store;
+  const pageId = boundPageId ?? props.pageId;
+  if (!current || !pageId) return false;
+  const changed = current.undoPageText(pageId);
+  refreshUndoState();
+
+  return changed;
+}
+
+function redoPageText(): boolean {
+  const current = store;
+  const pageId = boundPageId ?? props.pageId;
+  if (!current || !pageId) return false;
+  const changed = current.redoPageText(pageId);
+  refreshUndoState();
+
+  return changed;
 }
 
 /** Fonts named in the source load on demand, debounced while typing. */
@@ -2749,7 +2785,14 @@ function onModeKeydown(event: KeyboardEvent) {
     />
 
     <div v-if="modelValue !== 'read' && formatOpen" class="page-view__format">
-      <EditToolbar :disabled="!ready" :view="editorPane?.view" />
+      <EditToolbar
+        :disabled="!ready"
+        :view="editorPane?.view"
+        :can-undo="canUndoText"
+        :can-redo="canRedoText"
+        :on-undo="undoPageText"
+        :on-redo="redoPageText"
+      />
       <UiIconButton
         icon="keyboard_arrow_up"
         :label="$t('formatting.collapse')"
@@ -2793,6 +2836,8 @@ function onModeKeydown(event: KeyboardEvent) {
           :document-style="documentStyle"
           :notebook="notebookEditing ? notebookController?.options : undefined"
           :degraded="degraded"
+          :on-undo="undoPageText"
+          :on-redo="redoPageText"
           :read-only="store?.readOnly || atprotoStatus.readOnly"
           :spellcheck="spellcheckMode"
           :spellcheck-words="spellcheckWords"

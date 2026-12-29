@@ -11,14 +11,10 @@ import {
   insertBlankLine,
   moveLineDown,
   moveLineUp,
-  redo,
-  redoSelection,
   simplifySelection,
   standardKeymap,
   toggleBlockComment,
   toggleLineComment,
-  undo,
-  undoSelection,
 } from "@codemirror/commands";
 import { nextDiagnostic } from "@codemirror/lint";
 import { gotoLine, selectNextOccurrence, selectSelectionMatches } from "@codemirror/search";
@@ -55,33 +51,6 @@ export const typstKeymap = keymap.of([
   {
     key: "Tab",
     run: acceptCompletion,
-  },
-  {
-    key: "Mod-z",
-    run: undo,
-    preventDefault: true,
-  },
-  {
-    key: "Mod-y",
-    mac: "Mod-Shift-z",
-    run: redo,
-    preventDefault: true,
-  },
-  {
-    key: "Mod-Shift-z",
-    run: redo,
-    preventDefault: true,
-  },
-  {
-    key: "Mod-u",
-    run: undoSelection,
-    preventDefault: true,
-  },
-  {
-    key: "Alt-u",
-    mac: "Mod-Shift-u",
-    run: redoSelection,
-    preventDefault: true,
   },
   {
     key: "Mod-/",

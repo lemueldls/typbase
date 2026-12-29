@@ -17,7 +17,7 @@ import type {
   Section,
   WorkspaceSettings,
 } from "@typbase/typing";
-import type { LoroDoc, LoroEventBatch, LoroMap, VersionVector } from "loro-crdt";
+import type { LoroDoc, LoroEventBatch, LoroMap, UndoManager, VersionVector } from "loro-crdt";
 
 import {
   DEFAULT_SETTINGS,
@@ -42,6 +42,11 @@ import { type LoroModule, loadLoro } from "./loro";
 export { derivedPagePath, slugify } from "@typbase/typing";
 
 const SNAPSHOT_DEBOUNCE_MS = 500;
+
+const PAGE_UNDO_MERGE_MS = 500;
+const PAGE_UNDO_MAX_STEPS = 100;
+const PAGE_UNDO_MAX_BYTES = 2 * 1024 * 1024;
+const PAGE_UNDO_EXCLUDED_ORIGINS = ["system", "path-move"];
 
 /**
  * A container path inside a Loro doc, root first. Top-level containers are one
@@ -69,7 +74,7 @@ export interface PageTextDelta {
 
 export interface PageTextEvent {
   delta: PageTextDelta[];
-  /** Commit origin. "editor" marks this app's own editor splices. */
+  /** Commit origin: "editor", "undo", "system", or "path-move". */
   origin?: string;
 }
 
@@ -452,6 +457,7 @@ function pathKey(path: string): string {
  */
 export class WorkspaceStore {
   private pageDocs = new Map<string, LoroDoc>();
+  private pageUndoManagers = new Map<string, UndoManager>();
   private pluginDocs = new Map<string, LoroDoc>();
   private chatDocs = new Map<string, LoroDoc>();
   private readonly pathForDoc = new Map<LoroDoc, string>();
@@ -1209,7 +1215,7 @@ export class WorkspaceStore {
     }
     // Without the commit no subscribe fires and the page snapshot never gets
     // written. A reload then finds the page doc missing and renders it blank.
-    pageDoc.commit();
+    pageDoc.commit({ origin: "system" });
 
     return meta;
   }
@@ -1623,6 +1629,8 @@ export class WorkspaceStore {
       if (chat.pageId === id) this.updateChat(chat.id, { pageId: remaining?.id ?? null });
     }
 
+    this.pageUndoManagers.get(id)?.clear();
+    this.pageUndoManagers.delete(id);
     const pageDoc = this.pageDocs.get(id);
     if (pageDoc) {
       this.dirtyDocs.delete(pageDoc);
@@ -1801,6 +1809,15 @@ export class WorkspaceStore {
     this.pageDocs.set(pageId, doc);
     this.pathForDoc.set(doc, path);
     this.pageIdForDoc.set(doc, pageId);
+    this.pageUndoManagers.set(
+      pageId,
+      new this.loro.UndoManager(doc, {
+        mergeInterval: PAGE_UNDO_MERGE_MS,
+        maxUndoSteps: PAGE_UNDO_MAX_STEPS,
+        maxUndoBytes: PAGE_UNDO_MAX_BYTES,
+        excludeOriginPrefixes: PAGE_UNDO_EXCLUDED_ORIGINS,
+      }),
+    );
 
     doc.subscribe((batch) => {
       this.scheduleSave(doc);
@@ -1882,7 +1899,7 @@ export class WorkspaceStore {
     if (content.toString() === text) return;
 
     content.update(text);
-    doc.commit();
+    doc.commit({ origin: "system" });
   }
 
   /**
@@ -1900,7 +1917,7 @@ export class WorkspaceStore {
     if (content.toString() === text) return true;
 
     content.update(text);
-    doc.commit();
+    doc.commit({ origin: "system" });
 
     return true;
   }
@@ -1947,6 +1964,39 @@ export class WorkspaceStore {
     return true;
   }
 
+  /** Whether the page has an undo step from this peer's editor edits. */
+  canUndoPageText(pageId: string): boolean {
+    const undo = this.pageUndoManagers.get(pageId);
+
+    return Boolean(undo && !this.readOnly && undo.canUndo());
+  }
+
+  /** Whether the page has a redo step from this peer's editor edits. */
+  canRedoPageText(pageId: string): boolean {
+    const undo = this.pageUndoManagers.get(pageId);
+
+    return Boolean(undo && !this.readOnly && undo.canRedo());
+  }
+
+  undoPageText(pageId: string): boolean {
+    const undo = this.pageUndoManagers.get(pageId);
+    if (!undo || this.readOnly) return false;
+
+    return undo.undo();
+  }
+
+  redoPageText(pageId: string): boolean {
+    const undo = this.pageUndoManagers.get(pageId);
+    if (!undo || this.readOnly) return false;
+
+    return undo.redo();
+  }
+
+  /** Drops this page's undo/redo stack when its editor session ends. */
+  clearPageUndo(pageId: string): void {
+    this.pageUndoManagers.get(pageId)?.clear();
+  }
+
   /**
    * Inserts text at an offset, clamped to the document. Plugins use this when
    * no editor is mounted: the page was left in a plugin pane, but the caret
@@ -1959,7 +2009,7 @@ export class WorkspaceStore {
     const at = Math.max(0, Math.min(position, content.length));
 
     content.insert(at, text);
-    doc.commit();
+    doc.commit({ origin: "system" });
 
     return content.toString();
   }
@@ -1977,7 +2027,7 @@ export class WorkspaceStore {
     const separator = current === "" || current.endsWith("\n") ? "" : "\n";
 
     content.insert(content.length, `${separator}${text}\n`);
-    doc.commit();
+    doc.commit({ origin: "system" });
 
     return content.toString();
   }
@@ -2155,13 +2205,13 @@ export class WorkspaceStore {
     const map = doc.getMap("assets");
     const entry = map.ensureMergeableMap(ref);
     for (const [key, value] of Object.entries(asset)) entry.set(key, value);
-    doc.commit();
+    doc.commit({ origin: "system" });
   }
 
   async removeAsset(pageId: string, ref: string): Promise<void> {
     const doc = await this.openPageDoc(pageId);
     doc.getMap("assets").delete(ref);
-    doc.commit();
+    doc.commit({ origin: "system" });
   }
 
   /** Typed sections extracted from the Typst AST, stored per page doc. */
@@ -2180,7 +2230,7 @@ export class WorkspaceStore {
       const map = list.insertContainer(list.length, new this.loro.LoroMap()) as LoroMap;
       for (const [k, v] of Object.entries(section)) map.set(k, v);
     }
-    doc.commit();
+    doc.commit({ origin: "system" });
   }
 
   //
