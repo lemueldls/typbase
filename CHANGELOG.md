@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.4] - 2026-12-29
+
+### New
+
+- Complete roundtrip for obsidian-style markdown
+- CRDT-based undo/redo history
+- Better dynamic link resolution
+- Backlinks graph cluster view
+- Support for RTL text direction
+
 ## [0.7.3] - 2026-12-29
 
 ### New

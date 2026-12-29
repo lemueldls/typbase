@@ -44,7 +44,7 @@ in
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "typbase";
-  version = "0.7.3";
+  version = "0.7.4";
 
   __structuredAttrs = true;
 
