@@ -114,14 +114,6 @@ export const DATA_LABEL_GROUPS: readonly DataLabelGroup[] = [
         removalKey: "dataLabel.entries.publishedSite.removal",
       },
       {
-        id: "site-discovery",
-        titleKey: "dataLabel.entries.siteDiscovery.title",
-        bodyKey: "dataLabel.entries.siteDiscovery.body",
-        visibility: "public",
-        collections: ["site.standard.publication", "site.standard.document"],
-        removalKey: "dataLabel.entries.siteDiscovery.removal",
-      },
-      {
         id: "plugin-listings",
         titleKey: "dataLabel.entries.pluginListings.title",
         bodyKey: "dataLabel.entries.pluginListings.body",
@@ -136,6 +128,22 @@ export const DATA_LABEL_GROUPS: readonly DataLabelGroup[] = [
         visibility: "public",
         collections: ["at.typbase.theme", "at.typbase.themeRelease"],
         removalKey: "dataLabel.entries.themeListings.removal",
+      },
+      {
+        id: "site-discovery",
+        titleKey: "dataLabel.entries.siteDiscovery.title",
+        bodyKey: "dataLabel.entries.siteDiscovery.body",
+        visibility: "public",
+        collections: ["site.standard.publication", "site.standard.document"],
+        removalKey: "dataLabel.entries.siteDiscovery.removal",
+      },
+      {
+        id: "lichen-wiki",
+        titleKey: "dataLabel.entries.lichenWiki.title",
+        bodyKey: "dataLabel.entries.lichenWiki.body",
+        visibility: "public",
+        collections: ["wiki.lichen.wiki", "wiki.lichen.note", "wiki.lichen.noteRevision"],
+        removalKey: "dataLabel.entries.lichenWiki.removal",
       },
       {
         id: "install-record",

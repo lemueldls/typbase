@@ -27,11 +27,17 @@ export interface RequestScope {
   /** False strips page content from the channel (no `pages.read`). */
   allowPages?: boolean;
   /**
-   * Site builds: the pages that exist in the public projection. Queries,
-   * embeds, sections, daily notes, and backlinks are limited to this set so a
-   * public page cannot pull private workspace text into its output.
+   * The pages that exist in the public projection. Queries, embeds, sections,
+   * daily notes, and backlinks are limited to this set so a public page cannot
+   * pull private workspace text into its output.
    */
   pageIds?: ReadonlySet<string>;
+  /**
+   * Extra pages whose metadata is public in this projection but whose content
+   * is not. Lets links point at already-published pages without exposing the
+   * local source, sections, or embeds.
+   */
+  metadataPageIds?: ReadonlySet<string>;
   /** Site builds: plugin data needs the plugin's `site.publish` capability. */
   site?: boolean;
 }
@@ -101,6 +107,10 @@ export async function resolveRequestPayloads(
   }
 }
 
+function scopeLabel(scope: RequestScope | undefined): string {
+  return scope?.site ? "site" : "export";
+}
+
 async function collectRequestPayloads(
   requests: TypstRequest[],
   store: WorkspaceStore,
@@ -157,7 +167,7 @@ async function collectRequestPayloads(
           payloads.push({
             type: "source",
             path,
-            text: `#panic("Page ${id} is not part of this site")\n`,
+            text: `#panic("Page ${id} is not part of this ${scopeLabel(scope)}")\n`,
           });
           continue;
         }
@@ -227,7 +237,7 @@ async function collectRequestPayloads(
           const message =
             allowed.length > 1
               ? `Page path ${path} is ambiguous`
-              : `Page ${matches[0]!.id} is not part of this site`;
+              : `Page ${matches[0]!.id} is not part of this ${scopeLabel(scope)}`;
           payloads.push({
             type: "source",
             path,
@@ -374,8 +384,12 @@ export async function buildQueryJson(
   const query = parseQueryPath(path);
   if (!query) return null;
 
-  const pages = store.listPages().filter((page) => !scope?.pageIds || scope.pageIds.has(page.id));
-  const daily = pages.filter((page) => page.path.startsWith("daily/"));
+  const allPages = store.listPages();
+  const pages = scope?.pageIds ? allPages.filter((page) => scope.pageIds!.has(page.id)) : allPages;
+  const metadataPages = scope?.pageIds
+    ? allPages.filter((page) => scope.pageIds!.has(page.id) || scope.metadataPageIds?.has(page.id))
+    : allPages;
+  const daily = metadataPages.filter((page) => page.path.startsWith("daily/"));
   // Single-segment filters put the value in filterName (e.g. sections/<id>).
   const filterValue = query.filterValue ?? query.filterName;
 
@@ -397,33 +411,33 @@ export async function buildQueryJson(
     }
     case "pages": {
       if (query.filterName === "by-id" && query.filterValue) {
-        const page = pages.find((candidate) => candidate.id === query.filterValue);
+        const page = metadataPages.find((candidate) => candidate.id === query.filterValue);
         // Typst's json() turns "null" into none. #typbase.page-link uses that
         // for missing pages instead of failing the compile.
         return page ? JSON.stringify(queryPage(page)) : "null";
       }
       if (query.filterName === "by-category" && query.filterValue) {
         return JSON.stringify(
-          pages.filter((page) => page.categoryId === query.filterValue).map(queryPage),
+          metadataPages.filter((page) => page.categoryId === query.filterValue).map(queryPage),
         );
       }
       if (query.filterName === "by-tag" && query.filterValue) {
         const tag = normalizedTagKey(query.filterValue);
 
-        return JSON.stringify(pages.filter((page) => pageHasTag(page, tag)).map(queryPage));
+        return JSON.stringify(metadataPages.filter((page) => pageHasTag(page, tag)).map(queryPage));
       }
       if (query.filterName === "by-lang" && query.filterValue) {
         const lang = query.filterValue.trim().toLowerCase();
         const fallback = effectiveLocale(store.getSettings()).toLowerCase();
 
         return JSON.stringify(
-          pages
+          metadataPages
             .filter((page) => (page.lang?.trim().toLowerCase() || fallback) === lang)
             .map(queryPage),
         );
       }
 
-      return JSON.stringify(pages.map(queryPage));
+      return JSON.stringify(metadataPages.map(queryPage));
     }
     case "categories":
       return JSON.stringify(
@@ -456,7 +470,11 @@ export async function buildQueryJson(
     }
     case "sections": {
       // One page's sections, or every page's when no filter is given.
-      if (filterValue) return JSON.stringify(store.getSections(filterValue));
+      if (filterValue) {
+        const page = pages.find((candidate) => candidate.id === filterValue);
+
+        return JSON.stringify(page ? store.getSections(page.id) : []);
+      }
 
       const all: Array<Section & { pageId: string }> = [];
       for (const page of pages) {

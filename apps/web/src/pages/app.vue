@@ -963,6 +963,10 @@ watch(dataRevision, () => {
   if (changed) syncRoute("replace");
 });
 
+function onWorkspaceImported(pageId?: string) {
+  if (pageId) openPage(pageId);
+}
+
 function openPage(id: string, options?: { replace?: boolean }) {
   const historyMode = options?.replace ? "replace" : takeLayerHistory();
   closeNavLayer(); // drawer interactions close after selection
@@ -1614,7 +1618,11 @@ definePageMeta({
       <WorkspaceSwitcher mode="screen" />
     </div>
 
-    <WorkspaceDialog v-model:open="workspaceCreateOpen" mode="create" />
+    <WorkspaceDialog
+      v-model:open="workspaceCreateOpen"
+      mode="create"
+      @imported="onWorkspaceImported"
+    />
     <WorkspaceSwitcherDialog />
     <UpdateDialog />
   </main>

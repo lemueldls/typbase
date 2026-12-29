@@ -72,7 +72,6 @@ async function copyWorkspaceId(): Promise<void> {
     <MsIcon name="add" :size="20" />
     <span class="workspace-commands__label">{{ $t("switcher.add") }}</span>
   </button>
-
   <div class="menu__separator" />
 
   <button type="button" class="menu__item" @click="run(() => emit('search'))">

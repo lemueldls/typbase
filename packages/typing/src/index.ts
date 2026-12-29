@@ -8,6 +8,7 @@
  * that consume `#typbase.query`.
  */
 
+import { posixBasename } from "./paths";
 import { DEFAULT_SITE_SETTINGS, type SiteSettings } from "./site";
 
 /** A page in a workspace. Mirrors an entry of the workspace doc's `pages` map. */
@@ -46,7 +47,7 @@ export interface PageMeta {
 
 /** File stem of a page path, without directories or `.typ`. */
 export function pageStem(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1).replace(/\.typ$/i, "");
+  return posixBasename(path).replace(/\.typ$/i, "");
 }
 
 /** Top-level directories owned by the app; page paths cannot enter them. */
@@ -842,5 +843,7 @@ function decodeQuerySegment(value: string): string {
 
 export * from "./callouts";
 export * from "./card";
+export * from "./lichen";
 export * from "./pageLinks";
+export * from "./paths";
 export * from "./wikilinks";

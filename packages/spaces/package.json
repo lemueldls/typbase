@@ -57,9 +57,11 @@
     "@atproto/syntax": "0.0.0-spaces-alpha-20261124235736",
     "@typbase/skin": "workspace:*",
     "@typbase/typing": "workspace:*",
-    "airspace": "^0.2.0"
+    "airspace": "^0.2.0",
+    "diff-match-patch": "^1.0.5"
   },
   "devDependencies": {
+    "@types/diff-match-patch": "^1.0.36",
     "@types/node": "^26.6.12",
     "tsdown": "0.23.10",
     "typescript": "^7.1.2"

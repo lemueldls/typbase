@@ -875,7 +875,11 @@ function useWorkspaceState() {
     ensurePromise = undefined;
   }
 
-  async function createWorkspace(name: string, icon?: string): Promise<WorkspaceInfo> {
+  async function createWorkspace(
+    name: string,
+    icon?: string,
+    options: { seed?: boolean } = {},
+  ): Promise<WorkspaceInfo> {
     const reg = await ensureRegistry();
     const known = await reg.list();
     const info: WorkspaceInfo = {
@@ -888,7 +892,8 @@ function useWorkspaceState() {
     localStorage.removeItem(WORKSPACES_EMPTY_KEY);
     await reg.save(info);
     workspaces.value = await reg.list();
-    await switchWorkspace(info.id);
+    await switchWorkspace(info.id, options);
+    if (options.seed === false) workspace.value?.updateSettings({ name: info.name });
 
     return info;
   }

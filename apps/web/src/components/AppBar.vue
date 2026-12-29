@@ -50,7 +50,6 @@ const pageTitles = computed(() => {
 /** reka's menubar root stores the value of whichever menu is open. */
 const openMenu = ref("");
 const newPageOpen = ref(false);
-const workspaceExportOpen = ref(false);
 const packagesOpen = ref(false);
 
 const backTitle = computed(() => {
@@ -108,7 +107,7 @@ async function openToday(): Promise<void> {
 
           <UiMenubarSeparator />
 
-          <UiMenubarItem icon="folder_zip" @select="workspaceExportOpen = true">
+          <UiMenubarItem icon="folder_zip" @select="settings.show('export')">
             <span class="app-bar__menu-label">{{ $t("exportWorkspace.title") }}</span>
           </UiMenubarItem>
         </UiMenubarMenu>
@@ -120,7 +119,6 @@ async function openToday(): Promise<void> {
           <UiMenubarItem icon="add" @select="workspaceCreate.show()">
             <span class="app-bar__menu-label">{{ $t("switcher.add") }}</span>
           </UiMenubarItem>
-
           <UiMenubarSeparator />
 
           <UiMenubarItem icon="hub" @select="emit('openGraph')">
@@ -252,7 +250,6 @@ async function openToday(): Promise<void> {
     </div>
 
     <NewPageDialog v-model:open="newPageOpen" :store="store" @created="onCreated" />
-    <WorkspaceExportDialog v-model:open="workspaceExportOpen" :store="store" />
     <PackageBrowser v-if="store" v-model:open="packagesOpen" :store="store" />
   </div>
 </template>

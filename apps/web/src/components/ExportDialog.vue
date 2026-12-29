@@ -54,6 +54,10 @@ const hasArtifacts = computed(
     options.value.project,
 );
 
+function applyOptions(value: ExportOptions): void {
+  options.value = { ...options.value, ...value };
+}
+
 async function run(): Promise<void> {
   if (busy.value || !hasArtifacts.value) return;
 
@@ -99,15 +103,16 @@ async function run(): Promise<void> {
     </template>
 
     <div class="export">
-      <ExportOptionsForm v-model:options="options" />
+      <ExportOptionsForm :options="options" :disabled="busy" @update:options="applyOptions" />
 
-      <p v-if="error" class="export__error" role="alert">{{ error }}</p>
+      <UiNotice v-if="error" tone="danger">{{ error }}</UiNotice>
+      <UiProgress v-if="busy" :value="null" />
 
       <div class="export__actions">
         <UiButton variant="ghost" :disabled="busy" @click="open = false">
           {{ $t("common.cancel") }}
         </UiButton>
-        <UiButton variant="primary" :disabled="busy || !hasArtifacts" @click="run">
+        <UiButton variant="primary" icon="download" :disabled="busy || !hasArtifacts" @click="run">
           {{ busy ? $t("exportPage.working") : $t("exportPage.export") }}
         </UiButton>
       </div>
@@ -116,25 +121,14 @@ async function run(): Promise<void> {
 </template>
 
 <style>
-/* .dialog.export-dialog {
-  width: min(48rem, calc(100vw - var(--space-8)));
-} */
+.dialog.export-dialog {
+  width: min(46rem, calc(100vw - var(--space-8)));
+}
 
 .export {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.export__error {
-  max-height: 10rem;
-  margin: 0;
-  overflow: auto;
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--color-danger);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .export__actions {

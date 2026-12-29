@@ -3,6 +3,7 @@ import type { WorkspaceStore } from "@typbase/storage";
 
 import type { TabOption } from "~/components/ui/Tabs.vue";
 
+import SettingsSection from "~/components/settings/SettingsSection.vue";
 import { pushToast } from "~/composables/toasts";
 import { engineAvailable } from "~/lib/engineHealth";
 import { saveExport, type ExportOptions } from "~/lib/exportPage";
@@ -118,8 +119,6 @@ function setSelected(id: string, value: boolean): void {
   selected.value = next;
 }
 
-// The settings dialog mounts its panels on open, so this panel selects every
-// page when the export opens.
 onMounted(() => {
   selected.value = new Set(pages.value.map((page) => page.id));
 });
@@ -159,78 +158,96 @@ async function run(): Promise<void> {
 
 <template>
   <div class="workspace-export">
-    <p class="workspace-export__intro">{{ $t("exportWorkspace.description") }}</p>
+    <!-- <p class="workspace-export__intro">{{ $t("exportWorkspace.description") }}</p> -->
 
-    <section class="export-section">
-      <div class="workspace-export__section-head">
-        <h3 class="export-section__title">{{ $t("exportWorkspace.pagesTitle") }}</h3>
-        <span class="workspace-export__count">
-          {{ $t("exportWorkspace.selectedCount", { count: selected.size }) }}
-        </span>
-      </div>
-
-      <div class="workspace-export__toolbar">
-        <UiTextField
-          v-model="query"
-          class="workspace-export__search"
-          type="search"
-          :placeholder="$t('exportWorkspace.search')"
-          :aria-label="$t('exportWorkspace.search')"
-        >
-          <template #leading>
-            <MsIcon class="workspace-export__search-icon" name="search" :size="20" />
-          </template>
-        </UiTextField>
-        <UiButton variant="plain" @click="setAll(!allSelected)">
-          {{ allSelected ? $t("exportWorkspace.none") : $t("exportWorkspace.all") }}
-        </UiButton>
-      </div>
-
-      <div class="workspace-export__filters">
-        <UiCheckbox v-model="dailyOnly" :label="$t('exportWorkspace.daily')" />
-      </div>
-
-      <p v-if="!filtered.length" class="workspace-export__hint">
-        {{ $t("exportWorkspace.empty") }}
-      </p>
-      <ul v-else class="workspace-export__pages">
-        <li v-for="page in filtered" :key="page.id">
-          <UiCheckbox
-            :model-value="selected.has(page.id)"
-            @update:model-value="(value) => setSelected(page.id, value)"
+    <SettingsSection :title="$t('exportWorkspace.pagesTitle')">
+      <div class="workspace-export__body">
+        <div class="workspace-export__toolbar">
+          <UiTextField
+            v-model="query"
+            class="workspace-export__search"
+            type="search"
+            :placeholder="$t('exportWorkspace.search')"
+            :aria-label="$t('exportWorkspace.search')"
+            :disabled="busy"
           >
-            <span class="workspace-export__page-title">{{ page.title }}</span>
-            <span class="workspace-export__page-meta">
-              {{ page.path }} · {{ formatDate(page.updatedAt) }}
-            </span>
-          </UiCheckbox>
-        </li>
-      </ul>
-    </section>
+            <template #leading>
+              <MsIcon class="workspace-export__search-icon" name="search" :size="20" />
+            </template>
+          </UiTextField>
+          <UiButton
+            variant="plain"
+            :icon="allSelected ? 'deselect' : 'select_all'"
+            :disabled="busy || !filtered.length"
+            @click="setAll(!allSelected)"
+          >
+            {{ allSelected ? $t("exportWorkspace.none") : $t("exportWorkspace.all") }}
+          </UiButton>
+        </div>
 
-    <ExportOptionsForm :options="options" @update:options="applyOptions" />
+        <div class="workspace-export__filters">
+          <UiCheckbox v-model="dailyOnly" :label="$t('exportWorkspace.daily')" :disabled="busy" />
+          <span class="workspace-export__count">
+            {{ $t("exportWorkspace.selectedCount", { count: selected.size }) }}
+          </span>
+        </div>
 
-    <section class="export-section">
-      <div class="export-section__heading">
-        <h3 class="export-section__title">{{ $t("exportWorkspace.outputTitle") }}</h3>
-        <p class="export-section__hint">{{ $t("exportWorkspace.outputHint") }}</p>
+        <ul class="workspace-export__pages">
+          <li v-if="!filtered.length" class="workspace-export__empty">
+            {{ $t("exportWorkspace.empty") }}
+          </li>
+          <li v-for="page in filtered" :key="page.id">
+            <UiCheckbox
+              :model-value="selected.has(page.id)"
+              :disabled="busy"
+              @update:model-value="(value) => setSelected(page.id, value)"
+            >
+              <span class="workspace-export__page-title">{{ page.title }}</span>
+              <span class="workspace-export__page-meta">
+                {{ page.path }} · {{ formatDate(page.updatedAt) }}
+              </span>
+            </UiCheckbox>
+          </li>
+        </ul>
       </div>
+    </SettingsSection>
 
-      <UiTabs
-        v-model="outputMode"
-        :options="outputOptions"
-        :label="$t('exportWorkspace.outputTitle')"
-      />
-    </section>
+    <SettingsSection :title="$t('exportPage.formatsTitle')">
+      <div class="workspace-export__body">
+        <ExportFormats :options="options" :disabled="busy" @update:options="applyOptions" />
+      </div>
+    </SettingsSection>
 
-    <p class="workspace-export__hint">{{ $t("exportWorkspace.hint") }}</p>
-    <p v-if="error" class="workspace-export__error" role="alert">{{ error }}</p>
+    <SettingsSection :title="$t('exportPage.renderingTitle')">
+      <div class="workspace-export__body">
+        <ExportRendering :options="options" :disabled="busy" @update:options="applyOptions" />
+      </div>
+    </SettingsSection>
 
-    <div class="workspace-export__actions">
-      <UiButton variant="primary" :disabled="busy || !selected.size || !hasArtifacts" @click="run">
-        {{ busy ? $t("exportPage.working") : $t("exportPage.export") }}
-      </UiButton>
-    </div>
+    <SettingsSection :title="$t('exportWorkspace.outputTitle')">
+      <div class="workspace-export__body">
+        <p class="workspace-export__hint">{{ $t("exportWorkspace.outputHint") }}</p>
+        <UiTabs
+          v-model="outputMode"
+          :options="outputOptions"
+          :label="$t('exportWorkspace.outputTitle')"
+          :disabled="busy"
+        />
+        <p class="workspace-export__hint">{{ $t("exportWorkspace.hint") }}</p>
+        <UiNotice v-if="error" tone="danger">{{ error }}</UiNotice>
+        <UiProgress v-if="busy" :value="null" />
+        <div class="workspace-export__actions">
+          <UiButton
+            variant="primary"
+            icon="download"
+            :disabled="busy || !selected.size || !hasArtifacts"
+            @click="run"
+          >
+            {{ busy ? $t("exportPage.working") : $t("exportWorkspace.export") }}
+          </UiButton>
+        </div>
+      </div>
+    </SettingsSection>
   </div>
 </template>
 
@@ -247,11 +264,11 @@ async function run(): Promise<void> {
   color: var(--color-text-secondary);
 }
 
-.workspace-export__section-head {
+.workspace-export__body {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  flex-direction: column;
   gap: var(--space-3);
+  padding: var(--space-3);
 }
 
 .workspace-export__toolbar {
@@ -271,9 +288,10 @@ async function run(): Promise<void> {
 
 .workspace-export__filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2-5);
 }
 
 .workspace-export__count {
@@ -282,23 +300,28 @@ async function run(): Promise<void> {
 }
 
 .workspace-export__pages {
-  list-style: none;
-  margin: 0;
-  padding: var(--space-1);
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
-  max-height: min(34vh, 15rem);
+  height: min(34vh, 16rem);
+  margin: 0;
+  padding: var(--space-1);
   overflow-y: auto;
+  list-style: none;
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+}
+
+.workspace-export__pages > li:not(.workspace-export__empty) {
+  flex: none;
 }
 
 .workspace-export__pages .ui-checkbox {
   width: 100%;
   align-items: flex-start;
-  padding: var(--space-1) var(--space-1-5);
-  border-radius: var(--radius-sm);
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-xs);
 }
 
 .workspace-export__pages .ui-checkbox:hover {
@@ -307,6 +330,7 @@ async function run(): Promise<void> {
 
 .workspace-export__page-title {
   display: block;
+  font-weight: 500;
 }
 
 .workspace-export__page-meta {
@@ -315,21 +339,21 @@ async function run(): Promise<void> {
   color: var(--color-text-secondary);
 }
 
+.workspace-export__empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
 .workspace-export__hint {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-}
-
-.workspace-export__error {
-  max-height: 10rem;
-  margin: 0;
-  overflow: auto;
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--color-danger);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .workspace-export__actions {

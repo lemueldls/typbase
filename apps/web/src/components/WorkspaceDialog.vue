@@ -3,6 +3,9 @@ import type { MaterialSymbol } from "material-symbols";
 
 import { DEFAULT_SETTINGS, type WorkspaceInfo } from "@typbase/typing";
 
+import type { TabOption } from "~/components/ui/Tabs.vue";
+
+import WorkspaceImportForm from "~/components/WorkspaceImportForm.vue";
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
 
 const props = defineProps<{
@@ -12,10 +15,14 @@ const props = defineProps<{
 }>();
 
 const open = defineModel<boolean>("open", { default: false });
+const emit = defineEmits<{ (e: "imported", pageId?: string): void }>();
 
 const { createWorkspace, renameWorkspace, setWorkspaceIcon } = useWorkspace();
 const { t } = useI18n();
 
+type CreateMode = "create" | "import";
+
+const createMode = ref<CreateMode>("create");
 const name = ref("");
 const icon = ref<MaterialSymbol>(DEFAULT_WORKSPACE_ICON);
 const busy = ref(false);
@@ -23,12 +30,27 @@ const error = ref("");
 const nameInput = useTemplateRef<{ focus: () => void }>("nameInput");
 const coarsePointer = useCoarsePointer();
 
+const createOptions = computed<TabOption<CreateMode>[]>(() => [
+  { value: "create", label: t("switcher.create") },
+  { value: "import", label: t("importDialog.menu") },
+]);
+
+const title = computed(() => {
+  if (props.mode === "edit") return t("switcher.renameTitle");
+  if (createMode.value === "import") return t("importDialog.title");
+
+  return t("switcher.createTitle");
+});
+
+const importing = computed(() => props.mode === "create" && createMode.value === "import");
+
 const canSubmit = computed(() => name.value.trim().length > 0 && !busy.value);
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
   busy.value = false;
   error.value = "";
+  createMode.value = "create";
   if (props.mode === "edit" && props.workspace) {
     name.value = props.workspace.name;
     icon.value = (props.workspace.icon as MaterialSymbol | undefined) ?? DEFAULT_WORKSPACE_ICON;
@@ -42,6 +64,11 @@ function onOpenAutoFocus(event: Event) {
   event.preventDefault();
   if (coarsePointer.value) return;
   nameInput.value?.focus();
+}
+
+function onImported(pageId?: string): void {
+  open.value = false;
+  emit("imported", pageId);
 }
 
 async function submit() {
@@ -69,50 +96,102 @@ async function submit() {
 <template>
   <UiDialog
     v-model:open="open"
-    :title="mode === 'create' ? t('switcher.createTitle') : t('switcher.renameTitle')"
+    class="workspace-dialog"
+    :class="{ 'workspace-dialog--create': mode === 'create' }"
+    :title="title"
     :closable="false"
     @open-auto-focus="onOpenAutoFocus"
   >
-    <div class="ws-dialog__preview" aria-hidden="true">
-      <span class="ws-dialog__preview-icon">
-        <MsIcon :name="icon" :size="22" />
-      </span>
-      <span class="ws-dialog__preview-name">
-        {{ name.trim() || props.workspace?.name || DEFAULT_SETTINGS.name }}
-      </span>
+    <div v-if="mode === 'create'" class="workspace-dialog__tabs">
+      <UiTabs v-model="createMode" :options="createOptions" :label="t('switcher.createTitle')" />
     </div>
 
-    <form class="dialog__form" @submit.prevent="submit">
-      <Label class="dialog__field">
-        {{ $t("switcher.renameName") }}
-        <UiTextField
-          ref="nameInput"
-          v-model="name"
-          :aria-label="$t('switcher.renameName')"
-          :maxlength="80"
-        />
-      </Label>
+    <div
+      class="workspace-dialog__pane"
+      :class="{ 'workspace-dialog__pane--create': mode === 'create' }"
+    >
+      <WorkspaceImportForm v-if="importing" @done="onImported" @cancel="open = false" />
 
-      <div class="dialog__field">
-        <span class="dialog__field-label">{{ $t("switcher.iconLabel") }}</span>
-        <IconPicker v-model="icon" />
-      </div>
+      <form v-else class="dialog__form workspace-dialog__form" @submit.prevent="submit">
+        <!-- <div class="ws-dialog__preview" aria-hidden="true">
+          <span class="ws-dialog__preview-icon">
+            <MsIcon :name="icon" :size="22" />
+          </span>
+          <span class="ws-dialog__preview-name">
+            {{ name.trim() || props.workspace?.name || DEFAULT_SETTINGS.name }}
+          </span>
+        </div> -->
 
-      <div class="dialog__actions">
-        <UiButton variant="ghost" @click="open = false">
-          {{ $t("switcher.renameCancel") }}
-        </UiButton>
-        <UiButton variant="primary" type="submit" :disabled="!canSubmit">
-          {{ mode === "create" ? t("switcher.create") : t("switcher.renameSave") }}
-        </UiButton>
-      </div>
-    </form>
+        <Label class="dialog__field">
+          {{ $t("switcher.renameName") }}
+          <UiTextField
+            ref="nameInput"
+            v-model="name"
+            :aria-label="$t('switcher.renameName')"
+            :maxlength="80"
+          />
+        </Label>
 
-    <p v-if="error" class="dialog__error" role="alert">{{ error }}</p>
+        <div class="dialog__field">
+          <span class="dialog__field-label">{{ $t("switcher.iconLabel") }}</span>
+          <IconPicker v-model="icon" />
+        </div>
+
+        <div class="workspace-dialog__actions">
+          <UiButton variant="ghost" @click="open = false">
+            {{ $t("switcher.renameCancel") }}
+          </UiButton>
+          <UiButton variant="primary" type="submit" :disabled="!canSubmit">
+            {{ mode === "create" ? t("switcher.create") : t("switcher.renameSave") }}
+          </UiButton>
+        </div>
+      </form>
+
+      <p v-if="!importing && error" class="dialog__error" role="alert">{{ error }}</p>
+    </div>
   </UiDialog>
 </template>
 
 <style>
+.dialog.workspace-dialog--create {
+  width: min(38rem, calc(100vw - var(--space-8)));
+}
+
+.workspace-dialog__tabs {
+  margin-bottom: var(--space-4);
+}
+
+.workspace-dialog__pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-dialog__pane--create {
+  min-height: 27rem;
+}
+
+.workspace-dialog__pane > .workspace-dialog__form,
+.workspace-dialog__pane > .import-form {
+  flex: 1;
+  min-height: 0;
+}
+
+.workspace-dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.workspace-dialog__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
 .ws-dialog__preview {
   display: flex;
   align-items: center;

@@ -2151,11 +2151,8 @@ async function renameWorkspace(event: Event) {
             class="settings__tabpanel"
             data-settings-tab="export"
           >
-            <SettingsSection :title="$t('settings.tabExport')">
-              <div class="settings__panel-body">
-                <WorkspaceExportPanel v-if="store" :store="store" />
-              </div>
-            </SettingsSection>
+            <WorkspaceExportPanel v-if="store" :store="store" />
+            <LichenExportSection v-if="store" :store="store" />
           </section>
         </div>
       </div>
@@ -2434,11 +2431,6 @@ async function renameWorkspace(event: Event) {
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
-}
-
-/* Sync and Export bring their own layouts, so they only need the card inset. */
-.settings__panel-body {
-  padding: var(--space-3);
 }
 
 .settings__icon-row {

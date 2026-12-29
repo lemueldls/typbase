@@ -1,5 +1,4 @@
-import type { TypstRequest } from "@typbase/engine";
-import type { TypstState } from "@typbase/engine";
+import type { FileId, TypstRequest, TypstState } from "@typbase/engine";
 
 import type { FontPayload } from "~/lib/customFonts";
 import type {
@@ -60,6 +59,21 @@ let releaseAnswer: ((answer: AnswerResult) => void) | undefined;
  * only for these has made no progress and must not loop.
  */
 let insertedKeys = new Set<string>();
+/**
+ * Request files inserted for the current render. Query JSON and embedded
+ * sources go stale between renders and workspaces, so drop them when the
+ * render ends. Blobs are content-addressed and stay cached.
+ */
+const insertedRenderPaths = new Set<string>();
+
+function cleanupRender(typstState: TypstState | undefined, file: FileId | undefined): void {
+  if (!typstState) return;
+  for (const path of insertedRenderPaths) {
+    typstState.removeFile(typstState.createFileId(path));
+  }
+  insertedRenderPaths.clear();
+  if (file) typstState.removeFile(file);
+}
 
 self.addEventListener(
   "message",
@@ -77,6 +91,10 @@ self.addEventListener(
       const payload = message.payload;
       if (payload) installPayload(state, payload);
       if (payload) insertedKeys.add(payloadKey(payload));
+      if (payload && payload.type !== "package") {
+        const path = payload.path.replace(/^\/+/, "");
+        if (!path.startsWith("typbase/blob/")) insertedRenderPaths.add(payload.path);
+      }
 
       return;
     }
@@ -128,6 +146,7 @@ self.addEventListener(
       codeFont,
     } = message;
 
+    let file: FileId | undefined;
     try {
       const typstState = await ensureState();
       setTypstInputs(typstState, {
@@ -139,21 +158,22 @@ self.addEventListener(
       // renderHtml/renderPdf/renderSvg go through the raw/synth pipeline,
       // which needs a registered SourceContext: a plain file id panics in the
       // prelude.
-      const file = typstState.createSourceId(pagePath, spaceId);
-      typstState.insertSource(file, source);
+      file = typstState.createSourceId(pagePath, spaceId);
+      const sourceFile = file;
+      typstState.insertSource(sourceFile, source);
 
       // Install the export style so the engine's prelude, code-block theme, and
       // generated stdlib path match the caller prelude.
-      if (theme) typstState.setTheme(file, themeColorsFromPalette(theme));
-      if (font !== undefined) typstState.setFont(file, font);
-      if (mathFont !== undefined) typstState.setMathFont(file, mathFont);
-      if (codeFont !== undefined) typstState.setCodeFont(file, codeFont);
-      typstState.setDocumentStyle(file, documentStyle ?? true);
+      if (theme) typstState.setTheme(sourceFile, themeColorsFromPalette(theme));
+      if (font !== undefined) typstState.setFont(sourceFile, font);
+      if (mathFont !== undefined) typstState.setMathFont(sourceFile, mathFont);
+      if (codeFont !== undefined) typstState.setCodeFont(sourceFile, codeFont);
+      typstState.setDocumentStyle(sourceFile, documentStyle ?? true);
       const label = `${pagePath} (${wants})`;
 
       if (wants === "svg") {
         await runPasses(
-          () => typstState.renderSvg(file, source, prelude, merged ?? false, preserveLines),
+          () => typstState.renderSvg(sourceFile, source, prelude, merged ?? false, preserveLines),
           (rendered) =>
             post({
               id: currentId,
@@ -185,7 +205,7 @@ self.addEventListener(
         // is safe. RenderPdfResult mirrors the Rust struct.
         const pdfState = typstState as unknown as {
           renderPdf(
-            id: typeof file,
+            id: FileId,
             text: string,
             prelude: string,
             preserveLines: boolean | undefined,
@@ -197,7 +217,7 @@ self.addEventListener(
         };
 
         await runPasses(
-          () => pdfState.renderPdf(file, source, prelude, preserveLines),
+          () => pdfState.renderPdf(sourceFile, source, prelude, preserveLines),
           (rendered) =>
             post({
               id: currentId,
@@ -213,7 +233,7 @@ self.addEventListener(
       }
 
       await runPasses(
-        () => typstState.renderHtml(file, source, prelude, preserveLines, frameUnsupported),
+        () => typstState.renderHtml(sourceFile, source, prelude, preserveLines, frameUnsupported),
         (rendered) =>
           post({
             id: currentId,
@@ -231,6 +251,8 @@ self.addEventListener(
         ok: false,
         error: error instanceof Error ? error.message : String(error),
       });
+    } finally {
+      cleanupRender(state, file);
     }
   },
 );

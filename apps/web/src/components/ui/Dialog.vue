@@ -5,8 +5,8 @@ const props = withDefaults(
   defineProps<{
     title?: string;
     description?: string;
-    /** "top" stacks this dialog above another dialog that is already open. */
-    layer?: "default" | "top";
+    /** "nested" stacks inside another dialog; "top" sits above all dialogs. */
+    layer?: "default" | "nested" | "top";
     /** Show the corner close button. Footer Cancel/Close dialogs can opt out. */
     closable?: boolean;
     /** Fill the viewport on phones instead of floating as a card. */
@@ -54,11 +54,18 @@ const contentAttrs = computed(() => ({
     </DialogTrigger>
 
     <DialogPortal>
-      <DialogOverlay class="dialog-overlay" :class="{ 'dialog-overlay--top': layer === 'top' }" />
+      <DialogOverlay
+        class="dialog-overlay"
+        :class="{
+          'dialog-overlay--nested': layer === 'nested',
+          'dialog-overlay--top': layer === 'top',
+        }"
+      />
       <DialogContent
         v-bind="contentAttrs"
         class="dialog"
         :class="{
+          'dialog--nested': layer === 'nested',
           'dialog--top': layer === 'top',
           'dialog--closable': closable,
           'dialog--mobile-fullscreen': mobileFullscreen,
@@ -195,9 +202,14 @@ const contentAttrs = computed(() => ({
   outline-offset: 2px;
 }
 
-/* Dialogs opened from another dialog (Settings → updates) need a higher layer:
-   portaled content mounts in open order, so a dialog that opened first would
-   otherwise sit above it. Below selects (90), toasts (95), and tooltips (100). */
+.dialog-overlay--nested {
+  z-index: calc(var(--z-dialog-top) - 7);
+}
+
+.dialog--nested {
+  z-index: calc(var(--z-dialog-top) - 3);
+}
+
 .dialog-overlay--top {
   z-index: var(--z-dialog-top);
 }

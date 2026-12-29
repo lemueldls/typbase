@@ -16,9 +16,11 @@ import { wasmBinaryUrl } from "~/lib/wasmUrl";
 
 /** Request scope that must survive the worker message boundary. */
 export interface RenderScope {
-  /** Site builds: page ids that exist in the public projection. */
+  /** Page ids that exist in the public projection. */
   pageIds?: string[];
-  /** Site builds: restrict plugin data to `site.publish` plugins and treat missing pages as errors. */
+  /** Extra public metadata pages that links may target without exposing content. */
+  metadataPageIds?: string[];
+  /** Public builds: restrict plugin data to `site.publish` plugins and treat missing pages as errors. */
   site?: boolean;
   /** Page being compiled, for self-embed detection. */
   currentPage?: string | null;
@@ -272,6 +274,7 @@ async function answerRequests(id: number, requests: TypstRequest[]): Promise<voi
       ? {
           site: rawScope.site,
           pageIds: rawScope.pageIds ? new Set(rawScope.pageIds) : undefined,
+          metadataPageIds: rawScope.metadataPageIds ? new Set(rawScope.metadataPageIds) : undefined,
         }
       : undefined;
     const payloads = await resolveRequestPayloads(

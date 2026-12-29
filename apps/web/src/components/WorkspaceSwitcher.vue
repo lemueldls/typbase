@@ -71,9 +71,9 @@ const deletingSpace = ref<string | null>(null);
 const canDeleteSpace = computed(() => hasSpaceManageScope(atprotoStatus.value.scopes, "delete"));
 
 const newOpen = defineModel<boolean>("open", { default: false });
+const workspaceCreate = useWorkspaceCreateDialog();
 
 const dialogOpen = ref(false);
-const dialogMode = ref<"create" | "edit">("create");
 const editing = ref<WorkspaceInfo | null>(null);
 
 type RemovalKind = "leave" | "remove" | "delete";
@@ -221,14 +221,11 @@ async function deleteRemoteSpace(space: WorkspaceSpaceSummary): Promise<void> {
 
 function openCreate() {
   if (props.mode === "menu") newOpen.value = false;
-  dialogMode.value = "create";
-  editing.value = null;
-  dialogOpen.value = true;
+  workspaceCreate.show();
 }
 
 function openRename(info: WorkspaceInfo) {
   if (props.mode === "menu") newOpen.value = false;
-  dialogMode.value = "edit";
   editing.value = info;
   dialogOpen.value = true;
 }
@@ -275,55 +272,67 @@ function statusFor(info: WorkspaceInfo): string {
   <div v-if="mode === 'screen'" class="ws-screen">
     <header class="ws-screen__header" data-tauri-drag-region="deep">
       <h1 class="ws-screen__title">{{ $t("switcher.title") }}</h1>
-      <!-- <p class="ws-screen__subtitle">{{ $t("switcher.hint") }}</p> -->
+      <p class="ws-screen__subtitle">{{ $t("switcher.hint") }}</p>
     </header>
 
-    <ul v-if="workspaces.length" class="ws-screen__list" data-drag-list="workspaces">
-      <template v-for="(info, index) in workspaces" :key="info.id">
+    <section v-if="workspaces.length" class="ws-screen__group">
+      <div class="ws-screen__group-head">
+        <h2 class="ws-screen__section">{{ $t("switcher.heading") }}</h2>
+        <span class="ws-screen__count">{{ workspaces.length }}</span>
+      </div>
+
+      <ul class="ws-screen__list" data-drag-list="workspaces">
+        <template v-for="(info, index) in workspaces" :key="info.id">
+          <li
+            v-if="workspaceGapIndex === index"
+            class="ws-gap"
+            data-drag-gap
+            :style="workspaceGapStyle"
+            aria-hidden="true"
+          />
+          <li>
+            <WorkspaceRow
+              :info="info"
+              :active="active(info.id)"
+              :switching="switching === info.id"
+              :disabled="busy"
+              :status="statusFor(info)"
+              :first="index === 0"
+              :last="index === workspaces.length - 1"
+              :dragging="draggingWorkspace === info.id"
+              :remove-label="removeLabelFor(info)"
+              :remove-icon="removeIconFor(info)"
+              @select="onSwitch(info.id)"
+              @rename="openRename(info)"
+              @remove="askDelete(info)"
+              @move="(delta) => moveWorkspace(index, delta)"
+              @drag-start="(event) => startWorkspaceDrag(event, info.id)"
+            />
+          </li>
+        </template>
         <li
-          v-if="workspaceGapIndex === index"
+          v-if="workspaceGapIndex === workspaces.length"
           class="ws-gap"
           data-drag-gap
           :style="workspaceGapStyle"
           aria-hidden="true"
         />
-        <li>
-          <WorkspaceRow
-            :info="info"
-            :active="active(info.id)"
-            :switching="switching === info.id"
-            :disabled="busy"
-            :status="statusFor(info)"
-            :first="index === 0"
-            :last="index === workspaces.length - 1"
-            :dragging="draggingWorkspace === info.id"
-            :remove-label="removeLabelFor(info)"
-            :remove-icon="removeIconFor(info)"
-            @select="onSwitch(info.id)"
-            @rename="openRename(info)"
-            @remove="askDelete(info)"
-            @move="(delta) => moveWorkspace(index, delta)"
-            @drag-start="(event) => startWorkspaceDrag(event, info.id)"
-          />
-        </li>
-      </template>
-      <li
-        v-if="workspaceGapIndex === workspaces.length"
-        class="ws-gap"
-        data-drag-gap
-        :style="workspaceGapStyle"
-        aria-hidden="true"
-      />
-    </ul>
+      </ul>
+    </section>
+
     <p v-if="!workspaces.length && !remoteSpaces.length && !spacesLoading" class="ws-screen__hint">
       {{ $t("switcher.noWorkspaces") }}
     </p>
 
     <section
       v-if="remoteSpaces.length || (spacesLoading && atprotoStatus.signedIn)"
-      class="ws-screen__account"
+      class="ws-screen__group"
     >
-      <h2 class="ws-screen__section">{{ $t("switcher.accountSpaces") }}</h2>
+      <div class="ws-screen__group-head">
+        <h2 class="ws-screen__section">{{ $t("switcher.accountSpaces") }}</h2>
+        <span v-if="remoteSpaces.length" class="ws-screen__count">{{ remoteSpaces.length }}</span>
+      </div>
+
       <ul v-if="remoteSpaces.length" class="ws-screen__list">
         <li v-for="space in remoteSpaces" :key="space.uri">
           <div class="ws-row ws-row--remote">
@@ -519,7 +528,7 @@ function statusFor(info: WorkspaceInfo): string {
     </UiPopover>
   </template>
 
-  <WorkspaceDialog v-model:open="dialogOpen" :mode="dialogMode" :workspace="editing" />
+  <WorkspaceDialog v-model:open="dialogOpen" mode="edit" :workspace="editing" />
 
   <UiConfirmDialog
     :open="confirmOpen"
@@ -534,19 +543,24 @@ function statusFor(info: WorkspaceInfo): string {
 
 <style>
 .ws-screen {
-  display: grid;
-  place-content: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-4);
-  width: min(480px, calc(100vw - var(--space-8) - var(--safe-left) - var(--safe-right)));
+  width: min(30rem, calc(100vw - var(--space-8) - var(--safe-left) - var(--safe-right)));
+  min-width: 0;
   margin: 0 auto;
 }
 
 .ws-screen__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   text-align: center;
 }
 
 .ws-screen__title {
-  margin: 0 0 var(--space-1-5);
+  margin: 0;
   font-size: var(--text-2xl);
 }
 
@@ -556,20 +570,58 @@ function statusFor(info: WorkspaceInfo): string {
   color: var(--color-text-secondary);
 }
 
-.ws-screen__list {
-  list-style: none;
+.ws-screen__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ws-screen__group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
+}
+
+.ws-screen__section {
   margin: 0;
-  padding: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ws-screen__count {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-screen__list {
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
+  width: 100%;
+  max-height: min(42vh, 22rem);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-gutter: stable;
 }
 
 .ws-screen__list > li {
+  flex: none;
+  width: 100%;
+  overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
+  border-radius: var(--radius-md);
 }
 
 .ws-screen__list > .ws-gap,
@@ -581,39 +633,41 @@ function statusFor(info: WorkspaceInfo): string {
 }
 
 .ws-screen__list > li .ws-row {
+  width: 100%;
   border-radius: 0;
 }
 
+.ws-screen__list .ws-row__open {
+  padding: var(--space-2-5) var(--space-3);
+}
+
 .ws-screen__hint {
-  color: var(--color-text-secondary);
-  text-align: center;
-}
-
-.ws-screen__account {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.ws-screen__section {
   margin: 0;
-  padding: 0 var(--space-1);
+  padding: var(--space-4) var(--space-3);
   color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.ws-row.ws-row--remote .ws-row__text {
-  flex: 1;
+  font-size: var(--text-sm);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .ws-screen__add {
+  width: 100%;
   justify-content: center;
 }
 
-.ws-screen__error,
+.ws-screen__error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  text-align: center;
+  background: var(--color-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 30%, var(--color-border));
+  border-radius: var(--radius-sm);
+}
+
 .ws-menu__error {
   margin: 0;
   color: var(--color-danger);

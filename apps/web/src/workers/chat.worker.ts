@@ -65,6 +65,16 @@ function applyStyle(typstState: TypstState, next: ChatWorkerStyle, spaceId: stri
 let currentId = 0;
 let releaseAnswer: ((inserted: number) => void) | undefined;
 let insertedKeys = new Set<string>();
+/** Query JSON and embedded sources change with workspace data; drop them per compile. */
+const insertedRequestPaths = new Set<string>();
+
+function cleanupRequestFiles(typstState: TypstState | undefined): void {
+  if (!typstState) return;
+  for (const path of insertedRequestPaths) {
+    typstState.removeFile(typstState.createFileId(path));
+  }
+  insertedRequestPaths.clear();
+}
 
 self.addEventListener(
   "message",
@@ -83,6 +93,10 @@ self.addEventListener(
       const payload = message.payload;
       if (payload) installPayload(state, payload);
       if (payload) insertedKeys.add(payloadKey(payload));
+      if (payload && payload.type !== "package") {
+        const path = payload.path.replace(/^\/+/, "");
+        if (!path.startsWith("typbase/blob/")) insertedRequestPaths.add(payload.path);
+      }
 
       return;
     }
@@ -151,6 +165,8 @@ self.addEventListener(
         ok: false,
         error: error instanceof Error ? error.message : String(error),
       });
+    } finally {
+      cleanupRequestFiles(state);
     }
   },
 );

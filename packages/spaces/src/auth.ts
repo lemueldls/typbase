@@ -10,6 +10,8 @@ import {
 } from "@typbase/typing";
 import { createBrowserOAuth } from "airspace/oauth/browser";
 
+import { resolveDid } from "./identity";
+
 export interface SessionIdentity {
   did: string;
   handle: string | null;
@@ -35,22 +37,18 @@ async function resolvePds(
   identifier: string,
   options: PdsLookupOptions = {},
 ): Promise<string | null> {
-  const fetcher = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const fetcher = (options.fetch ?? globalThis.fetch).bind(globalThis);
   let did = identifier.trim();
   if (!did) return null;
 
   if (!did.startsWith("did:")) {
-    const handleResolver = (options.handleResolver ?? DEFAULT_HANDLE_RESOLVER).replace(/\/+$/, "");
-    const query = new URLSearchParams({ handle: did });
-    const response = await fetcher(
-      `${handleResolver}/xrpc/com.atproto.identity.resolveHandle?${query.toString()}`,
-      { signal: AbortSignal.timeout(5_000) },
-    );
-    if (!response.ok) return null;
-
-    const body = (await response.json()) as { did?: unknown };
-    if (typeof body.did !== "string") return null;
-    did = body.did;
+    const resolved = await resolveDid(did, {
+      handleResolver: options.handleResolver ?? DEFAULT_HANDLE_RESOLVER,
+      fetch: fetcher,
+      timeoutMs: 5_000,
+    });
+    if (!resolved) return null;
+    did = resolved;
   }
 
   if (!isAtprotoDid(did)) return null;

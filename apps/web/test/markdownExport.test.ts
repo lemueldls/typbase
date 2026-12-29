@@ -5,6 +5,7 @@ import {
   allocateMarkdownStems,
   htmlToMarkdown,
   markdownStem,
+  resolveAssetPlaceholders,
   type MarkdownPageRef,
 } from "../src/lib/markdown/export";
 
@@ -266,6 +267,60 @@ describe("markdown export", () => {
     expect(result.markdown).toContain('aliases: ["Old Name","Another"]');
     expect(result.markdown).toContain('lang: "en-GB"');
     expect(result.markdown).toContain('cover: "https://example.com/cover.png"');
+  });
+
+  it("uses link targets and asset placeholders for direct Lichen export", async () => {
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const hash = (await hashBytes(bytes)).slice(0, 16);
+    const result = await htmlToMarkdown(
+      html(
+        `<p><a href="typbase://page/page-b">Other Page</a></p><p><img src="/typbase/blob/${hash}.png" alt="Pixel"></p>`,
+      ),
+      {
+        dialect: "lichen",
+        page,
+        pages: [
+          { ...pages[0]!, linkTarget: "overview" },
+          { ...pages[1]!, linkTarget: "other-slug" },
+        ],
+        store: {
+          async getBlob() {
+            return bytes;
+          },
+        },
+        frontmatter: false,
+        assetMode: "placeholder",
+      },
+    );
+
+    expect(result.markdown).not.toContain("---");
+    expect(result.markdown).toContain("[[other-slug]]");
+    expect(result.markdown).toContain(`typbase-asset://attachments/${hash}.png`);
+    expect(result.assets.has(`attachments/${hash}.png`)).toBe(true);
+
+    const resolved = resolveAssetPlaceholders(
+      result.markdown,
+      new Map([[`attachments/${hash}.png`, `/blob/did:plc:me/bafypng`]]),
+    );
+    expect(resolved.markdown).toContain(`![Pixel](/blob/did:plc:me/bafypng)`);
+    expect(resolved.missing).toEqual([]);
+  });
+
+  it("unlinks Lichen targets that are not in the export", async () => {
+    const result = await htmlToMarkdown(
+      html(`<p><a href="typbase://page/page-b">Other Page</a></p>`),
+      {
+        dialect: "lichen",
+        page,
+        pages: [pages[0]!, { ...pages[1]!, linkTarget: undefined }],
+        store,
+        frontmatter: false,
+      },
+    );
+
+    expect(result.markdown).toContain("Other Page");
+    expect(result.markdown).not.toContain("[[");
+    expect(result.warnings.some((warning) => warning.includes("not in this export"))).toBe(true);
   });
 
   it("allocates stable unique stems", () => {

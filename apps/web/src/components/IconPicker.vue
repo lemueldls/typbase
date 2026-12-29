@@ -8,8 +8,10 @@ const props = withDefaults(
     modelValue: string;
     /** How many results render before "refine your search" is shown. */
     limit?: number;
+    /** Compact uses a shorter grid for inline use in another form. */
+    size?: "default" | "compact";
   }>(),
-  { limit: 350 },
+  { limit: 350, size: "default" },
 );
 
 const emit = defineEmits<{
@@ -33,7 +35,7 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
 </script>
 
 <template>
-  <div class="icon-picker">
+  <div class="icon-picker" :class="{ 'icon-picker--compact': size === 'compact' }">
     <UiTextField
       v-model="query"
       type="search"
@@ -101,6 +103,11 @@ const selected = computed(() => props.modelValue as MaterialSymbol);
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+}
+
+.icon-picker--compact .icon-picker__grid,
+.icon-picker--compact .icon-picker__empty {
+  height: 8rem;
 }
 
 .icon-picker__cell {

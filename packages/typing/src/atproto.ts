@@ -1,18 +1,19 @@
 export const OAUTH_SCOPES: readonly string[] = [
   "atproto",
   "blob:*/*",
-  "space:at.typbase.workspace?authority=*&action=read",
-  "space:at.typbase.workspace?authority=*&collection=*",
-  "space:at.typbase.workspace?authority=*&manage=create&manage=update",
-  "space:at.typbase.workspace?authority=*&manage=delete",
+
   "repo:at.typbase.post",
   "repo:at.typbase.plugin",
   "repo:at.typbase.pluginRelease",
   "repo:at.typbase.theme",
   "repo:at.typbase.themeRelease",
   "repo:at.typbase.install",
-  // Site publishing writes the public wisp.place manifest and Standard.site
-  // discovery records. Domain management goes through wisp.place's service XRPC.
+
+  "space:at.typbase.workspace?authority=*&action=read",
+  "space:at.typbase.workspace?authority=*&collection=*",
+  "space:at.typbase.workspace?authority=*&manage=create&manage=update",
+  "space:at.typbase.workspace?authority=*&manage=delete",
+
   "repo:place.wisp.fs",
   "repo:place.wisp.settings",
   "repo:place.wisp.subfs",
@@ -24,6 +25,10 @@ export const OAUTH_SCOPES: readonly string[] = [
   "rpc:place.wisp.v2.domain.delete?aud=*",
   "rpc:place.wisp.v2.domain.getList?aud=*",
   "rpc:place.wisp.v2.site.delete?aud=*",
+
+  "repo:wiki.lichen.wiki",
+  "repo:wiki.lichen.note",
+  "repo:wiki.lichen.noteRevision",
 ];
 
 /** `client_name` in both OAuth client metadata documents. */

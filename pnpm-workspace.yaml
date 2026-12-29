@@ -34,3 +34,5 @@ overrides:
 permissions:
   tsdown:
     skills: false
+  vue-router:
+    skills: false

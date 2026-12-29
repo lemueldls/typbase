@@ -6,6 +6,9 @@ import type {
   ChatThread,
   PageKind,
   PageMeta,
+  LichenAccountBinding,
+  LichenPageBinding,
+  LichenWikiTarget,
   PluginInstall,
   PluginInstance,
   PluginPatchOp,
@@ -1496,6 +1499,94 @@ export class WorkspaceStore {
     meta.cover = nextCover;
     meta.updatedAt = Date.now();
     this.writePageMeta(meta);
+  }
+
+  /** Lichen export bindings for one signed-in account. */
+  getLichenBinding(accountDid: string): LichenAccountBinding | undefined {
+    const integrations = this.doc.getMap("integrations");
+    const lichen = integrations.get("lichen") as LoroMap | undefined;
+    if (!lichen) return undefined;
+    const account = lichen.get(accountDid) as LoroMap | undefined;
+    if (!account) return undefined;
+
+    const pagesMap = account.get("pages") as LoroMap | undefined;
+    const pages: Record<string, LichenPageBinding> = {};
+    if (pagesMap) {
+      for (const key of pagesMap.keys() as string[]) {
+        const map = pagesMap.get(key) as LoroMap | undefined;
+        if (map) pages[key] = map.toJSON() as LichenPageBinding;
+      }
+    }
+    const wikiMap = account.get("wiki") as LoroMap | undefined;
+
+    return {
+      ...(wikiMap ? { wiki: wikiMap.toJSON() as LichenWikiTarget } : {}),
+      pages,
+    };
+  }
+
+  /** Sets or clears the Lichen wiki target for an account. */
+  setLichenTarget(accountDid: string, wiki: LichenWikiTarget | null): void {
+    this.assertWritable();
+    const account = this.lichenAccountMap(accountDid, wiki !== null);
+    if (!account) return;
+    if (!wiki) {
+      account.delete("wiki");
+    } else {
+      const map = account.ensureMergeableMap("wiki");
+      map.set("uri", wiki.uri);
+      map.set("did", wiki.did);
+      map.set("slug", wiki.slug);
+      map.set("name", wiki.name);
+    }
+    this.doc.commit();
+  }
+
+  setLichenPageBinding(accountDid: string, pageId: string, binding: LichenPageBinding): void {
+    this.assertWritable();
+    const account = this.lichenAccountMap(accountDid, true);
+    if (!account) return;
+    const pages = account.ensureMergeableMap("pages");
+    const map = pages.ensureMergeableMap(pageId);
+    map.set("noteUri", binding.noteUri);
+    map.set("slug", binding.slug);
+    map.set("updatedAt", binding.updatedAt);
+    for (const key of [
+      "noteCreatedAt",
+      "headRevisionUri",
+      "pendingRevisionUri",
+      "pendingContentHash",
+      "pendingTitle",
+      "contentHash",
+      "title",
+    ] as const) {
+      const value = binding[key];
+      if (value === undefined) map.delete(key);
+      else map.set(key, value);
+    }
+    this.doc.commit();
+  }
+
+  deleteLichenPageBinding(accountDid: string, pageId: string): void {
+    this.assertWritable();
+    const account = this.lichenAccountMap(accountDid, false);
+    if (!account) return;
+    const pages = account.get("pages") as LoroMap | undefined;
+    if (!pages) return;
+    pages.delete(pageId);
+    this.doc.commit();
+  }
+
+  private lichenAccountMap(accountDid: string, create: boolean): LoroMap | undefined {
+    const integrations = this.doc.getMap("integrations");
+    if (!create) {
+      const lichen = integrations.get("lichen") as LoroMap | undefined;
+
+      return lichen?.get(accountDid) as LoroMap | undefined;
+    }
+    const lichen = integrations.ensureMergeableMap("lichen");
+
+    return lichen.ensureMergeableMap(accountDid);
   }
 
   /** Sets the publish state after a successful publish/unpublish. */

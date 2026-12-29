@@ -2,7 +2,14 @@ import type { MaterialSymbol } from "material-symbols";
 
 import { OAUTH_SCOPES } from "@typbase/typing";
 
-export type AccountScopeGroupId = "identity" | "sync" | "pages" | "site" | "extensions" | "install";
+export type AccountScopeGroupId =
+  | "identity"
+  | "sync"
+  | "pages"
+  | "extensions"
+  | "site"
+  | "lichen"
+  | "install";
 
 /** One plain-language permission group. The raw scopes stay under its details. */
 export interface AccountScopeGroup {
@@ -56,6 +63,20 @@ export const ACCOUNT_SCOPE_GROUPS: readonly AccountScopeGroup[] = [
     defaultSelected: true,
   },
   {
+    id: "extensions",
+    icon: "extension",
+    titleKey: "account.scopeExtensions",
+    bodyKey: "account.scopeExtensionsBody",
+    scopes: [
+      BLOB_SCOPE,
+      "repo:at.typbase.plugin",
+      "repo:at.typbase.pluginRelease",
+      "repo:at.typbase.theme",
+      "repo:at.typbase.themeRelease",
+    ],
+    defaultSelected: true,
+  },
+  {
     id: "site",
     icon: "public",
     titleKey: "account.scopeSite",
@@ -74,21 +95,16 @@ export const ACCOUNT_SCOPE_GROUPS: readonly AccountScopeGroup[] = [
       "rpc:place.wisp.v2.domain.getList?aud=*",
       "rpc:place.wisp.v2.site.delete?aud=*",
     ],
-    defaultSelected: true,
+    defaultSelected: false,
   },
   {
-    id: "extensions",
-    icon: "extension",
-    titleKey: "account.scopeExtensions",
-    bodyKey: "account.scopeExtensionsBody",
-    scopes: [
-      BLOB_SCOPE,
-      "repo:at.typbase.plugin",
-      "repo:at.typbase.pluginRelease",
-      "repo:at.typbase.theme",
-      "repo:at.typbase.themeRelease",
-    ],
-    defaultSelected: true,
+    id: "lichen",
+    icon: "menu_book",
+    titleKey: "account.scopeLichen",
+    bodyKey: "account.scopeLichenBody",
+    scopes: ["repo:wiki.lichen.wiki", "repo:wiki.lichen.note", "repo:wiki.lichen.noteRevision"],
+    requires: "sync",
+    defaultSelected: false,
   },
   {
     id: "install",

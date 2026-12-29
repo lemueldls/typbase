@@ -24,9 +24,9 @@ withDefaults(
   >
     <UiCheckbox v-model="model" class="ui-checkbox-card__check" :disabled="disabled">
       <span class="ui-checkbox-card__content">
-        <span v-if="icon || $slots.icon" class="ui-checkbox-card__icon">
+        <!-- <span v-if="icon || $slots.icon" class="ui-checkbox-card__icon">
           <slot name="icon"><MsIcon v-if="icon" :name="icon" :size="20" /></slot>
-        </span>
+        </span> -->
         <span class="ui-checkbox-card__copy">
           <span class="ui-checkbox-card__title"><slot name="label">{{ label }}</slot></span>
           <span v-if="hint || $slots.hint" class="ui-checkbox-card__hint">

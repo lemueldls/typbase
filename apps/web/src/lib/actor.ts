@@ -1,3 +1,5 @@
+import { PUBLIC_APPVIEW_URL, resolveDid } from "@typbase/spaces";
+
 /** Public identity and profile fields, from the AppView or the account's PDS. */
 export interface PublicProfile {
   did: string;
@@ -16,8 +18,6 @@ interface AppViewProfile {
   avatar?: string;
   banner?: string;
 }
-
-const PUBLIC_APPVIEW = "https://public.api.bsky.app";
 
 /** A typeahead result. The AppView only indexes accounts it knows about. */
 export interface ActorSuggestion {
@@ -45,7 +45,7 @@ export async function searchPublicActors(query: string): Promise<ActorSuggestion
 
   try {
     const response = await fetch(
-      `${PUBLIC_APPVIEW}/xrpc/app.bsky.actor.searchActorsTypeahead?q=${encodeURIComponent(value)}&limit=5`,
+      `${PUBLIC_APPVIEW_URL}/xrpc/app.bsky.actor.searchActorsTypeahead?q=${encodeURIComponent(value)}&limit=5`,
     );
     if (!response.ok) return [];
     const body = (await response.json()) as { actors?: AppViewSuggestion[] };
@@ -68,13 +68,7 @@ export async function searchPublicActors(query: string): Promise<ActorSuggestion
 
 /** Resolve a handle or DID to a DID. Returns null when the handle does not resolve. */
 export async function resolveActorDid(identity: string): Promise<string | null> {
-  const value = identity.trim();
-  if (!value) return null;
-  if (value.startsWith("did:")) return value;
-
-  const profile = await fetchPublicProfile(value);
-
-  return profile?.did ?? null;
+  return resolveDid(identity);
 }
 
 /**
@@ -85,7 +79,7 @@ export async function resolveActorDid(identity: string): Promise<string | null> 
 export async function fetchPublicProfile(identity: string): Promise<PublicProfile | null> {
   try {
     const response = await fetch(
-      `${PUBLIC_APPVIEW}/xrpc/app.bsky.actor.getProfile?actor=${encodeURIComponent(identity)}`,
+      `${PUBLIC_APPVIEW_URL}/xrpc/app.bsky.actor.getProfile?actor=${encodeURIComponent(identity)}`,
     );
     if (!response.ok) return null;
     const body = (await response.json()) as AppViewProfile;

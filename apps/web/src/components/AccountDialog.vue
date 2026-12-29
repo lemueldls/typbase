@@ -1380,7 +1380,7 @@ function ago(timestamp: number): string {
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  padding: var(--space-2-5) 0;
+  padding: var(--space-2-5) 0 var(--space-1) 0;
 }
 
 .account-dialog__scope-heading {
@@ -1451,9 +1451,12 @@ function ago(timestamp: number): string {
 }
 
 .account-dialog__scope-scopes li {
-  padding: 1px var(--space-2);
+  display: flex;
+  align-items: center;
+  padding: var(--space-0-5) var(--space-1-5);
   background: var(--color-surface-3);
   border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
 }
 
 .account-dialog__scope-scopes code {

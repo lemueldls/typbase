@@ -18,9 +18,13 @@ export interface MarkdownPageRef {
   path: string;
   /** File stem without `.md`. */
   stem: string;
+  /** Wikilink target, when it differs from the file stem. */
+  linkTarget?: string;
   /** True when this export writes the page. */
   exported: boolean;
 }
+
+export type MarkdownAssetMode = "attachments" | "placeholder";
 
 export interface MarkdownExportOptions {
   dialect: MarkdownDialect;
@@ -34,6 +38,8 @@ export interface MarkdownExportOptions {
   frontmatter?: boolean;
   /** Keep sanitized HTML/SVG for blocks markdown cannot represent. */
   embedHtml?: boolean;
+  /** Attachment paths are written by default; placeholder keeps them for a sink. */
+  assetMode?: MarkdownAssetMode;
 }
 
 export interface MarkdownExportResult {
@@ -41,6 +47,29 @@ export interface MarkdownExportResult {
   /** Attachment path -> bytes. Paths are bundle-relative. */
   assets: Map<string, Uint8Array>;
   warnings: string[];
+}
+
+const ASSET_PLACEHOLDER = "typbase-asset://";
+const ASSET_PLACEHOLDER_RE = /typbase-asset:\/\/([A-Za-z0-9._/-]+)/g;
+
+/** Swaps placeholder asset URLs for final URLs after upload. */
+export function resolveAssetPlaceholders(
+  markdown: string,
+  urls: ReadonlyMap<string, string>,
+): { markdown: string; missing: string[] } {
+  const missing = new Set<string>();
+  const output = markdown.replace(ASSET_PLACEHOLDER_RE, (match, path: string) => {
+    const url = urls.get(path);
+    if (!url) {
+      missing.add(path);
+
+      return match;
+    }
+
+    return url;
+  });
+
+  return { markdown: output, missing: [...missing] };
 }
 
 const SVG_BLOCK = /<svg\b[\s\S]*?<\/svg>/gi;
@@ -123,7 +152,12 @@ export async function htmlToMarkdown(
   body = shiftHeadings(body);
   if (options.dialect !== "gfm") body = stripTitleHeading(body, options.page.title);
 
-  const prepared = await rewriteAssets(body, options.store, warnings);
+  const prepared = await rewriteAssets(
+    body,
+    options.store,
+    warnings,
+    options.assetMode ?? "attachments",
+  );
   const headingTitles = headingTitlesByAnchor(body);
   const service = await createConverter(
     body,
@@ -257,10 +291,18 @@ async function createConverter(
 
       const heading = parsed.anchor ? (headingTitles.get(parsed.anchor) ?? parsed.anchor) : "";
       const fragment = heading ? `#${heading}` : "";
+      if (dialect === "lichen" && !target.linkTarget) {
+        warnings.add(
+          `A link to “${target.title}” was removed because that page is not in this export.`,
+        );
+
+        return content || text;
+      }
+      const linkTarget = target.linkTarget ?? target.stem;
       const alias =
         normalizeText(text) === normalizeText(target.title) ? "" : `|${wikilinkAlias(text)}`;
 
-      return `[[${target.stem}${fragment}${alias}]]`;
+      return `[[${linkTarget}${fragment}${alias}]]`;
     },
   });
 
@@ -521,6 +563,7 @@ async function rewriteAssets(
   html: string,
   store: Pick<WorkspaceStore, "getBlob">,
   warnings: Set<string>,
+  assetMode: MarkdownAssetMode,
 ): Promise<PreparedAssets> {
   const sources = new Set<string>();
   for (const tag of html.matchAll(IMG_TAG)) sources.add(attribute(tag[0], "src") ?? "");
@@ -533,7 +576,7 @@ async function rewriteAssets(
   const paths = new Map<string, string>();
   for (const source of sources) {
     if (!source) continue;
-    const path = await assetPath(source, store, assets, warnings);
+    const path = await assetPath(source, store, assets, warnings, assetMode);
     if (path) paths.set(source, path);
   }
 
@@ -548,6 +591,7 @@ async function assetPath(
   store: Pick<WorkspaceStore, "getBlob">,
   assets: Map<string, Uint8Array>,
   warnings: Set<string>,
+  assetMode: MarkdownAssetMode,
 ): Promise<string | null> {
   if (/^https?:\/\//i.test(source)) return null;
 
@@ -586,7 +630,7 @@ async function assetPath(
   const name = `attachments/${hash.slice(0, 16)}.${mimeExtension(mime)}`;
   if (!assets.has(name)) assets.set(name, bytes);
 
-  return name;
+  return assetMode === "placeholder" ? `${ASSET_PLACEHOLDER}${name}` : name;
 }
 
 function attribute(tag: string, name: string): string | null {

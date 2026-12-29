@@ -249,6 +249,37 @@ describe("buildQueryJson filters", () => {
     expect(content.stem).toBe("2026-11-23");
   });
 
+  it("keeps metadata-only pages linkable without exposing their content", async () => {
+    const sectionStore = {
+      ...queryStore,
+      getSections: (id: string) => [{ title: id }],
+    } as unknown as WorkspaceStore;
+    const scope = {
+      pageIds: new Set(["home"]),
+      metadataPageIds: new Set(["other"]),
+    };
+
+    const listed = JSON.parse(
+      (await buildQueryJson("typbase/query/pages.json", sectionStore, scope))!,
+    );
+    expect(listed.map((entry: PageMeta) => entry.id)).toEqual(["home", "other"]);
+
+    const linked = JSON.parse(
+      (await buildQueryJson("typbase/query/pages/by-id/other.json", sectionStore, scope))!,
+    );
+    expect(linked.title).toBe("Other");
+
+    expect(await buildQueryJson("typbase/query/content/other.json", sectionStore, scope)).toBe(
+      "null",
+    );
+    expect(await buildQueryJson("typbase/query/sections/other.json", sectionStore, scope)).toBe(
+      "[]",
+    );
+    expect(
+      JSON.parse((await buildQueryJson("typbase/query/sections/home.json", sectionStore, scope))!),
+    ).toEqual([{ title: "home" }]);
+  });
+
   it("limits tag and language results to the site page allowlist", async () => {
     const content = await buildQueryJson(
       "typbase/query/pages/by-tag/reading%20notes%2Fwork.json",
