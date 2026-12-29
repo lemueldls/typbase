@@ -24,6 +24,8 @@ import type { PageMeta } from "@typbase/typing";
 export interface LinkRecord extends LinkSpan {
   /** Page the call sits in. */
   sourceId: string;
+  /** Dynamic page-link identity for retaining stale targets after edits. */
+  callSignature?: string;
   /** Resolved target page id. Null when nothing matches (dangling). */
   targetId: string | null;
   /** Context line around the call, for backlink lists. */
@@ -53,12 +55,33 @@ export interface BacklinkGroup {
 /** Resolves one page source into link spans, the engine pass in the app. */
 export type LinkExtractor = (text: string) => LinkSpan[] | Promise<LinkSpan[]>;
 
+export interface ResolvedDynamicLink {
+  target: string;
+  from: number;
+  to: number;
+}
+
+export interface DynamicPageLinkCallSite {
+  from: number;
+  to: number;
+  signature: string;
+}
+
+export interface DynamicLinkResolution {
+  links: ResolvedDynamicLink[];
+  unassignedTargets: string[];
+  callSites: DynamicPageLinkCallSite[];
+}
+
 /**
- * Compiles one page and returns the page ids its rendered links point at.
+ * Compiles one page and returns rendered targets with their source calls.
  * Only called for pages with dynamic calls, and only while a surface wants
  * them. See `lib/linkIndex.ts` for the worker-backed implementation.
  */
-export type DynamicLinkResolver = (pageId: string, source: string) => Promise<string[]>;
+export type DynamicLinkResolver = (
+  pageId: string,
+  source: string,
+) => Promise<DynamicLinkResolution>;
 
 export interface LinkStatus {
   /** False until the first sweep finishes. */
@@ -105,6 +128,9 @@ export function toLinkRecords(
   return spans.map((span) => ({
     ...span,
     sourceId,
+    ...(span.dynamic && span.kind === "page-link"
+      ? { callSignature: source.slice(span.from, span.target_to) }
+      : {}),
     targetId: targets.get(span.target.trim()) ?? null,
     snippet: linkSnippet(source, span.from, span.to),
     pending: false,
@@ -188,6 +214,183 @@ export function resolveDynamicRecords(spans: LinkRecord[], targets: string[]): L
   }
 
   return targets.map((target) => ({ ...first, target, targetId: target }));
+}
+
+export interface InstrumentedDynamicPageLinks {
+  source: string;
+  prelude: string;
+  callSites: DynamicPageLinkCallSite[];
+  markerPrefix: string;
+}
+
+/**
+ * Wraps dynamic page-link calls so the resolver can identify their rendered
+ * anchors without changing the source ranges shown by the UI.
+ */
+export function instrumentDynamicPageLinks(
+  source: string,
+  prelude: string,
+  spans: LinkSpan[],
+): InstrumentedDynamicPageLinks {
+  const calls = spans.filter((span) => span.dynamic && span.kind === "page-link");
+  if (calls.length === 0) {
+    return { source, prelude, callSites: [], markerPrefix: "" };
+  }
+
+  let helperName = "typbaseResolvePageLink";
+  while (source.includes(helperName) || prelude.includes(helperName)) helperName += "X";
+  const markerPrefix = `${helperName}Call-`;
+
+  let instrumentedSource = source;
+  for (let index = calls.length - 1; index >= 0; index--) {
+    const call = calls[index];
+    if (!call) continue;
+    const openParen = source.lastIndexOf("(", call.target_from);
+    const hasHash = source[call.from] === "#";
+    const callee = source.slice(call.from + (hasHash ? 1 : 0), openParen).trim();
+    if (openParen < call.from || callee !== "typbase.page-link") {
+      throw new Error(`Could not instrument dynamic page-link at ${call.from}`);
+    }
+
+    const prefix = hasHash ? "#" : "";
+    instrumentedSource =
+      instrumentedSource.slice(0, call.from) +
+      `${prefix}${helperName}(${index}, ` +
+      instrumentedSource.slice(openParen + 1);
+  }
+
+  const helper = `
+#let ${helperName}(call_index, page_id, ..rest) = {
+  let linked = (typbase.page-link)(page_id, ..rest)
+  html.elem("span", attrs: (class: "${markerPrefix}" + str(call_index)), linked)
+}
+`;
+
+  return {
+    source: instrumentedSource,
+    prelude: `${prelude}\n${helper}`,
+    callSites: calls.map(({ from, to, target_to }) => ({
+      from,
+      to,
+      signature: source.slice(from, target_to),
+    })),
+    markerPrefix,
+  };
+}
+
+/**
+ * Splits rendered page links into marked dynamic calls and unassigned targets.
+ * Nested markers use the innermost call site.
+ */
+export function extractRenderedDynamicLinks(
+  html: string,
+  callSites: DynamicPageLinkCallSite[],
+  markerPrefix: string,
+): DynamicLinkResolution {
+  const links: ResolvedDynamicLink[] = [];
+  const unassignedTargets: string[] = [];
+  const seenLinks = new Set<string>();
+  const seenUnassigned = new Set<string>();
+  const spanStack: Array<number | undefined> = [];
+
+  for (const match of html.matchAll(/<\/?span\b[^>]*>|<a\b[^>]*>/gi)) {
+    const tag = match[0];
+    if (!tag) continue;
+    if (/^<\/span\b/i.test(tag)) {
+      spanStack.pop();
+      continue;
+    }
+    if (/^<span\b/i.test(tag)) {
+      const className = /\bclass=["']([^"']*)["']/i.exec(tag)?.[1] ?? "";
+      const markerClass = markerPrefix
+        ? className.split(/\s+/).find((name) => name.startsWith(markerPrefix))
+        : undefined;
+      const marker = markerClass?.slice(markerPrefix.length);
+      spanStack.push(marker !== undefined && /^\d+$/.test(marker) ? Number(marker) : undefined);
+      continue;
+    }
+
+    const href = /\bhref=(["'])(.*?)\1/i.exec(tag)?.[2];
+    if (!href) continue;
+    const target = parsePageHref(href)?.pageId;
+    if (!target) continue;
+
+    let callIndex: number | undefined;
+    for (let index = spanStack.length - 1; index >= 0; index--) {
+      const marker = spanStack[index];
+      if (marker !== undefined) {
+        callIndex = marker;
+        break;
+      }
+    }
+
+    if (callIndex === undefined) {
+      if (!seenUnassigned.has(target)) {
+        seenUnassigned.add(target);
+        unassignedTargets.push(target);
+      }
+      continue;
+    }
+
+    const callSite = callSites[callIndex];
+    if (!callSite) throw new Error(`Rendered link references unknown call site ${callIndex}`);
+    const key = `${callIndex}:${target}`;
+    if (seenLinks.has(key)) continue;
+    seenLinks.add(key);
+    links.push({ target, from: callSite.from, to: callSite.to });
+  }
+
+  return { links, unassignedTargets, callSites };
+}
+
+/** Resolves marked page links and pairs unmarked targets with other dynamic forms. */
+export function resolveDynamicPageLinks(
+  spans: LinkRecord[],
+  resolution: DynamicLinkResolution,
+  staticTargets: ReadonlySet<string> = new Set(),
+): LinkRecord[] {
+  const pageLinkSpans = spans.filter((span) => span.kind === "page-link");
+  const spansByRange = new Map(pageLinkSpans.map((span) => [`${span.from}:${span.to}`, span]));
+  const spansBySignature = new Map<string, LinkRecord[]>();
+  for (const span of pageLinkSpans) {
+    if (span.callSignature === undefined) continue;
+    const matches = spansBySignature.get(span.callSignature);
+    if (matches) matches.push(span);
+    else spansBySignature.set(span.callSignature, [span]);
+  }
+
+  const callSitesBySignature = new Map<string, DynamicPageLinkCallSite[]>();
+  for (const callSite of resolution.callSites) {
+    const matches = callSitesBySignature.get(callSite.signature);
+    if (matches) matches.push(callSite);
+    else callSitesBySignature.set(callSite.signature, [callSite]);
+  }
+  const spansByResolvedRange = new Map<string, LinkRecord>();
+  for (const callSite of resolution.callSites) {
+    const range = `${callSite.from}:${callSite.to}`;
+    const exact = spansByRange.get(range);
+    if (exact?.callSignature === callSite.signature) {
+      spansByResolvedRange.set(range, exact);
+      continue;
+    }
+
+    const matchingCallSites = callSitesBySignature.get(callSite.signature) ?? [];
+    const occurrence = matchingCallSites.indexOf(callSite);
+    const moved = spansBySignature.get(callSite.signature)?.[occurrence];
+    if (moved) spansByResolvedRange.set(range, moved);
+  }
+
+  const precise = resolution.links.flatMap((link) => {
+    const span = spansByResolvedRange.get(`${link.from}:${link.to}`);
+    return span ? [{ ...span, target: link.target, targetId: link.target }] : [];
+  });
+  const uninstrumented = spans.filter((span) => span.kind !== "page-link");
+
+  const fallback = resolveDynamicRecords(uninstrumented, resolution.unassignedTargets).filter(
+    (record) => !record.targetId || !staticTargets.has(record.targetId),
+  );
+
+  return [...precise, ...fallback];
 }
 
 /** Page ids a rendered document links to, in order, deduplicated. */
@@ -307,8 +510,8 @@ export class LinkIndex {
   private pages = new Map<string, PageMeta>();
   /** source page -> its link records, in source order. */
   private records = new Map<string, LinkRecord[]>();
-  /** source page -> page ids its dynamic calls compiled to. */
-  private resolved = new Map<string, string[]>();
+  /** source page -> rendered targets and their dynamic call sites. */
+  private resolved = new Map<string, DynamicLinkResolution>();
   /**
    * Resolved pages whose query data moved. They keep serving their old
    * targets until the re-resolve lands, so the graph does not flicker while
@@ -587,28 +790,23 @@ export class LinkIndex {
 
   /**
    * The page's extracted records plus one record per resolved dynamic target.
-   * Targets a static call already covers are skipped: the compile cannot say
-   * which call produced which anchor.
+   * Unmarked targets already covered by static calls are skipped.
    */
   private mergedRecords(pageId: string): LinkRecord[] {
     const records = this.records.get(pageId) ?? [];
-    const targets = this.resolved.get(pageId);
-    if (!targets || targets.length === 0) return records;
+    const resolution = this.resolved.get(pageId);
+    if (!resolution) return records;
 
     const dynamicSpans = records.filter((record) => record.dynamic);
     if (dynamicSpans.length === 0) return records;
 
     const staticTargets = new Set(
-      records
-        .filter((record) => !record.dynamic && record.targetId)
-        .map((record) => record.targetId),
+      records.flatMap((record) => (!record.dynamic && record.targetId ? [record.targetId] : [])),
     );
-    const fresh = targets.filter((target) => !staticTargets.has(target));
+    const fresh = resolveDynamicPageLinks(dynamicSpans, resolution, staticTargets);
     if (fresh.length === 0) return records;
 
-    return [...records, ...resolveDynamicRecords(dynamicSpans, fresh)].sort(
-      (a, b) => a.from - b.from,
-    );
+    return [...records, ...fresh].sort((a, b) => a.from - b.from);
   }
 
   /**
@@ -689,15 +887,15 @@ export class LinkIndex {
 
     try {
       const source = await this.store.loadPageText(next);
-      const targets = await resolve(next, source);
+      const resolution = await resolve(next, source);
       // A surface that lost interest mid-compile does not keep the result.
-      if (this.effectiveWanted().has(next)) this.resolved.set(next, targets);
+      if (this.effectiveWanted().has(next)) this.resolved.set(next, resolution);
       this.stale.delete(next);
       this.statusValue.error = null;
     } catch (error) {
       // Nothing to show, but mark it done so a failing page cannot spin the
       // queue. The next page change clears the entry and tries again.
-      this.resolved.set(next, []);
+      this.resolved.set(next, { links: [], unassignedTargets: [], callSites: [] });
       this.stale.delete(next);
       this.statusValue.error = error instanceof Error ? error.message : String(error);
       console.warn(`[links] resolving ${next} failed:`, error);

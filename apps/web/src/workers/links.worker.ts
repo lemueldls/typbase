@@ -2,7 +2,7 @@ import type { TypstRequest, TypstState } from "@typbase/engine";
 
 import type { LinkWorkerRequest, LinkWorkerResponse, LinkWorkerStyle } from "~/lib/linkResolver";
 
-import { extractPageTargets } from "~/lib/links";
+import { extractRenderedDynamicLinks, instrumentDynamicPageLinks } from "~/lib/links";
 import { themeColorsFromPalette } from "~/lib/rendererPalette";
 import { setTypstInputs } from "~/lib/typstInputs";
 
@@ -126,16 +126,25 @@ self.addEventListener(
       // One source file per page: file ids intern by path, so a shared path
       // would leak one page's text into another page's compile.
       const file = typstState.createSourceId(`typbase/links/${pageId}`, spaceId);
-      typstState.insertSource(file, source);
+      const instrumented = instrumentDynamicPageLinks(
+        source,
+        prelude,
+        typstState.extractLinks(undefined, source),
+      );
+      typstState.insertSource(file, instrumented.source);
 
       await runPasses(
-        () => typstState.renderHtml(file, source, prelude),
+        () => typstState.renderHtml(file, instrumented.source, instrumented.prelude),
         (rendered) =>
           post({
             id: currentId,
             type: "result",
             ok: true,
-            targets: extractPageTargets(rendered.document ?? ""),
+            ...extractRenderedDynamicLinks(
+              rendered.document ?? "",
+              instrumented.callSites,
+              instrumented.markerPrefix,
+            ),
           }),
       );
     } catch (error) {

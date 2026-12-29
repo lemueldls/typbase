@@ -5,8 +5,11 @@ import type { LinkRecord } from "../src/lib/links";
 import {
   extractLinksFallback,
   extractPageTargets,
+  extractRenderedDynamicLinks,
+  instrumentDynamicPageLinks,
   linkTargets,
   resolveDynamicRecords,
+  resolveDynamicPageLinks,
   toLinkRecords,
 } from "../src/lib/links";
 
@@ -20,6 +23,7 @@ function dynamicSpan(from: number, to: number): LinkRecord {
     target_from: from + 18,
     target_to: to - 1,
     dynamic: true,
+    callSignature: `${from}:${to}`,
     sourceId: "source",
     targetId: null,
     snippet: { text: "#typbase.page-link(page.id)", from: 0, to: 28 },
@@ -75,6 +79,127 @@ describe("extractPageTargets", () => {
     const html = '<a href="typbase://page/a#intro">A</a><a href="typbase://page/b#details">B</a>';
 
     expect(extractPageTargets(html)).toEqual(["a", "b"]);
+  });
+});
+
+describe("dynamic page-link provenance", () => {
+  it("instruments only dynamic page-link calls", () => {
+    const source = '#typbase.page-link(next.id)\n#typbase.page-link("fixed")';
+    const from = source.indexOf("#typbase.page-link");
+    const to = source.indexOf("\n");
+    const targetFrom = source.indexOf("next.id");
+    const spans = [
+      {
+        kind: "page-link",
+        target: "",
+        from,
+        to,
+        target_from: targetFrom,
+        target_to: targetFrom + "next.id".length,
+        dynamic: true,
+      },
+    ];
+
+    const instrumented = instrumentDynamicPageLinks(source, "#let typbase = (:)", spans);
+
+    expect(instrumented.source).toBe(
+      '#typbaseResolvePageLink(0, next.id)\n#typbase.page-link("fixed")',
+    );
+    expect(instrumented.prelude).toContain(
+      'class: "typbaseResolvePageLinkCall-" + str(call_index)',
+    );
+    expect(instrumented.prelude).toContain("(typbase.page-link)(page_id, ..rest)");
+    expect(instrumented).toMatchObject({
+      callSites: [{ from, to, signature: source.slice(from, targetFrom + "next.id".length) }],
+    });
+  });
+
+  it("keeps code-mode calls in code mode", () => {
+    const source = "#for page in pages { typbase.page-link(page.id) }";
+    const from = source.indexOf("typbase.page-link");
+    const to = source.indexOf(")", from) + 1;
+    const targetFrom = source.indexOf("page.id", from);
+    const instrumented = instrumentDynamicPageLinks(source, "", [
+      {
+        kind: "page-link",
+        target: "",
+        from,
+        to,
+        target_from: targetFrom,
+        target_to: targetFrom + "page.id".length,
+        dynamic: true,
+      },
+    ]);
+
+    expect(instrumented.source).toBe("#for page in pages { typbaseResolvePageLink(0, page.id) }");
+  });
+
+  it("maps rendered links to the innermost dynamic call and keeps unmarked targets", () => {
+    const html =
+      '<span class="typbaseResolvePageLinkCall-0"><a href="typbase://page/golden">Golden</a>' +
+      '<span class="typbaseResolvePageLinkCall-1"><a href="typbase://page/attention">Attention</a></span></span>' +
+      '<a href="typbase://page/static">Static</a>';
+    const resolution = extractRenderedDynamicLinks(
+      html,
+      [
+        { from: 10, to: 20, signature: "golden call" },
+        { from: 30, to: 40, signature: "attention call" },
+      ],
+      "typbaseResolvePageLinkCall-",
+    );
+
+    expect(resolution).toEqual({
+      links: [
+        { target: "golden", from: 10, to: 20 },
+        { target: "attention", from: 30, to: 40 },
+      ],
+      unassignedTargets: ["static"],
+      callSites: [
+        { from: 10, to: 20, signature: "golden call" },
+        { from: 30, to: 40, signature: "attention call" },
+      ],
+    });
+  });
+
+  it("uses each marked range instead of pairing by target order", () => {
+    const first = dynamicSpan(0, 20);
+    first.snippet.text = "Continue reading call";
+    const second = dynamicSpan(30, 50);
+    second.snippet.text = "page.id loop";
+    const records = resolveDynamicPageLinks([first, second], {
+      links: [
+        { target: "attention", from: 30, to: 50 },
+        { target: "golden", from: 0, to: 20 },
+      ],
+      unassignedTargets: [],
+      callSites: [
+        { from: 0, to: 20, signature: "0:20" },
+        { from: 30, to: 50, signature: "30:50" },
+      ],
+    });
+
+    expect(records.map((record) => [record.targetId, record.snippet.text])).toEqual([
+      ["attention", "page.id loop"],
+      ["golden", "Continue reading call"],
+    ]);
+  });
+
+  it("keeps a marked link when an unmarked target matches a static link", () => {
+    const pageLink = dynamicSpan(0, 20);
+    const embed = { ...dynamicSpan(30, 50), kind: "embed" };
+    const records = resolveDynamicPageLinks(
+      [pageLink, embed],
+      {
+        links: [{ target: "shared", from: 0, to: 20 }],
+        unassignedTargets: ["shared"],
+        callSites: [{ from: 0, to: 20, signature: "0:20" }],
+      },
+      new Set(["shared"]),
+    );
+
+    expect(records.map((record) => [record.kind, record.targetId])).toEqual([
+      ["page-link", "shared"],
+    ]);
   });
 });
 

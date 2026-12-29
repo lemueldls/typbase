@@ -5,16 +5,21 @@ import { LinkIndex, type LinkSpan } from "../src/lib/links";
 
 /** A source whose only link is the dynamic call the resolver serves. */
 const DYNAMIC_SOURCE = "#typbase.page-link(page.id)\n";
+const DYNAMIC_CALL = DYNAMIC_SOURCE.trimEnd();
 
 function dynamicSpans(text: string): LinkSpan[] {
+  const from = text.indexOf(DYNAMIC_CALL);
+  const to = from + DYNAMIC_CALL.length;
+  const targetFrom = from + "#typbase.page-link(".length;
+
   return [
     {
       kind: "page-link",
       target: "",
-      from: 0,
-      to: text.trimEnd().length,
-      target_from: "#typbase.page-link(".length,
-      target_to: text.trimEnd().length - 1,
+      from,
+      to,
+      target_from: targetFrom,
+      target_to: targetFrom + "page.id".length,
       dynamic: true,
     },
   ];
@@ -35,8 +40,19 @@ async function indexWith(targets: string[]): Promise<{
   const page = await store.createPage({ title: "Source", content: DYNAMIC_SOURCE });
   await store.flush();
 
-  let answer = targets;
-  const index = new LinkIndex(store, dynamicSpans, async () => answer);
+  const call = dynamicSpans(DYNAMIC_SOURCE)[0];
+  if (!call) throw new Error("Dynamic link test fixture is missing its call");
+  const callSite = {
+    from: call.from,
+    to: call.to,
+    signature: DYNAMIC_SOURCE.slice(call.from, call.target_to),
+  };
+  let answer = targets.map((target) => ({ target, from: call.from, to: call.to }));
+  const index = new LinkIndex(store, dynamicSpans, async () => ({
+    links: answer,
+    unassignedTargets: [],
+    callSites: [callSite],
+  }));
 
   await index.start();
   index.setWanted(Symbol("test"));
@@ -51,14 +67,14 @@ async function indexWith(targets: string[]): Promise<{
     store,
     pageId: page.id,
     setTargets: (next) => {
-      answer = next;
+      answer = next.map((target) => ({ target, from: call.from, to: call.to }));
     },
   };
 }
 
 /** Edits the source, so the page is re-extracted before the resolver catches up. */
 async function edit(store: WorkspaceStore, pageId: string): Promise<void> {
-  await store.setPageText(pageId, `${DYNAMIC_SOURCE}\n#let x = 1\n`);
+  await store.setPageText(pageId, `#let x = 1\n${DYNAMIC_SOURCE}\n`);
   await store.flush();
 }
 

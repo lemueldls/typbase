@@ -2,6 +2,8 @@ import type { TypstRequest } from "@typbase/engine";
 import type { WorkspaceStore } from "@typbase/storage";
 import type { ThemePaletteTokens } from "@typbase/typing";
 
+import type { DynamicLinkResolution, DynamicPageLinkCallSite } from "~/lib/links";
+
 import { themeColorsFromPalette } from "~/lib/rendererPalette";
 import { isWasmTrap } from "~/lib/typstRecovery";
 import { resolveRequestPayloads, type RequestPayload } from "~/lib/typstRequests";
@@ -9,10 +11,9 @@ import { wasmBinaryUrl } from "~/lib/wasmUrl";
 
 /**
  * Dynamic-link resolver client. One warm worker runs a `TypstState` and
- * compiles pages on demand: the link index asks for a page, the worker renders
- * it and returns the `typbase://page/` targets its links point at. Compiles
- * are serialized so one page at a time keeps the wasm heap steady, and a
- * trapped worker is dropped so the next request starts clean.
+ * compiles pages on demand. It returns rendered targets with source call ranges
+ * where the call can be marked. Compiles are serialized to keep the wasm heap
+ * steady, and a trapped worker is dropped so the next request starts clean.
  */
 
 export interface LinkWorkerStyle {
@@ -43,7 +44,9 @@ export interface LinkWorkerResponse {
   payload?: RequestPayload;
   inserted?: number;
   ok?: boolean;
-  targets?: string[];
+  links?: DynamicLinkResolution["links"];
+  unassignedTargets?: string[];
+  callSites?: DynamicPageLinkCallSite[];
   error?: string;
 }
 
@@ -57,7 +60,7 @@ let styleKey = "";
 let queue: Promise<unknown> = Promise.resolve();
 
 interface Pending {
-  resolve: (targets: string[]) => void;
+  resolve: (resolution: DynamicLinkResolution) => void;
   reject: (reason: unknown) => void;
   timer: ReturnType<typeof setTimeout>;
 }
@@ -137,7 +140,11 @@ function ensureWorker(): Worker {
     pending.delete(message.id);
     jobPages.delete(message.id);
     if (message.ok) {
-      entry.resolve(message.targets ?? []);
+      entry.resolve({
+        links: message.links ?? [],
+        unassignedTargets: message.unassignedTargets ?? [],
+        callSites: message.callSites ?? [],
+      });
     } else {
       const error = new Error(message.error ?? "Link resolution failed");
       entry.reject(error);
@@ -198,11 +205,11 @@ function post(input: {
   source: string;
   prelude: string;
   spaceId: string;
-}): Promise<string[]> {
+}): Promise<DynamicLinkResolution> {
   const instance = ensureWorker();
   const id = nextId++;
 
-  return new Promise<string[]>((resolve, reject) => {
+  return new Promise<DynamicLinkResolution>((resolve, reject) => {
     const entry: Pending = {
       resolve,
       reject,
@@ -233,7 +240,7 @@ export function resolvePageLinks(input: {
   source: string;
   prelude: string;
   spaceId: string;
-}): Promise<string[]> {
+}): Promise<DynamicLinkResolution> {
   const run = queue.then(() => post(input));
   queue = run.catch(() => undefined);
 

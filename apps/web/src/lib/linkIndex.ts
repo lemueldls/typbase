@@ -1,5 +1,7 @@
 import type { WorkspaceStore } from "@typbase/storage";
 
+import type { DynamicLinkResolution } from "~/lib/links";
+
 import { resolveAppTheme } from "~/composables/theme";
 import { useTypst } from "~/composables/typst";
 import { linksOf } from "~/lib/engineSyntax";
@@ -63,7 +65,7 @@ export function dropLinkIndexes(activeId: string | null): void {
  * under the app's real fonts and theme.
  */
 function createResolver(store: WorkspaceStore) {
-  return async (pageId: string, source: string): Promise<string[]> => {
+  return async (pageId: string, source: string): Promise<DynamicLinkResolution> => {
     const settings = store.getSettings();
     setLinkResolverStore(store);
     setLinkWorkerStyle({
