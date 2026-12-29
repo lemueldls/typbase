@@ -1019,20 +1019,123 @@ html[data-theme="dark"] .landing .band-footer {
   color: var(--color-yellow);
 }
 
-.landing .night .split > img {
-  flex: 0 1 23.75rem;
+.landing .atmosphere-intro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: center;
 }
 
-.landing .night .split > div {
-  flex: 1 1 21.25rem;
+.landing .atmosphere-satellite {
+  width: clamp(15rem, 27vw, 22rem);
 }
 
-.landing .night .slot {
-  margin: var(--space-6) 0 0;
+.landing .atmosphere-main {
+  min-width: 0;
 }
 
-.landing .night .split > .copy {
-  padding: var(--space-6) var(--space-8);
+.landing .atmosphere-copy {
+  position: relative;
+  padding: var(--space-8);
+}
+
+.landing .atmosphere-atmark {
+  top: calc(var(--space-6) * -1);
+  right: calc(var(--space-2) * -1);
+  width: 5rem;
+  rotate: 6deg;
+}
+
+.landing .atmosphere-copy h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.landing .atmosphere-copy p {
+  max-width: 40rem;
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+}
+
+.landing .atmosphere-about {
+  max-width: 40rem;
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-4);
+  color: var(--text);
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+  border-left: 0.1875rem solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.landing .atmosphere-functions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+
+.landing .atmosphere-functions h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-2xl);
+}
+
+.landing .atmosphere-functions p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+}
+
+.landing .atmosphere-functions a,
+.landing .atmosphere-about a {
+  color: inherit;
+  text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  text-underline-offset: 0.15em;
+}
+
+@media (max-width: 56.25rem) {
+  .landing .atmosphere-functions {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+
+  .landing .atmosphere-function p {
+    max-width: 40rem;
+  }
+}
+
+@media (max-width: 47.5rem) {
+  .landing .atmosphere-intro {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+
+  .landing .atmosphere-satellite {
+    justify-self: center;
+  }
+
+  .landing .atmosphere-copy {
+    padding: var(--space-5);
+    /* text-align: center; */
+  }
+
+  /* .landing .atmosphere-atmark {
+    top: calc(var(--space-10) * -1);
+    right: 0;
+    width: 4rem;
+  } */
+
+  .landing .atmosphere-copy p {
+    margin: 0 auto;
+  }
+
+  .landing .atmosphere-about {
+    margin: var(--space-4) auto 0;
+  }
+
+  .landing .atmosphere-functions {
+    margin-top: var(--space-8);
+  }
 }
 
 .landing .phones {
@@ -1067,7 +1170,7 @@ html[data-theme="dark"] .landing .band-footer {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: var(--space-6);
-  padding-top: var(--space-16);
+  padding-top: var(--space-12);
   padding-bottom: var(--space-12);
 }
 
@@ -1598,7 +1701,7 @@ html[data-theme="dark"] .landing .band-footer {
   grid-template-columns: repeat(4, max-content);
   justify-content: center;
   width: 100%;
-  max-width: 48rem;
+  max-width: 62rem;
   gap: var(--space-6) clamp(var(--space-12), 6vw, calc(var(--space-16) + var(--space-6)));
   align-items: start;
   justify-self: center;
@@ -1811,7 +1914,7 @@ html[data-theme="dark"] .landing .only-dark {
   gap: var(--space-2);
   width: 100%;
   height: 100%;
-  padding: var(--space-5) var(--space-4) var(--space-5);
+  padding: var(--space-4);
   overflow: hidden;
   color: var(--text);
   font: inherit;
@@ -1935,20 +2038,20 @@ html[data-theme="dark"] .landing .only-dark {
 }
 
 .landing .xps {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
   margin-top: var(--space-8);
 }
 
 .landing .xp {
-  flex: 1 1 17.5rem;
+  position: relative;
   padding: var(--space-6);
 }
 
 .landing .xp,
 .landing .card,
-.landing .night .split > .copy {
+.landing .atmosphere-copy {
   background: var(--panel-bg);
   border: 0.0625rem solid var(--panel-border);
   border-radius: var(--radius-lg);
@@ -1975,6 +2078,12 @@ html[data-theme="dark"] .landing .only-dark {
   text-align: center;
 }
 
+@media (max-width: 40rem) {
+  .landing .xps {
+    grid-template-columns: 1fr;
+  }
+}
+
 .landing .ideas-lead {
   max-width: 36rem;
   margin: 0 auto;
@@ -1985,13 +2094,15 @@ html[data-theme="dark"] .landing .only-dark {
 
 .landing .faq {
   --faq-line: color-mix(in srgb, var(--color-text-secondary) 70%, var(--color-border-strong));
+  --faq-pad: var(--space-1);
+  --faq-chevron: var(--space-5);
+  --faq-gap: var(--space-2);
   max-width: 47.5rem;
   margin: var(--space-6) auto 0;
 }
 
 .landing .faq .ui-accordion__item {
   border-bottom: 0.125rem dashed var(--faq-line);
-  padding: var(--space-3-5) var(--space-1);
 }
 
 .landing .faq .ui-accordion__item:last-child {
@@ -1999,16 +2110,19 @@ html[data-theme="dark"] .landing .only-dark {
 }
 
 .landing .faq .ui-accordion__trigger {
+  gap: var(--faq-gap);
+  min-height: 3rem;
+  padding: var(--space-3) var(--faq-pad);
   cursor: pointer;
-  font: 700 var(--text-lg) var(--font-sans);
+  font: 700 var(--text-lg) / var(--leading-snug) var(--font-sans);
 }
 
 .landing .faq .ui-accordion__chevron {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(var(--space-4) + var(--space-0-5));
-  height: calc(var(--space-4) + var(--space-0-5));
+  width: var(--faq-chevron);
+  height: var(--faq-chevron);
   color: var(--muted);
   font-family: inherit;
   font-size: 0 !important;
@@ -2031,12 +2145,14 @@ html[data-theme="dark"] .landing .only-dark {
 }
 
 .landing .faq p {
-  margin: var(--space-2-5) 0 0;
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-3)
+    calc(var(--faq-pad) + var(--faq-chevron) + var(--faq-gap));
 }
 
 @media (max-width: 47.5rem) {
   .landing footer .cols {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-6) var(--space-8);
     justify-self: stretch;
   }

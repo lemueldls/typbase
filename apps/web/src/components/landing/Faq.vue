@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
+import { SPACES_BETA_URL } from "~/lib/projectLinks";
+
 import BalloonSticker from "./stickers/Balloon.vue";
 
 const open = ref<string>();
@@ -32,6 +34,19 @@ const open = ref<string>();
           <p>
             In your browser’s private storage on the web, or on your own disk in the desktop and
             mobile apps.
+          </p>
+        </UiAccordionItem>
+        <UiAccordionItem value="privacy">
+          <template #trigger>Who can read my synced notes?</template>
+          <p>
+            Synced workspaces live in a
+            <a :href="SPACES_BETA_URL" target="_blank" rel="noopener noreferrer"
+              >permissioned atproto Space</a
+            >
+            on your account, separate from public data. Only you and accounts you invite to a
+            workspace can read it, and it isn’t posted publicly. Your account provider can still
+            read it, and data isn’t end-to-end encrypted. Pages and sites you publish are public.
+            See <a href="/privacy">Privacy</a> for details.
           </p>
         </UiAccordionItem>
         <UiAccordionItem value="export">

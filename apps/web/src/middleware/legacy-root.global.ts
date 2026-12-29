@@ -1,6 +1,6 @@
 import { APP_PATH, hasReturningAppState } from "~/lib/workspaceRoute";
 
-const APP_QUERY_KEYS = ["page", "mode", "view", "aside", "atpstate"] as const;
+const APP_QUERY_KEYS = ["page", "mode", "view", "aside", "signin", "atpstate"] as const;
 
 function hasOAuthCallback(params: URLSearchParams): boolean {
   return params.has("state") && (params.has("code") || params.has("error"));

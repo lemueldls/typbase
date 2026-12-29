@@ -55,7 +55,7 @@ onMounted(() => {
       <div class="copy">
         <h2>Download or try Typbase</h2>
         <p>Get Typbase for macOS, Windows, Linux, or Android, or try it in your browser first.</p>
-        <p class="download-links">
+        <!-- <p class="download-links">
           <a class="more" :href="RELEASES_URL" target="_blank" rel="noopener noreferrer">
             All downloads
           </a>
@@ -68,7 +68,7 @@ onMounted(() => {
           >
             See what’s new
           </a>
-        </p>
+        </p> -->
         <div class="buttons">
           <UiButton
             as="a"

@@ -12,7 +12,7 @@ useLandingPage(root);
 useSeoMeta({
   title: "Typbase: a local-first knowledge base built on Typst",
   description:
-    "A local-first knowledge base built on Typst. Write and link notes on your device, with optional sync over the Atmosphere.",
+    "A local-first knowledge base built on Typst. Write and link notes on your device, with optional sync, sharing, and publishing over the Atmosphere.",
   ogTitle: "Typbase",
   ogDescription: "A local-first knowledge base built on Typst.",
 });
@@ -24,7 +24,7 @@ useSeoMeta({
     <LandingHeader />
     <main id="top">
       <LandingHero />
-      <LandingIdeas />
+      <LandingFeatures />
       <LandingAtmosphere />
       <LandingFaq />
       <LandingDownload />

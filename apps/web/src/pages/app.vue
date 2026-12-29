@@ -38,6 +38,8 @@ const {
   closeActiveWorkspace,
   storageSetup,
   atprotoStatus,
+  atprotoReady,
+  atprotoError,
 } = useWorkspace();
 
 const loaded = ref(false);
@@ -125,6 +127,27 @@ const router = useRouter();
 const route = useRoute();
 const { open: workspaceCreateOpen } = useWorkspaceCreateDialog();
 const routeWorkspaceId = computed(() => workspaceIdFromPath(route.path));
+
+/** `/app?signin` from the landing opens the sign-in dialog once the app is ready. */
+let signinHandled = false;
+watch(
+  [loaded, workspace, atprotoReady, atprotoError],
+  ([isLoaded, store, ready, protoError]) => {
+    if (signinHandled || route.query.signin === undefined) return;
+    if (!isLoaded || !store || (!ready && !protoError)) return;
+
+    signinHandled = true;
+    if (!atprotoStatus.value.signedIn) accountDialog.show("signin");
+    syncRoute("replace");
+  },
+  { immediate: true },
+);
+watch(
+  () => route.query.signin,
+  (value) => {
+    if (value === undefined) signinHandled = false;
+  },
+);
 /**
  * Target workspace while a route-driven switch opens its store. Query watchers
  * stay out of the way until the new store has applied the link's state.
@@ -700,6 +723,7 @@ function routeQuery(): LocationQueryRaw {
   delete query.mode;
   delete query.view;
   delete query.aside;
+  delete query.signin;
 
   if (currentPageId.value) query.page = currentPageId.value;
   // Written only when it differs from the default, so an explicit choice

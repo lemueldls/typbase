@@ -2,20 +2,20 @@
 import heroPoster from "../../../../../docs/images/hero-poster.png?url";
 import heroMarkers from "../../../../../docs/video/hero-markers.json";
 import heroVideo from "../../../../../docs/video/hero.mp4?url";
-import LogoSticker from "./stickers/LogoSticker.vue";
+import LogoSticker from "./stickers/Logo.vue";
 
 type HeroChapterId = keyof typeof heroMarkers.chapters;
 
 const chapterCopy: Array<{ id: HeroChapterId; title: string; body: string }> = [
   {
-    id: "write",
-    title: "Write",
-    body: "Edit prose, math, and code inline. Typbase renders it as you type.",
+    id: "link",
+    title: "Link pages",
+    body: "Type a page title to link it. Autocomplete finds the target for you.",
   },
   {
-    id: "link",
-    title: "Link",
-    body: "Type a page title to link it. Autocomplete finds the target for you.",
+    id: "write",
+    title: "Write inline",
+    body: "Edit prose, math, and code inline. Typbase renders it as you type.",
   },
   {
     id: "compute",
@@ -24,7 +24,7 @@ const chapterCopy: Array<{ id: HeroChapterId; title: string; body: string }> = [
   },
   {
     id: "backlinks",
-    title: "Backlinks and graph",
+    title: "Follow backlinks",
     body: "See what links here, then open the graph to explore your workspace.",
   },
 ];
@@ -46,23 +46,15 @@ const chapters = chapterCopy
           </h1>
           <p class="lead">
             Write notes in plain text. Typbase renders them as you go, links them together, and
-            keeps them on your device. Sync over the
+            keeps them on your device. Connect across the
             <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">Atmosphere</a>
             when you need it.
           </p>
           <div class="buttons">
-            <UiButton as="a" href="/app" variant="primary" size="large"
-              >Open in your browser</UiButton
-            >
-            <UiButton
-              as="a"
-              href="https://github.com/lemueldls/typbase/releases/latest"
-              size="large"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Download
+            <UiButton as="a" href="/app" variant="primary" size="large">
+              Open in your browser
             </UiButton>
+            <UiButton as="a" href="#download" size="large">Download</UiButton>
           </div>
         </div>
         <LogoSticker class="hero-logo" />

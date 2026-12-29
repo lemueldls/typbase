@@ -30,7 +30,7 @@ useHead({ link: [{ rel: "canonical", href: pageUrl }] });
 
     <article class="privacy__page">
       <h1>{{ $t("privacy.title") }}</h1>
-      <p class="privacy__lead">{{ $t("privacy.intro") }}</p>
+      <!-- <p class="privacy__lead">{{ $t("privacy.intro") }}</p> -->
 
       <AccountDataLabel />
 

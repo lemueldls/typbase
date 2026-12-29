@@ -1,42 +1,54 @@
 <script setup lang="ts">
-// import CloudSticker from "./stickers/Cloud.vue";
-// import GoldStarsSticker from "./stickers/GoldStars.vue";
-import CometSticker from "./stickers/Comet.vue";
-// import CraterMoonSticker from "./stickers/CraterMoon.vue";
+import AtMarkSticker from "./stickers/AtMark.vue";
 import SatelliteSticker from "./stickers/Satellite.vue";
-// import TealPlanetSticker from "./stickers/TealPlanet.vue";
 </script>
 
 <template>
-  <section class="band band-atmosphere night" id="atmosphere">
+  <section class="band band-atmosphere night" id="connect">
     <span class="band-paper" aria-hidden="true" />
-    <div class="wrap split">
-      <!-- <TealPlanetSticker class="pos float" style="width: 126px; left: -14px; top: -4px" /> -->
-      <!-- <CraterMoonSticker class="pos float" style="width: 82px; right: 3%; top: 2px" /> -->
-      <CometSticker class="pos float" style="width: 82px; right: 3%; top: 2px" />
-      <!-- <GoldStarsSticker class="pos float" style="width: 74px; right: 36%; bottom: 4px" /> -->
-      <!-- <CloudSticker class="pos float" style="width: 128px; left: 26%; bottom: -4px" /> -->
-      <SatelliteSticker class="float rise" style="width: 360px; flex: 0 1 360px" />
-      <div class="copy">
-        <h2>Sync across the Atmosphere</h2>
-        <p>
-          Typbase works without an account. Sign in with an Atmosphere account to sync across
-          devices, collaborate, publish pages, or host a site. Your account is portable across apps
-          built on the AT Protocol.
-        </p>
-        <div class="buttons">
-          <UiButton as="a" href="/app" variant="primary" size="large">Sign in to sync</UiButton>
-          <UiButton
-            as="a"
-            href="https://atproto.com"
-            variant="plain"
-            size="large"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            About the AT Protocol
-          </UiButton>
+    <div class="wrap">
+      <div class="atmosphere-intro">
+        <SatelliteSticker class="float atmosphere-satellite rise" />
+        <div class="atmosphere-main">
+          <div class="atmosphere-copy">
+            <AtMarkSticker class="pos atmosphere-atmark" />
+            <h2>Connect with the Atmosphere</h2>
+            <p>
+              Typbase works without an account. Use an Atmosphere account to keep your notes on
+              every device, share workspaces, and publish pages and sites.
+            </p>
+          </div>
+          <p class="atmosphere-about">
+            The Atmosphere is a shared network of compatible apps built on the AT Protocol. Your
+            account works across them, and Typbase doesn’t run its own account system.
+            <a href="https://atproto.com" target="_blank" rel="noopener noreferrer"
+              >Learn more about the Atmosphere</a
+            >.
+          </p>
         </div>
+      </div>
+      <div class="atmosphere-functions">
+        <article class="atmosphere-function">
+          <h3>Sync across devices</h3>
+          <p>
+            Keep the same workspace on every device. Edits merge locally and sync through your
+            account.
+          </p>
+        </article>
+        <article class="atmosphere-function">
+          <h3>Work together</h3>
+          <p>
+            Share a workspace with other Atmosphere accounts. See who’s editing and watch changes as
+            they happen.
+          </p>
+        </article>
+        <article class="atmosphere-function">
+          <h3>Publish</h3>
+          <p>
+            Post pages or build a static site from your workspace. Generated sites can be hosted on
+            <a href="https://wisp.place" target="_blank" rel="noopener noreferrer">wisp.place</a>.
+          </p>
+        </article>
       </div>
     </div>
   </section>

@@ -19,6 +19,7 @@ import { normalizeAccountHandle, shortDid } from "~/lib/accountHandle";
 import { hasSpaceManageScope, scopesForGroups } from "~/lib/accountScopes";
 import { fetchPublicProfile, resolveActorDid } from "~/lib/actor";
 import { openExternal } from "~/lib/openExternal";
+import { SPACES_BETA_URL } from "~/lib/projectLinks";
 import { DEFAULT_WORKSPACE_ICON } from "~/lib/symbols";
 
 type Member = AtprotoStatus["members"][number];
@@ -55,8 +56,6 @@ const {
 const settingsDialog = useSettingsDialog();
 const accountDialog = useAccountDialog();
 const { confirm } = useConfirm();
-
-const SPACES_BETA_URL = "https://atproto.com/blog/the-spaces-public-beta-is-now-live";
 
 const profile = computed(() => atprotoStatus.value.profile);
 const activeAccount = computed(

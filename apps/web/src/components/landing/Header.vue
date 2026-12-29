@@ -54,14 +54,13 @@ onBeforeUnmount(() => {
       </a>
       <nav id="landing-nav" aria-label="Main" @click="closeMenu">
         <a href="#features">Features</a>
-        <!-- <a href="#yours">Your notes</a> -->
-        <a href="#atmosphere">Sync</a>
+        <a href="#connect">Atmosphere</a>
         <a href="#faq">FAQ</a>
         <a href="#download">Download</a>
         <a href="https://docs.typbase.at" target="_blank" rel="noopener noreferrer">Docs</a>
-        <a href="https://github.com/lemueldls/typbase" target="_blank" rel="noopener noreferrer"
-          >GitHub</a
-        >
+        <a href="https://github.com/lemueldls/typbase" target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
       </nav>
       <div class="header-actions">
         <UiIconButton

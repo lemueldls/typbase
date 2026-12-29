@@ -23,14 +23,16 @@ import PaperPlaneSticker from "./stickers/PaperPlane.vue";
             href="https://github.com/lemueldls/typbase/releases/latest"
             target="_blank"
             rel="noopener noreferrer"
-            >Releases</a
           >
+            Releases
+          </a>
           <a
             href="https://github.com/lemueldls/typbase/blob/main/CHANGELOG.md"
             target="_blank"
             rel="noopener noreferrer"
-            >Changelog</a
           >
+            Changelog
+          </a>
         </div>
         <div>
           <strong>Learn</strong>
@@ -40,17 +42,32 @@ import PaperPlaneSticker from "./stickers/PaperPlane.vue";
         </div>
         <div>
           <strong>Community</strong>
-          <a href="https://github.com/lemueldls/typbase" target="_blank" rel="noopener noreferrer"
-            >GitHub</a
-          >
+          <a href="https://github.com/lemueldls/typbase" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
           <a
             href="https://github.com/lemueldls/typbase/issues"
             target="_blank"
             rel="noopener noreferrer"
-            >Issues</a
           >
-          <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">Atmosphere</a>
+            Issues
+          </a>
+          <a
+            href="https://colibri.social/invite/did:plc:bylqgpgdxklrlsdoqfltyqwm/aJ7xhQcpee"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Colibri
+          </a>
         </div>
+        <!-- <div>
+          <strong>Works with</strong>
+          <a href="https://wisp.place" target="_blank" rel="noopener noreferrer">wisp.place</a>
+          <a href="https://standard.site" target="_blank" rel="noopener noreferrer">
+            Standard.site
+          </a>
+          <a href="https://lichen.wiki" target="_blank" rel="noopener noreferrer">Lichen</a>
+        </div> -->
         <div>
           <strong>Legal</strong>
           <a href="/privacy">Privacy</a>
@@ -58,8 +75,9 @@ import PaperPlaneSticker from "./stickers/PaperPlane.vue";
             href="https://github.com/lemueldls/typbase/blob/main/LICENSE"
             target="_blank"
             rel="noopener noreferrer"
-            >License</a
           >
+            License
+          </a>
         </div>
       </div>
     </div>

@@ -25,9 +25,9 @@ const visibilityKeys: Record<DataLabelVisibility, string> = {
 
 <template>
   <div class="account-label">
-    <p class="account-label__intro">
+    <!-- <p class="account-label__intro">
       {{ $t("dataLabel.intro") }}
-    </p>
+    </p> -->
 
     <section v-for="group in DATA_LABEL_GROUPS" :key="group.id" class="account-label__group">
       <h3 class="account-label__heading">{{ $t(group.titleKey) }}</h3>
