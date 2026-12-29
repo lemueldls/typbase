@@ -105,7 +105,7 @@ async function clickEditorEnd(page) {
   if (!content) throw new Error("editor content has no box");
 
   const x = content.x + content.width * 0.5;
-  const y = Math.min(VIEWPORT.height - 80, content.y + content.height - 80);
+  const y = Math.min(VIEWPORT.height, content.y + content.height) - 300;
   await moveCursor(page, x, y, { duration: 300 });
   await pause(page, 160);
   await page.mouse.click(x, y);
@@ -138,7 +138,7 @@ async function clickAfterTextExpr(page) {
     const target = doc.line(close.number + 1);
     const coords = view.coordsAtPos(target.from);
 
-    return coords ? { x: coords.left + 20, y: (coords.top + coords.bottom) / 2 } : null;
+    return coords ? { x: coords.left + 500, y: (coords.top + coords.bottom) / 2 } : null;
   });
 
   if (!point) throw new Error("could not find empty line after Home text block");
@@ -413,9 +413,9 @@ async function main() {
     await pause(page, 700);
 
     const attentionLink = page
-      .locator('a[href^="typbase://page/"]')
+      .locator('.links__section[aria-label="Outgoing links"] .links__row')
       .filter({ hasText: "Attention" })
-      .last();
+      .first();
     await attentionLink.waitFor({ timeout: 30_000 });
     await clickWithCursor(page, attentionLink);
     await page.waitForFunction(

@@ -1,21 +1,21 @@
 {
-  "duration": 56.76,
+  "duration": 56.97,
   "chapters": {
     "link": {
-      "start": 6,
-      "end": 14
+      "start": 8.08,
+      "end": 12.63
     },
     "write": {
-      "start": 17.5,
-      "end": 28
+      "start": 12.63,
+      "end": 26.8
     },
     "compute": {
-      "start": 29,
-      "end": 39
+      "start": 28.27,
+      "end": 39.06
     },
     "backlinks": {
-      "start": 41,
-      "end": 55.8
+      "start": 39.06,
+      "end": 55.67
     }
   }
 }
