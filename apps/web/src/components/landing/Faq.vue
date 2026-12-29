@@ -18,7 +18,7 @@ const open = ref<string>();
         class="pos float"
         style="inset-block-start: 0; inset-inline-end: 3%; inline-size: 140px"
       />
-      <h2>Common questions</h2>
+      <h2>Frequently asked questions</h2>
       <UiAccordion v-model:open="open" class="faq">
         <UiAccordionItem value="account">
           <template #trigger>Do I need an account?</template>

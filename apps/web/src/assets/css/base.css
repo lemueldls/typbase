@@ -10,7 +10,7 @@ body,
 
 html {
   background: var(--color-backdrop);
-  transition: background var(--motion-base);
+  transition: background var(--motion-fast);
 }
 
 /* Returning visitors paint the boot splash before leaving `/` for `/app`. */

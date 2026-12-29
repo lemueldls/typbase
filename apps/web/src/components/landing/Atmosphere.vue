@@ -24,7 +24,7 @@ import SatelliteSticker from "./stickers/Satellite.vue";
             The Atmosphere is a shared network of compatible apps built on the AT Protocol. Your
             account works across them, and Typbase doesn’t run its own account system.
             <a href="https://atproto.com" target="_blank" rel="noopener noreferrer"
-              >Learn more about the Atmosphere</a
+              >Read more about the Atmosphere</a
             >.
           </p>
         </div>

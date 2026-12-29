@@ -52,8 +52,8 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
             </a>
           </h3>
           <p>
-            Queries gather pages, daily notes, backlinks, and sections into index pages that update
-            automatically.
+            Queries gather pages, categories, daily notes, backlinks, and sections into index pages
+            that update automatically.
           </p>
           <ConstellationSticker
             class="pos"
