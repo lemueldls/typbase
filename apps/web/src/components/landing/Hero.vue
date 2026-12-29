@@ -36,19 +36,21 @@ const chapters = chapterCopy
 
 <template>
   <section class="band band-hero">
-    <span class="band-paper" aria-hidden="true" />
+    <span class="band-paper" aria-hidden="true">
+      <span class="band-paper-edge" />
+    </span>
     <div class="wrap hero2">
       <div class="hero-head">
         <div class="hero-copy">
           <h1>
-            A local-first knowledge base built on
+            A local-first knowledge base for
             <a href="https://typst.app" target="_blank" rel="noopener noreferrer">Typst</a>
           </h1>
           <p class="lead">
-            Write notes in plain text. Typbase renders them as you go, links them together, and
-            keeps them on your device. Connect across the
+            Write pages in Typst, stored in your browser or on your disk, and edit them inline.
+            Prose, math, and code render as you type. Add an
             <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">Atmosphere</a>
-            when you need it.
+            account to sync across devices, share workspaces, and publish pages and sites.
           </p>
           <div class="buttons">
             <UiButton as="a" href="/app" variant="primary" size="large">

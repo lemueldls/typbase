@@ -10,7 +10,9 @@ const open = ref<string>();
 
 <template>
   <section class="band band-faq" id="faq">
-    <span class="band-paper" aria-hidden="true" />
+    <span class="band-paper" aria-hidden="true">
+      <span class="band-paper-edge" />
+    </span>
     <div class="wrap">
       <BalloonSticker class="pos float" style="width: 140px; top: 0; right: 3%" />
       <h2>Common questions</h2>

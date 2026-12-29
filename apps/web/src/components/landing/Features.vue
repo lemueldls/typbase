@@ -9,7 +9,9 @@ import TypstGlyphSticker from "./stickers/TypstGlyph.vue";
 
 <template>
   <section class="band band-ideas" id="features">
-    <span class="band-paper" aria-hidden="true" />
+    <span class="band-paper" aria-hidden="true">
+      <span class="band-paper-edge" />
+    </span>
     <div class="wrap">
       <SunSticker class="pos float only-light" style="width: 100px; top: 2px; left: 20px" />
       <MoonSticker class="pos float only-dark" style="width: 90px; top: 8px; left: 24px" />

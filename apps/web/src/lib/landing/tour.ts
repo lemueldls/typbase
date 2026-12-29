@@ -3,19 +3,27 @@ export function setupLandingTour(root: HTMLElement, reducedMotion: boolean): () 
   const chapters = [...root.querySelectorAll<HTMLButtonElement>(".chap button")];
   if (!tour || chapters.length === 0) return () => {};
 
-  let current = 0;
-  const go = (index: number, play: boolean) => {
+  let current = -1;
+  const select = (index: number) => {
     current = index;
     chapters.forEach((button, buttonIndex) => {
       button.setAttribute("aria-pressed", String(buttonIndex === index));
       button.style.setProperty("--p", "0");
     });
+  };
+  const go = (index: number, play: boolean) => {
+    select(index);
     tour.currentTime = Number(chapters[index]?.dataset.a ?? 0);
     if (play) void tour.play().catch(() => {});
   };
-  const next = () => go((current + 1) % chapters.length, true);
-  const onLoadedMetadata = () => go(0, false);
-  const onTimeUpdate = () => {
+  const syncChapter = () => {
+    let index = 0;
+    for (let buttonIndex = 1; buttonIndex < chapters.length; buttonIndex += 1) {
+      if (Number(chapters[buttonIndex]?.dataset.a ?? 0) > tour.currentTime) break;
+      index = buttonIndex;
+    }
+    if (index !== current) select(index);
+
     const button = chapters[current];
     if (!button) return;
     const start = Number(button.dataset.a ?? 0);
@@ -23,9 +31,11 @@ export function setupLandingTour(root: HTMLElement, reducedMotion: boolean): () 
     const progress =
       end === start ? 0 : Math.max(0, Math.min(1, (tour.currentTime - start) / (end - start)));
     button.style.setProperty("--p", String(progress));
-    if (tour.currentTime >= end) next();
   };
-  const onEnded = () => next();
+  const onLoadedMetadata = syncChapter;
+  const onEnded = () => {
+    if (!tour.paused) go(0, true);
+  };
   const chapterHandlers = chapters.map((button, index) => {
     const handler = () => go(index, true);
     button.addEventListener("click", handler);
@@ -40,16 +50,16 @@ export function setupLandingTour(root: HTMLElement, reducedMotion: boolean): () 
     { threshold: 0.35 },
   );
   tour.addEventListener("loadedmetadata", onLoadedMetadata);
-  tour.addEventListener("timeupdate", onTimeUpdate);
+  tour.addEventListener("timeupdate", syncChapter);
   tour.addEventListener("ended", onEnded);
   observer.observe(tour);
-  if (tour.readyState) go(0, false);
+  if (tour.readyState) syncChapter();
 
   return () => {
     tour.pause();
     for (const [button, handler] of chapterHandlers) button.removeEventListener("click", handler);
     tour.removeEventListener("loadedmetadata", onLoadedMetadata);
-    tour.removeEventListener("timeupdate", onTimeUpdate);
+    tour.removeEventListener("timeupdate", syncChapter);
     tour.removeEventListener("ended", onEnded);
     observer.disconnect();
   };

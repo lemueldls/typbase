@@ -5,7 +5,9 @@ import SatelliteSticker from "./stickers/Satellite.vue";
 
 <template>
   <section class="band band-atmosphere night" id="connect">
-    <span class="band-paper" aria-hidden="true" />
+    <span class="band-paper" aria-hidden="true">
+      <span class="band-paper-edge" />
+    </span>
     <div class="wrap">
       <div class="atmosphere-intro">
         <SatelliteSticker class="float atmosphere-satellite rise" />

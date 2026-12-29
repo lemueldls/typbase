@@ -22,7 +22,9 @@ onMounted(() => {
 
 <template>
   <section class="band band-download" id="download">
-    <span class="band-paper" aria-hidden="true" />
+    <span class="band-paper" aria-hidden="true">
+      <span class="band-paper-edge" />
+    </span>
     <div class="wrap split">
       <div class="devices rise">
         <div class="device-desktop">

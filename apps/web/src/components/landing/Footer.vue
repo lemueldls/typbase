@@ -5,7 +5,9 @@ import PaperPlaneSticker from "./stickers/PaperPlane.vue";
 
 <template>
   <footer class="band band-footer" data-theme="dark">
-    <span class="band-paper" aria-hidden="true" />
+    <span class="band-paper" aria-hidden="true">
+      <span class="band-paper-edge" />
+    </span>
     <div class="wrap">
       <div class="closing">
         <HouseSticker class="pos closing__house" />
