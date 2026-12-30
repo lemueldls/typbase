@@ -22,6 +22,9 @@ import {
   workspacePath,
 } from "~/lib/workspaceRoute";
 
+const textDirection = useTextDirection();
+const dir = computed(() => (textDirection.value === "rtl" ? "rtl" : "ltr"));
+
 const {
   workspace,
   workspaces,
@@ -215,7 +218,7 @@ const {
 const navDrawer = ref<HTMLElement | null>(null);
 const navBackdrop = ref<HTMLElement | null>(null);
 useSwipeDrawer({
-  side: computed(() => "left"),
+  side: computed(() => (dir.value === "rtl" ? "right" : "left")),
   open: navOpen,
   drawer: navDrawer,
   backdrop: navBackdrop,

@@ -299,9 +299,6 @@
     z-index: var(--z-drawer);
     inset-block: 0;
     inset-inline: 0 auto;
-
-    /* The closed transform is the base. The gesture writes an offset that
-       carries the panel from either settled state. */
     transform: translateX(calc(-100% + var(--drawer-swipe-x, 0px)));
 
     overflow: hidden;
@@ -323,6 +320,15 @@
   .app__nav[data-swiping] {
     will-change: transform;
     transition: none;
+  }
+
+  :dir(rtl) .app__nav {
+    transform: translateX(calc(100% + var(--drawer-swipe-x, 0px)));
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  }
+
+  :dir(rtl) .app__nav--open {
+    transform: translateX(var(--drawer-swipe-x, 0));
   }
 
   .app__backdrop {

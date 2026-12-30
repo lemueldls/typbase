@@ -257,6 +257,22 @@ function endDrag(event: PointerEvent): void {
   transform: translateX(var(--drawer-swipe-x, 0));
 }
 
+:dir(rtl) .aux-rail--floating.aux-rail--left {
+  inset-inline: auto 0;
+  transform: translateX(calc(100% + var(--drawer-swipe-x, 0px)));
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+
+:dir(rtl) .aux-rail--floating.aux-rail--right {
+  inset-inline: auto 0;
+  transform: translateX(calc(-100% + var(--drawer-swipe-x, 0px)));
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+}
+
+:dir(rtl) .aux-rail--floating.aux-rail--open {
+  transform: translateX(var(--drawer-swipe-x, 0));
+}
+
 .aux-rail--floating[data-swiping] {
   will-change: transform;
   transition: none;
@@ -327,6 +343,16 @@ function endDrag(event: PointerEvent): void {
   background: var(--color-border-strong);
 
   transition: opacity var(--motion-fast);
+}
+
+:dir(rtl) .aux-rail__grip {
+  inset-inline: auto 50%;
+  transform: translateX(50%);
+}
+
+:dir(rtl) .aux-rail__grip::before {
+  inset-inline: auto 50%;
+  transform: translateX(50%);
 }
 
 .aux-rail__grip:hover::before,
