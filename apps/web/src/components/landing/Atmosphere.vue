@@ -16,8 +16,8 @@ import SatelliteSticker from "./stickers/Satellite.vue";
             <AtMarkSticker class="pos atmosphere-atmark" />
             <h2>Connect with the Atmosphere</h2>
             <p>
-              You can use Typbase without an account. Add an Atmosphere account to keep your
-              notes on every device, share workspaces, and publish pages and sites.
+              You can use Typbase without an account. Add an Atmosphere account to keep your notes
+              on every device, share workspaces, and publish pages and sites.
             </p>
           </div>
           <p class="atmosphere-about">
