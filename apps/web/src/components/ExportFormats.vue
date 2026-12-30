@@ -41,7 +41,7 @@ function update<K extends keyof ExportOptions>(key: K, value: ExportOptions[K]):
       @update:model-value="(value) => update('pdf', value)"
     />
 
-    <UiCheckboxCard
+    <!-- <UiCheckboxCard
       :model-value="options.svg"
       icon="image"
       :label="$t('exportPage.svg')"
@@ -55,7 +55,7 @@ function update<K extends keyof ExportOptions>(key: K, value: ExportOptions[K]):
         :disabled="disabled"
         @update:model-value="(value) => update('svgMerged', value)"
       />
-    </UiCheckboxCard>
+    </UiCheckboxCard> -->
 
     <UiCheckboxCard
       :model-value="options.markdown"
