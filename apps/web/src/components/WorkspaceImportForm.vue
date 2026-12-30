@@ -351,15 +351,18 @@ async function runImport(): Promise<void> {
 
 .import-form__source {
   display: block flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 .import-form__drop {
   display: block flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-2-5);
   align-items: center;
+  justify-content: center;
 
   padding-block: var(--space-5);
   padding-inline: var(--space-4);

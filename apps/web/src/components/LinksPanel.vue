@@ -166,8 +166,7 @@ function mentionCount(group: BacklinkGroup): string {
                     ><span>{{ mention.snippet.text.slice(0, mention.snippet.from) }}</span
                     ><mark class="links__mark">{{
                       mention.snippet.text.slice(mention.snippet.from, mention.snippet.to)
-                    }}</mark
-                    ><span>{{ mention.snippet.text.slice(mention.snippet.to) }}</span></span
+                    }}</mark><span>{{ mention.snippet.text.slice(mention.snippet.to) }}</span></span
                   >
                 </button>
               </li>
