@@ -225,7 +225,7 @@ export async function installCursor(context) {
           cursor.style.setProperty("--ripple-scale", (1.35 + random() * 0.3).toFixed(2));
           cursor.style.setProperty("--ripple-duration", `${280 + Math.round(random() * 80)}ms`);
           // Restart the ripple animation on every click.
-          cursor.offsetWidth;
+          cursor.getBoundingClientRect();
           cursor.classList.add("is-clicked");
         },
         true,

@@ -102,7 +102,7 @@ describe("duplicate page paths", () => {
     const date = "2026-10-03";
     const firstPage = await first.createDailyNote(date);
     const secondPage = await second.createDailyNote(date);
-    await first.updateSettings({ homePageId: secondPage.id });
+    first.updateSettings({ homePageId: secondPage.id });
     const chat = await first.createChat({ pageId: secondPage.id });
     await second.flush();
     await first.importDocBytes(

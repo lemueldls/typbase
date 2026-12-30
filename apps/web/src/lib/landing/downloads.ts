@@ -75,6 +75,8 @@ export function downloadLabel(target: DownloadTarget): string {
       return "Download for Linux";
     case "android":
       return "Download for Android";
+    default:
+      return "Download";
   }
 }
 

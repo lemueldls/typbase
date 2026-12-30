@@ -599,7 +599,7 @@ export class AtprotoService {
     if (!this.isCurrentAttach(session, epoch)) return;
 
     try {
-      await this.startSync(airspace, shared, session, epoch, ownSpace);
+      await this.startSync(airspace, shared, session, epoch);
     } catch (error) {
       if (!this.isCurrentAttach(session, epoch)) return;
       throw error;
@@ -655,7 +655,6 @@ export class AtprotoService {
     shared: Awaited<ReturnType<typeof openSharedWorkspaceSpace>> | null,
     session: OAuthSession,
     epoch: number,
-    ownSpace: boolean,
   ): Promise<void> {
     if (this.disposed) return;
 
@@ -754,10 +753,6 @@ export class AtprotoService {
     this.startAssetSync(airspace, session, shared);
     this.startRelay();
     this.emit();
-  }
-
-  private installRecordOptOutKey(did: string): string {
-    return `installRecordOptOut:${did}`;
   }
 
   /**
@@ -874,7 +869,7 @@ export class AtprotoService {
     const ownerDid = this.opts.space?.ownerDid ?? this.statusDid ?? "";
     const room = `${ownerDid}:${skey}:${relayKey}`;
     const url = `${base}/relay?workspace=${encodeURIComponent(room)}`;
-    const relay = new RelayClient(url, room, {
+    const relay = new RelayClient(url, {
       onOpen: () => {
         if (this.relay !== relay) return;
         this.sendPresence();

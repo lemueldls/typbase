@@ -1785,13 +1785,6 @@ export class WorkspaceStore {
     }
   }
 
-  private shiftDate(date: string, days: number): string {
-    const parsed = new Date(`${date}T00:00:00Z`);
-    parsed.setUTCDate(parsed.getUTCDate() + days);
-
-    return parsed.toISOString().slice(0, 10);
-  }
-
   private async readDoc(path: string): Promise<LoroDoc> {
     const { LoroDoc } = await loadLoro();
     const bytes = await this.backend.read(path);

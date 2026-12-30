@@ -128,7 +128,6 @@ use \`#import "/typbase/ui.typ": *\` and return \`surface(...)\`.
 
 export async function initTheme(dir: string, name: string, force: boolean): Promise<void> {
   await ensureDir(dir, force);
-  const slug = pluginSlug(name);
   const theme = {
     $schema: "https://typbase.at/schemas/theme.json",
     schema: THEME_FILE_SCHEMA,
@@ -143,7 +142,6 @@ export async function initTheme(dir: string, name: string, force: boolean): Prom
   await writeFile(path.join(dir, "README.md"), readmeTheme(name));
   await writeFile(path.join(dir, "LICENSE"), "MIT\n");
   await writeFile(path.join(dir, ".gitignore"), "dist/\n");
-  void slug;
 }
 
 export async function initPlugin(dir: string, name: string, force: boolean): Promise<void> {

@@ -44,7 +44,7 @@ export function appResourceGroups(origin: string): ResourceGroup[] {
       id: "about",
       links: [
         { id: "welcome", labelKey: "nav.welcomePage", icon: "home", href: `${base}/welcome` },
-        { id: "docs", labelKey: "nav.docs", icon: "menu_book", href: DOCS_URL },
+        { id: "docs", labelKey: "nav.docs", icon: "book_2", href: DOCS_URL },
       ],
     },
     {

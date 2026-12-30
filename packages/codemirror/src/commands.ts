@@ -44,21 +44,23 @@ export function toggleMath(view: EditorView) {
 export function insertTabLike(view: EditorView) {
   return view.state.selection.ranges.some((range) => !range.empty)
     ? indentMore(view)
-    : (view.dispatch(
-        view.state.changeByRange(({ from: pos }) => {
-          const line = view.state.doc.lineAt(pos);
-          const spaces = countColumn(line.text, 2, pos - line.from) % 2 == 0 ? "  " : " ";
+    : (
+        view.dispatch(
+          view.state.changeByRange(({ from: pos }) => {
+            const line = view.state.doc.lineAt(pos);
+            const spaces = countColumn(line.text, 2, pos - line.from) % 2 == 0 ? "  " : " ";
 
-          return {
-            changes: {
-              from: pos,
-              insert: spaces,
-            },
-            range: EditorSelection.cursor(pos + spaces.length),
-          };
-        }),
-      ),
-      true);
+            return {
+              changes: {
+                from: pos,
+                insert: spaces,
+              },
+              range: EditorSelection.cursor(pos + spaces.length),
+            };
+          }),
+        ),
+        true
+      );
 }
 
 export function toggleCode(view: EditorView) {

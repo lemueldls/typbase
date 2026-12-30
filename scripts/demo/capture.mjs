@@ -10,7 +10,6 @@ import {
   installChromePreferences,
   seedBeforeBoot,
   show,
-  waitForPreview,
 } from "./app.mjs";
 
 const argv = process.argv.slice(2);

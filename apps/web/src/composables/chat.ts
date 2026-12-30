@@ -175,7 +175,7 @@ function useChatState() {
    */
   const sanitized = new Map<string, { raw: string; html: string }>();
   function renderedHtml(messageId: string): string | undefined {
-    void chatRevision.value;
+    String(chatRevision.value);
     const raw = renderedMessage(messageId);
     if (!raw) return undefined;
 
@@ -212,7 +212,7 @@ function useChatState() {
     workspace,
     ["chats"],
     (store) => {
-      void chatRevision.value;
+      String(chatRevision.value);
 
       return store.listChats();
     },
@@ -289,22 +289,22 @@ function useChatState() {
     stop: stopChat,
     repair: repairMessage,
     isStreaming: (threadId: string) => {
-      void chatRevision.value;
+      String(chatRevision.value);
 
       return activeThreads().includes(threadId);
     },
     rendered: (messageId: string) => {
-      void chatRevision.value;
+      String(chatRevision.value);
 
       return renderedHtml(messageId);
     },
     renderedError: (messageId: string) => {
-      void chatRevision.value;
+      String(chatRevision.value);
 
       return renderedError(messageId);
     },
     tools: (messageId: string) => {
-      void chatRevision.value;
+      String(chatRevision.value);
 
       return messageToolRuns(messageId);
     },

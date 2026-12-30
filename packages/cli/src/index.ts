@@ -331,12 +331,14 @@ async function main(): Promise<void> {
         console.log(`channel: ${result.channelUri}`);
         console.log(`artifacts: ${result.artifacts.length}`);
         for (const artifact of result.artifacts) {
-          const target = artifact.target
+          const targetLabel = artifact.target
             ? [artifact.target.os, artifact.target.architectures?.join(", ")]
                 .filter(Boolean)
                 .join(" ")
             : "unspecified";
-          console.log(`  ${artifact.fileName}  ${target}  ${artifact.size} bytes  ${artifact.cid}`);
+          console.log(
+            `  ${artifact.fileName}  ${targetLabel}  ${artifact.size} bytes  ${artifact.cid}`,
+          );
         }
         for (const skipped of result.skipped) {
           console.log(`skipped ${skipped.name}: ${skipped.reason}`);

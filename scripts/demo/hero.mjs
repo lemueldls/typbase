@@ -466,88 +466,88 @@ async function main() {
 
     await page.screenshot({ path: `${IMAGES}/hero-poster.png` });
   } finally {
-    const end = Date.now();
     const video = page.video();
     await page.close();
     await context.close();
 
     await video.saveAs(`${RAW}/hero.webm`);
     await browser.close();
-
-    const clipStart = Math.max(0, (start - videoStart) / 1000 - TRIM_LEAD);
-    const ss = clipStart;
-    const t = (end - start) / 1000 + TRIM_LEAD + TRIM_TAIL;
-    await exec("ffmpeg", [
-      "-y",
-      "-ss",
-      ss.toFixed(2),
-      "-t",
-      t.toFixed(2),
-      "-i",
-      `${RAW}/hero.webm`,
-      "-c:v",
-      "libx264",
-      "-pix_fmt",
-      "yuv420p",
-      "-crf",
-      "22",
-      "-movflags",
-      "+faststart",
-      `${VIDEOS}/hero.mp4`,
-    ]);
-
-    await exec("ffmpeg", [
-      "-y",
-      "-ss",
-      ss.toFixed(2),
-      "-t",
-      t.toFixed(2),
-      "-i",
-      `${RAW}/hero.webm`,
-      "-vf",
-      GIF_FILTER,
-      "-loop",
-      "0",
-      `${IMAGES}/hero.gif`,
-    ]);
-
-    if (completed) {
-      const toOutput = (wall) => round(Math.max(0, (wall - videoStart) / 1000 - clipStart));
-      const chapters = {};
-      for (const id of CHAPTER_IDS) {
-        const startWall = marks.get(`${id}:start`);
-        const endWall = marks.get(`${id}:end`);
-        if (startWall === undefined || endWall === undefined) {
-          throw new Error(`missing hero marker for ${id}`);
-        }
-        const chapterStart = toOutput(startWall);
-        const chapterEnd = toOutput(endWall);
-        if (chapterEnd <= chapterStart) {
-          throw new Error(`invalid hero marker range for ${id}`);
-        }
-        chapters[id] = { start: chapterStart, end: chapterEnd };
-      }
-      const ordered = Object.entries(chapters).sort(([, a], [, b]) => a.start - b.start);
-      for (let index = 0; index < ordered.length; index++) {
-        const [id, chapter] = ordered[index];
-        const previous = ordered[index - 1]?.[1];
-        if (previous && chapter.start < previous.end) {
-          throw new Error(`overlapping hero markers before ${id}`);
-        }
-        if (chapter.end > t) {
-          throw new Error(`hero marker ${id} ends past the clip`);
-        }
-      }
-      await writeFile(MARKERS, `${JSON.stringify({ duration: round(t), chapters }, null, 2)}\n`);
-      console.log(`wrote hero markers: ${ordered.map(([id]) => id).join(" -> ")}`);
-    }
-
-    const size = (await stat(`${VIDEOS}/hero.mp4`)).size / 1024 / 1024;
-    const gifSize = (await stat(`${IMAGES}/hero.gif`)).size / 1024 / 1024;
-    console.log(
-      `captured hero.mp4 (${size.toFixed(1)} MB, ${t.toFixed(0)}s, trimmed ${ss.toFixed(1)}s of seed/boot) and hero.gif (${gifSize.toFixed(1)} MB)`,
-    );
   }
+
+  const end = Date.now();
+  const clipStart = Math.max(0, (start - videoStart) / 1000 - TRIM_LEAD);
+  const ss = clipStart;
+  const t = (end - start) / 1000 + TRIM_LEAD + TRIM_TAIL;
+  await exec("ffmpeg", [
+    "-y",
+    "-ss",
+    ss.toFixed(2),
+    "-t",
+    t.toFixed(2),
+    "-i",
+    `${RAW}/hero.webm`,
+    "-c:v",
+    "libx264",
+    "-pix_fmt",
+    "yuv420p",
+    "-crf",
+    "22",
+    "-movflags",
+    "+faststart",
+    `${VIDEOS}/hero.mp4`,
+  ]);
+
+  await exec("ffmpeg", [
+    "-y",
+    "-ss",
+    ss.toFixed(2),
+    "-t",
+    t.toFixed(2),
+    "-i",
+    `${RAW}/hero.webm`,
+    "-vf",
+    GIF_FILTER,
+    "-loop",
+    "0",
+    `${IMAGES}/hero.gif`,
+  ]);
+
+  if (completed) {
+    const toOutput = (wall) => round(Math.max(0, (wall - videoStart) / 1000 - clipStart));
+    const chapters = {};
+    for (const id of CHAPTER_IDS) {
+      const startWall = marks.get(`${id}:start`);
+      const endWall = marks.get(`${id}:end`);
+      if (startWall === undefined || endWall === undefined) {
+        throw new Error(`missing hero marker for ${id}`);
+      }
+      const chapterStart = toOutput(startWall);
+      const chapterEnd = toOutput(endWall);
+      if (chapterEnd <= chapterStart) {
+        throw new Error(`invalid hero marker range for ${id}`);
+      }
+      chapters[id] = { start: chapterStart, end: chapterEnd };
+    }
+    const ordered = Object.entries(chapters).sort(([, a], [, b]) => a.start - b.start);
+    for (let index = 0; index < ordered.length; index++) {
+      const [id, chapter] = ordered[index];
+      const previous = ordered[index - 1]?.[1];
+      if (previous && chapter.start < previous.end) {
+        throw new Error(`overlapping hero markers before ${id}`);
+      }
+      if (chapter.end > t) {
+        throw new Error(`hero marker ${id} ends past the clip`);
+      }
+    }
+    await writeFile(MARKERS, `${JSON.stringify({ duration: round(t), chapters }, null, 2)}\n`);
+    console.log(`wrote hero markers: ${ordered.map(([id]) => id).join(" -> ")}`);
+  }
+
+  const size = (await stat(`${VIDEOS}/hero.mp4`)).size / 1024 / 1024;
+  const gifSize = (await stat(`${IMAGES}/hero.gif`)).size / 1024 / 1024;
+  console.log(
+    `captured hero.mp4 (${size.toFixed(1)} MB, ${t.toFixed(0)}s, trimmed ${ss.toFixed(1)}s of seed/boot) and hero.gif (${gifSize.toFixed(1)} MB)`,
+  );
 }
 
 await main();

@@ -63,7 +63,7 @@ export function useWorkspaceValue<T>(
   onScopeDispose(() => stop?.());
 
   return computed(() => {
-    void revision.value;
+    String(revision.value);
     const value = toValue(store);
 
     return value ? select(value) : fallback;

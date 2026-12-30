@@ -409,10 +409,9 @@ export class SearchManager {
     });
   }
 
-  private async indexWorkspaceMeta(typstState: TypstState): Promise<void> {
+  private async indexWorkspaceMeta(_typstState: TypstState): Promise<void> {
     // No full-text content in the workspace doc. Page upserts keep the
     // pages table current.
-    typstState;
     this.emit();
   }
 

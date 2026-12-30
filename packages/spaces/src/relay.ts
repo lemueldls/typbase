@@ -30,7 +30,6 @@ export class RelayClient {
 
   constructor(
     private readonly url: string,
-    private readonly room: string,
     private readonly handlers: RelayHandler = {},
   ) {}
 
