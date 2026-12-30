@@ -2159,9 +2159,8 @@ function copy(value: string): Promise<void> {
   flex: 1;
 
   min-block-size: 0;
-  padding-block: var(--space-2);
-  padding-inline: calc(var(--space-2) + var(--safe-right)) calc(var(--space-2) + var(--safe-bottom))
-    calc(var(--space-2) + var(--safe-left));
+  padding-block: var(--space-2) calc(var(--space-2) + var(--safe-bottom));
+  padding-inline: calc(var(--space-2) + var(--safe-left)) calc(var(--space-2) + var(--safe-right));
 }
 
 .site-view__content {
@@ -2738,9 +2737,8 @@ function copy(value: string): Promise<void> {
 .site-pages__footer {
   flex: none;
 
-  padding-block: var(--space-2);
-  padding-inline: calc(var(--space-4) + var(--safe-right)) calc(var(--space-2) + var(--safe-bottom))
-    calc(var(--space-4) + var(--safe-left));
+  padding-block: var(--space-2) calc(var(--space-2) + var(--safe-bottom));
+  padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-2) + var(--safe-right));
   border-block-start: 1px solid var(--color-border);
 
   background: var(--color-surface-2);
@@ -3362,7 +3360,7 @@ function copy(value: string): Promise<void> {
     margin-inline: calc(-1 * var(--space-2) - var(--safe-left))
       calc(-1 * var(--space-2) - var(--safe-right));
     padding-block: var(--space-1);
-    padding-inline: calc(var(--space-2) + var(--safe-right)) calc(var(--space-2) + var(--safe-left));
+    padding-inline: calc(var(--space-2) + var(--safe-left)) calc(var(--space-2) + var(--safe-right));
     border-block-end: 1px solid var(--color-border);
 
     background: var(--color-surface);
@@ -3490,6 +3488,10 @@ function copy(value: string): Promise<void> {
     justify-content: center;
     inline-size: 100%;
     margin-inline-start: 0;
+  }
+
+  .site-pages__footer {
+    padding-inline: calc(var(--space-2) + var(--safe-left)) calc(var(--space-2) + var(--safe-right));
   }
 
   .site-pages__footer-inner {
