@@ -67,12 +67,14 @@ const chapters = chapterCopy
             id="tourv"
             muted
             playsinline
+            webkit-playsinline
             controls
-            preload="metadata"
+            preload="auto"
             :poster="heroPoster"
             aria-label="Typbase walkthrough in four chapters"
           >
             <source :src="heroVideo" type="video/mp4" />
+            <p>Your browser cannot play this video. <a :href="heroVideo">Download it</a>.</p>
           </video>
         </div>
       </div>
